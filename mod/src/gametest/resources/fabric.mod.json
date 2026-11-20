@@ -26,6 +26,10 @@
       {
         "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.RestraintGameTests"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.VisionarySpikeGameTests"
       }
     ],
     "fabric-client-gametest": [
@@ -112,6 +116,10 @@
       {
         "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.EyesClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.VisionarySpikeClientGameTest"
       },
       {
         "adapter": "kotlin",
