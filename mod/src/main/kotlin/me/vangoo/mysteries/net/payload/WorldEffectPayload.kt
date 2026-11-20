@@ -329,6 +329,46 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         }
     }
 
+    /**
+     * The Visionary's kit: what a mind sees, or what is seen of a mind. [from] and [to] are entity ids; [detail] and
+     * [subject] mean what [kind] says. Everything but [Kind.RIPPLE] goes to one viewer alone: it is drawn in their head.
+     */
+    data class Mind(val kind: Kind, val from: Int, val to: Int, val ticks: Int, val detail: Int = 0, val subject: Int = 0) : WorldEffectPayload {
+        enum class Kind {
+            /** The viewer's own sight bent for [ticks]: [detail] is a [Lens], [to] the body it holds in focus (or [NO_ANCHOR]). */
+            LENS,
+
+            /** Rings running from [from]'s eyes to [to]'s head over [RIPPLE_TICKS]: a blow at a mind, seen by all near. */
+            RIPPLE,
+
+            /** The body language of [to]: [detail] is a bitmask of [Tell]s, each shown where on the body it is read. */
+            TELLS,
+
+            /** A thought over [to]'s head: [detail] is a [Thought]; [subject] the entity thought of, or the item's raw id. */
+            THOUGHT,
+
+            /** A see-through double of [to] for [ticks]: [detail] is an [Echo], how it moves. */
+            ECHO,
+        }
+
+        /** How a mind's sight is bent: one preset of `MindLens` each. */
+        enum class Lens { FOCUS, FRENZY, AWE, CALM, TRANCE, BLINDSPOT, DREAM }
+
+        /** What a body gives away. Read off a body, not told: each one sits where it would be seen. */
+        enum class Tell { TREMBLE, LIMP, HUNGER, FEAR, HOSTILE, HIDDEN }
+
+        /** What a mind is busy with. */
+        enum class Thought { TARGET, ITEM, FLEE, SLEEP, HUNGER }
+
+        /** How a double moves: splits off the body and back, runs ahead of where it goes, or slides into its place. */
+        enum class Echo { SPLIT, LEAD, SETTLE }
+
+        companion object {
+            /** Ticks a ripple takes from the eyes to the head. Shared, so the blow lands when the rings do. */
+            const val RIPPLE_TICKS = 6
+        }
+    }
+
     companion object {
 
         const val NO_ANCHOR = -1
@@ -491,6 +531,15 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                             buf.writeByte(payload.shape.ordinal)
                             buf.writeInt(payload.color)
                         }
+                        is Mind -> {
+                            buf.writeByte(MIND)
+                            buf.writeByte(payload.kind.ordinal)
+                            buf.writeVarInt(payload.from)
+                            buf.writeVarInt(payload.to)
+                            buf.writeVarInt(payload.ticks)
+                            buf.writeVarInt(payload.detail)
+                            buf.writeVarInt(payload.subject)
+                        }
                     }
                 },
                 StreamDecoder { buf ->
@@ -587,6 +636,10 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                             val stage = Scrutiny.Stage.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідомий погляд")
                             Scrutiny(entity, stage, buf.readVarInt().coerceIn(0, MAX_TICKS), buf.readInt())
                         }
+                        MIND -> {
+                            val kind = Mind.Kind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідома дія розуму")
+                            Mind(kind, buf.readVarInt(), buf.readVarInt(), buf.readVarInt().coerceIn(1, MAX_LAW_TICKS), buf.readVarInt(), buf.readVarInt())
+                        }
                         else -> throw DecoderException("Невідома форма світла: $tag")
                     }
                 },
@@ -611,6 +664,7 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         private const val PROHIBITION = 16
         private const val JURISDICTION = 17
         private const val SCRUTINY = 18
+        private const val MIND = 19
 
         /** The widest a Sheriff's square may reach out from its centre. */
         const val MAX_JURISDICTION = 256

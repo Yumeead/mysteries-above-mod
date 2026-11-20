@@ -15,6 +15,7 @@ import me.vangoo.mysteries.client.render.SpiritGlyphParticle
 import me.vangoo.mysteries.client.render.SunEyesLayer
 import me.vangoo.mysteries.client.render.SpiritLightParticle
 import me.vangoo.mysteries.client.render.SpiritMoteParticle
+import me.vangoo.mysteries.client.render.MindMoteParticle
 import me.vangoo.mysteries.client.render.SpiritThreads
 import me.vangoo.mysteries.client.render.WorldEffects
 import me.vangoo.mysteries.client.hud.DangerArrows
@@ -108,6 +109,9 @@ object MysteriesAboveClient : ClientModInitializer {
         }
         ParticleProviderRegistry.getInstance().register(ModParticles.PAPER_SCRAP) { sprites ->
             PaperScrapParticle.Provider(sprites)
+        }
+        ParticleProviderRegistry.getInstance().register(ModParticles.MIND_MOTE) { sprites ->
+            MindMoteParticle.Provider(sprites)
         }
 
         // The next world starts with a clean slate: someone else's roster is neither drawable nor wanted.

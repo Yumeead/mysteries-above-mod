@@ -17,6 +17,12 @@ enum class EyeGlow(val texture: String) {
 
     /** Bone-white: the Interrogator's piercing, held behind the eyes. */
     WHITE("law_eyes_white"),
+
+    /** The Visionary's wide pupils, pale blue round a violet core: a blow at a mind is about to be struck. */
+    VISIONARY("visionary_eyes"),
+
+    /** Glassy, dull eyes: a mind someone else is in. */
+    GLASSY("glassy_eyes"),
 }
 
 /**

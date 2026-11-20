@@ -44,6 +44,15 @@ object ModSounds {
     /** Iron meeting iron: a hoop snapping shut, a law breached. */
     val CLANG: SoundEvent = event("clang")
 
+    /** The Visionary's heartbeat: two knocks, closer and higher than the edge of sanity's. */
+    val MIND_PULSE: SoundEvent = event("mind_pulse")
+
+    /** The Visionary's far whisper, under the heartbeat: a crowd's thoughts, too far to make out. */
+    val MIND_WHISPER: SoundEvent = event("mind_whisper")
+
+    /** A dream's bubble: a glassy ring, high and thin. */
+    val DREAM_CHIME: SoundEvent = event("dream_chime")
+
     /** Forces the class to initialise before the registries close. */
     fun register() {
         declared.forEach { Registry.register(BuiltInRegistries.SOUND_EVENT, it.location(), it) }

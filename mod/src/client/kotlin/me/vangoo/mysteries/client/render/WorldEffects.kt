@@ -56,7 +56,7 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Strands::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(SpiritThreads::submit)
         // Bent air reads the frame's colour once the solid entities are in it; it is drawn with the translucent ones.
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
         LevelRenderEvents.COLLECT_SUBMITS.register(AirShots::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Pendulums::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Edicts::submit)
@@ -65,6 +65,9 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Jurisdictions::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Recognitions::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Marks::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Echoes::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(MindSigns::submit)
+        MindLens.register()
     }
 
     fun accept(payload: WorldEffectPayload) {
@@ -89,6 +92,11 @@ object WorldEffects : HudElement {
             is WorldEffectPayload.Jurisdiction -> Jurisdictions.accept(payload)
             is WorldEffectPayload.Scrutiny -> Recognitions.accept(payload)
             is WorldEffectPayload.Vision -> me.vangoo.mysteries.client.hud.DreamVision.accept(payload)
+            is WorldEffectPayload.Mind -> when (payload.kind) {
+                WorldEffectPayload.Mind.Kind.LENS -> MindLens.accept(payload)
+                WorldEffectPayload.Mind.Kind.ECHO -> Echoes.accept(payload)
+                else -> MindSigns.accept(payload)
+            }
         }
     }
 
@@ -117,6 +125,9 @@ object WorldEffects : HudElement {
         Jurisdictions.tick()
         Recognitions.tick()
         Marks.tick()
+        MindLens.tick()
+        Echoes.tick()
+        MindSigns.tick()
         me.vangoo.mysteries.client.hud.DreamVision.tick()
     }
 
@@ -134,6 +145,9 @@ object WorldEffects : HudElement {
         Jurisdictions.clear()
         Recognitions.clear()
         Marks.clear()
+        MindLens.clear()
+        Echoes.clear()
+        MindSigns.clear()
         me.vangoo.mysteries.client.hud.DreamVision.clear()
         flash = 0f
         previousFlash = 0f

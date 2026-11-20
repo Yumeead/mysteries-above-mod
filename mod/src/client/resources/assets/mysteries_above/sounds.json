@@ -38,5 +38,32 @@
       { "name": "minecraft:block/iron_trapdoor/close3", "volume": 0.8, "pitch": 1.2 }
     ],
     "subtitle": "subtitles.mysteries_above.clang"
+  },
+  "mind_pulse": {
+    "sounds": [
+      { "name": "minecraft:mob/warden/heartbeat_1", "volume": 0.7, "pitch": 1.15 },
+      { "name": "minecraft:mob/warden/heartbeat_2", "volume": 0.7, "pitch": 1.12 },
+      { "name": "minecraft:mob/warden/heartbeat_3", "volume": 0.7, "pitch": 1.18 },
+      { "name": "minecraft:mob/warden/heartbeat_4", "volume": 0.7, "pitch": 1.1 }
+    ],
+    "subtitle": "subtitles.mysteries_above.mind_pulse"
+  },
+  "mind_whisper": {
+    "sounds": [
+      { "name": "minecraft:ambient/nether/soulsand_valley/mood1", "volume": 0.35, "pitch": 0.72, "stream": false },
+      { "name": "minecraft:ambient/nether/soulsand_valley/mood2", "volume": 0.35, "pitch": 0.7, "stream": false },
+      { "name": "minecraft:ambient/nether/soulsand_valley/mood3", "volume": 0.35, "pitch": 0.75, "stream": false },
+      { "name": "minecraft:ambient/nether/soulsand_valley/mood4", "volume": 0.35, "pitch": 0.68, "stream": false }
+    ],
+    "subtitle": "subtitles.mysteries_above.mind_whisper"
+  },
+  "dream_chime": {
+    "sounds": [
+      { "name": "minecraft:block/amethyst/resonate1", "volume": 0.6, "pitch": 1.6 },
+      { "name": "minecraft:block/amethyst/resonate2", "volume": 0.6, "pitch": 1.6 },
+      { "name": "minecraft:block/amethyst/resonate3", "volume": 0.6, "pitch": 1.6 },
+      { "name": "minecraft:block/amethyst/resonate4", "volume": 0.6, "pitch": 1.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.dream_chime"
   }
 }

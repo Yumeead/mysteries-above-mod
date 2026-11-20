@@ -15,7 +15,9 @@
     "HeldItemCoatMixin",
     "HeldItemLayerMixin",
     "PaladinLoomMixin",
-    "KeyboardRestraintMixin"
+    "KeyboardRestraintMixin",
+    "EchoTintMixin",
+    "ZoomFovMixin"
   ],
   "injectors": {
     "defaultRequire": 1
