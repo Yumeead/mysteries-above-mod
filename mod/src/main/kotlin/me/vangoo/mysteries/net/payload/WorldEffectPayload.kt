@@ -338,7 +338,10 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
             /** The viewer's own sight bent for [ticks]: [detail] is a [Lens], [to] the body it holds in focus (or [NO_ANCHOR]). */
             LENS,
 
-            /** Rings running from [from]'s eyes to [to]'s head over [RIPPLE_TICKS]: a blow at a mind, seen by all near. */
+            /**
+             * Rings running from [from]'s eyes to [to]'s head over [RIPPLE_TICKS]: a blow at a mind, seen by all near.
+             * [detail] [WHISPER] is a cue instead: one thin ring from the mouth to the ear, and a seed sinking into the head.
+             */
             RIPPLE,
 
             /** The body language of [to]: [detail] is a bitmask of [Tell]s, each shown where on the body it is read. */
@@ -358,7 +361,19 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
 
             /** The viewer's memory: [detail] is a [Memory]; [to] the body kept, [subject] how many it holds at most. */
             MEMORY,
+
+            /** The Mental Dragon rearing up behind [to] for [ticks]; [detail] [PALE] is the caster's own faint sight of it. */
+            LOOM,
+
+            /**
+             * A thing of [to]'s dream beside them for [ticks]: [detail] is a [Dream] in its low byte and the heading it lies
+             * towards (degrees of yaw) above it; [subject] the raw id of the item a [Dream.KEEPSAKE] shows.
+             */
+            DREAM,
         }
+
+        /** What the bottom of a dream gives away: where home is, what is kept closest, where death came. */
+        enum class Dream { BED, KEEPSAKE, GRAVE }
 
         /** What a memory does: keeps a body (the client records its motion while it is in sight), or replays them all. */
         enum class Memory { KEEP, RECALL }
@@ -387,6 +402,12 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
 
             /** Ticks of motion a memory keeps of each body, and replays. */
             const val MEMORY_TICKS = 60
+
+            /** A [Kind.RIPPLE] that is a cue whispered, not a blow struck. */
+            const val WHISPER = 1
+
+            /** A [Kind.LOOM] the caster sees: the dragon is theirs, so to them it is only a pale shape. */
+            const val PALE = 1
         }
     }
 

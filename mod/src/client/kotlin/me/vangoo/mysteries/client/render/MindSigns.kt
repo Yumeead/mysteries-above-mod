@@ -48,7 +48,11 @@ object MindSigns {
         var age = 0
     }
 
-    private class Ripple(val from: Int, val to: Int) {
+    private class Ripple(val from: Int, val to: Int, val whisper: Boolean) {
+        var age = 0
+    }
+
+    private class Dream(val entity: Int, val thing: Mind.Dream, val yaw: Float, val item: Int, val ticks: Int) {
         var age = 0
     }
 
@@ -60,9 +64,10 @@ object MindSigns {
     private val thoughts = mutableListOf<Thought>()
     private val ripples = mutableListOf<Ripple>()
     private val auras = mutableListOf<Aura>()
+    private val dreams = mutableListOf<Dream>()
 
     /** Whether some ripple is bending the air this frame: the frame's colour must be copied for it. */
-    val bending: Boolean get() = ripples.any { it.age >= Mind.RIPPLE_TICKS - 1 }
+    val bending: Boolean get() = ripples.any { !it.whisper && it.age >= Mind.RIPPLE_TICKS - 1 }
 
     fun accept(payload: Mind) {
         when (payload.kind) {
@@ -76,8 +81,14 @@ object MindSigns {
                 thoughts += Thought(payload.to, thought, payload.subject, payload.ticks)
             }
             Mind.Kind.RIPPLE -> {
-                ripples += Ripple(payload.from, payload.to)
-                Echoes.accept(WorldEffectPayload.Mind(Mind.Kind.ECHO, payload.to, payload.to, Mind.RIPPLE_TICKS + SPLIT_TICKS, Mind.Echo.SPLIT.ordinal))
+                val whisper = payload.detail == Mind.WHISPER
+                ripples += Ripple(payload.from, payload.to, whisper)
+                if (!whisper) Echoes.accept(WorldEffectPayload.Mind(Mind.Kind.ECHO, payload.to, payload.to, Mind.RIPPLE_TICKS + SPLIT_TICKS, Mind.Echo.SPLIT.ordinal))
+            }
+            Mind.Kind.DREAM -> {
+                val thing = Mind.Dream.entries.getOrNull(payload.detail and 0xFF) ?: return
+                dreams.removeAll { it.entity == payload.to && it.thing == thing }
+                dreams += Dream(payload.to, thing, (payload.detail shr 8).toFloat(), payload.subject, payload.ticks)
             }
             Mind.Kind.AURA -> {
                 auras.removeAll { it.entity == payload.to }
@@ -92,6 +103,7 @@ object MindSigns {
         thoughts.removeAll { ++it.age >= it.ticks }
         ripples.removeAll { ++it.age >= Mind.RIPPLE_TICKS + WAVE_TICKS }
         auras.removeAll { ++it.age >= it.ticks }
+        dreams.removeAll { ++it.age >= it.ticks }
     }
 
     fun clear() {
@@ -99,10 +111,11 @@ object MindSigns {
         thoughts.clear()
         ripples.clear()
         auras.clear()
+        dreams.clear()
     }
 
     fun submit(context: LevelRenderContext) {
-        if (tells.isEmpty() && thoughts.isEmpty() && ripples.isEmpty() && auras.isEmpty()) return
+        if (tells.isEmpty() && thoughts.isEmpty() && ripples.isEmpty() && auras.isEmpty() && dreams.isEmpty()) return
         val mc = Minecraft.getInstance()
         val level = mc.level ?: return
         val partial = mc.deltaTracker.getGameTimeDeltaPartialTick(false)
@@ -159,12 +172,34 @@ object MindSigns {
             }
         }
 
+        for (dream in dreams) {
+            val body = level.getEntity(dream.entity) ?: continue
+            val age = dream.age + partial
+            val alpha = fade(age, dream.ticks, DREAM_FADE_IN)
+            if (alpha <= 0f) continue
+            // Lying the way it points, at arm's length from the body, and rocking as a thing in a dream does.
+            val r = Math.toRadians(dream.yaw.toDouble())
+            val centre = body.getPosition(partial)
+                .add(-kotlin.math.sin(r) * DREAM_REACH, body.bbHeight * 0.5 + 0.08 * sin(age * 0.12), kotlin.math.cos(r) * DREAM_REACH)
+            sprites += billboard(centre, camera, DREAM_HALO, RING_CELL, argb(BUBBLE_TINT, alpha * 0.55f), toward = -0.05)
+            val raw = when (dream.thing) {
+                Mind.Dream.BED -> BuiltInRegistries.ITEM.getId(Items.BED.white())
+                Mind.Dream.GRAVE -> BuiltInRegistries.ITEM.getId(Items.SKELETON_SKULL)
+                Mind.Dream.KEEPSAKE -> dream.item
+            }
+            item(context, centre, camera, raw, alpha, DREAM_ITEM_SCALE)
+        }
+
         for (ripple in ripples) {
             val from = level.getEntity(ripple.from) ?: continue
             val to = level.getEntity(ripple.to) ?: continue
             val eyes = from.getEyePosition(partial)
             val head = to.getPosition(partial).add(0.0, to.bbHeight * HEAD_SHARE, 0.0)
             val age = ripple.age + partial
+            if (ripple.whisper) {
+                whisper(sprites, eyes, head, age, camera)
+                continue
+            }
             for (ring in 0 until RINGS) {
                 // Ring after ring, a tick apart, the last arriving on the ripple's own tick.
                 val t = (age - ring) / (Mind.RIPPLE_TICKS - RINGS + 1)
@@ -194,6 +229,24 @@ object MindSigns {
         }
     }
 
+    /**
+     * A cue said: one thin ring from below the eyes (the mouth) to the head, then a seed of light that sinks into the
+     * head and is gone. Nothing bends: a cue is quiet.
+     */
+    private fun whisper(sprites: MutableList<Sprite>, eyes: Vec3, head: Vec3, age: Float, camera: Vec3) {
+        val mouth = eyes.add(0.0, -MOUTH_DROP, 0.0)
+        val t = age / Mind.RIPPLE_TICKS
+        if (t <= 1f) {
+            val at = mouth.add(head.subtract(mouth).scale(t.toDouble()))
+            val facing = head.subtract(mouth).normalize().scale(RING_LEAN).add(camera.subtract(at).normalize())
+            sprites += across(at, facing, WHISPER_RING, RING_CELL, argb(0xFFFFFF, 0.6f))
+            return
+        }
+        val sink = ((age - Mind.RIPPLE_TICKS) / WAVE_TICKS).coerceIn(0f, 1f)
+        val seed = head.add(0.0, SEED_LIFT * (1 - sink) - SEED_DEPTH * sink, 0.0)
+        sprites += billboard(seed, camera, SEED_SIZE, BUBBLE_CELL, argb(SEED_TINT, 1f - sink * sink), toward = 0.02)
+    }
+
     /** [tell] on [body], where it is read: shifted to the viewer's side of the body, so the body does not hide it. */
     private fun tell(body: Entity, tell: Mind.Tell, age: Float, alpha: Float, camera: Vec3, partial: Float): Sprite {
         val (height, side) = ANCHORS.getValue(tell)
@@ -214,7 +267,7 @@ object MindSigns {
         return billboard(at, camera, size, tell.ordinal, argb(SIGN_TINT, alpha))
     }
 
-    /** The item a mind means to use, flat in the bubble and turned to the eye. */
+    /** An item flat in the bubble (or in a dream), turned to the eye. */
     private fun item(context: LevelRenderContext, centre: Vec3, camera: Vec3, raw: Int, alpha: Float, k: Float) {
         if (alpha < 0.5f) return // An item has no alpha of its own: it appears once the bubble has.
         val item = BuiltInRegistries.ITEM.byId(raw).takeIf { it != Items.AIR } ?: return
@@ -347,6 +400,19 @@ object MindSigns {
     private const val AURA_FADE_IN = 6f
     private const val AURA_ALPHA = 0.8f
     private const val AURA_BREATH = 0.06
+
+    private const val DREAM_REACH = 1.8
+    private const val DREAM_FADE_IN = 10f
+    private const val DREAM_HALO = 0.9
+    private const val DREAM_ITEM_SCALE = 1.6f
+
+    private const val MOUTH_DROP = 0.18
+    private const val WHISPER_RING = 0.22f
+    private const val SEED_SIZE = 0.09
+    private const val SEED_LIFT = 0.25
+    private const val SEED_DEPTH = 0.1
+    /** Iridescent: the pale blue gone a little violet. */
+    private const val SEED_TINT = 0xE2CCFF
 
     private const val RINGS = 3
     private const val RING_FROM = 0.4f

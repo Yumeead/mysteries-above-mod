@@ -38,6 +38,30 @@ fun mindRipple(level: ServerLevel, from: Entity, to: Entity) {
     mindSignature(level, from.eyePosition)
 }
 
+/**
+ * A cue whispered from [from]'s mouth to [to]'s ear: one thin ring and a seed sinking into the head. [to] sees none of it
+ * (the cue is taken in unnoticed), and there is no signature: nothing about it is loud.
+ */
+fun mindWhisper(level: ServerLevel, from: Entity, to: Entity) {
+    val middle = from.eyePosition.add(to.eyePosition).scale(0.5)
+    ModChannels.WORLD_EFFECT.sendTo(
+        PlayerLookup.around(level, middle, from.distanceTo(to) / 2.0 + AUDIENCE).filter { it !== to },
+        Mind(Mind.Kind.RIPPLE, from.id, to.id, Mind.RIPPLE_TICKS, Mind.WHISPER),
+    )
+}
+
+/** The Mental Dragon rearing up behind [caster] for [viewers], for [ticks]; [pale] for the caster's own faint sight. */
+fun mindLoom(viewers: Collection<ServerPlayer>, caster: Entity, ticks: Int, pale: Boolean = false) {
+    if (viewers.isEmpty()) return
+    ModChannels.WORLD_EFFECT.sendTo(viewers.toList(), Mind(Mind.Kind.LOOM, caster.id, caster.id, ticks, if (pale) Mind.PALE else 0))
+}
+
+/** A thing of [dreamer]'s dream beside them for [viewer] alone, lying towards [yaw]; [item] for a keepsake. */
+fun mindDream(viewer: ServerPlayer, dreamer: Entity, dream: Mind.Dream, yaw: Float, ticks: Int, item: Item? = null) {
+    val heading = Math.floorMod(yaw.toInt(), 360)
+    send(viewer, Mind(Mind.Kind.DREAM, viewer.id, dreamer.id, ticks, dream.ordinal or (heading shl 8), item?.let(BuiltInRegistries.ITEM::getId) ?: 0))
+}
+
 /** What [target]'s body gives away, shown to [viewer] alone where on the body each is read. */
 fun mindTells(viewer: ServerPlayer, target: Entity, tells: Set<Mind.Tell>, ticks: Int) {
     if (tells.isEmpty()) return
