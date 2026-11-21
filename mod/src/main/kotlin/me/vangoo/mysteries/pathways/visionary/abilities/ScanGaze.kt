@@ -1,65 +1,174 @@
 package me.vangoo.mysteries.pathways.visionary.abilities
 
+import me.vangoo.domain.PathwayBranding
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
+import me.vangoo.mysteries.ability.SessionEnd
+import me.vangoo.mysteries.ability.context.Beyonders
+import me.vangoo.mysteries.ability.context.Fizzle
+import me.vangoo.mysteries.ability.runtime.LiveTargeting
+import me.vangoo.mysteries.ability.session
+import me.vangoo.mysteries.ability.sessionRunning
+import me.vangoo.mysteries.ability.stopSession
+import me.vangoo.mysteries.ability.sustain
+import me.vangoo.mysteries.effect.ModSounds
+import me.vangoo.mysteries.effect.mindAura
+import me.vangoo.mysteries.effect.mindLens
+import me.vangoo.mysteries.effect.mindTells
+import me.vangoo.mysteries.effect.privateGlow
+import me.vangoo.mysteries.effect.privateSound
+import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.pathways.visionary.tellsOf
+import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.network.chat.Component
-import net.minecraft.world.entity.ai.attributes.Attributes
-import kotlin.math.roundToInt
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.entity.LivingEntity
+import java.util.UUID
 
 /**
- * Visionary, Seq. 9 (Spectator): **Scan Gaze**.
+ * Visionary, Seq. 9 (Spectator): **Body Language** (Visionary plan, §6.1). The identity is the old Scan Gaze's.
  *
- * A glance that reads a player's vitals — health, hunger, armour — off the action bar. `caster`
- * being a live `ServerPlayer` means every one of these is a single vanilla read; there is
- * nothing here for a service to add.
+ * Hold the gaze on someone for a second: the world past them greys, they stay in colour, and then up to three
+ * **tells** come up on their body where each is read — a trembling hand, a limp, fear in the face, eyes narrowed at
+ * the reader, something hidden at the heart. No numbers. The reader alone sees any of it; the target sees nothing.
+ *
+ * - **Seq. 8**, deeper, to the aura: a thin ring of the target's pathway colour round a Beyonder, as many rings as
+ *   they are strong ([mindAura]). A Telepathist's own tells read as calm ([me.vangoo.mysteries.pathways.visionary.ACTING_SEQUENCE]).
+ * - **Seq. 7**, constant and indirect: one cast keeps it open for a small upkeep, and whoever the gaze rests on for a
+ *   second is read with no cast at all. Someone the reader remembers ([GoodMemory]) is read through a wall too, and
+ *   then outlined, since the wall would hide the tells.
+ *
+ * Whoever is read is kept by Good Memory: reading a face is how it is remembered.
  */
 class ScanGaze : ActiveAbility(AbilityIdentity.of("visionary_scan_gaze")) {
 
-    override val displayName: Component = Component.literal("Сканування поглядом")
+    override val displayName: Component = Component.literal("Аналіз мови тіла")
 
     override val spiritualityCost: Int = 5
 
-    override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
+    override fun periodicCost(sequence: Sequence): Int = if (constant(sequence)) UPKEEP else 0
+
+    override fun cooldownSeconds(sequence: Sequence): Int = if (constant(sequence)) TOGGLE_COOLDOWN_SECONDS else COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Показує ХП, голод і броню гравця, на якого дивитесь.\n" +
-            "▪ З Посл. $ADVANCED_SEQUENCE і вище — ще й насичення та ефекти\n" +
-            "▪ Дальність $RANGE бл., відкат $COOLDOWN_SECONDS с",
+        if (constant(sequence)) {
+            "Ви читаєте тіло кожного, на кому затримали погляд на секунду. Тих, кого пам'ятаєте, читаєте й крізь стіну.\n" +
+                "▪ Видно прикмети й ауру Потойбічного: її колір каже шлях, кількість кілець каже силу\n" +
+                "▪ Дальність ${RANGE.toInt()} бл., витрата $UPKEEP духовності/с, повторне застосування вимикає"
+        } else {
+            "Затримайте погляд на цілі на секунду, і її тіло видасть, що з нею: тремтіння, кульгання, голод, страх, " +
+                "ворожість або щось приховане.\n" +
+                (if (sequence.level <= AURA_SEQUENCE) "▪ Видно й ауру Потойбічного: колір каже шлях, кількість кілець каже силу\n" else "") +
+                "▪ Бачите лише ви, ціль нічого не помічає\n" +
+                "▪ Дальність ${RANGE.toInt()} бл., відкат $COOLDOWN_SECONDS с"
+        },
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
-        val target = context.targeting.playerLookingAt(RANGE)
-            ?: return AbilityOutcome.failed("Немає цілі в радіусі $RANGE блоків")
+        if (constant(context.sequence)) return toggle(context)
 
-        val hp = (target.health * 10).roundToInt() / 10.0
-        val maxHp = (target.maxHealth * 10).roundToInt() / 10.0
-        val armor = target.getAttributeValue(Attributes.ARMOR).roundToInt()
+        val target = context.targeting.lookingAt(RANGE) ?: return AbilityOutcome.failed("Нікого немає під поглядом")
+        val beyonders = context.beyonders
+        val messaging = context.messaging
+        val ticket = context.cast
+        val targetId = target.uuid
+        mindLens(context.caster, Mind.Lens.FOCUS, HOLD_TICKS + LENS_AFTER_TICKS, target)
 
-        val line = StringBuilder("🔍 ${target.name.string}  ❤ $hp/$maxHp  🍖 ${target.foodData.foodLevel}/20  🛡 $armor")
-
-        if (context.sequence.level < ADVANCED_SEQUENCE) {
-            val saturation = (target.foodData.saturationLevel * 10).roundToInt() / 10.0
-            line.append("  ✦ Sat: $saturation")
-
-            val effects = target.activeEffects.take(2)
-            if (effects.isNotEmpty()) {
-                line.append("  ✦ ")
-                effects.forEach { effect ->
-                    line.append("${effect.effect.value().displayName.string} ${effect.amplifier + 1} (${effect.duration / 20}с) ")
+        context.session {
+            // The gaze is held a second; looking away breaks it, and the reading was never paid for.
+            repeat(HOLD_TICKS / HOLD_CHECK) {
+                waitTicks(HOLD_CHECK)
+                val reader = owner ?: return@session
+                if (LiveTargeting(reader).lookingAt(RANGE)?.uuid != targetId) {
+                    mindLens(reader, Mind.Lens.FOCUS, 1)
+                    messaging.hint(reader, Component.literal("Погляд зірвався"), Fizzle.SPARK)
+                    return@session
                 }
             }
+            val reader = owner ?: return@session
+            val sequence = beyonder?.sequence ?: return@session
+            ticket.complete()
+            read(reader, target, beyonders, sequence, indirect = false)
         }
+        return AbilityOutcome.Awaiting()
+    }
 
-        context.messaging.actionBar(context.caster, Component.literal(line.toString()))
+    /** Seq. 7: the reading stays open, and the gaze resting on someone for a second is the cast. */
+    private fun toggle(context: CastContext): AbilityOutcome {
+        if (context.sessionRunning) {
+            context.stopSession()
+            return AbilityOutcome.Done()
+        }
+        val beyonders = context.beyonders
+        val messaging = context.messaging
+        context.session {
+            var watching: UUID? = null
+            var watched = 0
+            val readAt = HashMap<UUID, Long>()
+            val end = sustain(periodTicks = HOLD_CHECK, upkeep = periodicCost) { reader ->
+                val sequence = beyonder?.sequence ?: return@sustain
+                val seen = LiveTargeting(reader).lookingAt(RANGE)
+                val target = seen ?: remembered(reader, beyonders)
+                if (target?.uuid != watching) {
+                    watching = target?.uuid
+                    watched = 0
+                    return@sustain
+                }
+                if (target == null) return@sustain
+                watched += HOLD_CHECK
+                val last = readAt[target.uuid]
+                if (watched < HOLD_TICKS || (last != null && ticksAlive - last < TELLS_TICKS)) return@sustain
+                readAt[target.uuid] = ticksAlive
+                read(reader, target, beyonders, sequence, indirect = seen == null)
+            }
+            if (end == SessionEnd.EXHAUSTED) messaging.hint(ownerId, Component.literal("Духовність скінчилась"), Fizzle.EMPTY)
+        }
         return AbilityOutcome.Done()
     }
 
+    /** A remembered body the reader looks straight towards, wall or no wall. */
+    private fun remembered(reader: ServerPlayer, beyonders: Beyonders): LivingEntity? {
+        val memory = GoodMemory.of(beyonders, reader) ?: return null
+        val look = reader.getViewVector(1f)
+        return memory.kept(reader.uuid).asSequence()
+            .mapNotNull { reader.level().getEntity(it) as? LivingEntity }
+            .filter { it.isAlive && it.distanceTo(reader) <= INDIRECT_RANGE }
+            .firstOrNull { it.boundingBox.center.subtract(reader.eyePosition).normalize().dot(look) > INDIRECT_AIM }
+    }
+
+    private fun read(reader: ServerPlayer, target: LivingEntity, beyonders: Beyonders, sequence: Sequence, indirect: Boolean) {
+        mindTells(reader, target, tellsOf(reader, target, beyonders, sequence), TELLS_TICKS)
+        val beyonder = beyonders.of(target.uuid)
+        if (beyonder != null && sequence.level <= AURA_SEQUENCE) {
+            mindAura(reader, target, PathwayBranding.liquidOf(beyonder.pathway.name), RINGS_AT_ZERO - beyonder.sequence.level, TELLS_TICKS)
+        }
+        if (indirect) privateGlow(reader, listOf(target), TELLS_TICKS)
+        privateSound(reader, target.eyePosition, ModSounds.MIND_WHISPER, 0.35f, 1.2f)
+        GoodMemory.of(beyonders, reader)?.remember(reader, target, GoodMemory.capacity(sequence))
+    }
+
+    private fun constant(sequence: Sequence): Boolean = sequence.level <= CONSTANT_SEQUENCE
+
     private companion object {
-        const val RANGE = 5.0
-        const val COOLDOWN_SECONDS = 10
-        const val ADVANCED_SEQUENCE = 9
+        const val RANGE = 12.0
+        const val INDIRECT_RANGE = 32.0
+
+        /** About six degrees: looking at where they are, not just their way. */
+        const val INDIRECT_AIM = 0.995
+        const val HOLD_TICKS = TICKS_PER_SECOND
+        const val HOLD_CHECK = 5
+        const val LENS_AFTER_TICKS = 10
+        const val TELLS_TICKS = 4 * TICKS_PER_SECOND
+        const val COOLDOWN_SECONDS = 4
+        const val TOGGLE_COOLDOWN_SECONDS = 2
+        const val UPKEEP = 1
+        const val AURA_SEQUENCE = 8
+        const val CONSTANT_SEQUENCE = 7
+
+        /** Seq. 9 shows one ring, Seq. 0 ten. */
+        const val RINGS_AT_ZERO = 10
     }
 }
