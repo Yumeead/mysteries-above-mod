@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.effect
 
+import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
@@ -59,6 +60,26 @@ fun mindEcho(viewers: Collection<ServerPlayer>, body: Entity, echo: Mind.Echo, t
     ModChannels.WORLD_EFFECT.sendTo(viewers.toList(), Mind(Mind.Kind.ECHO, body.id, body.id, ticks, echo.ordinal))
 }
 
+/** [target]'s aura for [viewer] alone: rings of its pathway's [color] round the body, [rings] of them for its strength. */
+fun mindAura(viewer: ServerPlayer, target: Entity, color: RgbColor, rings: Int, ticks: Int) {
+    send(viewer, Mind(Mind.Kind.AURA, viewer.id, target.id, ticks, color.packed, rings.coerceIn(1, MAX_AURA_RINGS)))
+}
+
+/** [viewer]'s view narrowed [factor] times for [ticks]; `1f` lets it go at once. */
+fun mindZoom(viewer: ServerPlayer, factor: Float, ticks: Int) {
+    send(viewer, Mind(Mind.Kind.ZOOM, viewer.id, viewer.id, ticks, (factor * 10).toInt().coerceIn(10, MAX_ZOOM_TENTHS)))
+}
+
+/** [viewer] keeps [body] in memory, at most [capacity] bodies: their client records how it moves while in sight. */
+fun mindKeep(viewer: ServerPlayer, body: Entity, capacity: Int) {
+    send(viewer, Mind(Mind.Kind.MEMORY, viewer.id, body.id, 1, Mind.Memory.KEEP.ordinal, capacity))
+}
+
+/** Every body [viewer] keeps replays its last seconds where it was last seen, within [Mind.RECALL_REACH] blocks. */
+fun mindRecall(viewer: ServerPlayer) {
+    send(viewer, Mind(Mind.Kind.MEMORY, viewer.id, viewer.id, 1, Mind.Memory.RECALL.ordinal))
+}
+
 /** The pathway's signature: a heartbeat, two knocks, and a far whisper. Heard by all near [at]. */
 fun mindSignature(level: ServerLevel, at: Vec3) {
     level.playSound(null, at.x, at.y, at.z, ModSounds.MIND_PULSE, SoundSource.PLAYERS, 1f, 1f)
@@ -70,3 +91,6 @@ private fun send(viewer: ServerPlayer, payload: Mind) = ModChannels.WORLD_EFFECT
 
 /** How far past the line between the two a ripple is still seen. */
 private const val AUDIENCE = 32.0
+
+private const val MAX_AURA_RINGS = 10
+private const val MAX_ZOOM_TENTHS = 40

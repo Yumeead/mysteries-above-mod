@@ -1,6 +1,9 @@
 package me.vangoo.mysteries.client.render
 
+import me.vangoo.domain.PathwayBranding
+import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
 import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind.Echo
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
@@ -12,15 +15,22 @@ import kotlin.math.sin
 /**
  * Echoes: see-through doubles of a body — the same model in the same pose, tinted the pathway's pale blue and faded.
  * What the Visionary sees of a mind laid over the body it belongs to: a head that splits in two under a blow, the
- * body a breath ahead of where it means to go, a hidden body sliding back into its place.
+ * body a breath ahead of where it means to go, a hidden body sliding back into its place, a moving body dragging a
+ * trace in a sharpened eye — and memories, bodies replaying where they were last seen.
  *
  * The double is vanilla's "invisible to all but the viewer" body ([Lashes.double]); its white at 15 % becomes the
  * echo's own colour while it is submitted ([me.vangoo.mysteries.mixin.client.EchoTintMixin]). The layers (armour,
  * the item in hand) are not drawn on it: an echo is the body, not the kit.
+ *
+ * **Memories are recorded here, not on the server** (Good Memory, plan §6.2). The server says whom the Spectator keeps
+ * ([Mind.Memory.KEEP]); while a kept body is in this client's sight its positions go into a short tape, which freezes
+ * when the body leaves sight and starts over when it comes back. [Mind.Memory.RECALL] plays every tape back where it
+ * was recorded. The double still needs the live body for its model, so a body this client no longer tracks is not
+ * recalled.
  */
 object Echoes {
 
-    private class Shown(val entity: Int, val echo: Echo, val ticks: Int) {
+    private class Shown(val entity: Int, val echo: Echo, var ticks: Int) {
         var age = 0
 
         /** Where the body was last tick, and how far it goes in one, smoothed: a teleported body has no motion of its own. */
@@ -28,7 +38,19 @@ object Echoes {
         var step: Vec3 = Vec3.ZERO
     }
 
+    private class Tape {
+        val path = ArrayDeque<Vec3>()
+        var seenAt = Int.MIN_VALUE
+    }
+
+    private class Replay(val entity: Int, val path: List<Vec3>) {
+        var age = 0
+    }
+
     private val shown = mutableListOf<Shown>()
+    private val tapes = LinkedHashMap<Int, Tape>()
+    private val replays = mutableListOf<Replay>()
+    private var clock = 0
 
     /** The tint of the double being submitted right now; `null` outside one, so vanilla's own see-through bodies stay. */
     private var current: Int? = null
@@ -36,28 +58,92 @@ object Echoes {
     @JvmStatic
     fun tint(original: Int): Int = current ?: original
 
-    fun accept(payload: WorldEffectPayload.Mind) {
+    fun accept(payload: Mind) {
+        if (payload.kind == Mind.Kind.MEMORY) return remember(payload)
         val echo = Echo.entries.getOrNull(payload.detail) ?: return
+        val still = shown.firstOrNull { it.entity == payload.to && it.echo == echo }
+        // A lead or a trail resent while it shows carries on: starting over would blink it out and in.
+        if (still != null && echo in CARRIED_ON) {
+            still.ticks = still.age + payload.ticks
+            return
+        }
         shown.removeAll { it.entity == payload.to && it.echo == echo }
         shown += Shown(payload.to, echo, payload.ticks)
     }
 
+    private fun remember(payload: Mind) {
+        when (Mind.Memory.entries.getOrNull(payload.detail)) {
+            Mind.Memory.KEEP -> {
+                tapes.remove(payload.to)
+                tapes[payload.to] = Tape()
+                while (tapes.size > payload.subject.coerceAtLeast(1)) tapes.remove(tapes.keys.first())
+            }
+            Mind.Memory.RECALL -> {
+                val me = Minecraft.getInstance().player ?: return
+                val level = me.level()
+                for ((id, tape) in tapes) {
+                    val end = tape.path.lastOrNull() ?: continue
+                    if (level.getEntity(id) == null || end.distanceTo(me.position()) > Mind.RECALL_REACH) continue
+                    replays.removeAll { it.entity == id }
+                    replays += Replay(id, tape.path.toList())
+                }
+            }
+            null -> {}
+        }
+    }
+
     fun tick() {
-        val level = Minecraft.getInstance().level
+        val mc = Minecraft.getInstance()
+        val level = mc.level
+        clock++
         for (echo in shown) {
             val at = level?.getEntity(echo.entity)?.position() ?: continue
             echo.last?.let { echo.step = echo.step.lerp(at.subtract(it), STEP_SMOOTHING) }
             echo.last = at
         }
         shown.removeAll { ++it.age >= it.ticks }
+
+        val me = mc.player
+        if (level != null && me != null) {
+            for ((id, tape) in tapes) {
+                val body = level.getEntity(id) ?: continue
+                if (!me.hasLineOfSight(body)) continue
+                if (tape.seenAt != clock - 1) tape.path.clear()
+                tape.seenAt = clock
+                tape.path.addLast(body.position())
+                while (tape.path.size > Mind.MEMORY_TICKS) tape.path.removeFirst()
+            }
+        }
+        replays.removeAll { replay ->
+            val done = ++replay.age >= replay.path.size + MEMORY_LINGER
+            if (done && level != null) crumble(level, replay)
+            done
+        }
+    }
+
+    /** A memory that has played out falls apart into thought motes where it stood. */
+    private fun crumble(level: net.minecraft.client.multiplayer.ClientLevel, replay: Replay) {
+        val body = level.getEntity(replay.entity) ?: return
+        val at = replay.path.last()
+        val random = level.random
+        repeat(MOTES) {
+            val angle = random.nextDouble() * 2 * PI
+            level.addParticle(
+                ModParticles.thought(VISIONARY), at.x + (random.nextDouble() - 0.5) * body.bbWidth,
+                at.y + random.nextDouble() * body.bbHeight, at.z + (random.nextDouble() - 0.5) * body.bbWidth,
+                kotlin.math.cos(angle), 0.2, sin(angle),
+            )
+        }
     }
 
     fun clear() {
         shown.clear()
+        tapes.clear()
+        replays.clear()
     }
 
     fun submit(context: LevelRenderContext) {
-        if (shown.isEmpty()) return
+        if (shown.isEmpty() && replays.isEmpty()) return
         val mc = Minecraft.getInstance()
         val level = mc.level ?: return
         val partial = mc.deltaTracker.getGameTimeDeltaPartialTick(false)
@@ -66,20 +152,34 @@ object Echoes {
             val body = level.getEntity(echo.entity) ?: continue
             val t = ((echo.age + partial) / echo.ticks).coerceIn(0f, 1f)
             for ((offset, alpha) in doubles(echo, body, t, partial)) {
-                if (alpha <= 0.01f) continue
-                current = (alpha.coerceIn(0f, 1f) * 255).toInt() shl 24 or PALE
-                try {
-                    Lashes.double(context, body, body.getPosition(partial).add(offset), partial, camera)
-                } finally {
-                    current = null
-                }
+                draw(context, body, body.getPosition(partial).add(offset), alpha, partial, camera)
             }
+        }
+        for (replay in replays) {
+            val body = level.getEntity(replay.entity) ?: continue
+            val age = replay.age + partial
+            val i = age.toInt().coerceAtMost(replay.path.size - 1)
+            val at = replay.path[i].lerp(replay.path[(i + 1).coerceAtMost(replay.path.size - 1)], (age - i).toDouble().coerceIn(0.0, 1.0))
+            val alpha = MEMORY_ALPHA * minOf(age / MEMORY_FADE_IN, (replay.path.size + MEMORY_LINGER - age) / MEMORY_LINGER, 1f)
+            draw(context, body, at, alpha, partial, camera)
+        }
+    }
+
+    private fun draw(context: LevelRenderContext, body: Entity, at: Vec3, alpha: Float, partial: Float, camera: Vec3) {
+        if (alpha <= 0.01f) return
+        current = (alpha.coerceIn(0f, 1f) * 255).toInt() shl 24 or PALE
+        try {
+            Lashes.double(context, body, at, partial, camera)
+        } finally {
+            current = null
         }
     }
 
     /** Where each double of [body] stands off it and how strongly it shows, at [t] (0 → 1) of its life. */
     private fun doubles(shown: Shown, body: Entity, t: Float, partial: Float): List<Pair<Vec3, Float>> {
         val swell = sin(t * PI).toFloat()
+        // A lead or a trail is extended while it lasts, so it fades by its age, not by a share of a life that grows.
+        val carried = minOf((shown.age + partial) / CARRIED_FADE_IN, (shown.ticks - shown.age - partial) / CARRIED_FADE_OUT, 1f)
         return when (shown.echo) {
             // Two doubles part to either side and close again: a head that does not know which of it is real.
             Echo.SPLIT -> {
@@ -87,12 +187,14 @@ object Echoes {
                 listOf(side to SPLIT_ALPHA * swell, side.reverse() to SPLIT_ALPHA * swell)
             }
             // A breath ahead of where it is going: its own motion carried on.
-            Echo.LEAD -> listOf(shown.step.scale(LEAD_TICKS.toDouble()) to LEAD_ALPHA * minOf(1f, swell * 3f))
+            Echo.LEAD -> listOf(shown.step.scale(LEAD_TICKS.toDouble()) to LEAD_ALPHA * carried)
             // Slides in from behind into its own place and becomes it.
             Echo.SETTLE -> {
                 val eased = 1 - (1 - t) * (1 - t)
                 listOf(body.getViewVector(partial).multiply(1.0, 0.0, 1.0).scale(-SETTLE_REACH * (1 - eased)) to SETTLE_ALPHA * (1 - t))
             }
+            // Dragged behind: where it was a moment ago, fainter the further back.
+            Echo.TRAIL -> (1..TRAIL_DOUBLES).map { k -> shown.step.scale(-TRAIL_TICKS.toDouble() * k) to TRAIL_ALPHA * carried / k }
         }
     }
 
@@ -104,6 +206,8 @@ object Echoes {
 
     /** The pathway's blue, paled towards white: a double is a ghost of the body, not a coat of paint on it. */
     private const val PALE = 0xB4CDF6
+    private val VISIONARY = PathwayBranding.liquidOf("Visionary")
+    private val CARRIED_ON = setOf(Echo.LEAD, Echo.TRAIL)
 
     private const val SPLIT_REACH = 0.35
     private const val SPLIT_ALPHA = 0.5f
@@ -111,5 +215,14 @@ object Echoes {
     private const val LEAD_ALPHA = 0.4f
     private const val SETTLE_REACH = 1.4
     private const val SETTLE_ALPHA = 0.6f
+    private const val TRAIL_TICKS = 4
+    private const val TRAIL_DOUBLES = 2
+    private const val TRAIL_ALPHA = 0.3f
+    private const val CARRIED_FADE_IN = 4f
+    private const val CARRIED_FADE_OUT = 6f
     private const val STEP_SMOOTHING = 0.5
+    private const val MEMORY_ALPHA = 0.5f
+    private const val MEMORY_FADE_IN = 6f
+    private const val MEMORY_LINGER = 10f
+    private const val MOTES = 14
 }

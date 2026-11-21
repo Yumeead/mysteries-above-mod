@@ -30,6 +30,8 @@ import kotlin.math.sin
  *   hands, a limp by the feet, fear by the face), coming up one after another and fading. For the reader alone.
  * - **Thoughts:** a bubble over the head with what the mind is busy with inside it: an item it means to use, a small
  *   figure of whoever it thinks of, a sign for flight, sleep or hunger. For the reader alone.
+ * - **Aura:** thin rings of a Beyonder's pathway colour behind the body, one inside another, as many as they are
+ *   strong, breathing. For the reader alone.
  * - **Ripple:** a double ring with an oily film runs from the caster's eyes to the target's head, three rings a tick
  *   apart, square to the way they run; where they arrive the air bends ([Refraction]) and the target's head splits.
  *
@@ -50,9 +52,14 @@ object MindSigns {
         var age = 0
     }
 
+    private class Aura(val entity: Int, val rgb: Int, val rings: Int, val ticks: Int) {
+        var age = 0
+    }
+
     private val tells = mutableListOf<Tells>()
     private val thoughts = mutableListOf<Thought>()
     private val ripples = mutableListOf<Ripple>()
+    private val auras = mutableListOf<Aura>()
 
     /** Whether some ripple is bending the air this frame: the frame's colour must be copied for it. */
     val bending: Boolean get() = ripples.any { it.age >= Mind.RIPPLE_TICKS - 1 }
@@ -72,6 +79,10 @@ object MindSigns {
                 ripples += Ripple(payload.from, payload.to)
                 Echoes.accept(WorldEffectPayload.Mind(Mind.Kind.ECHO, payload.to, payload.to, Mind.RIPPLE_TICKS + SPLIT_TICKS, Mind.Echo.SPLIT.ordinal))
             }
+            Mind.Kind.AURA -> {
+                auras.removeAll { it.entity == payload.to }
+                auras += Aura(payload.to, payload.detail, payload.subject.coerceIn(1, MAX_RINGS), payload.ticks)
+            }
             else -> {}
         }
     }
@@ -80,16 +91,18 @@ object MindSigns {
         tells.removeAll { ++it.age >= it.ticks }
         thoughts.removeAll { ++it.age >= it.ticks }
         ripples.removeAll { ++it.age >= Mind.RIPPLE_TICKS + WAVE_TICKS }
+        auras.removeAll { ++it.age >= it.ticks }
     }
 
     fun clear() {
         tells.clear()
         thoughts.clear()
         ripples.clear()
+        auras.clear()
     }
 
     fun submit(context: LevelRenderContext) {
-        if (tells.isEmpty() && thoughts.isEmpty() && ripples.isEmpty()) return
+        if (tells.isEmpty() && thoughts.isEmpty() && ripples.isEmpty() && auras.isEmpty()) return
         val mc = Minecraft.getInstance()
         val level = mc.level ?: return
         val partial = mc.deltaTracker.getGameTimeDeltaPartialTick(false)
@@ -128,6 +141,21 @@ object MindSigns {
                 Mind.Thought.HUNGER -> sprites += billboard(centre, camera, ICON_SIZE * k, Mind.Tell.HUNGER.ordinal, argb(SIGN_TINT, alpha), toward = 0.01)
                 Mind.Thought.ITEM -> item(context, centre, camera, shown.subject, alpha, k.toFloat())
                 Mind.Thought.TARGET -> figure(context, centre, camera, level.getEntity(shown.subject), partial, alpha, k.toFloat())
+            }
+        }
+
+        for (aura in auras) {
+            val body = level.getEntity(aura.entity) ?: continue
+            // Behind the body and turned to the eye, so the body stands in the middle of its own rings.
+            val centre = body.getPosition(partial).add(0.0, body.bbHeight * 0.5, 0.0)
+            for (ring in 0 until aura.rings) {
+                // From the innermost out, a couple of ticks apart, each breathing a beat behind the one inside it.
+                val age = aura.age + partial - ring * AURA_STAGGER
+                val alpha = fade(age, aura.ticks - ring * AURA_STAGGER, AURA_FADE_IN) * AURA_ALPHA
+                if (alpha <= 0f) continue
+                val breath = 1 + AURA_BREATH * sin(age * 0.2 + ring)
+                val size = body.bbHeight * (AURA_INNER + AURA_STEP * ring) * breath
+                sprites += billboard(centre, camera, size, RING_CELL, argb(aura.rgb, alpha), toward = -body.bbWidth.toDouble())
             }
         }
 
@@ -311,6 +339,14 @@ object MindSigns {
     private const val ICON_SIZE = 0.36
     private const val ITEM_SIZE = 0.34f
     private const val FIGURE_HEIGHT = 0.36f
+
+    private const val MAX_RINGS = 10
+    private const val AURA_INNER = 1.15
+    private const val AURA_STEP = 0.16
+    private const val AURA_STAGGER = 2
+    private const val AURA_FADE_IN = 6f
+    private const val AURA_ALPHA = 0.8f
+    private const val AURA_BREATH = 0.06
 
     private const val RINGS = 3
     private const val RING_FROM = 0.4f

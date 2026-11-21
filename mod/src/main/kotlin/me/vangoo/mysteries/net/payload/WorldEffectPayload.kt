@@ -349,7 +349,19 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
 
             /** A see-through double of [to] for [ticks]: [detail] is an [Echo], how it moves. */
             ECHO,
+
+            /** [to]'s aura for [ticks]: [detail] its pathway's colour, [subject] how many rings (how strong it is). */
+            AURA,
+
+            /** The viewer's sight narrowed [detail] / 10 times for [ticks], as a spyglass narrows it; 10 lets it go. */
+            ZOOM,
+
+            /** The viewer's memory: [detail] is a [Memory]; [to] the body kept, [subject] how many it holds at most. */
+            MEMORY,
         }
+
+        /** What a memory does: keeps a body (the client records its motion while it is in sight), or replays them all. */
+        enum class Memory { KEEP, RECALL }
 
         /** How a mind's sight is bent: one preset of `MindLens` each. */
         enum class Lens { FOCUS, FRENZY, AWE, CALM, TRANCE, BLINDSPOT, DREAM }
@@ -360,12 +372,21 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         /** What a mind is busy with. */
         enum class Thought { TARGET, ITEM, FLEE, SLEEP, HUNGER }
 
-        /** How a double moves: splits off the body and back, runs ahead of where it goes, or slides into its place. */
-        enum class Echo { SPLIT, LEAD, SETTLE }
+        /**
+         * How a double moves: splits off the body and back, runs ahead of where it goes, slides into its place, or drags
+         * behind it. Resending a [LEAD] or a [TRAIL] that is still shown extends it rather than starting it over.
+         */
+        enum class Echo { SPLIT, LEAD, SETTLE, TRAIL }
 
         companion object {
             /** Ticks a ripple takes from the eyes to the head. Shared, so the blow lands when the rings do. */
             const val RIPPLE_TICKS = 6
+
+            /** How far from the viewer a kept body is still recalled. */
+            const val RECALL_REACH = 64.0
+
+            /** Ticks of motion a memory keeps of each body, and replays. */
+            const val MEMORY_TICKS = 60
         }
     }
 

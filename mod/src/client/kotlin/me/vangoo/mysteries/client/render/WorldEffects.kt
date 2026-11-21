@@ -94,7 +94,8 @@ object WorldEffects : HudElement {
             is WorldEffectPayload.Vision -> me.vangoo.mysteries.client.hud.DreamVision.accept(payload)
             is WorldEffectPayload.Mind -> when (payload.kind) {
                 WorldEffectPayload.Mind.Kind.LENS -> MindLens.accept(payload)
-                WorldEffectPayload.Mind.Kind.ECHO -> Echoes.accept(payload)
+                WorldEffectPayload.Mind.Kind.ECHO, WorldEffectPayload.Mind.Kind.MEMORY -> Echoes.accept(payload)
+                WorldEffectPayload.Mind.Kind.ZOOM -> Zoom.accept(payload)
                 else -> MindSigns.accept(payload)
             }
         }
@@ -127,6 +128,7 @@ object WorldEffects : HudElement {
         Marks.tick()
         MindLens.tick()
         Echoes.tick()
+        Zoom.tick()
         MindSigns.tick()
         me.vangoo.mysteries.client.hud.DreamVision.tick()
     }
@@ -147,6 +149,7 @@ object WorldEffects : HudElement {
         Marks.clear()
         MindLens.clear()
         Echoes.clear()
+        Zoom.clear()
         MindSigns.clear()
         me.vangoo.mysteries.client.hud.DreamVision.clear()
         flash = 0f
