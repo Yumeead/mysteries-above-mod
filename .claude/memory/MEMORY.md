@@ -20,7 +20,8 @@
 - [No dots, arrows, dashes in player text](player-text-no-dots-arrows-dashes.md) — never `·`, `→`, `—` or UI-explaining hints in anything the player reads; ~336 old literals remain
 - [Marionette will and orders](marionette-will-and-orders.md) — 15.11 decisions: no own will, follow/come/guard/assist semantics, weapons+kits, gather/arm removed, arrow switch, left panel, 4 s pin
 - [Justiciar effects rework](justiciar-effects-design.md) — Seq. 9–5 merged; Seq. 8 (Jurisdiction, Intuition, Recognition + «Справи» tab) on feat/justiciar-sheriff; left: Gaze, Brand attributes
-- [Visionary rework plan](visionary-rework-plan.md) — docs/pathways/visionary-rework-plan.md: phases 0–2 on spike/visionary-phase0 (§8.1–8.3), phase 2 uncommitted, §10 approved (20.11)
+- [Visionary rework plan](visionary-rework-plan.md) — docs/pathways/visionary-rework-plan.md: phases 0–3 on spike/visionary-phase0 (§8.1–8.4), phase 3 uncommitted, §10 approved (20.11)
 - [Full restraint, not attributes](full-restraint-not-attributes.md) — any power that roots/binds/stuns calls Restraints.hold; never Slowness 255, attribute maxing or teleport anchors (user, 19.11)
 - [Recall needs a live body](visionary-recall-needs-live-body.md) — Good Memory replay skips far/unloaded bodies, uses today's pose; revisit at Visionary phase 7
 - [Copy frames out of build](copy-frames-out-of-build.md) — frames for the user go to mod/run/screenshots/<topic>/; any gradle run wipes mod/build/run
+- [Mind control takes the controls](mind-control-takes-the-controls.md) — a power that moves a player drives them (turn, walk, jump), never pulls; own keys resist; self-Appeasement always works (user, 21.11)

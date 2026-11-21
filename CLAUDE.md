@@ -300,6 +300,7 @@ ArchUnit-тест; тут її стереже компілятор — не до
 | `ServerPlayer.teleportTo(x, y, z)` | зберігає клієнтові швидкість (`Relative.DELTA`): гравця виносить за точку. Ставити `connection.teleport(PositionMoveRotation(at, Vec3.ZERO, 0f, 0f), Relative.ROTATION)` |
 | `Level.getHeight(...)` для незавантаженого чанка | мовчки віддає `sea_level + 1`; спершу завантажити чанк |
 | `Screen.render(…, partialTick)` — частка тіку | аргумент `partialTick` у `Screen.extractRenderState` — це `getGameTimeDeltaTicks()` (**тривалість кадру**), не частка; для анімацій брати `minecraft.deltaTracker.getGameTimeDeltaPartialTick(false)` |
+| `Items.WHITE_BED` та інші кольорові варіанти | `Items.BED.white()` — кольорові блоки стали `ColorCollection` |
 
 **Пастка компонентів у тестах.** Симптом — `NullPointerException: Components not bound
 yet` із конструктора `ItemStack`, і виглядає він як помилка в тому, хто стек будує.
