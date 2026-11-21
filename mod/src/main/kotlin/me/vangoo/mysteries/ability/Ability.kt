@@ -75,6 +75,12 @@ abstract class Ability(
 
     override fun cooldownSeconds(sequence: Sequence): Int = 0
 
+    /**
+     * Whether the power can be called on while bound ([Restraints]). Only a power that works on the caster's own mind
+     * and nothing else (Appeasement on oneself): bonds hold the body, not the thought.
+     */
+    open val castsWhileRestrained: Boolean get() = false
+
     /** An extra cast condition on top of ownership, cooldown and spirituality. */
     open fun canCast(context: CastContext): Boolean = true
 
