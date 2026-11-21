@@ -36,7 +36,7 @@ fun tellsOf(reader: Entity, body: LivingEntity, beyonders: Beyonders, sequence: 
     if (body is Player && body.foodData.foodLevel < HUNGRY) tells += Mind.Tell.HUNGER
     if (health < 0.25f || (body.isSprinting && movingAway(body, reader))) tells += Mind.Tell.FEAR
     if (hostileTo(body, reader)) tells += Mind.Tell.HOSTILE
-    if (body.isInvisible || Disguise.isWorn(body.uuid)) tells += Mind.Tell.HIDDEN
+    if (body.isInvisible || Disguise.isWorn(body.uuid) || Psyche.has(body, Psyche.Mark.CUE)) tells += Mind.Tell.HIDDEN
     return tells
 }
 

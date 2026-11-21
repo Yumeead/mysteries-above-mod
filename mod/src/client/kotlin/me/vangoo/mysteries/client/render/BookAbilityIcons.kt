@@ -185,7 +185,7 @@ object BookAbilityIcons {
         "card" to "fool_paper_substitution",
         "moon" to "sun_night_vision visionary_dream_traversal",
         "chains" to "justiciar_brand_of_restraint justiciar_power_prohibition",
-        "spiral" to "error_mental_disruption visionary_surge_of_insanity",
+        "spiral" to "error_mental_disruption visionary_awe visionary_surge_of_insanity",
         "crown" to "justiciar_authority",
     )
 

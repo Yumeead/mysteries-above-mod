@@ -2,169 +2,255 @@ package me.vangoo.mysteries.pathways.visionary.abilities
 
 import me.vangoo.domain.services.SequenceScaler
 import me.vangoo.domain.valueobjects.AbilityIdentity
+import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.Restraints
+import me.vangoo.mysteries.ability.context.Fizzle
+import me.vangoo.mysteries.ability.session
+import me.vangoo.mysteries.effect.ModParticles
+import me.vangoo.mysteries.effect.ModSounds
+import me.vangoo.mysteries.effect.mindDream
+import me.vangoo.mysteries.effect.mindLens
+import me.vangoo.mysteries.effect.mindRipple
+import me.vangoo.mysteries.effect.privateSound
+import me.vangoo.mysteries.effect.privateText
+import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.pathways.visionary.gap
+import me.vangoo.mysteries.pathways.visionary.glaze
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
+import net.fabricmc.fabric.api.message.v1.ServerMessageEvents
+import net.minecraft.core.BlockPos
+import net.minecraft.core.GlobalPos
 import net.minecraft.network.chat.Component
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
-import net.minecraft.stats.Stats
-import net.minecraft.world.effect.MobEffectInstance
-import net.minecraft.world.effect.MobEffects
+import net.minecraft.util.Mth
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.ai.memory.MemoryModuleType
+import net.minecraft.world.entity.npc.villager.Villager
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
-import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.AbstractCandleBlock
+import net.minecraft.world.phys.Vec3
+import java.util.UUID
+import kotlin.math.atan2
 import kotlin.math.roundToInt
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * Visionary, Seq. 7 (Psychiatrist): **Telepathy**.
+ * Visionary, Seq. 7 (Psychiatrist): **Telepathy** (Visionary plan, §6.8).
  *
- * Touch a player, and their mind is isolated for a few seconds. Let the Psychiatrist in — hold
- * shift until the isolation lifts — and three fragments of the deep mind come loose along with
- * a moment of clarity; resist, and only surface thoughts leak out, along with the pain of the
- * intrusion.
+ * Through a medium — a lit candle in the world near the target, and a pinch of glowstone dust spent — the Psychiatrist
+ * puts someone into a partial trance and speaks straight with their heart and mind.
  *
- * ## Consent is read once, at the deadline
+ * 1. The candle's flame sways and grows; whoever watches it for two seconds is in a trance (held by [Restraints]).
+ *    A villager simply yields.
+ * 2. A player is asked, in words only they see, and crouching lets the Psychiatrist in. Not letting them in is a contest
+ *    of Sequences: a mind at least as weak as the caster's loses it.
+ * 3. Let in: for thirty seconds what either of them says in chat is heard by the other alone, as words over the
+ *    speaker's head. And the caster goes down to the bottom of the target's dream: their sight greys into the Sea, and
+ *    round the target three things of the dream come up for a few seconds, seen by the caster alone — a pale bed lying
+ *    towards the real one, the thing they keep closest, a grave towards where they last died.
+ * 4. Kept out: one thing of the dream only, and the intrusion hurts the target.
  *
- * The plugin's `monitorSneaking` watched for a sneak toggle mid-window. Reading
- * [ServerPlayer.isShiftKeyDown] once when the isolation ends says the same thing — "were you
- * still holding it when I asked" — for one scheduled callback instead of a subscription that
- * has to be told apart from a stray toggle earlier in the window.
+ * ## Talk goes through chat
  *
- * ## One resource instead of five
- *
- * The plugin's "greed analysis" scored five ore types against their crafted uses. What
- * survives is the beat, not the spreadsheet: how much of the rarest thing a person hoards says
- * enough on its own, and vanilla's own [Stats] already keeps the count — nothing to log by hand.
+ * The line typed is the line thought: `ALLOW_CHAT_MESSAGE` refuses it to the room and hangs it over the speaker's head
+ * for the partner alone ([privateText]) — the same hook a possession and a mask already say their lines through.
  */
 class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
 
     override val displayName: Component = Component.literal("Телепатія")
 
-    override val spiritualityCost: Int = BASE_COST
+    override val spiritualityCost: Int = 60
 
     override fun cooldownSeconds(sequence: Sequence): Int =
         (BASE_COOLDOWN_SECONDS / SequenceScaler.calculateMultiplier(sequence.level, SequenceScaler.ScalingStrategy.MODERATE)).roundToInt()
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Вимагає дотику й трьох інгредієнтів. Ізолює розум цілі на ${WAIT_SECONDS}с.\n" +
-            "▪ Тримає [Shift] до кінця — впускає вас, дізнаєтесь 3 таємниці\n" +
-            "▪ Ні — опирається, ви бачите лише уривки, а вона відчуває біль\n" +
-            "▪ Інгредієнти: свічка, світлопил, ферментоване око павука",
+        "Через полум'я свічки вводить ціль у транс і говорить з її розумом. Біля цілі має горіти свічка, а у вас бути світлопил.\n" +
+            "▪ Ціль дві секунди дивиться на вогонь і завмирає; гравець може впустити вас, присівши\n" +
+            "▪ Впустила або слабша за вас: ${TALK_TICKS / TICKS_PER_SECOND} с ваш чат чує лише вона, " +
+            "а ви бачите на дні її сну дім, найдорожчу річ і місце смерті\n" +
+            "▪ Сильніша й не впустила: ви бачите лише одне, а вона відчуває біль\n" +
+            "▪ Дальність ${RANGE.toInt()} бл.",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
-        val target = context.targeting.lookingAt(RANGE) as? ServerPlayer
-            ?: return AbilityOutcome.failed("Потрібно підійти впритул до живої цілі")
-        if (target.uuid == context.caster.uuid) return AbilityOutcome.failed("Не можна читати свої думки")
-
-        val inventory = context.caster.inventory
-        if (!INGREDIENTS.all { inventory.countItem(it) > 0 }) {
-            return AbilityOutcome.failed("Немає інгредієнтів (свічка + світлопил + ферментоване око)")
+        val target = context.targeting.lookingAt(RANGE)?.takeIf { it is ServerPlayer || it is Villager }
+            ?: return AbilityOutcome.failed("Під поглядом немає людини")
+        val candle = candleNear(context.level, target) ?: return AbilityOutcome.failed("Біля цілі має горіти свічка")
+        if (!context.caster.isCreative && context.caster.inventory.countItem(Items.GLOWSTONE_DUST) == 0) {
+            return AbilityOutcome.failed("Потрібен світлопил")
         }
-        INGREDIENTS.forEach { ingredient ->
-            inventory.clearOrCountMatchingItems({ stack -> stack.`is`(ingredient) }, 1, inventory)
+        val ticket = context.cast
+        val beyonders = context.beyonders
+        val messaging = context.messaging
+        val scheduling = context.scheduling
+        val level = context.level
+        val flame = Vec3.atBottomCenterOf(candle).add(0.0, FLAME_HEIGHT, 0.0)
+
+        context.session {
+            try {
+                // The flame sways and grows; whoever watches it long enough is taken by it.
+                var watched = 0
+                var age = 0
+                while (watched < GAZE_TICKS) {
+                    if (age >= FLAME_TICKS || !target.isAlive || !isCandleLit(level, candle)) {
+                        messaging.hint(ownerId, Component.literal("Ціль не подивилась на вогонь"), Fizzle.SPARK)
+                        return@session
+                    }
+                    waitTicks(STEP_TICKS)
+                    age += STEP_TICKS
+                    sway(level, flame, age)
+                    if (target !is ServerPlayer || watches(target, flame)) watched += STEP_TICKS
+                }
+                val caster = owner ?: return@session
+                val sequence = beyonder?.sequence ?: return@session
+                ticket.complete()
+                if (!caster.isCreative) caster.inventory.clearOrCountMatchingItems({ it.`is`(Items.GLOWSTONE_DUST) }, 1, caster.inventory)
+                Restraints.hold(target, CONSENT_TICKS + DREAM_TICKS)
+                glaze(target, CONSENT_TICKS + DREAM_TICKS, scheduling)
+                level.playSound(null, flame.x, flame.y, flame.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 0.5f)
+
+                var letIn = target !is ServerPlayer
+                if (target is ServerPlayer) {
+                    mindLens(target, Mind.Lens.TRANCE, CONSENT_TICKS)
+                    privateText(target, flame.add(0.0, ASK_LIFT, 0.0), Component.literal(ASK), CONSENT_TICKS, ASK_TINT)
+                    repeat(CONSENT_TICKS / STEP_TICKS) {
+                        waitTicks(STEP_TICKS)
+                        if (target.isShiftKeyDown) letIn = true
+                    }
+                }
+                val me = owner ?: return@session
+                val won = letIn || gap(beyonders, sequence, target) >= 0
+                mindLens(me, Mind.Lens.DREAM, DREAM_TICKS, target)
+                privateSound(me, target.eyePosition, ModSounds.DREAM_CHIME, 0.8f, 0.8f)
+                if (won) {
+                    dream(me, target, all = true)
+                    if (target is ServerPlayer) talk(me, target, level.server.tickCount.toLong())
+                } else {
+                    dream(me, target, all = false)
+                    mindRipple(level, me, target)
+                    target.hurtServer(level, level.damageSources().indirectMagic(me, me), PAIN)
+                    if (target is ServerPlayer) privateSound(target, target.eyePosition, ModSounds.MIND_PULSE, 1f, 1.2f)
+                }
+                waitTicks(DREAM_TICKS)
+            } finally {
+                if (Restraints.isRestrained(target)) Restraints.release(target)
+            }
         }
-
-        val multiplier = SequenceScaler.calculateMultiplier(context.sequence.level, SequenceScaler.ScalingStrategy.MODERATE)
-        val waitTicks = (WAIT_SECONDS * TICKS_PER_SECOND * multiplier).roundToInt()
-
-        target.addEffect(MobEffectInstance(MobEffects.BLINDNESS, waitTicks, 255))
-        // The isolated mind leaves the body standing; only a crouch, the consent, is left to it.
-        Restraints.hold(target, waitTicks)
-        context.level.playSound(null, target.x, target.y, target.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1f, 0.5f)
-
-        context.messaging.tell(target, Component.literal("░░░ 👁 ВАШ РОЗУМ ІЗОЛЬОВАНО 👁 ░░░"))
-        context.messaging.tell(target, Component.literal("Хтось торкнувся вашої свідомості."))
-        context.messaging.tell(target, Component.literal("Тримайте [SHIFT] — згода. Нічого не робіть — опір."))
-        context.messaging.tell(context.caster, Component.literal("Контакт встановлено. Очікування реакції..."))
-
-        val casterId = context.caster.uuid
-        val targetId = target.uuid
-        val sequence = context.sequence
-        context.scheduling.after(waitTicks) {
-            resolve(context.messaging, context.beyonders, context.level, casterId, targetId, sequence, multiplier)
-        }
-
-        return AbilityOutcome.done("")
+        return AbilityOutcome.Awaiting()
     }
 
-    private fun resolve(
-        messaging: me.vangoo.mysteries.ability.context.Messaging,
-        beyonders: me.vangoo.mysteries.ability.context.Beyonders,
-        level: net.minecraft.server.level.ServerLevel,
-        casterId: java.util.UUID,
-        targetId: java.util.UUID,
-        sequence: Sequence,
-        multiplier: Double,
-    ) {
-        val target = level.server.playerList.getPlayer(targetId) ?: return
-        val accepted = target.isShiftKeyDown
+    /** The things of [dreamer]'s dream, round them for [viewer] alone; one only when they kept the caster out. */
+    private fun dream(viewer: ServerPlayer, dreamer: LivingEntity, all: Boolean) {
+        val things = buildList {
+            home(dreamer)?.let { add(Triple(Mind.Dream.BED, it, null as ItemStack?)) }
+            if (all) keepsake(dreamer)?.let { add(Triple(Mind.Dream.KEEPSAKE, null, it)) }
+            if (all) (dreamer as? ServerPlayer)?.lastDeathLocation?.orElse(null)?.let { add(Triple(Mind.Dream.GRAVE, it, null)) }
+        }.ifEmpty { listOfNotNull(keepsake(dreamer)?.let { Triple(Mind.Dream.KEEPSAKE, null, it) }) }
 
-        if (accepted) {
-            val sanityBonus = (-10 * multiplier).roundToInt()
-            val regenTicks = (8 * TICKS_PER_SECOND * multiplier).roundToInt()
-            val regenAmplifier = (multiplier.roundToInt() - 1).coerceIn(0, 2)
-            beyonders.of(targetId)?.increaseSanityLoss(sanityBonus)
-            target.addEffect(MobEffectInstance(MobEffects.REGENERATION, regenTicks, regenAmplifier))
-            messaging.tell(targetId, Component.literal("✔ Ви впустили Візіонера. Розум прояснився."))
-            level.playSound(null, target.x, target.y, target.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 1.5f)
-            messaging.tell(casterId, Component.literal("Ціль відкрилась. Вихоплено фрагменти пам'яті."))
-            report(messaging, casterId, target, deepSecrets(target), true)
-        } else {
-            val sanityPenalty = (10 * multiplier).roundToInt()
-            val debuffTicks = (2 * TICKS_PER_SECOND * multiplier).roundToInt()
-            val debuffAmplifier = (multiplier.roundToInt() - 1).coerceIn(0, 3)
-            beyonders.of(targetId)?.increaseSanityLoss(sanityPenalty)
-            target.hurtServer(level, level.damageSources().magic(), 1.0f * multiplier.toFloat())
-            target.addEffect(MobEffectInstance(MobEffects.SLOWNESS, debuffTicks, debuffAmplifier))
-            target.addEffect(MobEffectInstance(MobEffects.WEAKNESS, debuffTicks, debuffAmplifier))
-            messaging.tell(targetId, Component.literal("✖ Ви виштовхнули вторгнення силою."))
-            level.playSound(null, target.x, target.y, target.z, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1f, 1f)
-            messaging.tell(casterId, Component.literal("Ціль опиралась. Доступні лише уривки."))
-            report(messaging, casterId, target, surfaceThoughts(target), false)
+        for ((thing, place, item) in things) {
+            val toward = place?.takeIf { it.dimension() == dreamer.level().dimension() }?.pos()
+            val yaw = toward?.let { yawTo(dreamer.position(), Vec3.atCenterOf(it)) } ?: yawTo(dreamer.position(), viewer.position())
+            mindDream(viewer, dreamer, thing, yaw, DREAM_TICKS, item?.item)
+            if (toward != null) {
+                val at = dreamer.position().add(along(yaw).scale(DREAM_REACH)).add(0.0, dreamer.bbHeight * 0.5 - LABEL_DROP, 0.0)
+                val blocks = Vec3.atCenterOf(toward).distanceTo(dreamer.position()).roundToInt()
+                privateText(viewer, at, Component.literal("$blocks бл."), DREAM_TICKS, LABEL_TINT)
+            }
         }
     }
 
-    private fun report(
-        messaging: me.vangoo.mysteries.ability.context.Messaging,
-        casterId: java.util.UUID,
-        target: ServerPlayer,
-        facts: List<String>,
-        deep: Boolean,
-    ) {
-        val type = if (deep) "ГЛИБИННІ ТАЄМНИЦІ" else "ПОВЕРХНЕВІ ДУМКИ"
-        messaging.tell(casterId, Component.literal("━━━ $type · ${target.name.string} ━━━"))
-        facts.shuffled().take(3).forEach { messaging.tell(casterId, Component.literal("• $it")) }
+    private fun home(body: LivingEntity): GlobalPos? = when (body) {
+        is ServerPlayer -> body.respawnConfig?.respawnData()?.globalPos()
+        is Villager -> body.brain.getMemory(MemoryModuleType.HOME).orElse(null)
+        else -> null
     }
 
-    private fun surfaceThoughts(target: ServerPlayer): List<String> = listOf(
-        "⌚ Час у грі: ${target.stats.getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) / TICKS_PER_SECOND / 3600} год.",
-        "🗡 Тримає в руці: ${target.mainHandItem.hoverName.string}",
-        "☠ Кількість смертей: ${target.stats.getValue(Stats.CUSTOM.get(Stats.DEATHS))}",
-    )
-
-    private fun deepSecrets(target: ServerPlayer): List<String> {
-        val mined = target.stats.getValue(Stats.BLOCK_MINED, Blocks.DIAMOND_ORE) +
-            target.stats.getValue(Stats.BLOCK_MINED, Blocks.DEEPSLATE_DIAMOND_ORE)
-        val used = target.stats.getValue(Stats.ITEM_CRAFTED, Items.DIAMOND_PICKAXE) +
-            target.stats.getValue(Stats.ITEM_CRAFTED, Items.DIAMOND_SWORD)
-        return listOf(
-            "Рівень досвіду: ${target.experienceLevel}",
-            "Вбито гравців: ${target.stats.getValue(Stats.CUSTOM.get(Stats.PLAYER_KILLS))}",
-            "💰 Алмазів видобуто: $mined, використано на реманент: $used",
-            "Місце останньої смерті: ${target.lastDeathLocation.map { it.pos() }.orElse(null) ?: "невідомо"}",
-        )
+    // ponytail: "kept longest" has no record in vanilla; the rarest thing carried stands for it. Track pickup times if it reads wrong.
+    private fun keepsake(body: LivingEntity): ItemStack? {
+        val carried = when (body) {
+            is ServerPlayer -> body.inventory.nonEquipmentItems.toList()
+            is Villager -> (0 until body.inventory.containerSize).map(body.inventory::getItem)
+            else -> emptyList()
+        } + body.mainHandItem
+        return carried.filter { !it.isEmpty }.maxWithOrNull(compareBy({ it.rarity.ordinal }, { it.count }))
     }
 
-    private companion object {
-        const val RANGE = 2.0
-        const val BASE_COST = 80
-        const val BASE_COOLDOWN_SECONDS = 60
-        const val WAIT_SECONDS = 5
-        val INGREDIENTS = listOf(Items.FERMENTED_SPIDER_EYE, Items.GLOWSTONE_DUST, Items.CANDLE)
+    private fun talk(caster: ServerPlayer, target: ServerPlayer, now: Long) {
+        val until = now + TALK_TICKS
+        talks[caster.uuid] = Talk(target.uuid, until)
+        talks[target.uuid] = Talk(caster.uuid, until)
+    }
+
+    private fun sway(level: ServerLevel, flame: Vec3, age: Int) {
+        val grow = (age.toDouble() / GAZE_TICKS).coerceAtMost(1.5)
+        val lean = sin(age * 0.4) * 0.06 * grow
+        level.sendParticles(ModParticles.light(FLAME_TINT), flame.x + lean, flame.y + 0.1 * grow, flame.z, 0, lean * 0.2, 0.02 + 0.02 * grow, 0.0, 1.0)
+    }
+
+    private fun watches(viewer: LivingEntity, at: Vec3): Boolean {
+        val to = at.subtract(viewer.eyePosition)
+        return to.length() <= RANGE && to.normalize().dot(viewer.getViewVector(1f)) > GAZE_DOT
+    }
+
+    private fun candleNear(level: ServerLevel, target: LivingEntity): BlockPos? =
+        BlockPos.betweenClosed(target.blockPosition().offset(-MEDIUM_REACH, -2, -MEDIUM_REACH), target.blockPosition().offset(MEDIUM_REACH, 2, MEDIUM_REACH))
+            .firstOrNull { isCandleLit(level, it) }?.immutable()
+
+    private fun isCandleLit(level: ServerLevel, pos: BlockPos): Boolean {
+        val state = level.getBlockState(pos)
+        return state.block is AbstractCandleBlock && AbstractCandleBlock.isLit(state)
+    }
+
+    private fun yawTo(from: Vec3, to: Vec3): Float = (Mth.RAD_TO_DEG * atan2(-(to.x - from.x), to.z - from.z)).toFloat()
+
+    private fun along(yaw: Float): Vec3 = Vec3(-sin(Math.toRadians(yaw.toDouble())), 0.0, cos(Math.toRadians(yaw.toDouble())))
+
+    private class Talk(val partner: UUID, val until: Long)
+
+    companion object {
+        private val talks = HashMap<UUID, Talk>()
+
+        /** Thoughts said in chat go to the partner alone, as words over the speaker's head. */
+        fun install() {
+            ServerMessageEvents.ALLOW_CHAT_MESSAGE.register { message, sender, _ ->
+                val server = sender.level().server
+                val talk = talks[sender.uuid]?.takeIf { it.until > server.tickCount } ?: return@register true
+                val partner = server.playerList.getPlayer(talk.partner) ?: return@register true
+                privateText(partner, sender.eyePosition.add(0.0, WORDS_LIFT, 0.0), message.decoratedContent(), WORDS_TICKS, anchor = sender)
+                false
+            }
+        }
+
+        private const val RANGE = 8.0
+        private const val MEDIUM_REACH = 4
+        private const val BASE_COOLDOWN_SECONDS = 45
+        private const val STEP_TICKS = 2
+        private const val FLAME_TICKS = 8 * TICKS_PER_SECOND
+        private const val GAZE_TICKS = 2 * TICKS_PER_SECOND
+        private const val GAZE_DOT = 0.96
+        private const val FLAME_HEIGHT = 0.55
+        private const val CONSENT_TICKS = 5 * TICKS_PER_SECOND
+        private const val DREAM_TICKS = 6 * TICKS_PER_SECOND
+        private const val TALK_TICKS = 30 * TICKS_PER_SECOND
+        private const val DREAM_REACH = 1.8
+        private const val LABEL_DROP = 0.45
+        private const val ASK_LIFT = 0.9
+        private const val WORDS_LIFT = 0.6
+        private const val WORDS_TICKS = 4 * TICKS_PER_SECOND
+        private const val PAIN = 2f
+        private const val ASK = "Хтось просить впустити його у ваші думки. Присядьте, щоб дозволити."
+        private val FLAME_TINT: RgbColor = RgbColor.of(255, 196, 120)
+        private val ASK_TINT: RgbColor = RgbColor.of(210, 226, 255)
+        private val LABEL_TINT: RgbColor = RgbColor.of(200, 210, 230)
     }
 }
