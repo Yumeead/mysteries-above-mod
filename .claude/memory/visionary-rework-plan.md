@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: d5e586b3-85df-4adb-94fa-4109d6f75fff
-  modified: 2026-11-19T22:37:59.958Z
+  modified: 2026-11-20T21:20:00.000Z
 ---
 
 Plan for reworking all Visionary abilities and effects, written 20.11.2026 on request as a markdown file (the user said
@@ -17,10 +17,10 @@ Seq 5 lives in a new dimension `mysteries_above:mind_world` (dream bubbles over 
 Sky of Spirituality; dream scenes via Door's `carve`). Roster: merges (ScanGaze+passive, IntentReader+DangerSense), new
 Awe at Seq 7, Cue becomes Hypnosis at Seq 6 (same identity), Dragon Scale becomes a trait. Seven phases, spikes first.
 
-**Status (20.11.2026):** all ten §10 decisions approved as recommended. Phase 0 (spikes) and phase 1 (Visionary kit:
-`Mind` packet, `MindLens` 7 presets + HUD double, `Echoes`, `MindSigns` tells/thoughts/ripple, `MIND_MOTE`, eye glows,
-signature sound) built on `spike/visionary-phase0` (user: this phase and the next go on that branch), uncommitted;
-results in the doc, §8.2. Next is phase 2 (Seq 9–8 abilities) only after the user has seen phase 1 frames.
+**Status (20.11.2026):** all ten §10 decisions approved as recommended. Phases 0–1 committed on `spike/visionary-phase0`
+(user: phase 1 and later go on that branch). Phase 2 (Seq 9–8: Body Language with aura, Good Memory with client-recorded
+recall, Sharp Vision zoom trait, Mind Reading; DangerSense and ScanGazePassive deleted) built there, uncommitted, results
+in §8.3. Next is phase 3 (Seq 7) only after the user has seen the phase 2 frames (`visionary-spectator-*`).
 
 **How to apply:** before implementing, read the doc and check which §10 decisions the user made. Related:
 [[immersive-abilities-direction]], [[spirit-world-dimension]], [[full-restraint-not-attributes]], [[justiciar-effects-design]].
