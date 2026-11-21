@@ -19,7 +19,7 @@ Awe at Seq 7, Cue becomes Hypnosis at Seq 6 (same identity), Dragon Scale become
 
 **Status (21.11.2026):** all ten §10 decisions approved as recommended. Phases 0–2 committed on `spike/visionary-phase0`
 (user: phase 1 and later go on that branch). Phase 3 (Seq 7: MindContest, Psyche marks + client input sway, Frenzy, Awe
-with the Mental Dragon bbmodel, Appeasement, Telepathy via candle + chat, Psychological Cue) built there, uncommitted,
+with the Mental Dragon bbmodel, Appeasement, Telepathy via candle + chat, Psychological Cue) committed there,
 results in §8.4, frames copied to `mod/run/screenshots/visionary-psychiatrist/`. Next is phase 4 (Seq 6) only after the
 user has seen the phase 3 frames.
 
