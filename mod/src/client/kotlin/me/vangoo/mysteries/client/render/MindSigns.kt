@@ -205,6 +205,8 @@ object MindSigns {
                 val t = (age - ring) / (Mind.RIPPLE_TICKS - RINGS + 1)
                 if (t < 0f || t > 1.15f) continue
                 val at = eyes.add(head.subtract(eyes).scale(t.coerceAtMost(1f).toDouble()))
+                // The last rings run into the victim's own eyes: past arm's length they would fill the screen.
+                if (at.distanceTo(camera) < RING_NEAR) continue
                 val alpha = if (t <= 1f) 0.85f else 0.85f * (1.15f - t) / 0.15f
                 // The heart beats in it: the ring swells on each of its knocks.
                 val beat = 1 + 0.12f * sin(age * PI.toFloat() * 0.9f)
@@ -213,7 +215,9 @@ object MindSigns {
                 sprites += across(at, facing, (RING_FROM + (RING_TO - RING_FROM) * t.coerceAtMost(1f)) * beat, RING_CELL, argb(0xFFFFFF, alpha))
             }
             val arrived = age - Mind.RIPPLE_TICKS
-            if (arrived >= 0f) discs += head to (arrived / WAVE_TICKS)
+            // A wave round one's own head in the first person would bend the whole screen: the lens is what the victim sees.
+            val ownHead = to === Minecraft.getInstance().cameraEntity && Minecraft.getInstance().options.cameraType.isFirstPerson
+            if (arrived >= 0f && !ownHead) discs += head to (arrived / WAVE_TICKS)
         }
 
         val collector = context.submitNodeCollector()
@@ -418,6 +422,8 @@ object MindSigns {
     private const val RING_FROM = 0.4f
     private const val RING_TO = 1.1f
     private const val RING_LEAN = 1.2
+    private const val RING_NEAR = 1.2
+
     private const val HEAD_SHARE = 0.85
     private const val WAVE_TICKS = 8
     private const val WAVE_RADIUS = 1.1

@@ -123,6 +123,9 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
 
             /** Spins and snaps: the mark is far above the Seer, or shielded. */
             SNAP,
+
+            /** A Hypnotist's pocket watch: gold, swinging ever wider towards [yaw] as [strength] grows, ticking slower. */
+            WATCH,
         }
     }
 
@@ -370,16 +373,22 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
              * towards (degrees of yaw) above it; [subject] the raw id of the item a [Dream.KEEPSAKE] shows.
              */
             DREAM,
+
+            /** Dragon scale spreading over [to]'s body from where a blow struck and sliding back: [detail] is the [Side]. */
+            SCALES,
         }
+
+        /** Which side of a body a blow came from, as the body faces. */
+        enum class Side { FRONT, BACK, LEFT, RIGHT }
 
         /** What the bottom of a dream gives away: where home is, what is kept closest, where death came. */
         enum class Dream { BED, KEEPSAKE, GRAVE }
 
-        /** What a memory does: keeps a body (the client records its motion while it is in sight), or replays them all. */
-        enum class Memory { KEEP, RECALL }
+        /** What a memory does: keeps a body (the client records its motion while it is in sight), replays them all, or lets one go. */
+        enum class Memory { KEEP, RECALL, FORGET }
 
         /** How a mind's sight is bent: one preset of `MindLens` each. */
-        enum class Lens { FOCUS, FRENZY, AWE, CALM, TRANCE, BLINDSPOT, DREAM }
+        enum class Lens { FOCUS, FRENZY, AWE, CALM, TRANCE, BLINDSPOT, DREAM, MIRROR }
 
         /** What a body gives away. Read off a body, not told: each one sits where it would be seen. */
         enum class Tell { TREMBLE, LIMP, HUNGER, FEAR, HOSTILE, HIDDEN }

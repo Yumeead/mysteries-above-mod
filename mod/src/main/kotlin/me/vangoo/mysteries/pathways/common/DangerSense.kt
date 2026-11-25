@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.common
 
+import me.vangoo.mysteries.ability.SelectiveVisibility
 import me.vangoo.domain.services.ProjectileForecast
 import me.vangoo.mysteries.ability.AbilityContext
 import me.vangoo.mysteries.ability.context.on
@@ -98,6 +99,8 @@ class DangerSense {
     private fun forecast(context: AbilityContext, projectile: Projectile) {
         val caster = context.caster
         if (projectile.owner === caster || projectile.level() !== caster.level()) return
+        // A shot from a blind spot is not felt until it lands.
+        if (projectile.owner?.let { SelectiveVisibility.inBlindSpot(it, context.sequence.level) } == true) return
         if (projectile.distanceToSqr(caster) > PROJECTILE_RADIUS * PROJECTILE_RADIUS) return
         val from = projectile.position()
         val velocity = projectile.deltaMovement

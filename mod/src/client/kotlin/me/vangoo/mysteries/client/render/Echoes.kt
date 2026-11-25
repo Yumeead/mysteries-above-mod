@@ -88,6 +88,10 @@ object Echoes {
                     replays += Replay(id, tape.path.toList())
                 }
             }
+            Mind.Memory.FORGET -> {
+                tapes.remove(payload.to)
+                replays.removeAll { it.entity == payload.to }
+            }
             null -> {}
         }
     }
@@ -150,6 +154,8 @@ object Echoes {
         val camera = context.levelState().cameraRenderState.pos
         for (echo in shown) {
             val body = level.getEntity(echo.entity) ?: continue
+            // One's own double in the first person would stand in the camera: panes of skin across the whole screen.
+            if (body === mc.cameraEntity && mc.options.cameraType.isFirstPerson) continue
             val t = ((echo.age + partial) / echo.ticks).coerceIn(0f, 1f)
             for ((offset, alpha) in doubles(echo, body, t, partial)) {
                 draw(context, body, body.getPosition(partial).add(offset), alpha, partial, camera)

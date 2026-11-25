@@ -99,9 +99,32 @@ fun mindKeep(viewer: ServerPlayer, body: Entity, capacity: Int) {
     send(viewer, Mind(Mind.Kind.MEMORY, viewer.id, body.id, 1, Mind.Memory.KEEP.ordinal, capacity))
 }
 
+/** [viewer] no longer keeps [body]: someone made them forget. */
+fun mindForget(viewer: ServerPlayer, body: Entity) {
+    send(viewer, Mind(Mind.Kind.MEMORY, viewer.id, body.id, 1, Mind.Memory.FORGET.ordinal))
+}
+
 /** Every body [viewer] keeps replays its last seconds where it was last seen, within [Mind.RECALL_REACH] blocks. */
 fun mindRecall(viewer: ServerPlayer) {
     send(viewer, Mind(Mind.Kind.MEMORY, viewer.id, viewer.id, 1, Mind.Memory.RECALL.ordinal))
+}
+
+/** Dragon scale spreading over [body] from its [side] and sliding back, seen by all near: it is skin, not a head. */
+fun mindScales(level: ServerLevel, body: Entity, side: Mind.Side) {
+    ModChannels.WORLD_EFFECT.sendTo(
+        PlayerLookup.around(level, body.position(), AUDIENCE),
+        Mind(Mind.Kind.SCALES, body.id, body.id, SCALES_TICKS, side.ordinal),
+    )
+}
+
+/** One beat of a Hypnotist's pocket watch swinging from [holder]'s hand towards [toward], wider as [strength] grows. */
+fun mindWatch(holder: Entity, toward: Entity, strength: Float, ticks: Int) {
+    val to = toward.position().subtract(holder.position())
+    val yaw = Math.toDegrees(kotlin.math.atan2(-to.x, to.z)).toFloat()
+    ModChannels.WORLD_EFFECT.sendTo(
+        PlayerLookup.around(holder.level() as ServerLevel, holder.position(), AUDIENCE),
+        WorldEffectPayload.Pendulum(holder.id, yaw, strength.coerceIn(0f, 1f), WorldEffectPayload.Pendulum.Swing.WATCH, ticks),
+    )
 }
 
 /** The pathway's signature: a heartbeat, two knocks, and a far whisper. Heard by all near [at]. */
@@ -117,4 +140,7 @@ private fun send(viewer: ServerPlayer, payload: Mind) = ModChannels.WORLD_EFFECT
 private const val AUDIENCE = 32.0
 
 private const val MAX_AURA_RINGS = 10
+
+/** Spread over 4 ticks, held, slid back over the last second. */
+const val SCALES_TICKS = 30
 private const val MAX_ZOOM_TENTHS = 40

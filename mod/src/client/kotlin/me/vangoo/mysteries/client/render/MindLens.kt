@@ -67,6 +67,9 @@ object MindLens {
         Lens.BLINDSPOT to Preset(grey = 0.35f, heartHz = 0.9f, ripple = 0.2f, vignette = 0.45f, echoX = 0.006f, echoAlpha = 0.25f),
         // The bottom of a dream: almost no colour, a slow heart, the world dim and far.
         Lens.DREAM to Preset(grey = 0.95f, heartHz = 0.5f, ripple = 0.4f, vignette = 1f, tintR = 0.8f, tintG = 0.85f, tintB = 0.95f),
+        // Battle hypnosis: the world doubled and laid out of order, a film of rainbow over all of it.
+        Lens.MIRROR to Preset(grey = 0.15f, heartHz = 1.4f, ripple = 0.8f, vignette = 0.35f, echoX = 0.03f, echoY = 0.012f,
+            echoAlpha = 0.5f, iris = 0.75f, tintR = 0.96f, tintG = 1.0f, tintB = 1.08f),
     )
 
     private class Active(val lens: Lens, val focus: Int, val ticks: Int) {

@@ -34,7 +34,7 @@ import net.minecraft.world.effect.MobEffects
  * | 9 | a body — `Хороша пам'ять`, `Аналіз мови тіла`, `Гострий зір` |
  * | 8 | a thought — `Читання думок` (Body Language reaches the aura) |
  * | 7 | a mind under duress — `Шал`, `Благоговіння`, `Умиротворення`, `Телепатія`, `Психологічна підказка` |
- * | 6 | a fight — `Психологічна невидимість`, `Бойовий гіпноз`, `Луска дракона` |
+ * | 6 | a fight — `Психологічна невидимість`, `Бойовий гіпноз`, `Луска дракона` (a trait); the cue becomes Hypnosis |
  * | 5 | a dream — `Видозміна`, `Керівництво`, `Блукання у снах` |
  *
  * **Filled for Seq. 9–5** — as much as the plugin filled. Seq. 9–8 are reworked after the Visionary plan
@@ -66,10 +66,11 @@ object Visionary {
         "Dreamwalker", "Hypnotist", "Psychiatrist", "Telepathist", "Spectator",
     )
 
-    /** What outlives a cast: the marks a mind carries, and thoughts said in chat during Telepathy. */
+    /** What outlives a cast: the marks a mind carries, thoughts said in chat during Telepathy, the world noticing a hider. */
     fun install() {
         Psyche.install()
         Telepathy.install()
+        PsychologicalInvisibility.install()
     }
 
     fun create(): Pathway = Pathway(

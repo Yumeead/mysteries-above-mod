@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.ability.runtime
 
+import me.vangoo.mysteries.ability.SelectiveVisibility
 import me.vangoo.mysteries.ability.context.Targeting
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerPlayer
@@ -29,10 +30,15 @@ internal class LiveTargeting(private val caster: ServerPlayer) : Targeting {
     override fun blockLookingAt(maxRange: Double): BlockPos? =
         (caster.pick(maxRange, 1.0f, false) as? BlockHitResult)?.takeIf { it.type == HitResult.Type.BLOCK }?.blockPos
 
-    /** The caster is never their own target; spectators and corpses are not either. */
+    /** The caster is never their own target; spectators, corpses and those in the caster's blind spot are not either. */
     private fun isViableTarget(entity: Entity): Boolean =
         entity !== caster &&
             entity is LivingEntity &&
             entity.isAlive &&
-            !(entity is ServerPlayer && entity.isSpectator)
+            !(entity is ServerPlayer && entity.isSpectator) &&
+            !SelectiveVisibility.inBlindSpot(entity, AbilityServices.beyonders.of(caster.uuid)?.sequence?.level ?: MORTAL)
+
+    private companion object {
+        const val MORTAL = 10
+    }
 }

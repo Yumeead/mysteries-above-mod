@@ -3,7 +3,7 @@ package me.vangoo.mysteries.gametest
 import com.mojang.authlib.GameProfile
 import io.netty.channel.embedded.EmbeddedChannel
 import me.vangoo.mysteries.client.render.Zoom
-import me.vangoo.mysteries.spike.BedlessSleep
+import me.vangoo.mysteries.pathways.visionary.Slumber
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.core.BlockPos
@@ -82,8 +82,7 @@ class VisionarySpikeClientGameTest : FabricClientGameTest {
                 val stranger = srv.playerList.getPlayer(strangerId)!!
                 val villager = me.level().getEntity(ids.second) as Villager
                 for (body in listOf(me, stranger, villager)) {
-                    BedlessSleep.bodies += body.uuid
-                    body.startSleeping(body.blockPosition())
+                    Slumber.fallAsleep(body)
                 }
             }
             context.waitTicks(120)
@@ -101,12 +100,12 @@ class VisionarySpikeClientGameTest : FabricClientGameTest {
             context.takeScreenshot("visionary-spike-d2-asleep-others")
             server.runOnServer<Throwable> { srv ->
                 val me = srv.playerList.players.first { it.uuid != strangerId }
-                me.startSleeping(me.blockPosition())
+                Slumber.fallAsleep(me)
             }
             server.runCommand("time set noon")
             context.waitTicks(5)
             state("hooked, noon, 5 ticks")
-            server.runOnServer<Throwable> { srv -> srv.playerList.players.forEach { BedlessSleep.bodies -= it.uuid; it.stopSleeping() } }
+            server.runOnServer<Throwable> { srv -> srv.playerList.players.forEach { Slumber.wake(it) } }
 
             // (e) The Mind World: over the grey sea, then under it.
             server.runOnServer<Throwable> { srv -> srv.playerList.getPlayer(strangerId)?.let { srv.playerList.remove(it) } }

@@ -12,6 +12,7 @@ import me.vangoo.mysteries.client.render.MarionetteRenderer
 import me.vangoo.mysteries.client.render.PaperScrapParticle
 import me.vangoo.mysteries.client.screen.ChoiceScreen
 import me.vangoo.mysteries.client.render.SpiritGlyphParticle
+import me.vangoo.mysteries.client.render.DragonScales
 import me.vangoo.mysteries.client.render.SunEyesLayer
 import me.vangoo.mysteries.client.render.SpiritLightParticle
 import me.vangoo.mysteries.client.render.SpiritMoteParticle
@@ -130,7 +131,10 @@ object MysteriesAboveClient : ClientModInitializer {
         // The suns of the Sun's Night Vision: one more layer on the vanilla player renderer, wide and slim alike.
         LivingEntityRenderLayerRegistrationCallback.EVENT.register { type, renderer, helper, _ ->
             @Suppress("UNCHECKED_CAST")
-            if (type == EntityTypes.PLAYER) helper.register(SunEyesLayer(renderer as RenderLayerParent<AvatarRenderState, PlayerModel>))
+            if (type == EntityTypes.PLAYER) {
+                helper.register(SunEyesLayer(renderer as RenderLayerParent<AvatarRenderState, PlayerModel>))
+                helper.register(DragonScales.Layer(renderer))
+            }
         }
         ModChannels.CREATURE_MOVE.receiveOnClient { payload, _ -> CreatureMoves.accept(payload) }
 

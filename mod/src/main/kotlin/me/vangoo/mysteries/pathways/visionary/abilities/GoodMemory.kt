@@ -9,6 +9,7 @@ import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.Ticking
 import me.vangoo.mysteries.ability.context.Beyonders
 import me.vangoo.mysteries.effect.ModSounds
+import me.vangoo.mysteries.effect.mindForget
 import me.vangoo.mysteries.effect.mindKeep
 import me.vangoo.mysteries.effect.mindRecall
 import me.vangoo.mysteries.effect.privateGlow
@@ -71,6 +72,14 @@ class GoodMemory : ActiveAbility(IDENTITY), Ticking {
         while (memory.kept.size > capacity) memory.kept.remove(memory.kept.first())
         memory.inSight += body.uuid
         mindKeep(viewer, body, capacity)
+    }
+
+    /** [viewer] no longer keeps [body]. */
+    fun forget(viewer: ServerPlayer, body: Entity) {
+        val memory = memories[viewer.uuid] ?: return
+        if (!memory.kept.remove(body.uuid)) return
+        memory.inSight -= body.uuid
+        mindForget(viewer, body)
     }
 
     /** Whom [viewer] keeps, oldest first. */

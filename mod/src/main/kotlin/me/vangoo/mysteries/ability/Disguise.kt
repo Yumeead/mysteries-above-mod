@@ -97,6 +97,16 @@ object Disguise {
         ModChannels.WORN_FACE.sendTo(caster.level().server.playerList.players, WornFacePayload(caster.uuid, null))
     }
 
+    /**
+     * For [viewer] alone, [wearer] wears [face]; `null` gives them back whatever they really wear now. Nobody else is
+     * told: a lie in one head (Visionary's Battle Hypnotism), not a mask.
+     */
+    fun lend(wearer: ServerPlayer, viewer: ServerPlayer, face: Face?) {
+        val shown = face ?: worn[wearer.uuid]
+        show(wearer, listOf(viewer), shown?.let(::profile) ?: wearer.gameProfile)
+        ModChannels.WORN_FACE.sendTo(listOf(viewer), WornFacePayload(wearer.uuid, shown?.let(::profileOf)))
+    }
+
     /** A face ready to be shown: [face]'s own profile, skin and all. */
     fun profileOf(face: Face): ResolvableProfile = ResolvableProfile.createResolved(profile(face))
 

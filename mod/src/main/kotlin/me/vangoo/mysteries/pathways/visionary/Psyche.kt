@@ -34,11 +34,15 @@ import java.util.UUID
  */
 object Psyche {
 
-    enum class Mark { FRENZY, AWE, CUE, CLARITY }
+    /** [TRANCE] is a battle hypnosis: a short false order of the world, which a mind soon sees through. */
+    enum class Mark { FRENZY, AWE, CUE, CLARITY, TRANCE }
 
-    /** How a body's own client bends its input: no crouching, no step towards [entity], or a walk to [at] it does not resist. */
+    /**
+     * How a body's own client bends its input: no crouching, no step towards [entity], a walk to [at] it does not resist,
+     * or a walk after [entity] that keeps a few blocks behind it.
+     */
     data class Sway(val kind: Kind, val entity: Int = -1, val at: BlockPos = BlockPos.ZERO) {
-        enum class Kind { FRENZY, AVOID, WALK }
+        enum class Kind { FRENZY, AVOID, WALK, FOLLOW }
 
         companion object {
             val CODEC: StreamCodec<RegistryFriendlyByteBuf, Sway> = StreamCodec.composite(
@@ -58,6 +62,7 @@ object Psyche {
         val until = EnumMap<Mark, Long>(Mark::class.java)
         val sways = EnumMap<Mark, Sway>(Mark::class.java)
         val by = EnumMap<Mark, UUID>(Mark::class.java)
+        val ends = EnumMap<Mark, () -> Unit>(Mark::class.java)
     }
 
     private val held = HashMap<UUID, Held>()
@@ -74,10 +79,15 @@ object Psyche {
         }
     }
 
-    /** Marks [body] with [mark] for [ticks] from now, planted by [by]; [sway] bends its own input for as long. */
-    fun mark(body: LivingEntity, mark: Mark, ticks: Int, by: UUID? = null, sway: Sway? = null) {
+    /**
+     * Marks [body] with [mark] for [ticks] from now, planted by [by]; [sway] bends its own input for as long. [onEnd] undoes
+     * whatever the mark did to the world, once, however it ends: run out, cured, replaced by a new [mark], or the body gone.
+     */
+    fun mark(body: LivingEntity, mark: Mark, ticks: Int, by: UUID? = null, sway: Sway? = null, onEnd: (() -> Unit)? = null) {
         val server = body.level().server ?: return
         val entry = held[body.uuid]?.takeIf { it.body === body } ?: Held(body).also { held[body.uuid] = it }
+        entry.ends.remove(mark)?.invoke()
+        if (onEnd != null) entry.ends[mark] = onEnd
         entry.until[mark] = server.tickCount.toLong() + ticks
         if (by != null) entry.by[mark] = by else entry.by.remove(mark)
         if (sway != null) entry.sways[mark] = sway else entry.sways.remove(mark)
@@ -97,6 +107,7 @@ object Psyche {
     fun remove(body: Entity, mark: Mark) {
         val entry = held[body.uuid] ?: return
         if (mark == Mark.AWE && entry.until.containsKey(Mark.AWE)) Restraints.release(body)
+        entry.ends.remove(mark)?.invoke()
         entry.until.remove(mark)
         entry.sways.remove(mark)
         entry.by.remove(mark)
@@ -115,7 +126,7 @@ object Psyche {
     }
 
     private fun forget(body: Entity) {
-        held.remove(body.uuid)
+        held.remove(body.uuid)?.ends?.values?.forEach { it() }
         body.removeAttached(SWAY)
     }
 
