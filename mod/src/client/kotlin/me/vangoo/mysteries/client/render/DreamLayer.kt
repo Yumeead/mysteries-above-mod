@@ -35,11 +35,14 @@ object DreamLayer {
         var popAge = -1
     }
 
-    private val bubbles = HashMap<Long, Shown>()
+    /** A dream is its place and its size: a dream within a dream hangs over the same spot, smaller. */
+    private data class Key(val x: Int, val z: Int, val size: Int)
+
+    private val bubbles = HashMap<Key, Shown>()
     private var clock = 0
 
     fun accept(payload: Bubble) {
-        val key = Mth.floor(payload.at.x).toLong() shl 32 or (Mth.floor(payload.at.z).toLong() and 0xFFFFFFFFL)
+        val key = Key(Mth.floor(payload.at.x), Mth.floor(payload.at.z), Mth.floor(payload.radius * 4))
         val shown = bubbles[key]
         if (payload.flags and Bubble.POP != 0) {
             shown?.popAge = 0

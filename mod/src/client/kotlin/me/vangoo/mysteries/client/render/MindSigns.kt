@@ -87,8 +87,10 @@ object MindSigns {
             }
             Mind.Kind.DREAM -> {
                 val thing = Mind.Dream.entries.getOrNull(payload.detail and 0xFF) ?: return
-                dreams.removeAll { it.entity == payload.to && it.thing == thing }
-                dreams += Dream(payload.to, thing, (payload.detail shr 8).toFloat(), payload.subject, payload.ticks)
+                // Several keepsakes of one dream lie round the body in different directions: one per heading.
+                val yaw = (payload.detail shr 8).toFloat()
+                dreams.removeAll { it.entity == payload.to && it.thing == thing && it.yaw == yaw }
+                dreams += Dream(payload.to, thing, yaw, payload.subject, payload.ticks)
             }
             Mind.Kind.AURA -> {
                 auras.removeAll { it.entity == payload.to }
