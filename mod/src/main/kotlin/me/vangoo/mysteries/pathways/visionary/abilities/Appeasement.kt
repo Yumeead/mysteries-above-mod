@@ -18,6 +18,7 @@ import me.vangoo.mysteries.effect.mindLens
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.event.IncomingDamage
 import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.pathways.visionary.Alterations
 import me.vangoo.mysteries.pathways.visionary.Psyche
 import me.vangoo.mysteries.pathways.visionary.Visionary
 import me.vangoo.mysteries.pathways.visionary.gap
@@ -108,6 +109,7 @@ class Appeasement : ActiveAbility(AbilityIdentity.of("visionary_appeasement")) {
                 ticket.complete()
                 for (patient in patients) {
                     Psyche.cure(patient)
+                    Alterations.clear(patient)
                     MIND_HARMS.forEach { patient.removeEffect(it) }
                     beyonders.of(patient.uuid)?.decreaseSanityLoss(restored(sequence, gap(beyonders, sequence, patient)))
                     if (patient is ServerPlayer) privateSound(patient, patient.eyePosition, ModSounds.MIND_PULSE, 0.6f, 0.7f)

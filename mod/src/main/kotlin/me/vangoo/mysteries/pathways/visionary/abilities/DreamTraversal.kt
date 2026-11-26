@@ -19,6 +19,7 @@ import me.vangoo.mysteries.effect.dreamBubble
 import me.vangoo.mysteries.effect.mindSignature
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.net.payload.WorldEffectPayload.Bubble
+import me.vangoo.mysteries.pathways.visionary.Alterations
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import me.vangoo.mysteries.world.MindWorld
 import me.vangoo.mysteries.world.Otherworlds
@@ -98,6 +99,7 @@ class DreamTraversal : ActiveAbility(AbilityIdentity.of("visionary_dream_travers
         val messaging = context.messaging
         context.session {
             val scenes = LinkedHashMap<UUID, Scene>()
+            staged[ownerId] = scenes
             try {
                 if (!dissolve(home, color)) return@session
                 ticket.complete()
@@ -110,6 +112,8 @@ class DreamTraversal : ActiveAbility(AbilityIdentity.of("visionary_dream_travers
                 }
             } finally {
                 scenes.values.forEach { it.restore() }
+                staged.remove(ownerId)
+                dreaming.remove(ownerId)
                 owner?.let { if (MindWorld.holds(it)) Otherworlds.leave(it) }
             }
         }
@@ -171,6 +175,7 @@ class DreamTraversal : ActiveAbility(AbilityIdentity.of("visionary_dream_travers
                 anchor = MindWorld.bubbleOf(entered)
             }
             inside = entered?.uuid
+            if (inside != null) dreaming[walker.uuid] = inside else dreaming.remove(walker.uuid)
             if (beyondReach(anchor, walker.position(), reach)) {
                 walker.deltaMovement = walker.deltaMovement.add(0.0, -PULL, 0.0)
                 walker.hurtMarked = true
@@ -293,9 +298,31 @@ class DreamTraversal : ActiveAbility(AbilityIdentity.of("visionary_dream_travers
      * A sleeper's dream: the sphere of real blocks round them, carried into their bubble and dreamt a little wrong —
      * some blocks hang loose in the air, some are swapped for the dream's own pale palette. [restore] fills it back in.
      */
-    private class Scene(private val mind: ServerLevel, private val saved: Map<BlockPos, BlockState>) {
+    private class Scene(private val mind: ServerLevel, private val saved: MutableMap<BlockPos, BlockState>) {
 
         fun restore() = saved.forEach { (spot, state) -> mind.setBlock(spot, state, FLAGS) }
+
+        /**
+         * The dream answers what was changed in it (§6.15): flowers come up for an affection, the blocks crack and darken
+         * for a dread, cobwebs hang for a habit. Filled back in with the rest of the scene.
+         */
+        fun answer(kind: Alterations.Kind) {
+            for (spot in saved.keys.toList()) {
+                val roll = Math.floorMod(spot.hashCode() * HASH + kind.ordinal, 100)
+                val placed = mind.getBlockState(spot)
+                if (placed.isAir || roll >= ANSWERED) continue
+                when (kind) {
+                    Alterations.Kind.DREAD -> mind.setBlock(spot, GLOOM[roll % GLOOM.size], FLAGS)
+                    else -> {
+                        val above = spot.above()
+                        if (!mind.getBlockState(above).isAir || !placed.isCollisionShapeFullBlock(mind, spot)) continue
+                        saved.putIfAbsent(above, mind.getBlockState(above))
+                        val growth = if (kind == Alterations.Kind.AFFECTION) BLOOM[roll % BLOOM.size] else Blocks.COBWEB.defaultBlockState()
+                        mind.setBlock(above, growth, FLAGS)
+                    }
+                }
+            }
+        }
 
         companion object {
             fun carve(home: ServerLevel, mind: ServerLevel, dreamer: LivingEntity): Scene {
@@ -327,6 +354,21 @@ class DreamTraversal : ActiveAbility(AbilityIdentity.of("visionary_dream_travers
         if (sequence.level >= 5) REACH else REACH * (1 shl (5 - sequence.level))
 
     companion object {
+        /** Each Dreamwalker's way in: whose dream holds them now. */
+        private val dreaming = HashMap<UUID, UUID>()
+        private val staged = HashMap<UUID, Map<UUID, Scene>>()
+
+        /** The sleeper whose dream [walker] is inside right now, if any and if it still dreams. */
+        fun dreamerOf(walker: ServerPlayer): LivingEntity? {
+            val id = dreaming[walker.uuid] ?: return null
+            return (walker.level().server.overworld().getEntityInAnyDimension(id) as? LivingEntity)?.takeIf(MindWorld::dreams)
+        }
+
+        /** [dreamer]'s dream scene round [walker] answers a change of [kind], if its blocks are carried up. */
+        fun answer(walker: ServerPlayer, dreamer: LivingEntity, kind: Alterations.Kind) {
+            staged[walker.uuid]?.get(dreamer.uuid)?.answer(kind)
+        }
+
         /** From the last dream the Dreamwalker was in (or where they set off), the next one is at most [reach] away. */
         fun beyondReach(anchor: Vec3, at: Vec3, reach: Double): Boolean = MindWorld.flat(anchor.x, anchor.z, at.x, at.z) > reach
 
@@ -359,6 +401,9 @@ class DreamTraversal : ActiveAbility(AbilityIdentity.of("visionary_dream_travers
         private const val HASH = 0x2C9277B5
         private const val SWAPPED = 7
         private const val LOOSE = 9
+        private const val ANSWERED = 22
+        private val BLOOM by lazy { listOf(Blocks.POPPY, Blocks.CORNFLOWER, Blocks.OXEYE_DAISY, Blocks.ALLIUM).map { it.defaultBlockState() } }
+        private val GLOOM by lazy { listOf(Blocks.BLACKSTONE, Blocks.DEEPSLATE, Blocks.TINTED_GLASS).map { it.defaultBlockState() } }
         private val PALETTE by lazy { listOf(Blocks.CALCITE, Blocks.AMETHYST_BLOCK, Blocks.SMOOTH_QUARTZ, Blocks.PACKED_ICE).map { it.defaultBlockState() } }
 
         private val AROUND = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1, 1 to 1, -1 to -1, 1 to -1, -1 to 1)

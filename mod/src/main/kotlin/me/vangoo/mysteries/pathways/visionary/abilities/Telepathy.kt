@@ -152,7 +152,7 @@ class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
     /** The things of [dreamer]'s dream, round them for [viewer] alone; one only when they kept the caster out. */
     private fun dream(viewer: ServerPlayer, dreamer: LivingEntity, all: Boolean) {
         val things = buildList {
-            home(dreamer)?.let { add(Triple(Mind.Dream.BED, it, null as ItemStack?)) }
+            homeOf(dreamer)?.let { add(Triple(Mind.Dream.BED, it, null as ItemStack?)) }
             if (all) keepsake(dreamer)?.let { add(Triple(Mind.Dream.KEEPSAKE, null, it)) }
             if (all) (dreamer as? ServerPlayer)?.lastDeathLocation?.orElse(null)?.let { add(Triple(Mind.Dream.GRAVE, it, null)) }
         }.ifEmpty { listOfNotNull(keepsake(dreamer)?.let { Triple(Mind.Dream.KEEPSAKE, null, it) }) }
@@ -167,12 +167,6 @@ class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
                 privateText(viewer, at, Component.literal("$blocks бл."), DREAM_TICKS, LABEL_TINT)
             }
         }
-    }
-
-    private fun home(body: LivingEntity): GlobalPos? = when (body) {
-        is ServerPlayer -> body.respawnConfig?.respawnData()?.globalPos()
-        is Villager -> body.brain.getMemory(MemoryModuleType.HOME).orElse(null)
-        else -> null
     }
 
     // ponytail: "kept longest" has no record in vanilla; the rarest thing carried stands for it. Track pickup times if it reads wrong.
@@ -219,6 +213,13 @@ class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
 
     companion object {
         private val talks = HashMap<UUID, Talk>()
+
+        /** Where [body] sleeps when at home: a player's respawn bed, a villager's own bed. Guidance reads it too. */
+        fun homeOf(body: LivingEntity): GlobalPos? = when (body) {
+            is ServerPlayer -> body.respawnConfig?.respawnData()?.globalPos()
+            is Villager -> body.brain.getMemory(MemoryModuleType.HOME).orElse(null)
+            else -> null
+        }
 
         /** Thoughts said in chat go to the partner alone, as words over the speaker's head. */
         fun install() {
