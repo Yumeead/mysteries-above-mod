@@ -1,6 +1,6 @@
 ---
 name: visionary-rework-plan
-description: "Visionary rework plan (20.11.2026): docs/pathways/visionary-rework-plan.md; phases 0–5 built on branch spike/visionary-phase0 (§8.1–8.7), §10 approved"
+description: "Visionary rework plan (20.11.2026): docs/pathways/visionary-rework-plan.md; phases 0–6 built on branch spike/visionary-phase0 (§8.1–8.8), §10 approved"
 metadata:
   node_type: memory
   type: project
@@ -17,12 +17,11 @@ Seq 5 lives in a new dimension `mysteries_above:mind_world` (dream bubbles over 
 Sky of Spirituality; dream scenes via Door's `carve`). Roster: merges (ScanGaze+passive, IntentReader+DangerSense), new
 Awe at Seq 7, Cue becomes Hypnosis at Seq 6 (same identity), Dragon Scale becomes a trait. Seven phases, spikes first.
 
-**Status (25.11.2026):** all ten §10 decisions approved as recommended. Phases 0–4 and the Mental Dragon rework are
-committed on `spike/visionary-phase0` (user: phase 1 and later go on that branch). Phase 5 (Mind World: shared
-`world/Otherworlds`, `world/MindWorld`, Dream Traversal with bubbles, carved dream scenes and the sky; client
-`DreamLayer`) built and tested there, results in §8.7, frames in `mod/run/screenshots/visionary-dreamwalker/`;
-**not committed yet** unless the log says otherwise. Next is phase 6 (dreams: Alteration, Guidance) only after the user
-has seen the phase 5 frames.
+**Status (26.11.2026):** all ten §10 decisions approved as recommended. Phases 0–5 and the Mental Dragon rework are
+committed on `spike/visionary-phase0` (user: phase 1 and later go on that branch). Phase 6 (dreams: `Alterations`
+attachment, Alteration and Guidance from inside a dream, Appeasement clears alterations) built and tested there, results in
+§8.8, frames in `mod/run/screenshots/visionary-dreams/`; **not committed yet** unless the log says otherwise. Next is phase 7
+(play on two clients, Iris, Vulkan, rules file, progress, memory) only after the user has seen the phase 6 frames.
 
 **How to apply:** before implementing, read the doc and check which §10 decisions the user made. Related:
 [[immersive-abilities-direction]], [[spirit-world-dimension]], [[full-restraint-not-attributes]], [[justiciar-effects-design]].
