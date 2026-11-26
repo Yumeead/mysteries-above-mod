@@ -66,6 +66,37 @@ if (providers.gradleProperty("vulkan").isPresent) {
     }
 }
 
+// `-Piris` runs the clients (dev and test) under Iris + Sodium with Complementary Reimagined on, the pack
+// the rules measure against. A pack swaps every pipeline for its own programs, so anything drawn by a
+// custom shader has to be checked this way. Nothing of it reaches the mod's own dependencies.
+if (providers.gradleProperty("iris").isPresent) {
+    repositories { maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } } }
+    val shaderPack = configurations.create("shaderPack") { isTransitive = false }
+    dependencies {
+        "clientRuntimeOnly"("maven.modrinth:iris:1.11.4+26.2-fabric")
+        "clientRuntimeOnly"("maven.modrinth:sodium:mc26.2-0.9.2-fabric")
+        shaderPack("maven.modrinth:complementary-reimagined:r5.9.3@zip")
+    }
+    // A plain copy, not a `Copy` task: that one fingerprints its whole destination, and `run` is a live
+    // game directory (the dev server writes there), which hung the launch.
+    fun installPack(name: String, runDir: String) = tasks.register(name) {
+        mustRunAfter(tasks.matching { it.name == "deleteGameTestRunDir" })
+        doLast {
+            val pack = shaderPack.singleFile
+            val dir = file(runDir)
+            pack.copyTo(dir.resolve("shaderpacks/${pack.name}"), overwrite = true)
+            dir.resolve("config").mkdirs()
+            dir.resolve("config/iris.properties").writeText("enableShaders=true\nshaderPack=${pack.name}\n")
+        }
+    }
+    val testPack = installPack("installTestShaderPack", "build/run/clientGameTest")
+    val devPack = installPack("installDevShaderPack", "run")
+    val secondPack = installPack("installSecondShaderPack", "run-client2")
+    tasks.matching { it.name == "runClientGameTest" }.configureEach { dependsOn(testPack) }
+    tasks.matching { it.name == "runClient" }.configureEach { dependsOn(devPack) }
+    tasks.matching { it.name == "runClient2" }.configureEach { dependsOn(secondPack) }
+}
+
 // `-Ponly=fool` runs only the game tests with that word in their name, server and client alike, so a
 // run does not wait through every other scene first. The server filter is vanilla's test selector.
 providers.gradleProperty("only").orNull?.lowercase()?.let { only ->
