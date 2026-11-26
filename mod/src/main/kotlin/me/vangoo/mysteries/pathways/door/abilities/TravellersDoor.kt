@@ -18,6 +18,7 @@ import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.net.payload.DoorKind
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import me.vangoo.mysteries.schedule.TaskHandle
+import me.vangoo.mysteries.world.Otherworlds
 import me.vangoo.mysteries.world.SpiritWorld
 import net.minecraft.core.BlockPos
 import net.minecraft.core.component.DataComponents
@@ -300,7 +301,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
                 party.forEach { id ->
                     val traveller = server.playerList.getPlayer(id) ?: return@forEach
                     if (SpiritWorld.holds(traveller)) {
-                        SpiritWorld.drift(traveller, traveller.inventory.selectedSlot)
+                        Otherworlds.drift(traveller)
                     }
                 }
                 spirit.sendParticles(
@@ -395,7 +396,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
      * place at all. So a circle of radius [CARVE_RADIUS] around the door is copied — and it
      * appears from the door outwards, column by column.
      *
-     * The heights are taken from the real world's ground: the [SpiritWorld.surface] level lands on
+     * The heights are taken from the real world's ground: the [Otherworlds.surface] level lands on
      * the threshold, so what stands on the ground there stands on the threshold here.
      *
      * Returns what the cut-out is filled back in with. Calling it is **mandatory** — this is the
@@ -410,7 +411,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
         // ponytail: reading another world loads (and generates if needed) its chunks
         // synchronously. One pause for one door — and it would have happened a moment later
         // anyway, when the player steps through.
-        val ground = SpiritWorld.surface(home, footing.x, footing.z).toInt()
+        val ground = Otherworlds.surface(home, footing.x, footing.z).toInt()
         val base = BlockPos(floor(footing.x).toInt(), floor(footing.y).toInt(), floor(footing.z).toInt())
         val saved = HashMap<BlockPos, BlockState>()
 
@@ -466,7 +467,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
     ) {
         val x = base.x + dx
         val z = base.z + dz
-        // The same chunk-before-heightmap as in SpiritWorld.surface: an unloaded chunk returns
+        // The same chunk-before-heightmap as in Otherworlds.surface: an unloaded chunk returns
         // sea_level + 1, and the whole column would land in the wrong place.
         home.getChunk(x shr 4, z shr 4)
         val top = home.getHeight(Heightmap.Types.WORLD_SURFACE, x, z)

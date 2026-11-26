@@ -24,6 +24,7 @@ import me.vangoo.mysteries.pathways.fool.abilities.Dreams
 import me.vangoo.mysteries.pathways.fool.Marionettes
 import me.vangoo.mysteries.pathways.fool.PaperThrowTrigger
 import me.vangoo.mysteries.server.MysteriesCommand
+import me.vangoo.mysteries.world.Otherworlds
 import me.vangoo.mysteries.world.SpiritWorld
 import net.fabricmc.api.ModInitializer
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
@@ -85,10 +86,11 @@ object MysteriesAboveMod : ModInitializer {
         // A Seer's dream: where to wake lies on the player, so a quit mid-dream wakes them on the next join.
         Dreams.install()
 
-        // The spirit world is data in itself, but a player who left the game inside it would
+        // The worlds beyond are data in themselves, but a player who left the game inside one would
         // stay there forever: the session that could bring them back goes out together with
-        // their connection.
-        SpiritWorld.guardStranded()
+        // their connection. Each world registers itself; the Underworld and the Mind World with their pathways.
+        Otherworlds.install()
+        SpiritWorld.install()
 
         // Death's world-level memory: every death leaves a trace, every servant is a saved mob,
         // the Underworld gives back whoever it holds — none of that waits for a cast.
