@@ -38,6 +38,7 @@ import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.AbstractCandleBlock
 import net.minecraft.world.phys.Vec3
 import java.util.UUID
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.roundToInt
 import kotlin.math.cos
@@ -153,13 +154,16 @@ class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
     private fun dream(viewer: ServerPlayer, dreamer: LivingEntity, all: Boolean) {
         val things = buildList {
             homeOf(dreamer)?.let { add(Triple(Mind.Dream.BED, it, null as ItemStack?)) }
-            if (all) keepsake(dreamer)?.let { add(Triple(Mind.Dream.KEEPSAKE, null, it)) }
             if (all) (dreamer as? ServerPlayer)?.lastDeathLocation?.orElse(null)?.let { add(Triple(Mind.Dream.GRAVE, it, null)) }
+            // Last: it points nowhere, so it is the one that moves aside.
+            if (all) keepsake(dreamer)?.let { add(Triple(Mind.Dream.KEEPSAKE, null, it)) }
         }.ifEmpty { listOfNotNull(keepsake(dreamer)?.let { Triple(Mind.Dream.KEEPSAKE, null, it) }) }
 
+        val taken = mutableListOf<Float>()
         for ((thing, place, item) in things) {
             val toward = place?.takeIf { it.dimension() == dreamer.level().dimension() }?.pos()
-            val yaw = toward?.let { yawTo(dreamer.position(), Vec3.atCenterOf(it)) } ?: yawTo(dreamer.position(), viewer.position())
+            val yaw = apart(toward?.let { yawTo(dreamer.position(), Vec3.atCenterOf(it)) } ?: yawTo(dreamer.position(), viewer.position()), taken)
+            taken += yaw
             mindDream(viewer, dreamer, thing, yaw, DREAM_TICKS, item?.item)
             if (toward != null) {
                 val at = dreamer.position().add(along(yaw).scale(DREAM_REACH)).add(0.0, dreamer.bbHeight * 0.5 - LABEL_DROP, 0.0)
@@ -207,6 +211,20 @@ class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
 
     private fun yawTo(from: Vec3, to: Vec3): Float = (Mth.RAD_TO_DEG * atan2(-(to.x - from.x), to.z - from.z)).toFloat()
 
+    /**
+     * [wanted], turned off the yaws already [taken] until it is [MIN_APART] from each: a home and a grave in the same
+     * direction (or a keepsake, which has none, facing the caster) would otherwise stand on one spot, labels and all.
+     */
+    private fun apart(wanted: Float, taken: List<Float>): Float {
+        var yaw = wanted
+        var step = 1
+        while (taken.any { abs(Mth.wrapDegrees(it - yaw)) < MIN_APART }) {
+            yaw = wanted + MIN_APART * (if (step % 2 == 1) (step + 1) / 2 else -(step / 2))
+            step++
+        }
+        return yaw
+    }
+
     private fun along(yaw: Float): Vec3 = Vec3(-sin(Math.toRadians(yaw.toDouble())), 0.0, cos(Math.toRadians(yaw.toDouble())))
 
     private class Talk(val partner: UUID, val until: Long)
@@ -244,6 +262,7 @@ class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
         private const val DREAM_TICKS = 6 * TICKS_PER_SECOND
         private const val TALK_TICKS = 30 * TICKS_PER_SECOND
         private const val DREAM_REACH = 1.8
+        private const val MIN_APART = 70f
         private const val LABEL_DROP = 0.45
         private const val ASK_LIFT = 0.9
         private const val WORDS_LIFT = 0.6
