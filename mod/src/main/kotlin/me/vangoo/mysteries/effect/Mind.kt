@@ -127,6 +127,11 @@ fun mindWatch(holder: Entity, toward: Entity, strength: Float, ticks: Int) {
     )
 }
 
+/** A dream bubble in the Mind World at [at] for [viewer] alone; resent while it lasts, it is extended. */
+fun dreamBubble(viewer: ServerPlayer, at: Vec3, radius: Double, ticks: Int, flags: Int = 0) {
+    ModChannels.WORLD_EFFECT.sendTo(listOf(viewer), WorldEffectPayload.Bubble(at, radius.toFloat(), ticks, flags))
+}
+
 /** The pathway's signature: a heartbeat, two knocks, and a far whisper. Heard by all near [at]. */
 fun mindSignature(level: ServerLevel, at: Vec3) {
     level.playSound(null, at.x, at.y, at.z, ModSounds.MIND_PULSE, SoundSource.PLAYERS, 1f, 1f)

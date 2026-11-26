@@ -420,6 +420,20 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         }
     }
 
+    /**
+     * A dream bubble in the Mind World at [at], [radius] blocks across, for [ticks]: resent while it lasts, it is extended
+     * rather than started over. [flags]: [DARK] — the dreamer is far stronger than the viewer; [POP] — the dream ended; [FAR] — out of sight
+     * but within reach, shown as a light on the horizon in its direction.
+     */
+    data class Bubble(val at: Vec3, val radius: Float, val ticks: Int, val flags: Int = 0) : WorldEffectPayload {
+        companion object {
+            const val DARK = 1
+            const val POP = 2
+            const val FAR = 4
+            const val MAX_RADIUS = 16f
+        }
+    }
+
     companion object {
 
         const val NO_ANCHOR = -1
@@ -591,6 +605,13 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                             buf.writeVarInt(payload.detail)
                             buf.writeVarInt(payload.subject)
                         }
+                        is Bubble -> {
+                            buf.writeByte(BUBBLE)
+                            Vec3.STREAM_CODEC.encode(buf, payload.at)
+                            buf.writeFloat(payload.radius)
+                            buf.writeVarInt(payload.ticks)
+                            buf.writeVarInt(payload.flags)
+                        }
                     }
                 },
                 StreamDecoder { buf ->
@@ -691,6 +712,12 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                             val kind = Mind.Kind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідома дія розуму")
                             Mind(kind, buf.readVarInt(), buf.readVarInt(), buf.readVarInt().coerceIn(1, MAX_LAW_TICKS), buf.readVarInt(), buf.readVarInt())
                         }
+                        BUBBLE -> Bubble(
+                            Vec3.STREAM_CODEC.decode(buf),
+                            buf.readFloat().coerceIn(0.5f, Bubble.MAX_RADIUS),
+                            buf.readVarInt().coerceIn(1, MAX_TICKS),
+                            buf.readVarInt(),
+                        )
                         else -> throw DecoderException("Невідома форма світла: $tag")
                     }
                 },
@@ -716,6 +743,7 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         private const val JURISDICTION = 17
         private const val SCRUTINY = 18
         private const val MIND = 19
+        private const val BUBBLE = 20
 
         /** The widest a Sheriff's square may reach out from its centre. */
         const val MAX_JURISDICTION = 256

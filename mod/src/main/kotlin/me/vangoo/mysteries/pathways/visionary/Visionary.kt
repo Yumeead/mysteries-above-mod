@@ -19,6 +19,7 @@ import me.vangoo.mysteries.pathways.visionary.abilities.PsychologicalInvisibilit
 import me.vangoo.mysteries.pathways.visionary.abilities.ScanGaze
 import me.vangoo.mysteries.pathways.visionary.abilities.SharpVision
 import me.vangoo.mysteries.pathways.visionary.abilities.Telepathy
+import me.vangoo.mysteries.world.MindWorld
 import net.minecraft.network.chat.Component
 import net.minecraft.world.effect.MobEffects
 
@@ -35,7 +36,7 @@ import net.minecraft.world.effect.MobEffects
  * | 8 | a thought — `Читання думок` (Body Language reaches the aura) |
  * | 7 | a mind under duress — `Шал`, `Благоговіння`, `Умиротворення`, `Телепатія`, `Психологічна підказка` |
  * | 6 | a fight — `Психологічна невидимість`, `Бойовий гіпноз`, `Луска дракона` (a trait); the cue becomes Hypnosis |
- * | 5 | a dream — `Видозміна`, `Керівництво`, `Блукання у снах` |
+ * | 5 | a dream — `Видозміна`, `Керівництво`, `Мандри снами` (in the [MindWorld]) |
  *
  * **Filled for Seq. 9–5** — as much as the plugin filled. Seq. 9–8 are reworked after the Visionary plan
  * (`docs/pathways/visionary-rework-plan.md`, §6.1–6.4): seen by the caster alone, with no text and no vanilla
@@ -66,11 +67,12 @@ object Visionary {
         "Dreamwalker", "Hypnotist", "Psychiatrist", "Telepathist", "Spectator",
     )
 
-    /** What outlives a cast: the marks a mind carries, thoughts said in chat during Telepathy, the world noticing a hider. */
+    /** What outlives a cast: the marks a mind carries, thoughts said in chat during Telepathy, the world noticing a hider, the Mind World's own rules. */
     fun install() {
         Psyche.install()
         Telepathy.install()
         PsychologicalInvisibility.install()
+        MindWorld.install()
     }
 
     fun create(): Pathway = Pathway(

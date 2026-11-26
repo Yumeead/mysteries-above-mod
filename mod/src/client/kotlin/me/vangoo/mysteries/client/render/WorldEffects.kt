@@ -68,6 +68,7 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Echoes::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(MindSigns::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(MindDragon::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(DreamLayer::submit)
         MindLens.register()
     }
 
@@ -93,6 +94,7 @@ object WorldEffects : HudElement {
             is WorldEffectPayload.Jurisdiction -> Jurisdictions.accept(payload)
             is WorldEffectPayload.Scrutiny -> Recognitions.accept(payload)
             is WorldEffectPayload.Vision -> me.vangoo.mysteries.client.hud.DreamVision.accept(payload)
+            is WorldEffectPayload.Bubble -> DreamLayer.accept(payload)
             is WorldEffectPayload.Mind -> when (payload.kind) {
                 WorldEffectPayload.Mind.Kind.LENS -> MindLens.accept(payload)
                 WorldEffectPayload.Mind.Kind.ECHO, WorldEffectPayload.Mind.Kind.MEMORY -> Echoes.accept(payload)
@@ -135,6 +137,7 @@ object WorldEffects : HudElement {
         MindSigns.tick()
         DragonScales.tick()
         MindDragon.tick()
+        DreamLayer.tick()
         me.vangoo.mysteries.client.hud.DreamVision.tick()
     }
 
