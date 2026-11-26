@@ -138,7 +138,9 @@ object MindDragon {
             poses.pushPose()
             poses.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z)
             place(poses, yaw)
-            collector.submitModelPart(rig.root, poses, RenderTypes.entityTranslucentEmissive(SCALES), FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, argb(alpha, SCALE_TINT), null)
+            // A shader pack lights everything emissive into a white blot; there the scales take the pack's light.
+            val scales = if (ShaderPacks.inUse) RenderTypes.entityTranslucent(SCALES) else RenderTypes.entityTranslucentEmissive(SCALES)
+            collector.submitModelPart(rig.root, poses, scales, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, argb(alpha, SCALE_TINT), null)
             val glow = alpha * (SIGNS_LOW + (1 - SIGNS_LOW) * (0.5f + 0.5f * sin(age * SIGNS_RATE)))
             collector.submitModelPart(rig.root, poses, RenderTypes.entityTranslucentEmissive(SIGNS), FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, argb(glow, SIGN_TINT), null)
             poses.popPose()

@@ -224,7 +224,9 @@ object MindSigns {
 
         val collector = context.submitNodeCollector()
         if (sprites.isNotEmpty()) {
-            collector.submitCustomGeometry(context.poseStack(), RenderTypes.entityTranslucentEmissive(SHEET)) { pose, buffer ->
+            // Emissive under a shader pack blows the signs out to white shapes (see MindDragon).
+            val sheet = if (ShaderPacks.inUse) RenderTypes.entityTranslucent(SHEET) else RenderTypes.entityTranslucentEmissive(SHEET)
+            collector.submitCustomGeometry(context.poseStack(), sheet) { pose, buffer ->
                 for (s in sprites) s.write(pose, buffer, camera)
             }
         }
