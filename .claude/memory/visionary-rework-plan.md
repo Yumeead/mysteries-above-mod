@@ -18,10 +18,14 @@ Sky of Spirituality; dream scenes via Door's `carve`). Roster: merges (ScanGaze+
 Awe at Seq 7, Cue becomes Hypnosis at Seq 6 (same identity), Dragon Scale becomes a trait. Seven phases, spikes first.
 
 **Status (26.11.2026):** all ten §10 decisions approved as recommended. Phases 0–6 and the Mental Dragon rework are
-committed on `spike/visionary-phase0` (user: phase 1 and later go on that branch). Phase 6 (dreams: `Alterations`
-attachment, Alteration and Guidance from inside a dream, Appeasement clears alterations) results in §8.8, frames in
-`mod/run/screenshots/visionary-dreams/`. Next is phase 7
-(play on two clients, Iris, Vulkan, rules file, progress, memory) only after the user has seen the phase 6 frames.
+committed on `spike/visionary-phase0` (user: phase 1 and later go on that branch). Phase 7 started 26.11: rules moved to
+`.claude/rules/visionary-pathway.md`, `-Piris` flag added, 96 frames each on OpenGL/Vulkan/Iris in
+`mod/run/screenshots/visionary-phase7/`, Iris fix (no emissive dragon/signs under a pack) — uncommitted. Two-client play (26.11) found overlapping private texts
+(fixed in `PrivateSight`) and that Telepathy's info is useless as shown. **User decisions 26.11:** Visionary gets its own book
+tab «Пам'ять» (Dossiers mechanism, own look); Telepathy fills person cards with home, grave, dearest item, pathway emblem,
+day trail (30 min, server samples positions per minute), fear (last attacker); places as torn vanilla-map fragments plus a
+compass rose, no numbers; pinning a place spawns a private dream-mote trail toward it. Plan §8.10. No code yet (user said
+"think first"). Recall verdict still pending ([[visionary-recall-needs-live-body]]).
 
 **How to apply:** before implementing, read the doc and check which §10 decisions the user made. Related:
 [[immersive-abilities-direction]], [[spirit-world-dimension]], [[full-restraint-not-attributes]], [[justiciar-effects-design]].

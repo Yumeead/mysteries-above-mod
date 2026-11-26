@@ -15,6 +15,6 @@ uses the body's **current** pose (a villager asleep now walks its old path lying
 
 **Decision (user, 20.11.2026):** leave as is until phase 7 (two-client play), then judge whether it shows in play.
 
-**How to apply:** at phase 7, raise it again. Fix options offered: (1) client snapshots the look (type, skin, pose per
+**How to apply:** raised again at phase 7 (26.11.2026), waiting for the user's verdict after two-client play. Fix options offered: (1) client snapshots the look (type, skin, pose per
 tick) with the tape, honest, about a day of client work; (2) server sends type and skin, client builds a temporary copy,
 cheaper, pose stays default. Recommended (1) if fixed at all. Related: [[visionary-rework-plan]].

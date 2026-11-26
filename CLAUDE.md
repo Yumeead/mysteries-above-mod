@@ -30,6 +30,7 @@ https://claude.ai/code/artifact/79182c35-c186-4232-b3b3-773466c48901
 ./gradlew :core:test --configure-on-demand   # не конфігурує :mod, ще швидше
 ./gradlew :mod:runClientGameTest -Ponly=fool # лише тести, в імені яких є слово (і серверні, і клієнтські)
 ./gradlew :mod:runClientGameTest -Ponly=air -Pvulkan # те саме на Vulkan (аргумент запуску --graphicsBackend)
+./gradlew :mod:runClientGameTest -Ponly=air -Piris   # під Iris + Sodium + Complementary (і для runClient); пак сам їде з Modrinth
 ./gradlew :mod:runServer         # сервер розробки
 ./gradlew :mod:runClient         # клієнт розробки
 ```
@@ -374,6 +375,7 @@ javap -cp "$MCM:$MCC" net.minecraft.client.gui.screens.Screen
 | Двері, Мандрівник, духовний світ | `.claude/rules/door-pathway.md` |
 | Дурень: папір, нитки, Маріонетник, обличчя | `.claude/rules/fool-pathway.md` |
 | Смерть: почет, душі, Загробний Світ | `.claude/rules/death-pathway.md` |
+| Провидець: лінза, двійники, сон без ліжка, Світ Розуму, сни | `.claude/rules/visionary-pathway.md` |
 | шар здібностей: переосмислення плагіна, атрибути, вівтар | `.claude/rules/ability-layer.md` |
 | рушій істот | `.claude/rules/creature-engine.md` |
 | ассети, моделі, лут, числа спавну | `.claude/rules/assets-and-loot.md` |
