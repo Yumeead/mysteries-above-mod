@@ -207,6 +207,12 @@ class MobTargeting(
 class ProjectileLaunched(val projectile: Projectile) : GameEvent
 
 /**
+ * Something loud enough to turn every head went off at [at]: a blast, a bolt of lightning, a horn. Vanilla already tells
+ * sculk about each of them (`ServerLevel.gameEvent`), and the Trickmaster listens in the same place.
+ */
+class Commotion(val level: net.minecraft.server.level.ServerLevel, val at: net.minecraft.world.phys.Vec3) : GameEvent
+
+/**
  * A mind gives way under its own madness — before the body pays for it. Published by
  * [me.vangoo.mysteries.ability.AbilityExecutor] when a cast's sanity roll comes up as harm; cancelled, there is none.
  */

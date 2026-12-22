@@ -3,6 +3,9 @@ package me.vangoo.mysteries.event
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents
 import net.minecraft.world.entity.projectile.Projectile
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.gameevent.GameEvent as VanillaEvent
+import net.minecraft.core.Holder
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.LivingEntity
@@ -143,4 +146,12 @@ object GameEventBridge {
         sink(event)
         return event.isCancelled
     }
+
+    /** Called by `ServerGameEventMixin` for every vanilla game event; only the loud ones go on. */
+    @JvmStatic
+    fun onGameEvent(level: ServerLevel, event: Holder<VanillaEvent>, at: Vec3) {
+        if (LOUD.any(event::`is`)) sink?.invoke(Commotion(level, at))
+    }
+
+    private val LOUD = listOf(VanillaEvent.EXPLODE, VanillaEvent.LIGHTNING_STRIKE, VanillaEvent.INSTRUMENT_PLAY).map { it.key() }
 }
