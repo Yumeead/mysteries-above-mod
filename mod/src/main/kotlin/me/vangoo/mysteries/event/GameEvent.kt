@@ -206,3 +206,16 @@ class MobTargeting(
  */
 class ProjectileLaunched(val projectile: Projectile) : GameEvent
 
+/**
+ * A mind gives way under its own madness — before the body pays for it. Published by
+ * [me.vangoo.mysteries.ability.AbilityExecutor] when a cast's sanity roll comes up as harm; cancelled, there is none.
+ */
+class SanityBreak(val beyonder: ServerPlayer) : GameEvent {
+
+    var isCancelled: Boolean = false
+        private set
+
+    fun cancel() {
+        isCancelled = true
+    }
+}

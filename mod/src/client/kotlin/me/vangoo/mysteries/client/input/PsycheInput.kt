@@ -3,11 +3,9 @@ package me.vangoo.mysteries.client.input
 import me.vangoo.mysteries.pathways.visionary.Psyche
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.ClientInput
-import net.minecraft.util.Mth
 import net.minecraft.world.entity.player.Input
 import net.minecraft.world.phys.Vec2
 import net.minecraft.world.phys.Vec3
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -15,10 +13,7 @@ import kotlin.math.sin
  * The client half of a Visionary's sway on the local player's mind ([Psyche.Sway]), applied right after the keys are
  * read, as [RestraintInput] is:
  * - **frenzy** — no crouching: a frenzied mind does not think to cover itself;
- * - **avoid** — no step towards the dragon's caster: whatever part of the step leads there is taken out;
- * - **walk** — the game takes the controls: the body turns to the place a cue named and walks there, until the player
- *   resists with a key of their own;
- * - **follow** — the same, after a body rather than to a place, keeping a few blocks behind it.
+ * - **avoid** — no step towards the dragon's caster: whatever part of the step leads there is taken out.
  */
 object PsycheInput {
 
@@ -41,20 +36,6 @@ object PsycheInput {
                 input.moveVector = toLocal(world.subtract(toward.normalize().scale(dot)), player.yRot)
                 player.isSprinting = false
             }
-            Psyche.Sway.Kind.WALK, Psyche.Sway.Kind.FOLLOW -> {
-                // Any key of one's own is resistance, and it wins for as long as it is held.
-                if (input.moveVector != Vec2.ZERO || keys.jump() || keys.shift()) return
-                val goal = if (sway.kind == Psyche.Sway.Kind.WALK) Vec3.atBottomCenterOf(sway.at) else player.level().getEntity(sway.entity)?.position() ?: return
-                val toward = goal.subtract(player.position()).multiply(1.0, 0.0, 1.0)
-                val arrived = if (sway.kind == Psyche.Sway.Kind.WALK) ARRIVED else BEHIND
-                if (toward.lengthSqr() < arrived * arrived) return
-                // The game has the controls: the body turns to the place and walks there, over a step if one is in the way.
-                val heading = Math.toDegrees(atan2(-toward.x, toward.z)).toFloat()
-                player.yRot = Mth.approachDegrees(player.yRot, heading, TURN)
-                val climb = player.horizontalCollision && player.onGround()
-                input.keyPresses = Input(true, false, false, false, climb, false, false)
-                input.moveVector = Vec2(0f, 1f)
-            }
         }
     }
 
@@ -68,9 +49,4 @@ object PsycheInput {
         val r = Math.toRadians(yaw.toDouble())
         return Vec2((world.x * cos(r) + world.z * sin(r)).toFloat(), (-world.x * sin(r) + world.z * cos(r)).toFloat())
     }
-
-    /** Degrees a tick the body turns towards the place: a walk, not a snap. */
-    private const val TURN = 12f
-    private const val ARRIVED = 1.2
-    private const val BEHIND = 3.0
 }

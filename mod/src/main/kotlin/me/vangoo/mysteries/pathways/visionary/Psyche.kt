@@ -9,7 +9,6 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import net.fabricmc.fabric.api.event.player.UseItemCallback
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
-import net.minecraft.core.BlockPos
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.ByteBufCodecs
@@ -22,34 +21,29 @@ import java.util.EnumMap
 import java.util.UUID
 
 /**
- * What a Visionary has done to a mind, for as long as it lasts: a frenzy, the awe of the dragon, a cue planted, the
- * clarity one keeps on oneself. One registry, so that Appeasement — which works on the mind, not the body — takes all of
+ * What a Visionary has done to a mind, for as long as it lasts: a frenzy, the awe of the dragon, a cue planted. One registry, so that Appeasement — which works on the mind, not the body — takes all of
  * it away in one call, and Body Language can tell that something is hidden.
  *
  * Every power that reacts to a mark (the frenzied take more damage, the cued will not strike) asks [has] when it fires,
  * so clearing a mark here is the whole of undoing it: no subscription needs to be found and cancelled.
  *
- * A mark may bend its body's own input ([Sway]): the frenzied cannot crouch, the panicked cannot walk at the dragon, the
- * cued walk where they were told for as long as they do not resist. That much is synced to the body's own client alone.
+ * A mark may bend its body's own input ([Sway]): the frenzied cannot crouch, the panicked cannot walk at the dragon. That
+ * much is synced to the body's own client alone.
  */
 object Psyche {
 
     /** [TRANCE] is a battle hypnosis: a short false order of the world, which a mind soon sees through. */
-    enum class Mark { FRENZY, AWE, CUE, CLARITY, TRANCE }
+    enum class Mark { FRENZY, AWE, CUE, TRANCE }
 
-    /**
-     * How a body's own client bends its input: no crouching, no step towards [entity], a walk to [at] it does not resist,
-     * or a walk after [entity] that keeps a few blocks behind it.
-     */
-    data class Sway(val kind: Kind, val entity: Int = -1, val at: BlockPos = BlockPos.ZERO) {
-        enum class Kind { FRENZY, AVOID, WALK, FOLLOW }
+    /** How a body's own client bends its input: no crouching, or no step towards [entity]. */
+    data class Sway(val kind: Kind, val entity: Int = -1) {
+        enum class Kind { FRENZY, AVOID }
 
         companion object {
             val CODEC: StreamCodec<RegistryFriendlyByteBuf, Sway> = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, { it.kind.ordinal },
                 ByteBufCodecs.VAR_INT, Sway::entity,
-                BlockPos.STREAM_CODEC, Sway::at,
-            ) { kind, entity, at -> Sway(Kind.entries[kind.coerceIn(0, Kind.entries.lastIndex)], entity, at) }
+            ) { kind, entity -> Sway(Kind.entries[kind.coerceIn(0, Kind.entries.lastIndex)], entity) }
         }
     }
 
@@ -115,12 +109,9 @@ object Psyche {
         if (entry.until.isEmpty()) held.remove(body.uuid)
     }
 
-    /**
-     * Takes from [body] everything a Visionary set in its mind except the clarity it keeps itself; `true` if there was
-     * anything to take. Appeasement's whole cure.
-     */
+    /** Takes from [body] everything a Visionary set in its mind; `true` if there was anything to take. Appeasement's whole cure. */
     fun cure(body: Entity): Boolean {
-        val marks = held[body.uuid]?.until?.keys?.filter { it != Mark.CLARITY && has(body, it) }.orEmpty()
+        val marks = held[body.uuid]?.until?.keys?.filter { has(body, it) }.orEmpty()
         marks.forEach { remove(body, it) }
         return marks.isNotEmpty()
     }

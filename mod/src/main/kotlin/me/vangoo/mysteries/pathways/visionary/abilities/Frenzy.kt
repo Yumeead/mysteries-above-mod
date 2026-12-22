@@ -87,6 +87,10 @@ class Frenzy : ActiveAbility(AbilityIdentity.of("visionary_surge_of_insanity")) 
                     messaging.hint(ownerId, Component.literal("Цей розум сильніший за ваш"), Fizzle.SPARK)
                     return@session
                 }
+                if (guard == Guard.HELD) {
+                    messaging.hint(ownerId, Component.literal("Цей розум щось тримає"), Fizzle.SPARK)
+                    return@session
+                }
                 land(level, caster, target, sequence, guard, beyonders, scheduling, events)
             } finally {
                 settle(owner)

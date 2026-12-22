@@ -70,6 +70,7 @@ object Visionary {
     /** What outlives a cast: the marks a mind carries, thoughts said in chat during Telepathy, the world noticing a hider, the Mind World's own rules, what a Dreamwalker changed in a dream, and the Memory Telepathy fills. */
     fun install() {
         Psyche.install()
+        Cues.install()
         Alterations.install()
         Telepathy.install()
         PsychologicalInvisibility.install()

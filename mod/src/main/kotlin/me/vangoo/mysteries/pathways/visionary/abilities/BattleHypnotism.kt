@@ -113,6 +113,10 @@ class BattleHypnotism : ActiveAbility(AbilityIdentity.of("visionary_battle_hypno
                     messaging.hint(ownerId, Component.literal("Цей розум сильніший за ваш"), Fizzle.SPARK)
                     return@session
                 }
+                if (guard == Guard.HELD) {
+                    messaging.hint(ownerId, Component.literal("Цей розум щось тримає"), Fizzle.SPARK)
+                    return@session
+                }
                 val strength = when (guard) {
                     Guard.MET -> EYES_MET
                     Guard.PREPARED -> BRACED
