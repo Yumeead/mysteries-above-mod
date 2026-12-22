@@ -31,7 +31,7 @@ import kotlin.math.sin
  * |---|---|
  * | 0–10 | thoughts swim in from all round and it grows out of its own chest: the ribs, then neck, tail and legs, the wings unfurling, the head last |
  * | 8–10 | it draws its head back |
- * | 10 | the roar: the head thrown forward, the jaws wide, one great downbeat of the wings |
+ * | 10 | the roar: the head thrown forward, the jaws wide, one great downbeat of the wings; the struck one's camera jolts ([shake]) and bent air runs out of the jaws |
  * | then | it hangs there breathing: wingbeats, the body rising on each, the neck swaying, the tail rippling |
  * | last 20 | it comes apart into thoughts from the ends inward — tail, wing tips, legs — the head last |
  *
@@ -44,6 +44,9 @@ object MindDragon {
 
     private class Loom(val caster: Int, val ticks: Int, val pale: Boolean) {
         var age = 0
+
+        /** Seen by one it roars at: the caster's pale shape and a braced mind's flicker are not. */
+        val struck get() = !pale && ticks > ROAR_TICK + 10
 
         /** Where each bone was in the world last frame: what the thoughts swim to and fly off from. */
         var places: List<Vec3> = emptyList()
@@ -147,6 +150,37 @@ object MindDragon {
 
             loom.places = rig.anchors.map { chain -> worldOf(chain, rig.root, at, yaw) }
         }
+        roarWaves(context, camera, partial)
+    }
+
+    /**
+     * The roar seen by whoever it strikes: two rings of bent air running out of the jaws, the second a beat behind.
+     * No shader of our own runs under a pack, so there it is the shake alone.
+     */
+    private fun roarWaves(context: LevelRenderContext, camera: Vec3, partial: Float) {
+        if (ShaderPacks.inUse || !Refraction.ready) return
+        val discs = looms.filter { it.struck && it.places.isNotEmpty() }.flatMap { loom ->
+            val since = loom.age + partial - ROAR_TICK
+            listOf(since, since - WAVE_GAP).map { (it / WAVE_TICKS) to loom.places.last() }.filter { (t, _) -> t in 0f..1f }
+        }
+        if (discs.isEmpty()) return
+        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), Refraction.TYPE) { pose, buffer ->
+            for ((t, at) in discs) Refraction.disc(pose, buffer, camera, at, WAVE_RADIUS, Refraction.Kind.WAVE, 1 - t, SIGN_TINT, front = t)
+        }
+    }
+
+    /**
+     * The camera of whoever the dragon strikes (not its caster, not one braced for it, whose dragon only flickers): a
+     * tremor rising as it forms, a jolt on the roar dying away. Two sines a little out of step, so it does not read as a sway.
+     */
+    fun shake(poses: PoseStack) {
+        val loom = looms.firstOrNull { it.struck } ?: return
+        val age = loom.age + Minecraft.getInstance().deltaTracker.getGameTimeDeltaPartialTick(false)
+        val force = if (age < ROAR_TICK) TREMOR * age / ROAR_TICK else exp(-(age - ROAR_TICK) / JOLT_TICKS)
+        val degrees = SHAKE_DEGREES * force
+        if (degrees < 0.02f) return
+        poses.mulPose(Axis.ZP.rotationDegrees(degrees * sin(age * 2.9f)))
+        poses.mulPose(Axis.XP.rotationDegrees(degrees * 0.6f * sin(age * 4.1f + 1.3f)))
     }
 
     /** The model's frame at its place: turned as the caster faces, the size of a house, as an entity's model is laid. */
@@ -320,7 +354,18 @@ object MindDragon {
     private const val WING_SWING = 0.45f
     private const val WING_SWEEP = 0.2f
 
-    private const val ALPHA = 0.85f
+    /**
+     * Whole while it hangs there: four hundred cubes see-through show every inner face and every joint, a heap of boxes
+     * rather than a body. It is see-through only as it forms and comes apart.
+     */
+    private const val ALPHA = 1f
+
+    private const val TREMOR = 0.3f
+    private const val SHAKE_DEGREES = 3.5f
+    private const val JOLT_TICKS = 9f
+    private const val WAVE_TICKS = 12f
+    private const val WAVE_GAP = 4f
+    private const val WAVE_RADIUS = 9.0
     private const val PALE_ALPHA = 0.28f
     private const val SCALE_TINT = 0xF0F2F6
     private const val SIGN_TINT = 0xC8DCFF

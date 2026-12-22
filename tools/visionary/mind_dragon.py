@@ -72,7 +72,10 @@ TAIL = [(7, 6.5, 7.0), (6.5, 5.4, 5.8), (6, 4.4, 4.8), (5, 3.5, 3.8), (5, 3.0, 3
 def segment(bone, start, length, w, h, direction, spike=True):
     """One ring of the body from z=start, [length] along [direction] (-1 forward, +1 back)."""
     end = start + direction * length
-    bone.cube("scale", (-w, -h, start), (w, h, end), name="core")
+    # The core runs on past the joint into the next ring: bent at the joint, a core that stopped there would open a wedge
+    # of sky on the outside of the bend (the neck and tail bend up to ~0.35 rad; tan(0.35) ≈ 0.37).
+    overlap = 0.4 * max(w, h)
+    bone.cube("scale", (-w, -h, start), (w, h, end + direction * overlap), name="core")
     # Scale plates ringing the back and the flanks, every 2.5: the ribbed look of a dragon's hide.
     z = start
     while abs(z - start) < length - 0.5:

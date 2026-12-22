@@ -18,7 +18,8 @@
     "KeyboardRestraintMixin",
     "EchoTintMixin",
     "ZoomFovMixin",
-    "BedlessSleepScreenMixin"
+    "BedlessSleepScreenMixin",
+    "AweShakeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
