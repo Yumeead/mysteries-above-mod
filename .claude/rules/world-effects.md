@@ -119,6 +119,8 @@ Complementary — біла пляма, `lightning()` блідне, повное�
 - Свій шейдер під паком: прохід у **власну** текстуру працює («Missing program» у лозі тоді не біда). Її натягнути на оболонку
   `entityTranslucentEmissive` перед чорною `entityCutout`, не далі ніж 0,45 дальності огляду: ближче до межі пак топить усе у своєму
   тумані, а саму `entityCutout` освітлює й кладе на неї тіні. Зразок — `SpiritSea`.
+- ⚠ Блокові матеріали (`cutoutMovingBlock` тощо) під паком **роняють гру**: «Missing elements in vertex», бо Iris розширює їхній формат.
+  Без пака вони єдині збігаються зі стіною точно; під паком (`ShaderPacks.inUse`) брати `entityCutout`. Зразок — `Peepholes`.
 - Перевірка — `-Piris`. Під паком ще не дивились: `Marks`, `Laws`, `Auras`, `Verdicts`, `Jurisdictions`, Повітряну кулю.
 
 ## Глузд

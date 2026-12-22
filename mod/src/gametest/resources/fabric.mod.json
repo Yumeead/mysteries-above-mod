@@ -29,6 +29,10 @@
       },
       {
         "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.DoorGameTests"
+      },
+      {
+        "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.VisionarySpikeGameTests"
       },
       {
@@ -72,6 +76,14 @@
       {
         "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.DoorClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.DoorKitDoorsClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.DoorKitHolesClientGameTest"
       },
       {
         "adapter": "kotlin",

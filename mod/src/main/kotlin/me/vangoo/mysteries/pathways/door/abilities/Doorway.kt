@@ -126,6 +126,13 @@ internal fun rustedDoor(scheduling: Scheduling, caster: ServerPlayer) {
     later(scheduling, DoorKind.RUSTED.opened + RUST_TICKS) { sound(level, footing, SoundEvents.GRAVEL_BREAK, 0.6f, 0.6f) }
 }
 
+/** A door the size of a palm giving way in a lock or a shackle, for everyone near to see. */
+internal fun latch(level: ServerLevel, at: Vec3, into: Vec3, color: RgbColor) =
+    ModChannels.WORLD_EFFECT.sendTo(
+        PlayerLookup.around(level, at, AUDIENCE),
+        WorldEffectPayload.Peephole(at, into, WorldEffectPayload.Peephole.Kind.LATCH, LATCH_TICKS, color.packed),
+    )
+
 /** The horizontal component of a direction; the degenerate case faces north. */
 internal fun horizontal(direction: Vec3): Vec3 = Vec3(direction.x, 0.0, direction.z).let {
     if (it.lengthSqr() < 1.0e-6) Vec3(0.0, 0.0, 1.0) else it.normalize()
@@ -156,3 +163,5 @@ private const val RUST_REACH = 2.2
 private const val RUST_CLEARANCE = 0.3
 private const val RUST_CLOSEST = 0.7
 private const val RUST_TICKS = 44
+/** How long the little door in a lock stands open. */
+private const val LATCH_TICKS = 8

@@ -34,3 +34,8 @@ accessible	method	net/minecraft/client/renderer/rendertype/RenderType	create	(Lj
 # is read, the movement it asked for is set to nothing. The keys are a public field, the movement
 # vector a protected one; nothing in vanilla ever overrules the keyboard from outside.
 accessible	field	net/minecraft/client/player/ClientInput	moveVector	Lnet/minecraft/world/phys/Vec2;
+
+# Door, Seq. 9 (Apprentice) — a lock opens for the Apprentice and stays locked for everyone else: it gives way
+# only while the menu is being made. Vanilla asks the lock in several places (a double chest asks both halves), and
+# all of them read this one private field; nothing public changes it short of rewriting the chest's components.
+accessible	field	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	lockKey	Lnet/minecraft/world/LockCode;

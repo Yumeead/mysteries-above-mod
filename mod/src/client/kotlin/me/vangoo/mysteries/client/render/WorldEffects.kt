@@ -54,12 +54,13 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(SpiritSea::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Doors::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Peepholes::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Paper::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(PrivateSight::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Strands::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(SpiritThreads::submit)
         // Bent air reads the frame's colour once the solid entities are in it; it is drawn with the translucent ones.
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || MindDragon.bending || Echoes.bending || Doors.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || MindDragon.bending || Echoes.bending || Doors.bending || Peepholes.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
         LevelRenderEvents.COLLECT_SUBMITS.register(AirShots::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Pendulums::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Edicts::submit)
@@ -85,6 +86,7 @@ object WorldEffects : HudElement {
             is WorldEffectPayload.Door -> Doors.accept(payload)
             is WorldEffectPayload.Passage -> Doors.accept(payload)
             is WorldEffectPayload.Jolt -> Doors.accept(payload)
+            is WorldEffectPayload.Peephole -> Peepholes.accept(payload)
             is WorldEffectPayload.Sheet -> Paper.accept(payload)
             is WorldEffectPayload.Effigy -> Paper.accept(payload)
             is WorldEffectPayload.Words -> PrivateSight.accept(payload)
@@ -127,6 +129,7 @@ object WorldEffects : HudElement {
         if (Minecraft.getInstance().isPaused) return
         beams.removeAll { beam -> ++beam.age >= beam.ticks + BEAM_FADE_TICKS }
         Doors.tick()
+        Peepholes.tick()
         Paper.tick()
         PrivateSight.tick()
         Strands.tick()
@@ -154,6 +157,7 @@ object WorldEffects : HudElement {
     fun clear() {
         beams.clear()
         Doors.clear()
+        Peepholes.clear()
         Paper.clear()
         PrivateSight.clear()
         Strands.clear()

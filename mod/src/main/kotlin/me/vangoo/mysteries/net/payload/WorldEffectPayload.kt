@@ -66,6 +66,38 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
     data class Jolt(val footing: Vec3) : WorldEffectPayload
 
     /**
+     * A door the size of a palm, its middle at [at] on a surface, opening along [into] (a unit vector). [kind] says
+     * whose eyes it is for; it stands open for [holdTicks], or until a [Kind.SHUT] comes to the same place.
+     */
+    data class Peephole(val at: Vec3, val into: Vec3, val kind: Kind, val holdTicks: Int, val color: Int) : WorldEffectPayload {
+
+        enum class Kind {
+            /** For the one looking through: the wall's own face with a hole in it, and the server opens what is behind. */
+            MINE,
+
+            /** For whoever stands beside them: the little door and a glow in it. */
+            SEEN,
+
+            /** For whoever is on the far side: a speck of light in their wall. */
+            SPECK,
+
+            /** A lock or a shackle giving way: it opens and shuts by itself. */
+            LATCH,
+
+            /** Not a door: the one at this place shuts now. */
+            SHUT,
+        }
+
+        companion object {
+            /** The round is cut, then the leaf turns; shut, it leaves a scar. */
+            const val CUT_TICKS = 4
+            const val SWING_TICKS = 4
+            const val SHUT_TICKS = 4
+            const val SCAR_TICKS = 14
+        }
+    }
+
+    /**
      * A passage folded through space from [from] to [to] — arch after arch of the door's own outline. It
      * builds itself out over [delay] ticks while the doors at its ends open, then for [flight] ticks the
      * Traveller rushes along it ([travelled] says how far), and then it goes out behind them.
@@ -512,6 +544,14 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                             buf.writeByte(JOLT)
                             Vec3.STREAM_CODEC.encode(buf, payload.footing)
                         }
+                        is Peephole -> {
+                            buf.writeByte(PEEPHOLE)
+                            Vec3.STREAM_CODEC.encode(buf, payload.at)
+                            Vec3.STREAM_CODEC.encode(buf, payload.into)
+                            buf.writeByte(payload.kind.ordinal)
+                            buf.writeVarInt(payload.holdTicks)
+                            buf.writeInt(payload.color)
+                        }
                         is Passage -> {
                             buf.writeByte(PASSAGE)
                             Vec3.STREAM_CODEC.encode(buf, payload.from)
@@ -666,6 +706,12 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                                 DoorEnd.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідомий кінець коридору"))
                         }
                         JOLT -> Jolt(Vec3.STREAM_CODEC.decode(buf))
+                        PEEPHOLE -> {
+                            val at = Vec3.STREAM_CODEC.decode(buf)
+                            val into = Vec3.STREAM_CODEC.decode(buf).let { if (it.lengthSqr() < 1e-6) Vec3(0.0, 0.0, 1.0) else it.normalize() }
+                            val kind = Peephole.Kind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідоме вічко")
+                            Peephole(at, into, kind, buf.readVarInt().coerceIn(0, MAX_TICKS), buf.readInt())
+                        }
                         PASSAGE -> {
                             val from = Vec3.STREAM_CODEC.decode(buf)
                             var to = Vec3.STREAM_CODEC.decode(buf)
@@ -778,6 +824,7 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         private const val MIND = 19
         private const val BUBBLE = 20
         private const val JOLT = 21
+        private const val PEEPHOLE = 22
 
         /** The widest a Sheriff's square may reach out from its centre. */
         const val MAX_JURISDICTION = 256
