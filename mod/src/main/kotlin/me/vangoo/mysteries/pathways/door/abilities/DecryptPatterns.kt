@@ -37,7 +37,7 @@ class DecryptPatterns : PermanentPassiveAbility(AbilityIdentity.of("door_decrypt
     override fun description(sequence: Sequence): Component = Component.literal(
         "Ви читаєте чужі сили, щойно їх застосували.\n" +
             "▪ Радіус ${RANGE.toInt()} бл., той самий вимір\n" +
-            "▪ Ім'я й назва сили — над хотбаром",
+            "▪ Ім'я й назва сили видно над хотбаром",
     )
 
     override fun onActivate(context: AbilityContext) {

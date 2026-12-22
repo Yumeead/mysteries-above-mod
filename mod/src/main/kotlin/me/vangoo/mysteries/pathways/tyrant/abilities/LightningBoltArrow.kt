@@ -66,7 +66,7 @@ class LightningBoltArrow : ActiveAbility(AbilityIdentity.of("tyrant_lightning_bo
             hits++
         }
 
-        if (hits == 0) return AbilityOutcome.failed("Блискавка пройшла крізь порожнечу — ніхто не на лінії")
+        if (hits == 0) return AbilityOutcome.failed("Блискавка пройшла крізь порожнечу, ніхто не на лінії")
         return AbilityOutcome.done("Блискавка пронизала цілей: $hits")
     }
 

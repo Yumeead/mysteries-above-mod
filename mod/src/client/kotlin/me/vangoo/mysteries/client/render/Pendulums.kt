@@ -100,7 +100,10 @@ object Pendulums {
                 toward = Vec3(-sin(spin), 0.0, cos(spin))
                 SPIN_LEAN * (age / SPIN_UP).coerceAtMost(1f)
             }
+            // The watch: no lean, a swing that widens and slows as the gaze settles on it.
+            Swing.WATCH -> (WATCH_SWING + WATCH_WIDEN * chain.strength) * sin(age * (WATCH_RATE - WATCH_SLOW * chain.strength))
         }
+        if (chain.swing == Swing.WATCH) return watch(pose, buffer, camera, anchor, toward, theta, light)
         if (chain.swing == Swing.FOG) toward = toward.yRot((WOBBLE * sin(t * 0.9)).toFloat())
         val hang = toward.scale(sin(theta)).add(0.0, -cos(theta), 0.0)
         val ink = argbOf(CHAIN_DARK, 1f)
@@ -113,6 +116,40 @@ object Pendulums {
         // The weight at the end: a short bar across, two pixels thick.
         val across = toward.cross(UP).let { if (it.lengthSqr() < 1e-6) Vec3(1.0, 0.0, 0.0) else it.normalize() }.scale(BOB / 2)
         pixelLine(pose, buffer, camera, last.subtract(across), last.add(across), ink, width = PIXEL * 2, light = light)
+    }
+
+    /** A pocket watch on a gold chain: the case a ring of gold facing where it swings, two hands across it. */
+    private fun watch(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, anchor: Vec3, toward: Vec3, theta: Double, light: Int) {
+        val hang = toward.scale(sin(theta)).add(0.0, -cos(theta), 0.0)
+        var last = anchor
+        for (link in 1..LINKS) {
+            val next = anchor.add(hang.scale(WATCH_CHAIN * link / LINKS))
+            pixelLine(pose, buffer, camera, last, next, argbOf(if (link % 2 == 0) GOLD_DARK else GOLD_LIGHT, 1f), light = light)
+            last = next
+        }
+        val across = toward.cross(UP).let { if (it.lengthSqr() < 1e-6) Vec3(1.0, 0.0, 0.0) else it.normalize() }
+        val centre = last.add(hang.scale(WATCH_RADIUS))
+        val down = hang.normalize()
+        // A solid round: chords of the face, one pixel apart, then the gold rim over their ends.
+        val face = argbOf(WATCH_FACE, 1f)
+        val chords = (WATCH_RADIUS / PIXEL).toInt()
+        for (k in -chords..chords) {
+            val y = k * PIXEL
+            val half = kotlin.math.sqrt((WATCH_RADIUS * WATCH_RADIUS - y * y).coerceAtLeast(0.0))
+            val row = centre.add(down.scale(y))
+            pixelLine(pose, buffer, camera, row.subtract(across.scale(half)), row.add(across.scale(half)), face, light = light)
+        }
+        val gold = argbOf(GOLD_LIGHT, 1f)
+        var previous = centre.add(down.scale(-WATCH_RADIUS))
+        for (step in 1..WATCH_SIDES) {
+            val a = step * 2 * Math.PI / WATCH_SIDES
+            val next = centre.add(down.scale(-WATCH_RADIUS * cos(a))).add(across.scale(WATCH_RADIUS * sin(a)))
+            pixelLine(pose, buffer, camera, previous, next, gold, light = light)
+            previous = next
+        }
+        val hands = argbOf(GOLD_DARK, 1f)
+        pixelLine(pose, buffer, camera, centre, centre.add(down.scale(-WATCH_RADIUS * 0.6)), hands, light = light)
+        pixelLine(pose, buffer, camera, centre, centre.add(across.scale(WATCH_RADIUS * 0.45)), hands, light = light)
     }
 
     private val UP = Vec3(0.0, 1.0, 0.0)
@@ -133,6 +170,17 @@ object Pendulums {
     private const val SPIN = 0.9f
     private const val SPIN_LEAN = 1.1
     private const val SPIN_UP = 10f
+
+    private const val GOLD_LIGHT = 0xE2B84A
+    private const val GOLD_DARK = 0x9A7424
+    private const val WATCH_FACE = 0xF3EEDF
+    private const val WATCH_CHAIN = 0.4
+    private const val WATCH_RADIUS = 0.07
+    private const val WATCH_SIDES = 16
+    private const val WATCH_SWING = 0.15
+    private const val WATCH_WIDEN = 0.55
+    private const val WATCH_RATE = 0.32f
+    private const val WATCH_SLOW = 0.14f
 
     private const val HAND_HEIGHT = 0.8
     private const val HAND_SIDE = 0.38

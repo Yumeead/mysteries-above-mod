@@ -156,7 +156,7 @@ object BookAbilityIcons {
 
     private val families = mapOf(
         "lyre" to "sun_singing tyrant_singing tyrant_thunder_voice",
-        "eye" to "sun_evil_detection death_death_sight death_eye_of_death death_spirit_perception death_spirit_vision door_spiritual_vision error_observation fool_danger_intuition fool_spirit_vision fool_thread_sight justiciar_arbiters_gaze justiciar_intuition justiciar_recognition visionary_danger_sense visionary_intent_reader visionary_scan_gaze visionary_scan_gaze_passive visionary_sharp_vision",
+        "eye" to "sun_evil_detection death_death_sight death_eye_of_death death_spirit_perception death_spirit_vision door_spiritual_vision error_observation fool_danger_intuition fool_spirit_vision fool_thread_sight justiciar_arbiters_gaze justiciar_intuition justiciar_recognition visionary_intent_reader visionary_scan_gaze visionary_sharp_vision",
         "hand" to "sun_physical_enhancement death_physique door_physical_enhancement error_physique justiciar_physique tyrant_physique tyrant_raging_blow tyrant_wind_imbued_hands visionary_physical_enhancement whitetower_physical_enhancement",
         "bolt" to "door_electric_shock tyrant_lightning_bolt_arrow tyrant_lightning_strike tyrant_storm_heart tyrant_wrath",
         "flame" to "door_burning fool_flame_jump sun_fire_of_light",
@@ -185,7 +185,7 @@ object BookAbilityIcons {
         "card" to "fool_paper_substitution",
         "moon" to "sun_night_vision visionary_dream_traversal",
         "chains" to "justiciar_brand_of_restraint justiciar_power_prohibition",
-        "spiral" to "error_mental_disruption visionary_surge_of_insanity",
+        "spiral" to "error_mental_disruption visionary_awe visionary_surge_of_insanity",
         "crown" to "justiciar_authority",
     )
 

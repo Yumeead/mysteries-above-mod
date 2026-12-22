@@ -67,7 +67,10 @@ object PrivateSight {
         val poses = context.poseStack()
         val collector = context.submitNodeCollector()
 
-        for (word in words.toList()) {
+        // Words over the same body stack like chat: the newest sits over the head, older ones are pushed above it,
+        // instead of every answer landing on one spot (the Whip's three, a Telepathy talk).
+        val stacked = HashMap<Int, Int>()
+        for (word in words.asReversed().toList()) {
             val age = word.age + partial
             val over = if (word.anchor == WorldEffectPayload.NO_ANCHOR) null else level.getEntity(word.anchor)
             // Words over a body that has left this client's sight go with it.
@@ -77,6 +80,7 @@ object PrivateSight {
             val alpha = (if (left < FADE_TICKS) left / FADE_TICKS else 1f) * (age / APPEAR_TICKS).coerceAtMost(1f)
             if (alpha <= MIN_ALPHA) continue
             val rise = RISE * age / word.ticks
+            val below = if (over == null) 0 else stacked.merge(word.anchor, word.lines.size, Int::plus)!! - word.lines.size
 
             poses.pushPose()
             poses.translate(base.x - camera.x, base.y - camera.y + rise, base.z - camera.z)
@@ -85,7 +89,7 @@ object PrivateSight {
             val color = (alpha * 255).toInt() shl 24 or word.rgb
             word.lines.forEachIndexed { index, line ->
                 val x = -font.width(line) / 2f
-                val y = (index - word.lines.size + 1) * font.lineHeight.toFloat()
+                val y = (index - word.lines.size + 1 - below) * (font.lineHeight + LINE_GAP).toFloat()
                 collector.submitText(poses, x, y, line, true, Font.DisplayMode.NORMAL, LightCoordsUtil.FULL_BRIGHT, color, 0, 0)
             }
             poses.popPose()
@@ -96,6 +100,7 @@ object PrivateSight {
     private const val SCALE = 0.02f
     private const val ABOVE_HEAD = 0.45
     private const val RISE = 0.15
+    private const val LINE_GAP = 1
     private const val FADE_TICKS = 20f
     private const val APPEAR_TICKS = 4f
     /** Below a tenth the font reads the alpha as opaque again (as `worldText` found). */

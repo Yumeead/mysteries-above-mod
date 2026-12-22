@@ -26,7 +26,7 @@ class WindPull : ActiveAbility(AbilityIdentity.of("tyrant_wind_pull")) {
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Закручує повітря навколо долоні — усі кинуті предмети в радіусі злітають до руки.\n" +
+        "Закручує повітря навколо долоні, усі кинуті предмети в радіусі злітають до руки.\n" +
             "▪ Радіус: ${radius(sequence)} бл.",
     )
 

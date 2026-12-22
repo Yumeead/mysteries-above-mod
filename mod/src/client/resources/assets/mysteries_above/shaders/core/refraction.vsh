@@ -22,7 +22,7 @@ void main() {
     vertexColor = Color;
     // UV0: where on the disc, -1 to 1 both ways.
     local = UV0;
-    // UV1: lens (0) or wave (1), and how far out the wave's ring has run, in 1/1024 of the disc.
+    // UV1: lens (0), wave (1) or haze (2), and how far the wave's ring or the haze's loop has run, in 1/1024.
     shape = vec2(float(UV1.x), float(UV1.y) / 1024.0);
     // Relative to the camera: the eye is the origin.
     position = Position;

@@ -60,7 +60,7 @@ class Blink : ActiveAbility(AbilityIdentity.of("door_blink")) {
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Ривок крізь простір у бік погляду.\n" +
-            "▪ Дальність ${distance(sequence).toInt()} бл.; упреться в стіну — станете перед нею\n" +
+            "▪ Дальність ${distance(sequence).toInt()} бл.; якщо на шляху стіна, станете перед нею\n" +
             "▪ Відкат ${COOLDOWN_SECONDS} с",
     )
 

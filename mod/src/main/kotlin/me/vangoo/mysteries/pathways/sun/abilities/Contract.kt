@@ -73,9 +73,9 @@ class Contract : ActiveAbility(AbilityIdentity.of("sun_contract")) {
     override fun description(sequence: Sequence): Component = Component.literal(
         "Пропонує гравцеві під прицілом Золотий Сувій: мир або Клятву.\n" +
             "▪ Він приймає, присівши й подивившись на вас протягом $OFFER_SECONDS с\n" +
-            "▪ Порожня друга рука — мир: ${peaceSeconds(sequence)} с ви двоє не можете зашкодити одне одному\n" +
-            "▪ Предмет у другій руці — Клятва: за 3 дні він віддасть стільки ж власникові сувою\n" +
-            "▪ Сплата — присісти й ПКМ по власнику сувою; за прострочення карає Сонце",
+            "▪ Мир (порожня друга рука): ${peaceSeconds(sequence)} с ви двоє не можете зашкодити одне одному\n" +
+            "▪ Клятва (предмет у другій руці): за 3 дні він віддасть стільки ж власникові сувою\n" +
+            "▪ Сплата: присісти й ПКМ по власнику сувою; за прострочення карає Сонце",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
@@ -99,8 +99,8 @@ class Contract : ActiveAbility(AbilityIdentity.of("sun_contract")) {
         val light = ModParticles.light(color)
 
         // The terms are written on the scroll itself, between the two, and read by whoever stands there.
-        val offer = if (goods == null) "Мир · $peaceSeconds с" else "Клятва · ${goods.count} × ${goods.hoverName.string} · 3 дні"
-        val terms = Component.literal("$offer\nприйняти — присісти й подивитися на нотаріуса").withStyle(ChatFormatting.GOLD)
+        val offer = if (goods == null) "Мир: $peaceSeconds с" else "Клятва: ${goods.count} × ${goods.hoverName.string}, 3 дні"
+        val terms = Component.literal("$offer\nприйняти: присісти й подивитися на нотаріуса").withStyle(ChatFormatting.GOLD)
         val text = worldText(scheduling, context.level, textPoint(context.caster, other), terms, OFFER_SECONDS * TICKS_PER_SECOND)
 
         context.session {
@@ -126,11 +126,11 @@ class Contract : ActiveAbility(AbilityIdentity.of("sun_contract")) {
                                 ward(damage.victim, color)
                                 messaging.hint(attacker, Component.literal("Сувій тримає: ви не можете його вдарити"))
                             }
-                            "Мир укладено · $peaceSeconds с"
+                            "Мир укладено, $peaceSeconds с"
                         } else {
                             val scroll = Oaths.swear(self, guest, goods)
                             if (!self.inventory.add(scroll)) self.drop(scroll, false)
-                            "Клятву засвідчено\nсплата — присісти й ПКМ по власнику сувою"
+                            "Клятву засвідчено\nсплата: присісти й ПКМ по власнику сувою"
                         }
 
                         pending.complete()

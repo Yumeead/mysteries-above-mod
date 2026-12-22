@@ -72,7 +72,7 @@ class Daytime : ActiveAbility(AbilityIdentity.of("sun_daytime")) {
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Справжнє світло йде за вами: джерело світла рівня $LIGHT_LEVEL.\n" +
-            "▪ Печера освітлюється по-справжньому — моби поруч не спавняться\n" +
+            "▪ Печера освітлюється по-справжньому, моби поруч не спавняться\n" +
             "▪ Бачать усі, не лише ви\n" +
             "▪ Витрата: ${periodicCost(sequence)} духовності/с; повторний каст вимикає",
     )

@@ -67,10 +67,10 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("door_divination_arts"))
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Спосіб ворожіння обирає інструмент у руці.\n" +
-            "▪ Далекогляд — астрологія: зірки віщують удачу або біду\n" +
-            "▪ Залізний ланцюг — маятник: «так» чи «ні» про те, що перед вами\n" +
-            "▪ Палиця — лоза: веде до ${rodQuarry(sequence)?.name ?: "руди"} в ${ROD_RADIUS} бл.\n" +
-            "▪ Аметистова друза — куля: де хтось із живих і чого він вартий\n" +
+            "▪ Астрологія (далекогляд): зірки віщують удачу або біду\n" +
+            "▪ Маятник (залізний ланцюг): «так» чи «ні» про те, що перед вами\n" +
+            "▪ Лоза (палиця): веде до ${rodQuarry(sequence)?.name ?: "руди"} в ${ROD_RADIUS} бл.\n" +
+            "▪ Куля (аметистова друза): де хтось із живих і чого він вартий\n" +
             "▪ Відкат ${COOLDOWN_SECONDS} с",
     )
 
@@ -130,14 +130,14 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("door_divination_arts"))
         val watched = context.targeting.playerLookingAt(PENDULUM_RANGE)
         if (watched != null) {
             val theirs = context.beyonders.of(watched.uuid)
-                ?: return AbilityOutcome.done("❓ Сильніший за вас? — Ні: перед вами звичайна людина")
+                ?: return AbilityOutcome.done("❓ Сильніший за вас? Ні, перед вами звичайна людина")
             val mine = context.beyonder.sequenceLevel
             return AbilityOutcome.done(
                 when {
                     theirs.sequenceLevel < mine ->
-                        "❓ Сильніший за вас? — Так, і помітно: маятник рветься з рук"
-                    theirs.sequenceLevel == mine -> "❓ Сильніший за вас? — Ні: рівний"
-                    else -> "❓ Сильніший за вас? — Ні: слабший"
+                        "❓ Сильніший за вас? Так, і помітно: маятник рветься з рук"
+                    theirs.sequenceLevel == mine -> "❓ Сильніший за вас? Ні, рівний"
+                    else -> "❓ Сильніший за вас? Ні, слабший"
                 },
             )
         }
@@ -146,9 +146,9 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("door_divination_arts"))
             .count { context.beyonders.isBeyonder(it.uuid) }
         return AbilityOutcome.done(
             when (others) {
-                0 -> "❓ Є поблизу Потойбічні? — Ні: навколо лише звичайні люди"
-                1 -> "❓ Є поблизу Потойбічні? — Так: один"
-                else -> "❓ Є поблизу Потойбічні? — Так: $others, будьте обережні"
+                0 -> "❓ Є поблизу Потойбічні? Ні, навколо лише звичайні люди"
+                1 -> "❓ Є поблизу Потойбічні? Так, один"
+                else -> "❓ Є поблизу Потойбічні? Так, $others. Будьте обережні"
             },
         )
     }
@@ -269,7 +269,7 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("door_divination_arts"))
         val odds = resistance(context, seen)
         if (odds != null && context.level.random.nextDouble() >= odds.successProbability()) {
             return AbilityOutcome.done(
-                "🔮 Бачення каламутне (шанс ${odds.formattedPercent()}) — ${omen(context)}",
+                "🔮 Бачення каламутне (шанс ${odds.formattedPercent()}): ${omen(context)}",
             )
         }
 
@@ -293,9 +293,9 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("door_divination_arts"))
         val where = seen.level().dimension().identifier().path
         val vitals = "❤ ${seen.health.roundToInt()}/${seen.maxHealth.roundToInt()}"
         val who = context.beyonders.of(seen.uuid)?.let {
-            " · ${it.pathway.name} ${it.sequenceLevel} (${it.pathway.sequenceName(it.sequenceLevel)})"
-        } ?: " · без ознак потойбічності"
-        return "${seen.name.string}: $where ${seen.blockX} ${seen.blockY} ${seen.blockZ} · $vitals$who"
+            ", ${it.pathway.name} ${it.sequenceLevel} (${it.pathway.sequenceName(it.sequenceLevel)})"
+        } ?: ", без ознак потойбічності"
+        return "${seen.name.string}: $where ${seen.blockX} ${seen.blockY} ${seen.blockZ}, $vitals$who"
     }
 
     /** The ball says nothing about people — then it speaks of the sky. A cheap truth instead of emptiness. */

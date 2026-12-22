@@ -59,7 +59,7 @@ class SunHolyWater : ActiveAbility(AbilityIdentity.of("sun_holy_water")) {
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Освячує пляшку води з інвентаря — і б’є сплеском святої води навколо себе.\n" +
+        "Освячує пляшку води з інвентаря і б’є сплеском святої води навколо себе.\n" +
             "▪ Радіус: ${RADIUS.toInt()} бл.\n" +
             "▪ Нечисті: ${damage(sequence)} шкоди\n" +
             "▪ Решті: знімає всі шкідливі ефекти\n" +
@@ -68,7 +68,7 @@ class SunHolyWater : ActiveAbility(AbilityIdentity.of("sun_holy_water")) {
 
     override fun cast(context: CastContext): AbilityOutcome {
         if (context.sessionRunning) return AbilityOutcome.failed("Пляшка вже розгоряється")
-        if (waterSlot(context.caster) < 0) return AbilityOutcome.failed("Немає пляшки води — освячувати нічого")
+        if (waterSlot(context.caster) < 0) return AbilityOutcome.failed("Немає пляшки води, освячувати нічого")
 
         val pending = context.cast
         val messaging = context.messaging

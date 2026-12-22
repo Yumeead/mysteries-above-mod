@@ -41,14 +41,14 @@ class ThunderVoice : ActiveAbility(AbilityIdentity.of("tyrant_thunder_voice")) {
     override fun description(sequence: Sequence): Component = Component.literal(
         "Ваш голос летить блискавкою крізь будь-які перепони й на будь-якій відстані.\n" +
             "▪ Напишіть послання й оберіть адресата\n" +
-            "▪ Гуркіт чують усі поруч, слова — лише адресат",
+            "▪ Гуркіт чують усі поруч, слова лише адресат",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
         val caster = context.caster
         val targets = context.level.server.playerList.players.filter { it.uuid != caster.uuid }
         if (targets.isEmpty()) {
-            return AbilityOutcome.failed("Нікого кликати — ви самі в цьому світі")
+            return AbilityOutcome.failed("Нікого кликати, ви самі в цьому світі")
         }
 
         val ticket = context.cast

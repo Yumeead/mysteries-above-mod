@@ -64,8 +64,8 @@ class HolyLightSummoning : ActiveAbility(AbilityIdentity.of("sun_holy_light_summ
         "Стовп святого вогню з неба в точку під прицілом.\n" +
             "▪ Шкода: ${damage(sequence)} по нечисті (радіус ${PILLAR_RADIUS} бл.), знижена по решті\n" +
             "▪ Нечисть горить ${FIRE_SECONDS} с\n" +
-            "▪ Спершу світло збирається в небі — мить, за яку можна відійти\n" +
-            "▪ Удень стовп падає від сонця, уночі — згори. Ціль у тіні чи під дахом він не дістане",
+            "▪ Спершу світло збирається в небі: мить, за яку можна відійти\n" +
+            "▪ Удень стовп падає від сонця, уночі згори. Ціль у тіні чи під дахом він не дістане",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
@@ -79,7 +79,7 @@ class HolyLightSummoning : ActiveAbility(AbilityIdentity.of("sun_holy_light_summ
 
         if (!lightReaches(level, hit, toSun, SKY_CHECK)) {
             return AbilityOutcome.failed(
-                if (toSun.y < 1.0) "Ця точка в тіні — сонце її не бачить" else "Небо над тією точкою закрите — світлу нема звідки прийти",
+                if (toSun.y < 1.0) "Ця точка в тіні, сонце її не бачить" else "Небо над тією точкою закрите, світлу нема звідки прийти",
             )
         }
 

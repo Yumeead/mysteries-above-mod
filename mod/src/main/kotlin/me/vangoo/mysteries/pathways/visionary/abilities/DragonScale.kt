@@ -1,71 +1,71 @@
 package me.vangoo.mysteries.pathways.visionary.abilities
 
-import me.vangoo.domain.services.SequenceScaler
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
-import me.vangoo.mysteries.ability.AbilityOutcome
-import me.vangoo.mysteries.ability.ActiveAbility
-import me.vangoo.mysteries.ability.CastContext
-import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
-import net.minecraft.core.particles.ParticleTypes
+import me.vangoo.mysteries.ability.AbilityContext
+import me.vangoo.mysteries.ability.PermanentPassiveAbility
+import me.vangoo.mysteries.ability.context.on
+import me.vangoo.mysteries.effect.mindScales
+import me.vangoo.mysteries.event.IncomingDamage
+import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
 import net.minecraft.network.chat.Component
-import net.minecraft.sounds.SoundEvents
-import net.minecraft.sounds.SoundSource
-import net.minecraft.world.effect.MobEffectInstance
-import net.minecraft.world.effect.MobEffects
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.tags.DamageTypeTags
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.phys.Vec3
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
- * Visionary, Seq. 6 (Hypnotist): **Dragon Scale**.
+ * Visionary, Seq. 6 (Hypnotist): **Dragon Scale** — a trait, no button (Visionary plan, §6.13).
  *
- * A manifestation of draconic scale: Resistance II and Fire Resistance II. A straight port —
- * the plugin gated it above Seq. 6, which the roster already enforces by not handing this
- * ability to anyone weaker.
+ * The Hypnotist's skin takes on the scale of the Mental Dragon, grey-white with intricate glyphs, and a blow of the body
+ * glances off it: a physical blow (not magic, not fire, not a fall) does a third less, for a little spirituality each.
+ * With none left, the scale does not come. Where the blow struck, a patch of scale spreads over four ticks and slides back
+ * within a second, for everyone to see: it is the body, not a head.
  */
-class DragonScale : ActiveAbility(AbilityIdentity.of("visionary_dragon_scale")) {
+class DragonScale : PermanentPassiveAbility(AbilityIdentity.of("visionary_dragon_scale")) {
 
     override val displayName: Component = Component.literal("Луска дракона")
 
-    override val spiritualityCost: Int = BASE_COST
-
-    override fun cooldownSeconds(sequence: Sequence): Int =
-        scale(BASE_COOLDOWN_SECONDS, sequence, SequenceScaler.ScalingStrategy.WEAK).coerceAtLeast(MIN_COOLDOWN_SECONDS)
-
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Маніфестація драконячої луски. Дає Опір II та Вогнестійкість II на " +
-            "${duration(sequence) / TICKS_PER_SECOND} с.",
+        "Від удару шкіра вкривається сіро-білою лускою Ментального дракона, і удар слабшає.\n" +
+            "▪ Фізична шкода менша на ${(ABSORBED * 100).roundToInt()} %; магія, вогонь і падіння проходять\n" +
+            "▪ Кожен поглинутий удар коштує $COST духовності; без неї луска не з'являється",
     )
 
-    override fun cast(context: CastContext): AbilityOutcome {
-        val durationTicks = duration(context.sequence)
-
-        context.caster.addEffect(MobEffectInstance(MobEffects.RESISTANCE, durationTicks, 1))
-        context.caster.addEffect(MobEffectInstance(MobEffects.FIRE_RESISTANCE, durationTicks, 0))
-
-        context.level.playSound(
-            null, context.origin.x, context.origin.y, context.origin.z,
-            SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 0.9f, 0.6f,
-        )
-        context.level.playSound(
-            null, context.origin.x, context.origin.y, context.origin.z,
-            SoundEvents.ARMOR_EQUIP_NETHERITE, SoundSource.PLAYERS, 1f, 0.5f,
-        )
-        context.level.sendParticles(
-            ParticleTypes.FLAME, context.origin.x, context.origin.y + 1.0, context.origin.z, 40, 0.6, 1.0, 0.6, 0.0,
-        )
-        context.level.sendParticles(
-            ParticleTypes.LAVA, context.origin.x, context.origin.y + 1.2, context.origin.z, 12, 0.5, 1.0, 0.5, 0.0,
-        )
-
-        return AbilityOutcome.done("🐉 Луска дракона вкриває ваше тіло")
+    override fun onActivate(context: AbilityContext) {
+        val ownerId = context.caster.uuid
+        val beyonders = context.beyonders
+        context.events.on<IncomingDamage> { damage ->
+            val victim = damage.victim
+            if (victim.uuid != ownerId || !physical(damage)) return@on
+            if (beyonders.of(ownerId)?.payUpkeep(COST) != true) return@on
+            damage.scale(1.0 - ABSORBED)
+            val from = damage.directCause?.position() ?: damage.attacker?.position() ?: return@on
+            mindScales(victim.level() as? ServerLevel ?: return@on, victim, sideOf(victim, from))
+        }
     }
 
-    private fun duration(sequence: Sequence): Int =
-        scale(BASE_DURATION_SECONDS, sequence, SequenceScaler.ScalingStrategy.MODERATE) * TICKS_PER_SECOND
+    /** A blow of the body: what armour stops, and neither fire nor a blast of it. */
+    private fun physical(damage: IncomingDamage): Boolean =
+        !damage.source.`is`(DamageTypeTags.BYPASSES_ARMOR) && !damage.source.`is`(DamageTypeTags.IS_FIRE)
+
+    /** Which side of [body] faces [from]. */
+    private fun sideOf(body: LivingEntity, from: Vec3): Mind.Side {
+        val toward = from.subtract(body.position())
+        val facing = Vec3.directionFromRotation(0f, body.yBodyRot)
+        val ahead = toward.x * facing.x + toward.z * facing.z
+        // The body's left, as it faces: vanilla's yaw turns clockwise seen from above.
+        val left = toward.x * facing.z - toward.z * facing.x
+        return when {
+            abs(ahead) >= abs(left) -> if (ahead >= 0) Mind.Side.FRONT else Mind.Side.BACK
+            else -> if (left >= 0) Mind.Side.LEFT else Mind.Side.RIGHT
+        }
+    }
 
     private companion object {
-        const val BASE_DURATION_SECONDS = 21
-        const val BASE_COST = 150
-        const val BASE_COOLDOWN_SECONDS = 75
-        const val MIN_COOLDOWN_SECONDS = 60
+        const val ABSORBED = 0.3
+        const val COST = 2
     }
 }

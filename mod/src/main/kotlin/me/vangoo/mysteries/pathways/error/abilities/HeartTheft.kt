@@ -46,7 +46,7 @@ class HeartTheft : ActiveAbility(ConceptualTheft.key("heart")) {
     override fun cooldownSeconds(sequence: Sequence): Int = ConceptualTheft.COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ви виймаєте з цілі частину життя — і вона б'ється у вас.\n" +
+        "Ви виймаєте з цілі частину життя, і вона б'ється у вас.\n" +
             "▪ Ціль під поглядом, до ${ConceptualTheft.RANGE.toInt()} бл.\n" +
             "▪ ${(HEARTS / 2).toInt()} ❤ переходять до вас на ${holdTicks(sequence) / TICKS_PER_SECOND} с\n" +
             "▪ Займає ваш єдиний слот украденого\n" +
@@ -85,7 +85,7 @@ class HeartTheft : ActiveAbility(ConceptualTheft.key("heart")) {
         }
 
         ConceptualTheft.reach(context, target)
-        ConceptualTheft.tell(context, target, "Щось у грудях завмерло — і вас стало менше")
+        ConceptualTheft.tell(context, target, "Щось у грудях завмерло, і вас стало менше")
         return AbilityOutcome.done("Серце ${target.name.string} б'ється у вас")
     }
 

@@ -52,7 +52,7 @@ class FireOfLight : ActiveAbility(AbilityIdentity.of("sun_fire_of_light")) {
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Золоте полум'я в точці під прицілом — і воно лишається горіти.\n" +
+        "Золоте полум'я в точці під прицілом, і воно лишається горіти.\n" +
             "▪ Радіус: ${RADIUS} бл., горить $BURN_SECONDS с\n" +
             "▪ Щосекунди: ${tickDamage(sequence)} по нечисті, знижена по решті\n" +
             "▪ Нечисть у полум'ї спалахує",

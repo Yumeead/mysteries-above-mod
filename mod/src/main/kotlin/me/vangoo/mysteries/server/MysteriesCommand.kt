@@ -188,9 +188,9 @@ object MysteriesCommand {
     }
 
     private fun summary(beyonder: Beyonder): Component = Component.literal(
-        "${beyonder.pathway.name} · Посл. ${beyonder.sequenceLevel} " +
-            "(${beyonder.pathway.sequenceName(beyonder.sequenceLevel)}) · " +
-            "духовність ${beyonder.spirituality} · засвоєння ${beyonder.mastery}",
+        "${beyonder.pathway.name}, Посл. ${beyonder.sequenceLevel} " +
+            "(${beyonder.pathway.sequenceName(beyonder.sequenceLevel)}), " +
+            "духовність ${beyonder.spirituality}, засвоєння ${beyonder.mastery}",
     )
 
     private fun abilities(context: CommandContext<CommandSourceStack>): Int {
@@ -209,14 +209,14 @@ object MysteriesCommand {
 
     private fun line(player: ServerPlayer, spec: AbilitySpec, selected: AbilityIdentity?): Component {
         val name = (spec as? Ability)?.displayName?.string ?: spec.identity.id
-        val marker = if (spec.identity == selected) "▶ " else "  "
+        val marker = if (spec.identity == selected) "* " else "  "
         val remaining = AbilityServices.cooldowns.remainingSeconds(player.uuid, spec.identity)
         val state = when {
             remaining > 0 -> "відкат ${remaining} с"
-            spec.type == AbilityType.ACTIVE -> "готова · ${spec.spiritualityCost} духовності"
+            spec.type == AbilityType.ACTIVE -> "готова, ${spec.spiritualityCost} духовності"
             else -> "пасивна"
         }
-        return Component.literal("$marker$name [${spec.identity}] — $state")
+        return Component.literal("$marker$name [${spec.identity}]: $state")
     }
 
     // ── Cast ────────────────────────────────────────────────────────────────────
@@ -252,7 +252,7 @@ object MysteriesCommand {
         val sequence = sequenceArgument(context)
 
         Ascension.bestow(player, pathway, sequence)
-        return done("${pathway.name} · Посл. ${sequence.level} (${pathway.sequenceName(sequence.level)})")
+        return done("${pathway.name}, Посл. ${sequence.level} (${pathway.sequenceName(sequence.level)})")
     }
 
     private fun potion(context: CommandContext<CommandSourceStack>, player: ServerPlayer): Reply {
@@ -260,7 +260,7 @@ object MysteriesCommand {
         val sequence = sequenceArgument(context)
 
         give(player, ModItems.potionOf(pathway, sequence))
-        return done("видано зілля: ${pathway.name} · Посл. ${sequence.level}")
+        return done("видано зілля: ${pathway.name}, Посл. ${sequence.level}")
     }
 
     /**
@@ -274,7 +274,7 @@ object MysteriesCommand {
         val sequence = sequenceArgument(context)
 
         give(player, ModItems.characteristicOf(pathway.name, sequence.level))
-        return done("видано Характеристику: ${pathway.name} · Посл. ${sequence.level}")
+        return done("видано Характеристику: ${pathway.name}, Посл. ${sequence.level}")
     }
 
     /** Into the inventory, or at the feet when it is full — the item is never lost. */

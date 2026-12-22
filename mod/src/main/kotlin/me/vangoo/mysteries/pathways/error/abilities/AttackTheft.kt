@@ -46,10 +46,10 @@ class AttackTheft : ActiveAbility(ConceptualTheft.key("attack")) {
     override fun cooldownSeconds(sequence: Sequence): Int = ConceptualTheft.COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Наступний удар по вас ви забираєте собі — цілим, разом із тим, що він ніс.\n" +
+        "Наступний удар по вас ви забираєте собі цілим, разом із тим, що він ніс.\n" +
             "▪ Вікно ${windowTicks(sequence) / TICKS_PER_SECOND} с: перший удар по вас не проходить зовсім\n" +
             "▪ Забране висить ${SPEND_TICKS / TICKS_PER_SECOND} с і лягає у ваш наступний удар\n" +
-            "▪ Стеля перенесеного — ${CAP.toInt()} шкоди\n" +
+            "▪ Стеля перенесеного: ${CAP.toInt()} шкоди\n" +
             "▪ Відкат ${ConceptualTheft.COOLDOWN_SECONDS} с",
     )
 
@@ -88,7 +88,7 @@ class AttackTheft : ActiveAbility(ConceptualTheft.key("attack")) {
             }
         }
 
-        return AbilityOutcome.done("Ви готові прийняти удар — і не віддати його назад")
+        return AbilityOutcome.done("Ви готові прийняти удар і не віддати його назад")
     }
 
     private fun windowTicks(sequence: Sequence): Int =

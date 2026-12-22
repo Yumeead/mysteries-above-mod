@@ -57,10 +57,10 @@ class Analysis : ActiveAbility(AbilityIdentity.of("whitetower_analysis")) {
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ви розбираєте чужу силу на очах у власника — і ${borrowTicks(sequence) / TICKS_PER_SECOND} с " +
+        "Ви розбираєте чужу силу на очах у власника і ${borrowTicks(sequence) / TICKS_PER_SECOND} с " +
             "володієте нею самі.\n" +
             "▪ Ціль: Потойбічний у межах ${RANGE.toInt()} бл.\n" +
-            "▪ Розбір триває ${SCAN_TICKS / TICKS_PER_SECOND} с — на цей час ви відкриті\n" +
+            "▪ Розбір триває ${SCAN_TICKS / TICKS_PER_SECOND} с, на цей час ви відкриті\n" +
             "▪ Чим вища Послідовність цілі, тим імовірніше вона встоїть",
     )
 
@@ -73,7 +73,7 @@ class Analysis : ActiveAbility(AbilityIdentity.of("whitetower_analysis")) {
         val target = context.targeting.lookingAt(RANGE)
             ?: return AbilityOutcome.failed("Нема чого аналізувати: наведіть погляд на Потойбічного")
         val donor = context.beyonders.of(target)
-            ?: return AbilityOutcome.failed("${target.name.string} — не Потойбічний")
+            ?: return AbilityOutcome.failed("${target.name.string} не Потойбічний")
 
         val borrowed = donor.abilities
             .firstOrNull { it.type == AbilityType.ACTIVE && !context.beyonder.has(it) }

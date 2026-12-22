@@ -48,7 +48,7 @@ class EscapeTrick : ActiveAbility(AbilityIdentity.of("door_escape_trick")) {
     override fun description(sequence: Sequence): Component = Component.literal(
         "Вас смикає назад, а на вашому місці лишається завіса диму.\n" +
             "▪ Завіса тримається ${SMOKE_TICKS / TICKS_PER_SECOND} с у радіусі ${SMOKE_RADIUS} бл.\n" +
-            "▪ Хто в ній — грузне (Сповільнення II)\n" +
+            "▪ Хто в ній, той грузне (Сповільнення II)\n" +
             "▪ Відкат ${COOLDOWN_SECONDS} с",
     )
 

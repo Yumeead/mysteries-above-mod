@@ -72,7 +72,7 @@ object Error {
                 PhysicalEnhancement(
                     identity = PHYSIQUE,
                     displayName = Component.literal("Фізичні посилення"),
-                    flavour = "Крадене чуже потроху стає вашим — починаючи з витривалості.",
+                    flavour = "Крадене чуже потроху стає вашим, починаючи з витривалості.",
                     hearts = 3,
                 ),
             ),
@@ -85,7 +85,7 @@ object Error {
                 PhysicalEnhancement(
                     identity = PHYSIQUE,
                     displayName = Component.literal("Тіло афериста"),
-                    flavour = "Тіло стає значно спритнішим і швидшим — від чужого життя, що вже у ваших жилах.",
+                    flavour = "Тіло стає значно спритнішим і швидшим від чужого життя, що вже у ваших жилах.",
                     hearts = 4,
                     MobEffects.SPEED,
                 ),
@@ -97,7 +97,7 @@ object Error {
                 PhysicalEnhancement(
                     identity = PHYSIQUE,
                     displayName = Component.literal("Тіло Прометея"),
-                    flavour = "Крадене чуже вже частина вашого тіла — і воно про це знає.",
+                    flavour = "Крадене чуже вже частина вашого тіла, і воно про це знає.",
                     hearts = 5,
                     MobEffects.SPEED,
                 ),
@@ -113,7 +113,7 @@ object Error {
                 PhysicalEnhancement(
                     identity = PHYSIQUE,
                     displayName = Component.literal("Тіло Крадія снів"),
-                    flavour = "Ви крадете саму суть — і тіло вже не зовсім ваше.",
+                    flavour = "Ви крадете саму суть, і тіло вже не зовсім ваше.",
                     hearts = 6,
                     MobEffects.SPEED,
                     MobEffects.NIGHT_VISION,

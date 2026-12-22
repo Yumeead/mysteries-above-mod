@@ -57,7 +57,7 @@ class EvilDetection :
     override fun description(sequence: Sequence): Component = Component.literal(
         "Темні шляхи й нежить поруч світяться крізь стіни.\n" +
             "▪ Радіус: ${range(sequence).toInt()} бл.\n" +
-            "▪ Контур бачать усі — світло позначає, а не підказує вам на вухо",
+            "▪ Контур бачать усі: світло позначає, а не підказує вам на вухо",
     )
 
     override fun tick(context: AbilityContext) {

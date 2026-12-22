@@ -47,7 +47,7 @@ class IllusionCreation : ActiveAbility(AbilityIdentity.of("fool_illusion_creatio
             AbilityMode(SOUND_MODE, Component.literal("Фальшивий звук"))
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Виконує обраний режим ілюзії. Присід + застосування — безкоштовно перемикає режим.\n" +
+        "Виконує обраний режим ілюзії. Присід + застосування безкоштовно перемикає режим.\n" +
             "▪ Локальна: вибух, кроки чи пожежа в точці погляду\n" +
             "▪ Фальшивий звук «нізвідки» на гравця під прицілом",
     )

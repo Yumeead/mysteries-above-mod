@@ -53,7 +53,7 @@ class RestorativeWater : ActiveAbility(AbilityIdentity.of("tyrant_restorative_wa
         if (target !== caster) {
             context.messaging.actionBar(
                 target.uuid,
-                Component.literal("Цілюща вода огортає вас — ${caster.name.string}"),
+                Component.literal("Цілюща вода огортає вас: ${caster.name.string}"),
             )
             return AbilityOutcome.done("Ви огорнули ${target.name.string} цілющою водою")
         }

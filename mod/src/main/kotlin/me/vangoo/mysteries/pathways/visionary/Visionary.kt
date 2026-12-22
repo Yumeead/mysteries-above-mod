@@ -6,20 +6,20 @@ import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.mysteries.pathways.common.PhysicalEnhancement
 import me.vangoo.mysteries.pathways.visionary.abilities.Alteration
 import me.vangoo.mysteries.pathways.visionary.abilities.Appeasement
+import me.vangoo.mysteries.pathways.visionary.abilities.Awe
 import me.vangoo.mysteries.pathways.visionary.abilities.BattleHypnotism
-import me.vangoo.mysteries.pathways.visionary.abilities.DangerSense
 import me.vangoo.mysteries.pathways.visionary.abilities.DragonScale
 import me.vangoo.mysteries.pathways.visionary.abilities.DreamTraversal
+import me.vangoo.mysteries.pathways.visionary.abilities.Frenzy
 import me.vangoo.mysteries.pathways.visionary.abilities.GoodMemory
 import me.vangoo.mysteries.pathways.visionary.abilities.Guidance
 import me.vangoo.mysteries.pathways.visionary.abilities.IntentReader
 import me.vangoo.mysteries.pathways.visionary.abilities.PsychicCue
 import me.vangoo.mysteries.pathways.visionary.abilities.PsychologicalInvisibility
 import me.vangoo.mysteries.pathways.visionary.abilities.ScanGaze
-import me.vangoo.mysteries.pathways.visionary.abilities.ScanGazePassive
 import me.vangoo.mysteries.pathways.visionary.abilities.SharpVision
-import me.vangoo.mysteries.pathways.visionary.abilities.SurgeOfInsanity
 import me.vangoo.mysteries.pathways.visionary.abilities.Telepathy
+import me.vangoo.mysteries.world.MindWorld
 import net.minecraft.network.chat.Component
 import net.minecraft.world.effect.MobEffects
 
@@ -32,13 +32,17 @@ import net.minecraft.world.effect.MobEffects
  *
  * | Seq. | what it reads |
  * |---|---|
- * | 9 | a face — `Хороша пам'ять`, `Сканування поглядом`, `Гострий зір` |
- * | 8 | a threat — `Психічне відлуння`, `Зчитування намірів` |
- * | 7 | a mind under duress — `Всплеск божевілля`, `Умиротворення`, `Телепатія`, `Психічний сигнал` |
- * | 6 | a fight — `Психологічна невидимість`, `Бойовий гіпноз`, `Луска дракона` |
- * | 5 | a dream — `Видозміна`, `Керівництво`, `Блукання у снах` |
+ * | 9 | a body — `Хороша пам'ять`, `Аналіз мови тіла`, `Гострий зір` |
+ * | 8 | a thought — `Читання думок` (Body Language reaches the aura) |
+ * | 7 | a mind under duress — `Шал`, `Благоговіння`, `Умиротворення`, `Телепатія`, `Психологічна підказка` |
+ * | 6 | a fight — `Психологічна невидимість`, `Бойовий гіпноз`, `Луска дракона` (a trait); the cue becomes Hypnosis |
+ * | 5 | a dream — `Видозміна`, `Спрямування`, `Мандри снами` (in the [MindWorld]) |
  *
- * **Filled for Seq. 9–5** — as much as the plugin filled.
+ * **Filled for Seq. 9–5** — as much as the plugin filled. Seq. 9–8 are reworked after the Visionary plan
+ * (`docs/pathways/visionary-rework-plan.md`, §6.1–6.4): seen by the caster alone, with no text and no vanilla
+ * particles. Body Language becomes constant at Seq. 7 by its own Sequence, not by a second entry. Seq. 7 is reworked
+ * after §6.5–6.9: seen by the victim, and every blow at a mind is seen coming ([MindContest]); what it leaves in a mind
+ * lives in [Psyche], which Appeasement empties.
  *
  * ## No chest menus
  *
@@ -63,15 +67,28 @@ object Visionary {
         "Dreamwalker", "Hypnotist", "Psychiatrist", "Telepathist", "Spectator",
     )
 
+    /** What outlives a cast: the marks a mind carries, thoughts said in chat during Telepathy, the world noticing a hider, the Mind World's own rules, what a Dreamwalker changed in a dream, and the Memory Telepathy fills. */
+    fun install() {
+        Psyche.install()
+        Alterations.install()
+        Telepathy.install()
+        PsychologicalInvisibility.install()
+        MindWorld.install()
+        Whereabouts.install()
+        Recollections.install()
+        MemoryMaps.install()
+    }
+
     fun create(): Pathway = Pathway(
         name = NAME,
         group = PathwayGroup.GodAlmighty,
         sequenceNames = SEQUENCE_NAMES,
         roster = mapOf(
             9 to listOf(GoodMemory(), ScanGaze(), SharpVision()),
-            8 to listOf(DangerSense(), IntentReader()),
+            8 to listOf(IntentReader()),
             7 to listOf(
-                SurgeOfInsanity(),
+                Frenzy(),
+                Awe(),
                 Appeasement(),
                 Telepathy(),
                 PhysicalEnhancement(
@@ -81,7 +98,6 @@ object Visionary {
                     hearts = 3,
                     MobEffects.SPEED,
                 ),
-                ScanGazePassive(),
                 PsychicCue(),
             ),
             6 to listOf(PsychologicalInvisibility(), BattleHypnotism(), DragonScale()),

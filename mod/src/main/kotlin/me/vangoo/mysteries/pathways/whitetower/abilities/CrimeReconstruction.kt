@@ -52,7 +52,7 @@ class CrimeReconstruction : ActiveAbility(AbilityIdentity.of("whitetower_crime_r
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Місце події проступає в повітрі: нитки показують, хто кого бив, а протокол — коли.\n" +
+        "Місце події проступає в повітрі: нитки показують, хто кого бив, а протокол показує коли.\n" +
             "▪ Радіус: ${radius(sequence).toInt()} бл.\n" +
             "▪ Пам'ять сцени: ${WINDOW_SECONDS} с\n" +
             "▪ Схема тримається ${REPLAY_TICKS / TICKS_PER_SECOND} с",
@@ -75,7 +75,7 @@ class CrimeReconstruction : ActiveAbility(AbilityIdentity.of("whitetower_crime_r
             context.messaging.tell(
                 context.caster,
                 Component.literal(
-                    "  ${link.attacker.name.string} → ${link.victim.name.string} · " +
+                    "  ${link.attacker.name.string} б'є ${link.victim.name.string}, " +
                         "${link.ticksAgo / TICKS_PER_SECOND} с тому",
                 ),
             )
@@ -85,7 +85,7 @@ class CrimeReconstruction : ActiveAbility(AbilityIdentity.of("whitetower_crime_r
             null, context.origin.x, context.origin.y, context.origin.z,
             SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 0.6f,
         )
-        return AbilityOutcome.done("Реконструкція: слідів на сцені — ${scene.size}")
+        return AbilityOutcome.done("Реконструкція, слідів на сцені: ${scene.size}")
     }
 
     /**

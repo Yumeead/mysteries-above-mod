@@ -173,7 +173,7 @@ object AbilityHud : HudElement {
         val mode = entry?.modes?.firstOrNull { it.id == signature.mode }
         val name = when {
             entry == null -> Component.translatable("hud.$MOD_ID.no_selection")
-            mode != null -> entry.name.copy().append(Component.literal(" · ").append(mode.name).withColor(UiTheme.MUTED))
+            mode != null -> entry.name.copy().append(Component.literal(", ").append(mode.name).withColor(UiTheme.MUTED))
             else -> entry.name
         }
         val priceCritical = entry != null && entry.type == AbilityType.ACTIVE && !signature.affordable
@@ -233,7 +233,7 @@ object AbilityHud : HudElement {
             if (entry.cost > 0) add("${entry.cost}")
             if (entry.upkeep > 0) add("${entry.upkeep}/с")
         }
-        if (parts.isNotEmpty()) return Component.literal(parts.joinToString(" · "))
+        if (parts.isNotEmpty()) return Component.literal(parts.joinToString(", "))
         return if (entry.type == AbilityType.ACTIVE) Component.literal("0") else null
     }
 

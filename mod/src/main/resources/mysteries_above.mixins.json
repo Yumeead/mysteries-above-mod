@@ -6,7 +6,9 @@
   "mixins": [
     "LivingEntityDamageMixin",
     "MobTargetMixin",
-    "MobRestraintMixin"
+    "MobRestraintMixin",
+    "BedlessSleepMixin",
+    "BedlessPlayerSleepMixin"
   ],
   "injectors": {
     "defaultRequire": 1

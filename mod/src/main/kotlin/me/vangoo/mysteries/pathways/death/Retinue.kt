@@ -284,7 +284,7 @@ object Retinue {
                 shaded += exposed
                 AbilityServices.statePump.markDirty(ownerId)
             } else {
-                AbilityServices.messaging.actionBar(owner, Component.literal("☠ Духовності не вистачає — слуги горять на сонці"))
+                AbilityServices.messaging.actionBar(owner, Component.literal("☠ Духовності не вистачає, слуги горять на сонці"))
             }
         }
     }

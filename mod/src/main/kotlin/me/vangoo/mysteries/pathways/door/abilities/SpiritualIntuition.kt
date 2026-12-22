@@ -93,7 +93,7 @@ class SpiritualIntuition :
         val distance = Math.sqrt(threat.distanceToSqr(context.caster)).roundToInt()
         context.messaging.actionBar(
             context.caster,
-            Component.literal("⚠ ${threat.name.string} тримає вас на прицілі — $distance бл."),
+            Component.literal("⚠ ${threat.name.string} тримає вас на прицілі, $distance бл."),
         )
         // Quieter for those far away: intuition is a sense of distance.
         val volume = (1.0 - distance / RANGE).coerceAtLeast(0.1).toFloat()

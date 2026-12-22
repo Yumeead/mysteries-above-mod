@@ -40,6 +40,25 @@ import net.minecraft.world.entity.LivingEntity
  */
 object SelectiveVisibility {
 
+    /**
+     * Bodies hidden in the blind spot of every mind around them (Visionary's Psychological Invisibility), by the Sequence
+     * of the one hiding. No power picks them for a target ([me.vangoo.mysteries.ability.runtime.LiveTargeting]): not
+     * Spirit Vision, not the sense of danger, not Body Language, unless the one looking stands a Sequence above.
+     */
+    private val blindSpots = java.util.concurrent.ConcurrentHashMap<java.util.UUID, Int>()
+
+    fun hideInBlindSpot(body: LivingEntity, sequence: Int) {
+        blindSpots[body.uuid] = sequence
+    }
+
+    fun leaveBlindSpot(body: LivingEntity) {
+        blindSpots.remove(body.uuid)
+    }
+
+    /** Whether [body] is in a blind spot to a mind at [viewerSequence] (a mortal is a 10). */
+    fun inBlindSpot(body: net.minecraft.world.entity.Entity, viewerSequence: Int): Boolean =
+        blindSpots[body.uuid]?.let { viewerSequence >= it } ?: false
+
     /** [viewer] stops seeing [entity] until [show] runs. */
     fun hide(entity: LivingEntity, viewer: ServerPlayer) {
         viewer.connection.send(ClientboundRemoveEntitiesPacket(entity.id))

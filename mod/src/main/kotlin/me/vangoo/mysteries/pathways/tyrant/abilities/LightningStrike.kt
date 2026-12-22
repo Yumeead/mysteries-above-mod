@@ -42,12 +42,12 @@ class LightningStrike : ActiveAbility(AbilityIdentity.of("tyrant_lightning_strik
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Сріблясто-біла блискавка — сила шторму.\n" +
+        "Сріблясто-біла блискавка, сила шторму.\n" +
             "▪ Удар: ${damage(sequence)} шкоди по цілі на лінії зору (або по найближчому ворогові), " +
             "×2 по нежиті, параліч і розряд на $MAX_CHAINS сусідів\n" +
             "▪ Насичення: зброя ${INFUSION_TICKS / 20} с додає ${infusedDamage(sequence)} шкоди й параліч " +
             "наступним $INFUSION_HITS ударам\n" +
-            "▪ Присід + застосування — перемкнути режим",
+            "▪ Присід + застосування: перемкнути режим",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {

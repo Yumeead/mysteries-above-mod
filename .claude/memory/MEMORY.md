@@ -1,23 +1,3 @@
-- [Здібності — важкі й лорні](pathway-abilities-should-be-hard-and-lore-heavy.md) — лор веде порт, спрощення плагіна не переносити
-- [Духовний світ](spirit-world-dimension.md) — перший власний вимір; світи додаються датапаком, не кодом
-- [Fool, Посл. 5 — Маріонетник](fool-sequence-5-marionettist.md) — що там усередині, чому це найбільша здібність порту і що вже готове під неї
-- [Керування маріонетками](marionette-control-surface.md) — HUD-ряд замість предметів; Avatar, START_CLIENT_TICK; вселення переносить гравця, не камеру
-- [Перевтілення: скін](shapeshifting-skin-open-question.md) — resolved: player-info profile id is not on the wire; WORN_FACE + skin mixin; one-client test via a server-made second player
-- [Перевірка у грі на двох клієнтах](in-game-verification-with-two-clients.md) — здібності перевіряються грою, а не збіркою; чого не показує dev-середовище
-- [Ask questions in Ukrainian](ask-questions-in-ukrainian.md) — AskUserQuestion prompts and clarifying questions should be in Ukrainian
+- [Перевірка у грі на двох клієнтах](in-game-verification-with-two-clients.md) — the user judges by playing; give a checklist, defer what dev cannot show
 - [Resumed session: re-read files first](resumed-session-reread-files-first.md) — an interrupted session may have changed files since your earlier Read
-- [Ability visuals: pixel and on-theme](ability-visuals-pixel-and-on-theme.md) — no smooth geometry, no default ground circles; the effect must depict the ability
-- [Ability visuals must not clutter](ability-visuals-must-not-clutter.md) — persistent visuals sparse and fading; ThreadSight was rejected as screen-filling
-- [Death: deferred parts](death-pathway-deferred.md) — Spirit World pact/occupants closed in phase 12; recipe branch of Voice of the Dead → brewing
-- [Immersive abilities](immersive-abilities-direction.md) — no chat/action bar: fading world text, fizzle + hints toggle, additive glow then bloom, Sun pilot
-- [Sun pilot — state](immersive-sun-pilot-next.md) — milestone B built (uncommitted): what is left, screenshot lessons for the next pathway
-- [Stale dev server drops new packets](stale-dev-server-drops-new-packets.md) — restart runServer after server-side changes before debugging "nothing happens"
-- [Light-shaft beam](light-shaft-beam.md) — the solid beam in its own shader: sun-angled sky shafts, depth-soft ground, Iris fallback, knobs, open problems, how to verify
-- [Fool immersive — state](fool-immersive-state.md) — paper + threads committed on feat/fool-immersive; left: two-client play of player puppets, Face, Spool
-- [Door slice](door-slice.md) — rendering-engine vertical slice on the Door: one packet per door, wall leaves, rift corridor; 0.4 s step delay (user, 14.11)
-- [Run only the needed game test](run-only-the-needed-game-test.md) — -Ponly=<word> on runGameTest/runClientGameTest, not the whole suite
-- [Fool + wheel rework plan](fool-and-wheel-rework-plan.md) — 14.11 decisions: Air Bullet refraction+flight, wheel walk/pin, threads tab, danger arrows, face registry, divination; order
-- [No dots, arrows, dashes in player text](player-text-no-dots-arrows-dashes.md) — never `·`, `→`, `—` or UI-explaining hints in anything the player reads; ~336 old literals remain
-- [Marionette will and orders](marionette-will-and-orders.md) — 15.11 decisions: no own will, follow/come/guard/assist semantics, weapons+kits, gather/arm removed, arrow switch, left panel, 4 s pin
-- [Justiciar effects rework](justiciar-effects-design.md) — Seq. 9–5 merged; Seq. 8 (Jurisdiction, Intuition, Recognition + «Справи» tab) on feat/justiciar-sheriff; left: Gaze, Brand attributes
-- [Full restraint, not attributes](full-restraint-not-attributes.md) — any power that roots/binds/stuns calls Restraints.hold; never Slowness 255, attribute maxing or teleport anchors (user, 19.11)
+- [Visionary rework](visionary-rework-plan.md) — phases 0–6 + Memory tab on spike/visionary-phase0, not merged; two-client play first, then merge (user decision)

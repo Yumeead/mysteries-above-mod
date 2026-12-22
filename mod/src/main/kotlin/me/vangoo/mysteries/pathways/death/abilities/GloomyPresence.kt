@@ -47,7 +47,7 @@ class GloomyPresence : PermanentPassiveAbility(AbilityIdentity.of("death_gloomy_
     override fun description(sequence: Sequence): Component = Component.literal(
         "Нежить не відчуває у вас живого й не нападає першою.\n" +
             (if (sequence.level <= SPIRIT_PEACE_SEQUENCE) "▪ Духи теж бачать у вас свого\n" else "") +
-            "▪ Ударите першим — пам'ятатиме ${CorpseCollectorLore.PROVOKE_MEMORY_SECONDS} с",
+            "▪ Якщо вдарити першим, пам'ятатиме ${CorpseCollectorLore.PROVOKE_MEMORY_SECONDS} с",
     )
 
     override fun onActivate(context: AbilityContext) {

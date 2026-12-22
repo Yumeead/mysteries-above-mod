@@ -86,6 +86,12 @@ object Faces {
             .sortedByDescending { it.second }
     }
 
+    /** [viewer] no longer has [id]'s face: made to forget it. Seen again, it is remembered again. */
+    fun forget(viewer: ServerPlayer, id: UUID) {
+        val seen = viewer.getAttached(SEEN) ?: return
+        if (id in seen) viewer.setAttached(SEEN, seen - id)
+    }
+
     private fun remember(server: MinecraftServer, player: ServerPlayer) {
         val overworld = server.overworld()
         overworld.setAttached(KNOWN, overworld.getAttached(KNOWN).orEmpty() + (player.uuid to Disguise.faceOf(player)))

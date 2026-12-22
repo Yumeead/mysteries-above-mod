@@ -58,7 +58,7 @@ class SeerSpiritVision :
     override fun tick(context: AbilityContext) {
         val beyonder = context.beyonder
         if (!beyonder.payUpkeep(PERIODIC_COST)) {
-            context.messaging.hint(context.caster, Component.literal("Духовність вичерпана — бачення згасає"), Fizzle.EMPTY)
+            context.messaging.hint(context.caster, Component.literal("Духовність вичерпана, бачення згасає"), Fizzle.EMPTY)
             return
         }
 

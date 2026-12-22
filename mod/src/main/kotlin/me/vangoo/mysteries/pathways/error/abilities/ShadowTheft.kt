@@ -70,7 +70,7 @@ class ShadowTheft : ActiveAbility(AbilityIdentity.of("error_shadow_theft")) {
             "▪ Дальність ${range(sequence).toInt()} бл.; невидимість " +
             "${hiddenTicks(sequence) / TICKS_PER_SECOND} с\n" +
             "▪ У темряві (світло ≤ $SHADOW_LIGHT) жертва не помічає нічого\n" +
-            "▪ Береться те, що ближче до руки: друга рука → активний слот → пояс → рюкзак\n" +
+            "▪ Береться те, що ближче до руки: друга рука, активний слот, пояс, рюкзак\n" +
             "▪ Відкат $COOLDOWN_SECONDS с",
     )
 
@@ -105,7 +105,7 @@ class ShadowTheft : ActiveAbility(AbilityIdentity.of("error_shadow_theft")) {
 
         val what = stolen.hoverName.string
         return AbilityOutcome.done(
-            if (shadowed) "Ви взяли $what — і тінь вас не видала" else "Ви взяли $what, але вас почули",
+            if (shadowed) "Ви взяли $what, і тінь вас не видала" else "Ви взяли $what, але вас почули",
         )
     }
 

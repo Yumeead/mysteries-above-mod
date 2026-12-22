@@ -70,7 +70,7 @@ class Record : ActiveAbility(AbilityIdentity.of("door_record")) {
         val target = context.targeting.lookingAt(RANGE)
             ?: return AbilityOutcome.failed("Наведіть погляд на Потойбічного")
         val donor = context.beyonders.of(target)
-            ?: return AbilityOutcome.failed("${target.name.string} — не Потойбічний")
+            ?: return AbilityOutcome.failed("${target.name.string} не Потойбічний")
 
         val pending = context.cast
         val scribe = context.beyonder

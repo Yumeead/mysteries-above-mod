@@ -12,9 +12,11 @@ import me.vangoo.mysteries.client.render.MarionetteRenderer
 import me.vangoo.mysteries.client.render.PaperScrapParticle
 import me.vangoo.mysteries.client.screen.ChoiceScreen
 import me.vangoo.mysteries.client.render.SpiritGlyphParticle
+import me.vangoo.mysteries.client.render.DragonScales
 import me.vangoo.mysteries.client.render.SunEyesLayer
 import me.vangoo.mysteries.client.render.SpiritLightParticle
 import me.vangoo.mysteries.client.render.SpiritMoteParticle
+import me.vangoo.mysteries.client.render.MindMoteParticle
 import me.vangoo.mysteries.client.render.SpiritThreads
 import me.vangoo.mysteries.client.render.WorldEffects
 import me.vangoo.mysteries.client.hud.DangerArrows
@@ -74,6 +76,9 @@ object MysteriesAboveClient : ClientModInitializer {
         ModChannels.HINT.receiveOnClient { payload, _ -> HintHud.accept(payload) }
         ModChannels.DANGER.receiveOnClient { payload, _ -> DangerArrows.accept(payload) }
         ModChannels.DOSSIERS.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientDossiers.accept(payload) }
+        ModChannels.RECOLLECTIONS.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientMemory.accept(payload) }
+        ModChannels.MINIATURE.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.DreamMiniature.accept(payload) }
+        ModChannels.MEMORY_MAP.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientMemory.acceptMap(payload) }
         ModChannels.FACE_GALLERY.receiveOnClient { payload, context -> context.client().gui.setScreen(FaceGalleryScreen(payload)) }
         ModChannels.WORN_FACE.receiveOnClient { payload, _ -> PuppetSkins.mask(payload.wearer, payload.face) }
         ModChannels.WORLD_EFFECT.receiveOnClient { payload, _ -> WorldEffects.accept(payload) }
@@ -89,6 +94,7 @@ object MysteriesAboveClient : ClientModInitializer {
             HintHud.tick()
             DangerArrows.tick()
             WorldEffects.tick()
+            me.vangoo.mysteries.client.render.DreamThread.tick()
         }
 
         // A mote's motion and fade are the client's: the server only sends "where and what colour".
@@ -109,6 +115,9 @@ object MysteriesAboveClient : ClientModInitializer {
         ParticleProviderRegistry.getInstance().register(ModParticles.PAPER_SCRAP) { sprites ->
             PaperScrapParticle.Provider(sprites)
         }
+        ParticleProviderRegistry.getInstance().register(ModParticles.MIND_MOTE) { sprites ->
+            MindMoteParticle.Provider(sprites)
+        }
 
         // The next world starts with a clean slate: someone else's roster is neither drawable nor wanted.
         // The marionette wears a player model and a stolen face; the renderer is the mod's first,
@@ -126,7 +135,10 @@ object MysteriesAboveClient : ClientModInitializer {
         // The suns of the Sun's Night Vision: one more layer on the vanilla player renderer, wide and slim alike.
         LivingEntityRenderLayerRegistrationCallback.EVENT.register { type, renderer, helper, _ ->
             @Suppress("UNCHECKED_CAST")
-            if (type == EntityTypes.PLAYER) helper.register(SunEyesLayer(renderer as RenderLayerParent<AvatarRenderState, PlayerModel>))
+            if (type == EntityTypes.PLAYER) {
+                helper.register(SunEyesLayer(renderer as RenderLayerParent<AvatarRenderState, PlayerModel>))
+                helper.register(DragonScales.Layer(renderer))
+            }
         }
         ModChannels.CREATURE_MOVE.receiveOnClient { payload, _ -> CreatureMoves.accept(payload) }
 
@@ -139,6 +151,7 @@ object MysteriesAboveClient : ClientModInitializer {
             HintHud.clear()
             DangerArrows.clear()
             me.vangoo.mysteries.client.beyonder.ClientDossiers.clear()
+            me.vangoo.mysteries.client.beyonder.ClientMemory.clear()
             me.vangoo.mysteries.client.render.SkinEyes.clear()
             PuppetSkins.masks.clear()
             WorldEffects.clear()

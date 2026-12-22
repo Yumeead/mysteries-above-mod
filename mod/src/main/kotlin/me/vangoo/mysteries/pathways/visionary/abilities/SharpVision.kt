@@ -1,74 +1,111 @@
 package me.vangoo.mysteries.pathways.visionary.abilities
 
-import me.vangoo.domain.services.SequenceScaler
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
-import me.vangoo.mysteries.ability.AbilityOutcome
-import me.vangoo.mysteries.ability.ActiveAbility
-import me.vangoo.mysteries.ability.CastContext
+import me.vangoo.mysteries.ability.AbilityContext
+import me.vangoo.mysteries.ability.PermanentPassiveAbility
+import me.vangoo.mysteries.ability.Ticking
+import me.vangoo.mysteries.effect.mindEcho
+import me.vangoo.mysteries.effect.mindZoom
+import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
-import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
-import net.minecraft.sounds.SoundEvents
-import net.minecraft.sounds.SoundSource
 import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.effect.MobEffects
+import net.minecraft.world.phys.Vec3
+import java.util.UUID
 
 /**
- * Visionary, Seq. 9 (Spectator): **Sharp Vision**.
+ * Visionary, Seq. 9 (Spectator): **Sharp Vision** — a trait, no button (Visionary plan, §6.3).
  *
- * Night vision for the caster and a public outline on everything living nearby — the same
- * vanilla-glow tradeoff `GoodMemory` and Sun's `EvilDetection` already made, here without even a
- * ledger: the burst is one-shot, so there is nothing to track between casts.
+ * "Sharp enough to make out small movements at the other end of a ballroom." Crouch and keep still for a second and
+ * the view narrows as through a spyglass (×2, ×3 from Seq. 7); while it is narrowed, whatever moves in front of the
+ * Spectator drags a faint double behind it and whatever keeps still does not — an archer in the bushes gives himself
+ * away. From Seq. 7 the Psychiatrist sees in the dark: night vision with no icon and no swirl.
+ *
+ * The zoom is the client's own spyglass hook (`client/render/Zoom`), held by the server while the stillness lasts and
+ * let go the tick it ends.
  */
-class SharpVision : ActiveAbility(AbilityIdentity.of("visionary_sharp_vision")) {
+class SharpVision : PermanentPassiveAbility(AbilityIdentity.of("visionary_sharp_vision")), Ticking {
 
     override val displayName: Component = Component.literal("Гострий зір")
 
-    override val spiritualityCost: Int = 50
-
-    override fun cooldownSeconds(sequence: Sequence): Int =
-        scale(BASE_COOLDOWN_SECONDS, sequence, SequenceScaler.ScalingStrategy.STRONG)
+    override val tickPeriodTicks: Int = PERIOD
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Нічне бачення собі й підсвічує все живе поруч на ${duration(sequence) / TICKS_PER_SECOND} с.\n" +
-            "▪ Радіус ${range(sequence).toInt()} бл.\n" +
-            "▪ Відкат ${cooldownSeconds(sequence)} с",
+        "Присядьте й завмріть на секунду, і погляд наблизиться, як у підзорну трубу. Усе, що рухається, тягне за " +
+            "собою блідий слід, а нерухоме не тягне.\n" +
+            "▪ Наближення ×${zoom(sequence).toInt()}, дальність ${REACH.toInt()} бл.\n" +
+            (if (sequence.level <= DARK_SEQUENCE) "▪ Ви бачите в темряві\n" else "") +
+            "▪ Працює завжди, без витрати",
     )
 
-    override fun cast(context: CastContext): AbilityOutcome {
-        val radius = range(context.sequence)
-        val durationTicks = duration(context.sequence)
-        val nightVisionAmplifier = ((9 - context.sequence.level) / 3).coerceAtMost(2)
-
-        context.level.sendParticles(
-            ParticleTypes.END_ROD, context.origin.x, context.origin.y + 1.0, context.origin.z,
-            30, 0.5, 0.5, 0.5, 0.0,
-        )
-        context.level.playSound(
-            null, context.origin.x, context.origin.y, context.origin.z,
-            SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0f, 1.5f,
-        )
-
-        context.caster.addEffect(MobEffectInstance(MobEffects.NIGHT_VISION, durationTicks, nightVisionAmplifier))
-
-        val nearby = context.targeting.livingNear(radius)
-        nearby.forEach { it.addEffect(MobEffectInstance(MobEffects.GLOWING, durationTicks, 0, true, false, true)) }
-
-        return AbilityOutcome.done(
-            if (nearby.isEmpty()) "Гострий зір: нікого поблизу" else "Гострий зір: підсвічено ${nearby.size}",
-        )
+    private class Watch(var at: Vec3, var still: Int = 0, var zoomed: Boolean = false) {
+        /** Where each body in the narrowed view stood last period: `xo` is no measure, a teleport resets it. */
+        val bodies = HashMap<Int, Vec3>()
     }
 
-    private fun range(sequence: Sequence): Double =
-        scale(BASE_RANGE, sequence, SequenceScaler.ScalingStrategy.WEAK).toDouble()
+    private val watches = HashMap<UUID, Watch>()
 
-    private fun duration(sequence: Sequence): Int =
-        scale(BASE_DURATION_SECONDS, sequence, SequenceScaler.ScalingStrategy.MODERATE) * TICKS_PER_SECOND
+    override fun onDeactivate(context: AbilityContext) {
+        if (watches.remove(context.caster.uuid)?.zoomed == true) mindZoom(context.caster, 1f, 1)
+        // Only our own, hidden one: a potion's night vision is the player's.
+        if (context.caster.getEffect(MobEffects.NIGHT_VISION)?.let { it.isAmbient && !it.isVisible } == true) {
+            context.caster.removeEffect(MobEffects.NIGHT_VISION)
+        }
+    }
+
+    override fun cleanUp() = watches.clear()
+
+    override fun tick(context: AbilityContext) {
+        val spectator = context.caster
+        if (context.sequence.level <= DARK_SEQUENCE && (spectator.getEffect(MobEffects.NIGHT_VISION)?.duration ?: 0) < DARK_REFRESH) {
+            spectator.addEffect(MobEffectInstance(MobEffects.NIGHT_VISION, DARK_TICKS, 0, true, false, false))
+        }
+
+        val watch = watches.getOrPut(spectator.uuid) { Watch(spectator.position()) }
+        val moved = spectator.position().subtract(watch.at).horizontalDistanceSqr() > STILL * STILL
+        watch.at = spectator.position()
+        watch.still = if (spectator.isShiftKeyDown && !moved) watch.still + PERIOD else 0
+
+        if (watch.still < SETTLE_TICKS) {
+            if (watch.zoomed) mindZoom(spectator, 1f, 1)
+            watch.zoomed = false
+            watch.bodies.clear()
+            return
+        }
+        watch.zoomed = true
+        mindZoom(spectator, zoom(context.sequence), HOLD_TICKS)
+
+        // What moves in the narrowed view drags a double; resent while it moves, it carries on rather than restarting.
+        val look = spectator.getViewVector(1f)
+        val viewers = listOf(spectator)
+        val near = context.targeting.livingNear(REACH)
+        watch.bodies.keys.retainAll(near.map { it.id }.toSet())
+        for (body in near) {
+            val before = watch.bodies.put(body.id, body.position()) ?: continue
+            if (body.position().subtract(before).horizontalDistanceSqr() < MOVING * MOVING) continue
+            val toBody = body.boundingBox.center.subtract(spectator.eyePosition)
+            if (toBody.normalize().dot(look) < VIEW_CONE || !spectator.hasLineOfSight(body)) continue
+            mindEcho(viewers, body, Mind.Echo.TRAIL, HOLD_TICKS)
+        }
+    }
+
+    private fun zoom(sequence: Sequence): Float = if (sequence.level <= DARK_SEQUENCE) 3f else 2f
 
     private companion object {
-        const val BASE_RANGE = 100
-        const val BASE_DURATION_SECONDS = 30
-        const val BASE_COOLDOWN_SECONDS = 40
+        const val PERIOD = 5
+        const val SETTLE_TICKS = TICKS_PER_SECOND
+        const val HOLD_TICKS = 10
+        const val REACH = 64.0
+
+        /** Inside the narrowed view: about 25° each way. */
+        const val VIEW_CONE = 0.9
+        const val STILL = 0.05
+        /** Per period, not per tick: a slow walk still counts. */
+        const val MOVING = 0.15
+        const val DARK_SEQUENCE = 7
+        const val DARK_TICKS = 25 * TICKS_PER_SECOND
+        const val DARK_REFRESH = 15 * TICKS_PER_SECOND
     }
 }

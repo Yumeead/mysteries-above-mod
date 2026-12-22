@@ -108,6 +108,15 @@ object ModParticles {
         { type -> ColorParticleOption.streamCodec(type) },
     )
 
+    /**
+     * A thought: a diamond with an oily film that **swims** rather than floats up — it wanders on a heading and sways
+     * along it like a fish. The Visionary's matter, and the Sea of the Mind World's.
+     */
+    val MIND_MOTE: ParticleType<ColorParticleOption> = FabricParticleTypes.complex(
+        { type -> ColorParticleOption.codec(type) },
+        { type -> ColorParticleOption.streamCodec(type) },
+    )
+
     /** Forces the class to initialise before the registries close. */
     fun register() {
         Registry.register(BuiltInRegistries.PARTICLE_TYPE, modId("spirit_mote"), SPIRIT_MOTE)
@@ -115,6 +124,7 @@ object ModParticles {
         Registry.register(BuiltInRegistries.PARTICLE_TYPE, modId("spirit_light"), SPIRIT_LIGHT)
         Registry.register(BuiltInRegistries.PARTICLE_TYPE, modId("spirit_light_glyph"), SPIRIT_LIGHT_GLYPH)
         Registry.register(BuiltInRegistries.PARTICLE_TYPE, modId("paper_scrap"), PAPER_SCRAP)
+        Registry.register(BuiltInRegistries.PARTICLE_TYPE, modId("mind_mote"), MIND_MOTE)
     }
 
     /**
@@ -141,6 +151,10 @@ object ModParticles {
     /** A scrap of paper in the given shade. The alpha is ours just the same. */
     fun scrap(color: RgbColor = PAPER): ColorParticleOption =
         ColorParticleOption.create(PAPER_SCRAP, OPAQUE or color.packed)
+
+    /** A thought in the given colour; sent `count = 0`, the deltas are the heading it swims off on. */
+    fun thought(color: RgbColor): ColorParticleOption =
+        ColorParticleOption.create(MIND_MOTE, OPAQUE or color.packed)
 
     /** Plain paper: a warm white, never the pure white of light. */
     val PAPER: RgbColor = RgbColor.of(240, 236, 224)

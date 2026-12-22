@@ -73,10 +73,10 @@ class LanguageOfTheDead : ActiveAbility(AbilityIdentity.of("death_language_of_th
     private val outOfBody = HashSet<UUID>()
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Кілька слів мовою, якої не знають живі, — і душа цілі виходить із тіла.\n" +
+        "Кілька слів мовою, якої не знають живі, і душа цілі виходить із тіла.\n" +
             "▪ Дальність ${SpiritGuideLore.languageRange(sequence).toInt()} бл., душа поза тілом ${SpiritGuideLore.languageDurationSeconds(sequence)} с: " +
             "жертва лише дивиться, сили запечатані\n" +
-            "▪ Перший удар по тілу повертає душу — і б'є просто по ній, крізь броню\n" +
+            "▪ Перший удар по тілу повертає душу і б'є просто по ній, крізь броню\n" +
             "▪ Істота просто ціпеніє",
     )
 
@@ -84,7 +84,7 @@ class LanguageOfTheDead : ActiveAbility(AbilityIdentity.of("death_language_of_th
         val target = context.targeting.lookingAt(SpiritGuideLore.languageRange(context.sequence))
             ?: return AbilityOutcome.failed("Ніхто не в прицілі")
         if (target.uuid in outOfBody || target.hasAttached(RIPPED)) return AbilityOutcome.failed("Ця душа вже поза тілом")
-        if (SoulWard.isWarded(target.uuid, context.scheduling.tick)) return AbilityOutcome.failed("Душа цілі підмінена мерцем — кликати нікого")
+        if (SoulWard.isWarded(target.uuid, context.scheduling.tick)) return AbilityOutcome.failed("Душа цілі підмінена мерцем, кликати нікого")
         if (target !is ServerPlayer && target !is Mob) return AbilityOutcome.failed("У цього тіла немає душі")
         if (target is Mob && target.isNoAi) return AbilityOutcome.failed("У цього тіла немає душі")
 
@@ -117,7 +117,7 @@ class LanguageOfTheDead : ActiveAbility(AbilityIdentity.of("death_language_of_th
 
         victim.setGameMode(GameType.SPECTATOR)
         context.cooldowns.lockAll(victimId, ticks / TICKS_PER_SECOND)
-        context.messaging.tell(victim, Component.literal("☠ Вашу душу вирвано з тіла — ви лише дивитесь"))
+        context.messaging.tell(victim, Component.literal("☠ Вашу душу вирвано з тіла, ви лише дивитесь"))
         outOfBody += victimId
 
         var blow: Pair<DamageSource, Float>? = null

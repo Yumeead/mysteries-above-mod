@@ -39,7 +39,7 @@ class IdealTheft : ActiveAbility(ConceptualTheft.key("ideal")) {
         "Ви забираєте те, заради чого ціль узагалі рухається.\n" +
             "▪ Ціль під поглядом, до ${ConceptualTheft.RANGE.toInt()} бл.\n" +
             "▪ ${apathyTicks(sequence) / TICKS_PER_SECOND} с байдужості: слабкість, млявість, важкі руки\n" +
-            "▪ З Потойбічного перетікає ${(TRANSFER * 100).roundToInt()}% його духовності — до вас\n" +
+            "▪ З Потойбічного перетікає ${(TRANSFER * 100).roundToInt()}% його духовності до вас\n" +
             "▪ Відкат ${ConceptualTheft.COOLDOWN_SECONDS} с",
     )
 

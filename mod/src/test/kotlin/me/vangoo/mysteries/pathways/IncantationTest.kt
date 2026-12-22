@@ -16,7 +16,7 @@ class IncantationTest {
         val spell = Spellcasting.Incantation.read("Хай промінь вогню вдарить далеко і сильно")
 
         // 60 (beam) + 30 (element) + 25 (strong) + 25 (far)
-        assertEquals("Промінь · вогонь · сильно ×1 · далеко ×1 · 140 духовності", spell?.summary())
+        assertEquals("Промінь, вогонь, сильно ×1, далеко ×1, 140 духовності", spell?.summary())
     }
 
     @Test
@@ -24,7 +24,7 @@ class IncantationTest {
         val spell = Spellcasting.Incantation.read("вибух сильно сильно сильно сильно сильно")
 
         // The cost grows up to three repetitions: 90 + 3 × 25.
-        assertEquals("Вибух · сильно ×3 · 165 духовності", spell?.summary())
+        assertEquals("Вибух, сильно ×3, 165 духовності", spell?.summary())
     }
 
     @Test

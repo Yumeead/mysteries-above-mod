@@ -72,8 +72,8 @@ class SpiritCommunication : ActiveAbility(AbilityIdentity.of("death_spirit_commu
     private val companions = HashMap<UUID, MutableList<Bound>>()
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Дух кружляє над вами й сам не б'ється, але коли ви когось ударили — летить і тримає ціль.\n" +
-            "▪ Духів: до ${GravediggerLore.spiritLimit(sequence)}; хват — Повільність IV на ${GravediggerLore.graspSeconds(sequence)} с, кожен ваш удар поновлює\n" +
+        "Дух кружляє над вами й сам не б'ється, але коли ви когось ударили, летить і тримає ціль.\n" +
+            "▪ Духів: до ${GravediggerLore.spiritLimit(sequence)}; хват: Повільність IV на ${GravediggerLore.graspSeconds(sequence)} с, кожен ваш удар поновлює\n" +
             "▪ Дух із місця недавньої смерті чи вільний дух поруч (${GravediggerLore.spiritRecruitRadius(sequence).toInt()} бл.): " +
             "${GravediggerLore.SPIRIT_RECRUIT_COST} духовності\n" +
             "▪ Дух зі Світу Духів: ${GravediggerLore.SPIRIT_SUMMON_COST} духовності\n" +

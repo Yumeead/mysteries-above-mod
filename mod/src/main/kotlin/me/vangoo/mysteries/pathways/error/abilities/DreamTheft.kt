@@ -44,9 +44,9 @@ class DreamTheft : ActiveAbility(ConceptualTheft.DREAM) {
     override fun cooldownSeconds(sequence: Sequence): Int = ConceptualTheft.COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Перший каст забирає чужий сон, другий — вливає його комусь іншому.\n" +
+        "Перший каст забирає чужий сон, другий вливає його комусь іншому.\n" +
             "▪ Ціль під поглядом, до ${ConceptualTheft.RANGE.toInt()} бл.\n" +
-            "▪ Поки сон у вас, його власник не засне взагалі — до ${HOLD_MILLIS / 60_000} хв\n" +
+            "▪ Поки сон у вас, його власник не засне взагалі, до ${HOLD_MILLIS / 60_000} хв\n" +
             "▪ Влитий сон дає ${SCENE_TICKS / TICKS_PER_SECOND} с відновлення й сили\n" +
             "▪ Сон займає ваш єдиний слот украденого\n" +
             "▪ Відкат ${ConceptualTheft.COOLDOWN_SECONDS} с",
@@ -68,7 +68,7 @@ class DreamTheft : ActiveAbility(ConceptualTheft.DREAM) {
 
         ConceptualTheft.hold(context, target, ConceptualTheft.DREAM, HOLD_MILLIS)
         ConceptualTheft.reach(context, target)
-        ConceptualTheft.tell(context, target, "Сон більше не ваш — ліжко вас не прийме")
+        ConceptualTheft.tell(context, target, "Сон більше не ваш, ліжко вас не прийме")
         return AbilityOutcome.done("Сон ${target.name.string} у вас")
     }
 
@@ -76,7 +76,7 @@ class DreamTheft : ActiveAbility(ConceptualTheft.DREAM) {
     private fun pour(context: CastContext, target: LivingEntity): AbilityOutcome {
         val held = TheftRegistry.heldBy(context.caster.uuid)
         if (held != null && held.victimId == target.uuid) {
-            return AbilityOutcome.failed("Це його власний сон — вливати його назад немає сенсу")
+            return AbilityOutcome.failed("Це його власний сон, вливати його назад немає сенсу")
         }
 
         target.addEffect(MobEffectInstance(MobEffects.REGENERATION, SCENE_TICKS, 0, false, true, true))
@@ -84,7 +84,7 @@ class DreamTheft : ActiveAbility(ConceptualTheft.DREAM) {
         TheftRegistry.release(context.caster.uuid)
 
         ConceptualTheft.reach(context, target)
-        ConceptualTheft.tell(context, target, "Вам наснилось щось чуже — і воно було добрим")
+        ConceptualTheft.tell(context, target, "Вам наснилось щось чуже, і воно було добрим")
         return AbilityOutcome.done("Сон перелито в ${target.name.string}")
     }
 

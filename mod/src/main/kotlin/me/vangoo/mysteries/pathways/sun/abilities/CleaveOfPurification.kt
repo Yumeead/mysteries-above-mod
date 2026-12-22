@@ -53,7 +53,7 @@ class CleaveOfPurification : ActiveAbility(AbilityIdentity.of("sun_cleave_of_pur
     override fun description(sequence: Sequence): Component = Component.literal(
         "Освячує зброю в руках.\n" +
             "▪ Наступні ${charges(sequence)} ударів у ближньому бою: +${bonus(sequence)} святої шкоди\n" +
-            "▪ По нечисті — повна, по решті — знижена\n" +
+            "▪ По нечисті повна, по решті знижена\n" +
             "▪ Невитрачені заряди згорають за $DURATION_SECONDS с",
     )
 

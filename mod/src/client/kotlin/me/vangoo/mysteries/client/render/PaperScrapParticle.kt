@@ -17,7 +17,7 @@ import kotlin.math.sin
  * ## It flies the velocity it was given
  *
  * The vanilla constructor with a velocity mixes a random spread into it and renormalises it
- * (pitfall 6 in CLAUDE.md), so a burst of scraps aimed outward would come out as a shapeless puff.
+ * (see `.claude/rules/world-effects.md`), so a burst of scraps aimed outward would come out as a shapeless puff.
  * The velocity is set back to exactly what was asked, and the only randomness is the scrap's own:
  * its sway, its spin, its life.
  *

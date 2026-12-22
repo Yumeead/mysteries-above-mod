@@ -62,8 +62,8 @@ class NightVision : ActiveAbility(AbilityIdentity.of("sun_night_vision")) {
     override fun description(sequence: Sequence): Component = Component.literal(
         "Два мініатюрних сонця у ваших очах.\n" +
             "▪ Нічне бачення, поки тримаєте\n" +
-            "▪ Темрява вас не засліплює — навіть наслана\n" +
-            "▪ Ваші очі світяться золотом — їх видно в темряві\n" +
+            "▪ Темрява вас не засліплює, навіть наслана\n" +
+            "▪ Ваші очі світяться золотом, їх видно в темряві\n" +
             "▪ Витрата: ${periodicCost(sequence)} духовності/с; повторний каст вимикає",
     )
 

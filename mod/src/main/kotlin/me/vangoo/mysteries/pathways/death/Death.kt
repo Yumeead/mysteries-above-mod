@@ -88,7 +88,7 @@ object Death {
                 PhysicalEnhancement(
                     identity = PHYSIQUE,
                     displayName = Component.literal("Тіло Медіума"),
-                    flavour = "Тіло медіума майже не міцніє понад могильникове — сила тепер не в м'язах, а в духовності.",
+                    flavour = "Тіло медіума майже не міцніє понад могильникове: сила тепер не в м'язах, а в духовності.",
                     hearts = 4,
                     MobEffects.SPEED,
                 ),

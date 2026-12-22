@@ -78,24 +78,24 @@ class SpiritChanneling : ActiveAbility(AbilityIdentity.of("death_spirit_channeli
     private enum class Spirit { EYE, FROST, EARTH, SUBJUGATION, SWAP, SOAR }
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ви кличете одного духа — і кого саме, вирішує те, що тримаєте в другій руці.\n" +
-            "▪ Око ендера чи підзорна труба — Ілюзорне око: усе живе на ${SpiritMediumLore.illusoryEyeRadius(sequence).toInt()} бл. " +
+        "Ви кличете одного духа. Кого саме, вирішує те, що тримаєте в другій руці.\n" +
+            "▪ Ілюзорне око (око ендера чи підзорна труба): усе живе на ${SpiritMediumLore.illusoryEyeRadius(sequence).toInt()} бл. " +
             "обведене ${SpiritMediumLore.illusoryEyeDurationSeconds(sequence)} с (${SpiritMediumLore.ILLUSORY_EYE_COST} духовності)\n" +
-            "▪ Лід чи сніг — Морозна тінь: холод на ${SpiritMediumLore.frostRadius(sequence).toInt()} бл. ${SpiritMediumLore.frostDurationSeconds(sequence)} с, " +
-            "вам — крижаний обладунок і коса ×${"%.1f".format(SpiritMediumLore.scytheDamageMultiplier(sequence))} (${SpiritMediumLore.FROST_SHADOW_COST} духовності)\n" +
-            "▪ Бруд чи глина — Земляний дух: земля під ціллю стає болотом і тримає ${SpiritMediumLore.earthHoldSeconds(sequence)} с " +
+            "▪ Морозна тінь (лід чи сніг): холод на ${SpiritMediumLore.frostRadius(sequence).toInt()} бл. ${SpiritMediumLore.frostDurationSeconds(sequence)} с, " +
+            "а вам крижаний обладунок і коса ×${"%.1f".format(SpiritMediumLore.scytheDamageMultiplier(sequence))} (${SpiritMediumLore.FROST_SHADOW_COST} духовності)\n" +
+            "▪ Земляний дух (бруд чи глина): земля під ціллю стає болотом і тримає ${SpiritMediumLore.earthHoldSeconds(sequence)} с " +
             "(${SpiritMediumLore.EARTH_SPIRIT_COST} духовності і ${SpiritMediumLore.EARTH_SPIRIT_BLOOD_HP / 2} ❤ вашої крові)" +
             if (sequence.level > USHER) "" else "\n" +
-                "▪ Кістка чи череп — Підкорення: безхазяйна нежить на ${SpiritGuideLore.subjugationRadius(sequence).toInt()} бл. стає вашими слугами (${SpiritGuideLore.SUBJUGATION_COST})\n" +
-                "▪ Луна-уламок — Обмін духом: слуга гине, а вашу душу ${SpiritGuideLore.spiritSwapWardSeconds(sequence)} с не дістати (${SpiritGuideLore.SPIRIT_SWAP_COST})\n" +
-                "▪ Перо чи мембрана фантома — Зліт: невидима сила підкидає вас (${SpiritGuideLore.SOAR_COST})",
+                "▪ Підкорення (кістка чи череп): безхазяйна нежить на ${SpiritGuideLore.subjugationRadius(sequence).toInt()} бл. стає вашими слугами (${SpiritGuideLore.SUBJUGATION_COST})\n" +
+                "▪ Обмін духом (луна-уламок): слуга гине, а вашу душу ${SpiritGuideLore.spiritSwapWardSeconds(sequence)} с не дістати (${SpiritGuideLore.SPIRIT_SWAP_COST})\n" +
+                "▪ Зліт (перо чи мембрана фантома): невидима сила підкидає вас (${SpiritGuideLore.SOAR_COST})",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
         val caster = context.caster
         val spirit = offeringOf(caster.offhandItem, context.sequence) ?: offeringOf(caster.mainHandItem, context.sequence)
             ?: return AbilityOutcome.failed(
-                "Духові нема на що відгукнутись — тримайте в другій руці око ендера, лід або бруд" +
+                "Духові нема на що відгукнутись. Тримайте в другій руці око ендера, лід або бруд" +
                     if (context.sequence.level <= USHER) ", кістку, луна-уламок чи перо" else "",
             )
         return when (spirit) {
@@ -250,7 +250,7 @@ class SpiritChanneling : ActiveAbility(AbilityIdentity.of("death_spirit_channeli
         val sequence = context.sequence
         // The target first: nobody pays — in spirituality or in blood — to grab at empty air.
         val target = context.targeting.lookingAt(SpiritMediumLore.earthRange(sequence))
-            ?: return AbilityOutcome.failed("Земляний дух не бачить, кого хапати — дивіться на ціль")
+            ?: return AbilityOutcome.failed("Земляний дух не бачить, кого хапати. Дивіться на ціль")
         if (!context.payBranch(SpiritMediumLore.EARTH_SPIRIT_COST, SpiritMediumLore.earthCooldownSeconds(sequence))) {
             return short(SpiritMediumLore.EARTH_SPIRIT_COST)
         }
@@ -280,7 +280,7 @@ class SpiritChanneling : ActiveAbility(AbilityIdentity.of("death_spirit_channeli
         level.sendParticles(ParticleTypes.SCULK_SOUL, target.x, target.y + 0.1, target.z, 10, 0.4, 0.1, 0.4, 0.01)
         level.playSound(null, target.x, target.y, target.z, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1.0f, 0.6f)
         level.playSound(null, target.x, target.y, target.z, SoundEvents.MUD_PLACE, SoundSource.PLAYERS, 1.0f, 0.5f)
-        context.messaging.tell(target.uuid, Component.literal("Земля розм'якла під ногами й зімкнулась — ви не можете рушити!"))
+        context.messaging.tell(target.uuid, Component.literal("Земля розм'якла під ногами й зімкнулась, ви не можете рушити!"))
         return AbilityOutcome.done("🖐 Земляний дух схопив ${target.name.string} на ${hold / TICKS_PER_SECOND} с")
     }
 
@@ -325,7 +325,7 @@ class SpiritChanneling : ActiveAbility(AbilityIdentity.of("death_spirit_channeli
      */
     private fun spiritSwap(context: CastContext): AbilityOutcome {
         val caster = context.caster
-        if (Retinue.of(caster.uuid).isEmpty()) return AbilityOutcome.failed("Мінятись нема з ким — поруч жодного слуги")
+        if (Retinue.of(caster.uuid).isEmpty()) return AbilityOutcome.failed("Мінятись нема з ким, поруч жодного слуги")
         val sequence = context.sequence
         // Spirituality before the servant: otherwise the servant dies and no ward rises.
         if (!context.payBranch(SpiritGuideLore.SPIRIT_SWAP_COST, SpiritGuideLore.spiritSwapCooldownSeconds(sequence))) {

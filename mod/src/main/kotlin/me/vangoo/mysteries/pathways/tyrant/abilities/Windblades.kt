@@ -33,7 +33,7 @@ class Windblades : ActiveAbility(AbilityIdentity.of("tyrant_windblades")) {
         "Стискає повітря у невидиме різальне лезо на лінії зору.\n" +
             "▪ Шкода: ${damage(sequence)}\n" +
             "▪ Дальність ${MAX_RANGE.toInt()} бл.\n" +
-            "▪ Присівши — віяло з трьох лез ширшим сектором",
+            "▪ Присід: віяло з трьох лез ширшим сектором",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {

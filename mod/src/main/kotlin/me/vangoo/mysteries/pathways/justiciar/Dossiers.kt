@@ -116,6 +116,15 @@ object Dossiers {
         return old == null
     }
 
+    /** [sheriff] no longer has a file on [id]: made to forget them. */
+    fun forget(sheriff: ServerPlayer, id: UUID) {
+        val files = of(sheriff)
+        if (files.none { it.id == id }) return
+        sheriff.setAttached(FILES, files.filter { it.id != id })
+        near[sheriff.uuid] = near[sheriff.uuid].orEmpty() - id
+        sync(sheriff)
+    }
+
     /** A player's own name, never the face they wear; a creature's custom name or its kind. */
     private fun nameOf(target: Entity): String =
         if (target is ServerPlayer) target.gameProfile.name else target.name.string

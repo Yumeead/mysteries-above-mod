@@ -37,7 +37,7 @@ class CorrosiveDeluge : ActiveAbility(AbilityIdentity.of("tyrant_corrosive_delug
     override fun cast(context: CastContext): AbilityOutcome {
         val hit = context.caster.pick(MAX_RANGE, 1.0f, false)
         if (hit.type != HitResult.Type.BLOCK) {
-            return AbilityOutcome.failed("Немає точки для зливи — цільтесь у землю чи блок")
+            return AbilityOutcome.failed("Немає точки для зливи, цільтесь у землю чи блок")
         }
         val center = (hit as net.minecraft.world.phys.BlockHitResult).blockPos.let {
             net.minecraft.world.phys.Vec3(it.x + 0.5, it.y + 1.0, it.z + 0.5)

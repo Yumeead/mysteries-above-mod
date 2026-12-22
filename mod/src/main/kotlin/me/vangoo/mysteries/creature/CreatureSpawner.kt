@@ -159,7 +159,7 @@ object CreatureSpawner {
 
         // A warning before the thing arrives — a breath to step back from the chest.
         level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 0.8f, 0.6f)
-        AbilityServices.messaging.tell(player, Component.literal("Щось ворушиться неподалік — скриню відчинили не лише ви"))
+        AbilityServices.messaging.tell(player, Component.literal("Щось ворушиться неподалік: скриню відчинили не лише ви"))
         AbilityServices.scheduler.after(STRUCTURE_DELAY_TICKS) {
             if (!player.isRemoved) Creatures.spawn(level, chosen.key, spot, EntitySpawnReason.STRUCTURE)
         }

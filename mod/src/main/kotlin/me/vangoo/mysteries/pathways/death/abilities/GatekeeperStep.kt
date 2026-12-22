@@ -40,7 +40,7 @@ class GatekeeperStep : ActiveAbility(AbilityIdentity.of("death_gatekeeper_step")
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Ви кидаєтесь уперед на ${GatekeeperLore.stepDistance(sequence).toInt()} бл., відкидаючи все на шляху.\n" +
-            "▪ Хто опиниться поруч у місці приземлення — ${GatekeeperLore.stepImpactDamage(sequence)} шкоди й відкидання",
+            "▪ Тим, хто поруч у місці приземлення: ${GatekeeperLore.stepImpactDamage(sequence)} шкоди й відкидання",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {

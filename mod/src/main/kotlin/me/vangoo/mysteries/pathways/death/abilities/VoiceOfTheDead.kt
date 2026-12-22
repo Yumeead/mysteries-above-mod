@@ -45,7 +45,7 @@ class VoiceOfTheDead : ActiveAbility(AbilityIdentity.of("death_voice_of_the_dead
     override fun cooldownSeconds(sequence: Sequence): Int = SpiritMediumLore.voiceLivingCooldownSeconds(sequence)
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ви говорите з духом живого гравця — і він не може змовчати.\n" +
+        "Ви говорите з духом живого гравця, і він не може змовчати.\n" +
             "▪ Дальність ${SpiritMediumLore.voiceLivingRange(sequence).toInt()} бл.: шлях, тіло, звички, ліжко, остання смерть\n" +
             "▪ Сильніша Послідовність відкидає допит: ви втрачаєте до " +
             "${SpiritMediumLore.voiceBacklashSanity(sequence, Sequence(0))} глузду",
@@ -53,19 +53,19 @@ class VoiceOfTheDead : ActiveAbility(AbilityIdentity.of("death_voice_of_the_dead
 
     override fun cast(context: CastContext): AbilityOutcome {
         val target = context.targeting.playerLookingAt(SpiritMediumLore.voiceLivingRange(context.sequence))
-            ?: return AbilityOutcome.failed("Гляньте на живого гравця — допитати можна лише його дух")
+            ?: return AbilityOutcome.failed("Гляньте на живого гравця: допитати можна лише його дух")
         val theirs = context.beyonders.of(target.uuid)
 
         val backlash = theirs?.let { SpiritMediumLore.voiceBacklashSanity(context.sequence, it.sequence) } ?: 0
         if (backlash > 0) {
             context.beyonder.increaseSanityLoss(backlash)
             context.level.playSound(null, context.caster.x, context.caster.y, context.caster.z, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.0f, 0.6f)
-            context.messaging.tell(target, Component.literal("✦ Чужа воля торкнулась вашого духу — і відсахнулась"))
+            context.messaging.tell(target, Component.literal("✦ Чужа воля торкнулась вашого духу і відсахнулась"))
             return AbilityOutcome.done("✦ Дух цієї цілі сильніший за ваш: допит відкинуто, глузд −$backlash")
         }
 
         beam(context, target)
-        context.messaging.tell(target, Component.literal("✦ Хтось говорив із вашим духом — і ви не змогли змовчати"))
+        context.messaging.tell(target, Component.literal("✦ Хтось говорив із вашим духом, і ви не змогли змовчати"))
         context.messaging.tell(context.caster, dossier(target, theirs?.let { "${it.pathway.name}, Посл. ${it.sequence.level}" }))
         return AbilityOutcome.Done()
     }
@@ -76,9 +76,9 @@ class VoiceOfTheDead : ActiveAbility(AbilityIdentity.of("death_voice_of_the_dead
         return Component.literal(
             "════ Дух каже про ${target.name.string} ════\n" +
                 "✦ Шлях: ${pathway ?: "звичайна людина"}\n" +
-                "✦ Тіло: ${"%.1f".format(target.health)}/${"%.1f".format(target.maxHealth)} ❤ · ситість ${target.foodData.foodLevel}\n" +
-                "✦ Убивав гравців: ${stats.getValue(Stats.CUSTOM.get(Stats.PLAYER_KILLS))} · сам гинув: " +
-                "${stats.getValue(Stats.CUSTOM.get(Stats.DEATHS))} · у світі $hours год\n" +
+                "✦ Тіло: ${"%.1f".format(target.health)}/${"%.1f".format(target.maxHealth)} ❤, ситість ${target.foodData.foodLevel}\n" +
+                "✦ Убивав гравців: ${stats.getValue(Stats.CUSTOM.get(Stats.PLAYER_KILLS))}, сам гинув: " +
+                "${stats.getValue(Stats.CUSTOM.get(Stats.DEATHS))}, у світі $hours год\n" +
                 "✦ У руці: ${target.mainHandItem.hoverName.string.takeIf { !target.mainHandItem.isEmpty } ?: "нічого"}\n" +
                 "✦ Ліжко: ${target.respawnConfig?.respawnData()?.globalPos()?.let(::describe) ?: "невідомо"}\n" +
                 "✦ Остання смерть: ${target.lastDeathLocation.map(::describe).orElse("невідомо")}",

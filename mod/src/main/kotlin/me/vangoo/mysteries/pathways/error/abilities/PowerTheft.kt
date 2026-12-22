@@ -70,7 +70,7 @@ class PowerTheft : ActiveAbility(AbilityIdentity.of("error_power_theft")) {
             .coerceAtLeast(MIN_COOLDOWN_SECONDS)
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ви забираєте чужу силу собі — і той, у кого ви її взяли, лишається без неї.\n" +
+        "Ви забираєте чужу силу собі, і той, у кого ви її взяли, лишається без неї.\n" +
             "▪ Ціль під поглядом, до ${reach(sequence).toInt()} бл.\n" +
             (
                 if (sequence.level <= DREAM_STEALER_TIER) {
@@ -80,7 +80,7 @@ class PowerTheft : ActiveAbility(AbilityIdentity.of("error_power_theft")) {
                     "▪ Ваша ${HOLD_MILLIS / 60_000} хв володіння, її ${SUPPRESSION_MILLIS / 60_000} хв без сили\n"
                 }
                 ) +
-            "▪ Береться та сила, яку ви бачили в ділі; не бачили — візьметься навмання\n" +
+            "▪ Береться та сила, яку ви бачили в ділі; якщо не бачили, візьметься навмання\n" +
             "▪ Шанс $BASE_CHANCE_PERCENT% + $TRACE_BONUS_PERCENT% за кожен її свіжий слід " +
             "(до $MAX_TRACE_BONUS_PERCENT%), мінус $PER_LEVEL_PENALTY_PERCENT% за кожну Послідовність її переваги\n" +
             "▪ Присівши, ви крадете не силу, а божевілля\n" +
@@ -98,7 +98,7 @@ class PowerTheft : ActiveAbility(AbilityIdentity.of("error_power_theft")) {
         val target = context.targeting.lookingAt(reach(context.sequence))
             ?: return AbilityOutcome.failed("Наведіть погляд на того, у кого берете")
         val victim = context.beyonders.of(target)
-            ?: return AbilityOutcome.failed("${target.name.string} — не Потойбічний, брати нема чого")
+            ?: return AbilityOutcome.failed("${target.name.string} не Потойбічний, брати нема чого")
 
         if (caster.isShiftKeyDown) return stealMadness(context, target, victim.sanityLoss.scale)
 
@@ -110,7 +110,7 @@ class PowerTheft : ActiveAbility(AbilityIdentity.of("error_power_theft")) {
         thread(context, target)
 
         if (Random.nextDouble() >= chance) {
-            context.messaging.actionBar(caster, Component.literal("Сила вислизнула — ${percent(chance)}% було замало"))
+            context.messaging.actionBar(caster, Component.literal("Сила вислизнула: ${percent(chance)}% було замало"))
             return AbilityOutcome.done("Крадіжка зірвалась")
         }
 
@@ -136,7 +136,7 @@ class PowerTheft : ActiveAbility(AbilityIdentity.of("error_power_theft")) {
         )
         return AbilityOutcome.done(
             if (dreamStealer) {
-                "Ви взяли чуже: «${prey.identity.id}» — і воно чекатиме, доки не знадобиться"
+                "Ви взяли чуже: «${prey.identity.id}», і воно чекатиме, доки не знадобиться"
             } else {
                 "Ви взяли чуже: «${prey.identity.id}» на ${HOLD_MILLIS / 60_000} хв"
             },
@@ -174,14 +174,14 @@ class PowerTheft : ActiveAbility(AbilityIdentity.of("error_power_theft")) {
      * does here too.
      */
     private fun stealMadness(context: CastContext, target: LivingEntity, victimSanity: Int): AbilityOutcome {
-        if (victimSanity <= 0) return AbilityOutcome.failed("${target.name.string} у своєму розумі — брати нема чого")
+        if (victimSanity <= 0) return AbilityOutcome.failed("${target.name.string} у своєму розумі, брати нема чого")
 
         val taken = victimSanity.coerceAtMost(MADNESS_TRANSFER)
         context.beyonders.of(target)?.decreaseSanityLoss(taken)
         context.beyonder.increaseSanityLoss(taken)
 
         thread(context, target)
-        context.messaging.tell(target.uuid, Component.literal("У голові прояснилось — хтось забрав це собі"))
+        context.messaging.tell(target.uuid, Component.literal("У голові прояснилось: хтось забрав це собі"))
         return AbilityOutcome.done("Ви взяли чуже божевілля: $taken")
     }
 

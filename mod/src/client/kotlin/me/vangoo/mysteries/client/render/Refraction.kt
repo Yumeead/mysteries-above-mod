@@ -31,12 +31,14 @@ import kotlin.math.abs
  * discs are. The shader reads the copy a little off from its own pixel; where the disc thins out it
  * lets the real frame through, so its edge never shows.
  *
- * ## Two shapes
+ * ## Three shapes
  *
  * A [Kind.LENS] is the round itself: the scene behind it swells from its centre, as through a drop of
  * water, and a thin pale rim catches the light at its edge — what still shows where the scene behind
  * is even (open sky, a smooth wall). A [Kind.WAVE] is a ring of bent air running outwards — the shot
  * leaving the finger, the burst where it strikes: the disc's own [front] says how far out the ring is.
+ * A [Kind.HAZE] is space itself uneasy: a patch with no edge where the scene wavers and pale veins wander, the
+ * veins on the pixel grid; its [front] is where it stands in its loop, so it must come round to 0 smoothly.
  *
  * Smooth, not pixel-snapped — the one exception to the mod's pixel rule besides the light shaft: bent
  * air has no edge to put on the grid. Under a shader pack this shader is never run ([ShaderPacks]);
@@ -82,12 +84,12 @@ object Refraction {
     /** Copies the frame's colour as it stands — after the solid entities, before the discs are drawn. */
     fun captureColor() = SceneColor.capture()
 
-    enum class Kind { LENS, WAVE }
+    enum class Kind { LENS, WAVE, HAZE }
 
     /**
      * Writes one disc of bent air [radius] blocks across at [center], turned to the camera, bent with
      * [strength] (0 → 1) and rimmed in [rim]. For a [Kind.WAVE], [front] is how far out its ring has run,
-     * as a share of [radius]. Positions go in relative to [camera].
+     * as a share of [radius]; [tall] stretches the disc upwards. Positions go in relative to [camera].
      */
     fun disc(
         pose: PoseStack.Pose,
@@ -99,6 +101,7 @@ object Refraction {
         strength: Float,
         rim: Int,
         front: Float = 1f,
+        tall: Double = 1.0,
     ) {
         if (strength <= 0f || radius <= 0.0) return
         val (side, up) = facing(center, camera, radius)
@@ -106,7 +109,7 @@ object Refraction {
         val color = (strength.coerceIn(0f, 1f) * 255).toInt() shl 24 or (rim and 0xFFFFFF)
         val shape = (front.coerceIn(0f, 1f) * FRONT_STEPS).toInt()
         for ((u, v) in CORNERS) {
-            val p = at.add(side.scale(u.toDouble())).add(up.scale(v.toDouble()))
+            val p = at.add(side.scale(u.toDouble())).add(up.scale(v * tall))
             buffer.addVertex(pose, p.x.toFloat(), p.y.toFloat(), p.z.toFloat())
                 .setColor(color)
                 .setUv(u, v)

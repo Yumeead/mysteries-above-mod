@@ -71,7 +71,7 @@ class StormHeart : PermanentPassiveAbility(AbilityIdentity.of("tyrant_storm_hear
             null, at.x, at.y, at.z,
             SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.5f, 0.6f,
         )
-        player.sendSystemMessage(Component.literal("Серце б'є штормом — кров рине припливом!"))
+        player.sendSystemMessage(Component.literal("Серце б'є штормом, кров рине припливом!"))
     }
 
     private companion object {

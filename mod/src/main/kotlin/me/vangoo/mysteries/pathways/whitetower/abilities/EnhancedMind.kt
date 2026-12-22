@@ -56,7 +56,7 @@ class EnhancedMind :
     private val luckModifier = modifierId(identity.id, "luck")
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ви не вмієте просто дивитись — ви читаєте.\n" +
+        "Ви не вмієте просто дивитись: ви читаєте.\n" +
             "▪ Присядьте, і ціль під прицілом розповість про себе: життя, броню, шлях і " +
             "Послідовність, якщо перед вами Потойбічний\n" +
             "▪ Удача: +${luck(sequence)} (уважний знаходить краще)",
@@ -83,12 +83,12 @@ class EnhancedMind :
         context.targeting.lookingAt(RANGE)?.let { creature(context, it) } ?: block(context)
 
     private fun creature(context: AbilityContext, target: LivingEntity): Component {
-        val vitals = "${target.name.string} · ❤ ${target.health.roundToInt()}/${target.maxHealth.roundToInt()}" +
-            if (target.armorValue > 0) " · броня ${target.armorValue}" else ""
+        val vitals = "${target.name.string}, ❤ ${target.health.roundToInt()}/${target.maxHealth.roundToInt()}" +
+            if (target.armorValue > 0) ", броня ${target.armorValue}" else ""
 
         val beyonder = context.beyonders.of(target) ?: return Component.literal(vitals)
         val sequenceName = beyonder.pathway.sequenceName(beyonder.sequenceLevel)
-        return Component.literal("$vitals · ${beyonder.pathway.name} ${beyonder.sequenceLevel} ($sequenceName)")
+        return Component.literal("$vitals, ${beyonder.pathway.name} ${beyonder.sequenceLevel} ($sequenceName)")
     }
 
     private fun block(context: AbilityContext): Component? {
@@ -102,8 +102,8 @@ class EnhancedMind :
 
         return Component.literal(
             state.block.name.string +
-                " · міцність ${if (hardness < 0) "нескінченна" else "%.1f".format(hardness)}" +
-                if (light > 0) " · світло $light" else "",
+                ", міцність ${if (hardness < 0) "нескінченна" else "%.1f".format(hardness)}" +
+                if (light > 0) ", світло $light" else "",
         )
     }
 

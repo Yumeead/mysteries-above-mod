@@ -59,9 +59,9 @@ class SpiritPact : ActiveAbility(AbilityIdentity.of("death_spirit_pact")) {
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Ваші слуги слухають, куди ви дивитесь, коли наказуєте.\n" +
-            "▪ На істоту — убити; на свого слугу — відпустити його; на землю — стерегти місце; у небо — за мною\n" +
-            "▪ Присід — сховати слуг у тінях або повернути\n" +
-            "▪ Вільний дух чи істота Світу Духів упритул (${CLAIM_RANGE.toInt()} бл.) — домовитись: від ${SpiritGuideLore.LIVING_SHADOW_COST} духовності, стає слугою",
+            "▪ На істоту: убити; на свого слугу: відпустити його; на землю: стерегти місце; у небо: за мною\n" +
+            "▪ Присід: сховати слуг у тінях або повернути\n" +
+            "▪ Вільний дух чи істота Світу Духів упритул (${CLAIM_RANGE.toInt()} бл.): домовитись за ${SpiritGuideLore.LIVING_SHADOW_COST} духовності, стає слугою",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
@@ -81,7 +81,7 @@ class SpiritPact : ActiveAbility(AbilityIdentity.of("death_spirit_pact")) {
             return pact(context, looked)
         }
 
-        if (Retinue.of(owner).isEmpty()) return AbilityOutcome.failed("Слуг немає — нікому наказувати")
+        if (Retinue.of(owner).isEmpty()) return AbilityOutcome.failed("Слуг немає, нікому наказувати")
         return when {
             looked != null && Retinue.isOwnedBy(owner, looked) -> dismiss(looked)
             looked != null -> attack(context, looked)

@@ -56,7 +56,7 @@ class Eloquence : ActiveAbility(AbilityIdentity.of("error_eloquence")) {
         "Ви заговорюєте ціль, і вона більше не бачить у вас ворога.\n" +
             "▪ Дальність ${RANGE.toInt()} бл., триває ${durationTicks(sequence) / TICKS_PER_SECOND} с\n" +
             "▪ Ціль не може вас ударити; створіння б'ється за вас із найближчим монстром\n" +
-            "▪ Ударите першим — слова більше не тримають\n" +
+            "▪ Якщо вдарити першим, слова більше не тримають\n" +
             "▪ Відкат $COOLDOWN_SECONDS с",
     )
 

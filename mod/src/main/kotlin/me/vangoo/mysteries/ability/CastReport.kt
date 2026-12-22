@@ -47,7 +47,7 @@ object CastMessages {
             Component.literal("Відкат: ${report.remainingSeconds} с")
 
         is CastReport.Suppressed ->
-            Component.literal("Цю силу у вас вкрали — повернеться за ${report.secondsLeft} с")
+            Component.literal("Цю силу у вас вкрали. Повернеться за ${report.secondsLeft} с")
 
         is CastReport.Forbidden -> Component.literal("Тут це заборонено")
 
