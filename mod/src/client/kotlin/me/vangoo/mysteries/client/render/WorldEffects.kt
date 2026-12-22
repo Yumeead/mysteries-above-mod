@@ -50,6 +50,8 @@ object WorldEffects : HudElement {
         // and read the ground's depth, copied before anything else is drawn over it.
         LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register { if (beams.isNotEmpty() && !ShaderPacks.inUse) LightShaft.captureDepth() }
         LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register(SpiritSky::draw)
+        LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register(SpiritSea::draw)
+        LevelRenderEvents.COLLECT_SUBMITS.register(SpiritSea::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Doors::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Paper::submit)
