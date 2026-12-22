@@ -6,7 +6,7 @@ pluginManagement {
     }
 }
 
-// MC 26.2 вимагає Java 25 (див. CLAUDE.md, пастка 3), а її на машині може просто не бути.
+// MC 26.2 вимагає Java 25, а її на машині може просто не бути. Нею ж іде й сам Gradle (gradle/gradle-daemon-jvm.properties).
 // Резолвер Foojay дає Gradle звідки її взяти самому — інакше збірка падає з
 // «Cannot find a Java installation … languageVersion=25», і виглядає це як поломка
 // проєкту, а не як відсутній JDK.

@@ -15,9 +15,6 @@ repository root, **without** a trailing `&` and without `sleep`: the harness rep
 | `:mod:runClient2` | Tester2 | `mod/run-client2` | yes |
 | `:mod:runClient3` | Tester3 | `mod/run-client3` | no: `/op Tester3` from Tester1 |
 
-If gradle answers "This build uses a Java 17 JVM", prefix **every** command below with
-`export JAVA_HOME="$(ls -d "/c/Program Files/Eclipse Adoptium/"jdk-25* | tail -1)";`.
-
 ## Steps
 
 1. **Is a server already up?** `netstat -ano | grep ":25565 .*LISTEN"`. If it is, it still runs the code it was started with, and

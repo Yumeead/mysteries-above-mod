@@ -88,8 +88,7 @@
 - `-Ponly` — одне слово малими літерами: `visionary`, а не `visionarymemory` (серверний фільтр склеєного не знаходить).
 - Свій шейдер чи емісивний матеріал перевіряти ще й з `-Piris`: під паком він може зникнути або стати білою плямою.
 
-- «This build uses a Java 17 JVM» — системний `JAVA_HOME` вказує на стару Java. Систему не міняти, задати в тій самій команді:
-  `export JAVA_HOME="$(ls -d "/c/Program Files/Eclipse Adoptium/"jdk-25* | tail -1)"; ./gradlew …`
+- Java 25 для Gradle закріплено в `gradle/gradle-daemon-jvm.properties`: `JAVA_HOME` міняти не треба, хоч би що там стояло.
 
 **Сигнатури гри й Fabric API дивитись у джарі, а не згадувати й не шукати в context7** — 26.x багато перейменувала:
 
