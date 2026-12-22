@@ -114,7 +114,7 @@ object Prohibitions {
      */
     private val TELEPORTING = setOf(
         // `door_opening` asks [bars] itself: a lock or a peephole carries nobody anywhere.
-        "door_blink", "door_travellers_door",
+        "door_blink", "door_travellers_door", "door_escape_trick",
         "fool_flame_jump",
         "visionary_dream_traversal",
     )

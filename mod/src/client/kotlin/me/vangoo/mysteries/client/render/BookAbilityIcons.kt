@@ -14,8 +14,8 @@ object BookAbilityIcons {
         "fool_divination_arts", "fool_spirit_vision", "fool_danger_intuition", "fool_paper_cutter",
         "fool_expression_control", "fool_agility", "fool_flame_jump", "fool_air_bullet", "fool_damage_transfer",
         "fool_aquatic_breath", "fool_illusion_creation", "fool_shapeshifting", "fool_thread_sight",
-        "fool_marionettist_control", "fool_marionette_possession",
-        "door_opening", "door_ritual_magic", "door_flash", "door_escape_trick", "door_burning", "door_electric_shock",
+        "fool_marionettist_control", "fool_marionette_possession", "fool_burning",
+        "door_opening", "door_ritual_magic", "door_flash", "door_escape_trick", "door_burning", "door_invisible_hand",
         "door_divination_arts", "door_spiritual_vision", "door_spiritual_intuition", "door_record",
         "door_decrypt_patterns", "door_physical_enhancement", "door_travellers_door",
         "sun_singing", "sun_physical_enhancement", "sun_sunshine", "sun_blessing", "sun_evil_detection",
@@ -48,7 +48,6 @@ object BookAbilityIcons {
 
     val foolOverrides = mapOf(
         "common_ritual_magic" to modId("ability/fool_ritual_magic"),
-        "door_burning" to modId("ability/fool_burning"),
     )
 
     val doorOverrides = mapOf(
@@ -157,9 +156,9 @@ object BookAbilityIcons {
     private val families = mapOf(
         "lyre" to "sun_singing tyrant_singing tyrant_thunder_voice",
         "eye" to "sun_evil_detection death_death_sight death_eye_of_death death_spirit_perception death_spirit_vision door_spiritual_vision error_observation fool_danger_intuition fool_spirit_vision fool_thread_sight justiciar_arbiters_gaze justiciar_intuition justiciar_recognition visionary_intent_reader visionary_scan_gaze visionary_sharp_vision",
-        "hand" to "sun_physical_enhancement death_physique door_physical_enhancement error_physique justiciar_physique tyrant_physique tyrant_raging_blow tyrant_wind_imbued_hands visionary_physical_enhancement whitetower_physical_enhancement",
-        "bolt" to "door_electric_shock tyrant_lightning_bolt_arrow tyrant_lightning_strike tyrant_storm_heart tyrant_wrath",
-        "flame" to "door_burning fool_flame_jump sun_fire_of_light",
+        "hand" to "sun_physical_enhancement death_physique door_invisible_hand door_physical_enhancement error_physique justiciar_physique tyrant_physique tyrant_raging_blow tyrant_wind_imbued_hands visionary_physical_enhancement whitetower_physical_enhancement",
+        "bolt" to "tyrant_lightning_bolt_arrow tyrant_lightning_strike tyrant_storm_heart tyrant_wrath",
+        "flame" to "door_burning fool_burning fool_flame_jump sun_fire_of_light",
         "wave" to "sun_holy_wave tyrant_abyssal_dominion tyrant_azure_wave tyrant_corrosive_deluge tyrant_pressure_wave tyrant_sea_memory tyrant_sea_tongue tyrant_slick_water tyrant_water_control tyrant_water_curtain tyrant_water_film",
         "wing" to "tyrant_wind_binding tyrant_wind_flight tyrant_wind_pull tyrant_wind_sprint tyrant_windblades",
         "drop" to "sun_holy_water fool_aquatic_breath tyrant_restorative_water",

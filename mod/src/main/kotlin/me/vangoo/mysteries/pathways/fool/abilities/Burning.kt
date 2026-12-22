@@ -1,4 +1,4 @@
-package me.vangoo.mysteries.pathways.door.abilities
+package me.vangoo.mysteries.pathways.fool.abilities
 
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
@@ -15,7 +15,7 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 
 /**
- * Door, Seq. 8 (Trickster): **Ignition**.
+ * Fool, Seq. 7 (Magician): **Ignition**.
  *
  * The pathway's cheapest power and the only one that deals damage without a target: a creature
  * in the crosshair burns, a wall in the crosshair burns.
@@ -26,7 +26,7 @@ import net.minecraft.world.phys.HitResult
  * soul sand. The plugin's `fireBlock.setType(Material.FIRE)` knew nothing of that and placed
  * ordinary flame everywhere.
  */
-class Burning : ActiveAbility(AbilityIdentity.of("door_burning")) {
+class Burning : ActiveAbility(AbilityIdentity.of("fool_burning")) {
 
     override val displayName: Component = Component.literal("Підпал")
 

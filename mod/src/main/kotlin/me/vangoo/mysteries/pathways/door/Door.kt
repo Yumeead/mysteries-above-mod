@@ -7,13 +7,13 @@ import me.vangoo.mysteries.pathways.common.PhysicalEnhancement
 import me.vangoo.mysteries.pathways.common.RitualMagic
 import me.vangoo.mysteries.pathways.door.abilities.AntiDivination
 import me.vangoo.mysteries.pathways.door.abilities.Blink
-import me.vangoo.mysteries.pathways.door.abilities.Burning
+import me.vangoo.mysteries.pathways.door.abilities.PettyTricks
 import me.vangoo.mysteries.pathways.door.abilities.DecryptPatterns
 import me.vangoo.mysteries.pathways.door.abilities.DivinationArts
 import me.vangoo.mysteries.pathways.door.abilities.DoorOpening
-import me.vangoo.mysteries.pathways.door.abilities.ElectricShock
+import me.vangoo.mysteries.pathways.door.abilities.SleightOfHand
 import me.vangoo.mysteries.pathways.door.abilities.EscapeTrick
-import me.vangoo.mysteries.pathways.door.abilities.Flash
+import me.vangoo.mysteries.pathways.door.abilities.Distraction
 import me.vangoo.mysteries.pathways.door.abilities.Record
 import me.vangoo.mysteries.pathways.door.abilities.SpiritualIntuition
 import me.vangoo.mysteries.pathways.door.abilities.SpiritualVision
@@ -32,7 +32,7 @@ import net.minecraft.world.effect.MobEffects
  * | Seq. | what is shortened |
  * |---|---|
  * | 9 | the thickness of a wall — `Відкриття дверей` |
- * | 8 | the distance to an escape — `Спалах`, `Трюк зі зникненням` |
+ * | 8 | the distance to an escape — `Відволікання`, `Трюк зі зникненням`, `Дрібні фокуси`, `Спритні руки` |
  * | 7 | the distance to someone's knowledge — `Мистецтво ворожіння`, `Духовне бачення` |
  * | 6 | the distance to someone's power — `Запис здібності`, `Розшифрування патернів` |
  * | 5 | distance itself — `Двері Мандрівника`, `Миттєвий крок` |
@@ -65,7 +65,7 @@ object Door {
         sequenceNames = SEQUENCE_NAMES,
         roster = mapOf(
             9 to listOf(DoorOpening(), RitualMagic(AbilityIdentity.of("door_ritual_magic"))),
-            8 to listOf(Flash(), EscapeTrick(), Burning(), ElectricShock()),
+            8 to listOf(Distraction(), EscapeTrick(), PettyTricks(), SleightOfHand()),
             7 to listOf(DivinationArts(), SpiritualVision(), SpiritualIntuition(), AntiDivination()),
             6 to listOf(
                 Record(),

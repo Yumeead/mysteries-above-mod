@@ -65,7 +65,7 @@ class BookArtTest {
         }
         assertEquals(15, identities.size)
         assertEquals(icons.size, icons.toSet().size)
-        assertEquals(BookAbilityIcons.foolOverrides["door_burning"], BookAbilityIcons.texture("door_burning", "Fool"))
+        assertNotEquals(BookAbilityIcons.texture("door_burning", "Door"), BookAbilityIcons.texture("fool_burning", "Fool"))
         assertEquals(BookAbilityIcons.justiciarOverrides["door_anti_divination"], BookAbilityIcons.texture("door_anti_divination", "Justiciar"))
         assertNull(BookAbilityIcons.texture("door_anti_divination", null))
     }

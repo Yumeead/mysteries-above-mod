@@ -39,3 +39,7 @@ accessible	field	net/minecraft/client/player/ClientInput	moveVector	Lnet/minecra
 # only while the menu is being made. Vanilla asks the lock in several places (a double chest asks both halves), and
 # all of them read this one private field; nothing public changes it short of rewriting the chest's components.
 accessible	field	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	lockKey	Lnet/minecraft/world/LockCode;
+
+# Door, Seq. 8 (Trickmaster) — the body the Vanishing Trick leaves behind is a vanilla mannequin, and a mannequin says
+# "NPC" under its name unless it is told not to. The setter is private; the only other way is to read it from a tag.
+accessible	method	net/minecraft/world/entity/decoration/Mannequin	setHideDescription	(Z)V

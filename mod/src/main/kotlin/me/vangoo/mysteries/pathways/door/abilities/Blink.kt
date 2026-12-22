@@ -18,7 +18,6 @@ import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.PositionMoveRotation
 import net.minecraft.world.entity.Relative
-import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.Vec3
 import kotlin.math.ceil
 
@@ -127,30 +126,6 @@ class Blink : ActiveAbility(AbilityIdentity.of("door_blink")) {
         sound(level, landing, SoundEvents.AMETHYST_BLOCK_CHIME, 1.6f)
     }
 
-    /**
-     * A spot where the player fits: air is needed under the feet and under the head.
-     *
-     * The point itself is checked, then downwards to [SEARCH] and, failing that, upwards —
-     * because the commonest miss is "hit the floor", not "hit the ceiling".
-     */
-    private fun safeSpot(level: ServerLevel, aim: Vec3): Vec3? {
-        val base = BlockPos.containing(aim)
-        for (dy in 0..SEARCH) {
-            fits(level, base.below(dy))?.let { return it }
-            if (dy > 0) fits(level, base.above(dy))?.let { return it }
-        }
-        return null
-    }
-
-    private fun fits(level: ServerLevel, pos: BlockPos): Vec3? {
-        if (!open(level, pos) || !open(level, pos.above())) return null
-        return Vec3(pos.x + 0.5, pos.y.toDouble(), pos.z + 0.5)
-    }
-
-    /** Air, or a door's light: another Traveller's door may stand lit right there. */
-    private fun open(level: ServerLevel, pos: BlockPos): Boolean =
-        level.getBlockState(pos).let { it.isAir || it.`is`(Blocks.LIGHT) }
-
     private fun sound(level: ServerLevel, at: Vec3, event: SoundEvent, pitch: Float) =
         level.playSound(null, at.x, at.y + 1.0, at.z, event, SoundSource.PLAYERS, 1.0f, pitch)
 
@@ -164,7 +139,6 @@ class Blink : ActiveAbility(AbilityIdentity.of("door_blink")) {
         const val BASE_DISTANCE = 15
         const val COOLDOWN_SECONDS = 8
         const val CLEARANCE = 0.6
-        const val SEARCH = 3
         /** How far ahead of the Traveller the first door stands, and behind them the second. */
         const val DOOR_GAP = 0.6
         /**
