@@ -1,6 +1,6 @@
 ---
 name: door-rework-plan
-description: "Door rework (Seq. 9-5 and the Spirit World): plan written and approved 22.12.2026; phases 0 (spikes) and 1 (doors, locks, bonds, peephole) done; phase 2 next"
+description: "Door rework (Seq. 9-5 and the Spirit World): plan written and approved 22.12.2026; phases 0-2 done; 0 and 1 committed and checked in play, phase 2 (Seq. 8) committed, changed after a first play, the changes not replayed yet"
 metadata:
   node_type: memory
   type: project
@@ -18,8 +18,10 @@ white Spirit World does not match the novel.
 the same day on `spike/door-phase0`: all seven answers are yes, results and the Spirit World recipe are in the plan's «Журнал» (§8). The spike
 code (`DoorSpike*`) is throwaway.
 
-Phase 1 was done the same day on the same branch; both are committed there, not merged or pushed. Next: the user looks at the frames in `mod/run/screenshots/door-phase1/`
-and plays it ([[in-game-verification-with-two-clients]]); then phase 2 (Seq. 8). What was decided on the way is in the plan's «Журнал».
+Phase 1 was done the same day on the same branch; both are committed there, not merged or pushed. The user played it on two clients
+the same day ([[in-game-verification-with-two-clients]]): all of it works. 
+Phase 2 (Seq. 8) was asked for and built the same evening on the same branch; the user played it once and had the flash and the grease changed; those changes are still to be replayed. Phase 3 (Seq. 7) only when asked.
+Making the peephole a wheel mode instead of a crouch was offered and not taken up. What was decided on the way is in the plan's «Журнал».
 
 The user rejected the first Spirit World look (pixel squares, sharp-edged sheets) the same day: it must be rendered like the Mind World's
 northern lights, but on every side in space, not only in the sky. Rebuilt so (`SpiritSea`); the user has yet to see it.
