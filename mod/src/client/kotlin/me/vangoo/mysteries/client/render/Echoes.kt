@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.renderer.entity.state.EntityRenderState
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.resources.ResourceKey
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.Entity
@@ -35,6 +36,10 @@ import kotlin.math.sin
  * model, skin, pose) go into a short tape, which freezes when the body leaves sight and starts over when it comes back.
  * [Mind.Memory.RECALL] plays every tape back where it was recorded, as the body was then: it may since have died, gone
  * far away or lain down to sleep.
+ *
+ * **Where a memory waits, the air is uneasy** ([Refraction]), for the Spectator alone: it shivers over the body the
+ * moment it is kept, and from then on the spot where its replay would begin wavers. A body still standing on that spot is left alone, so nobody's face is behind the haze; the haze gives way to
+ * the replay while it plays. Under a shader pack a ring let go now and then and the motes are all there is.
  */
 object Echoes {
 
@@ -78,6 +83,13 @@ object Echoes {
         val frames = ArrayDeque<Frame>()
         var world: ResourceKey<Level>? = null
         var seenAt = Int.MIN_VALUE
+
+        /** Ticks since it was kept, for the shiver that says so. */
+        var age = 0
+
+        /** How uneasy the air is where the replay would begin, 0 → 1, and what it was a tick ago. */
+        var unease = 0f
+        var uneaseBefore = 0f
 
         fun isOf(other: Int, otherUuid: UUID?) = id == other || uuid != null && uuid == otherUuid
     }
@@ -161,6 +173,13 @@ object Echoes {
                 while (tape.frames.size > Mind.MEMORY_TICKS) tape.frames.removeFirst()
             }
         }
+        for (tape in tapes) {
+            if (tape.frames.isNotEmpty()) tape.age++
+            tape.uneaseBefore = tape.unease
+            val goal = if (level != null && me != null && waits(tape, level, me.position())) 1f else 0f
+            tape.unease += (goal - tape.unease).coerceIn(-UNEASE_STEP, UNEASE_STEP)
+            if (level != null && tape.unease > 0.5f && tape.age % MOTE_PERIOD == 0) mote(level, tape.frames.first(), 0.3)
+        }
         replays.removeAll { replay ->
             val done = ++replay.age >= replay.frames.size + MEMORY_LINGER
             if (done && level != null) crumble(level, replay)
@@ -168,7 +187,13 @@ object Echoes {
         }
     }
 
-    /** Whether [tape] was recorded in this world and near enough to be recalled from [here]. */
+    /** Whether [tape] could be recalled from [here] and its beginning lies clear of the body itself. */
+    private fun waits(tape: Tape, level: ClientLevel, here: Vec3): Boolean {
+        val start = tape.frames.firstOrNull()?.at ?: return false
+        if (!inReach(tape, level, here) || replays.any { it.tape === tape }) return false
+        return clock - tape.seenAt > SIGHT_GRACE || start.distanceTo(tape.frames.last().at) > CLEAR_OF_BODY
+    }
+
     private fun inReach(tape: Tape, level: Level, here: Vec3): Boolean =
         tape.world == level.dimension() && tape.frames.last().at.distanceTo(here) <= Mind.RECALL_REACH
 
@@ -193,12 +218,65 @@ object Echoes {
         replays.clear()
     }
 
+    /** A patch of uneasy air as tall as the body it is about; [ring] is how far its ring has run where air cannot be bent. */
+    private class Haze(val at: Vec3, val height: Double, val strength: Float, val phase: Float, val ring: Float)
+
+    /** Whether any air is bent: the frame's colour is copied only then. */
+    val bending: Boolean get() = tapes.any { it.unease > 0f || it.age in 1..KEPT_TICKS }
+
+    private fun submitUnease(context: LevelRenderContext, partial: Float, camera: Vec3) {
+        val hazes = tapes.flatMap { hazes(it, partial, camera) }
+        if (hazes.isEmpty()) return
+        val collector = context.submitNodeCollector()
+        if (!ShaderPacks.inUse && Refraction.ready) {
+            collector.submitCustomGeometry(context.poseStack(), Refraction.TYPE) { pose, buffer ->
+                for (h in hazes) {
+                    Refraction.disc(pose, buffer, camera, h.at, h.height * HAZE_WIDTH, Refraction.Kind.HAZE, h.strength, PALE, h.phase, HAZE_TALL)
+                }
+            }
+        } else {
+            collector.submitCustomGeometry(context.poseStack(), RenderTypes.lightning()) { pose, buffer ->
+                for (h in hazes) if (h.ring < 1f) {
+                    val alpha = (h.strength * (1 - h.ring) * 255).toInt()
+                    Refraction.rimOnly(pose, buffer, camera, h.at, h.height * RING_RADIUS * h.ring, alpha shl 24 or PALE)
+                }
+            }
+        }
+    }
+
+    /** The uneasy air of one memory: a shiver over the body as it is kept, then the patch where its replay would begin. */
+    private fun hazes(tape: Tape, partial: Float, camera: Vec3): List<Haze> {
+        val first = tape.frames.firstOrNull() ?: return emptyList()
+        val age = tape.age + partial
+        val phase = age % HAZE_LOOP / HAZE_LOOP
+        val height = first.look.boundingBoxHeight.toDouble()
+        val out = mutableListOf<Haze>()
+        val kept = age / KEPT_TICKS
+        if (kept < 1f) {
+            val chest = tape.frames.last().at.add(0.0, height * 0.5, 0.0)
+            // In front of the body, or the body would hide it.
+            out += Haze(chest.add(camera.subtract(chest).normalize().scale(height * 0.4)), height, sin(kept * PI).toFloat(), phase, kept)
+        }
+
+        val unease = Mth.lerp(partial, tape.uneaseBefore, tape.unease)
+        if (unease <= 0f) return out
+        // A full tape still being written loses its first frame every tick: its beginning follows the body.
+        val sliding = tape.seenAt == clock && tape.frames.size == Mind.MEMORY_TICKS
+        val at = if (sliding) first.at.lerp(tape.frames[1].at, partial.toDouble()) else first.at
+        // Far away it would be a speck: it grows with the distance.
+        val far = (at.distanceTo(camera) / FAR_FROM).coerceIn(1.0, FAR_GROWTH)
+        val breath = 0.8f + 0.2f * sin(age * BREATH_RATE)
+        out += Haze(at.add(0.0, height * 0.5 * far, 0.0), height * far, breath * unease, phase, age % RING_PERIOD / RING_TICKS)
+        return out
+    }
+
     fun submit(context: LevelRenderContext) {
-        if (shown.isEmpty() && replays.isEmpty()) return
+        if (shown.isEmpty() && replays.isEmpty() && !bending) return
         val mc = Minecraft.getInstance()
         val level = mc.level ?: return
         val partial = mc.deltaTracker.getGameTimeDeltaPartialTick(false)
         val camera = context.levelState().cameraRenderState.pos
+        submitUnease(context, partial, camera)
         for (echo in shown) {
             val body = level.getEntity(echo.entity) ?: continue
             // One's own double in the first person would stand in the camera: panes of skin across the whole screen.
@@ -279,4 +357,24 @@ object Echoes {
     private const val MEMORY_FADE_IN = 6f
     private const val MEMORY_LINGER = 10f
     private const val MOTES = 14
+
+    /** The shiver over a body as it is kept. */
+    private const val KEPT_TICKS = 20
+
+    /** Ticks out of sight before a memory counts as left behind: a post passing between is not a parting. */
+    private const val SIGHT_GRACE = 10
+    private const val CLEAR_OF_BODY = 1.5
+    private const val UNEASE_STEP = 0.05f
+
+    /** The patch: its half-width as a share of the body's height, how much taller than wide, and the ticks of its loop. */
+    private const val HAZE_WIDTH = 0.36
+    private const val HAZE_TALL = 1.7
+    private const val HAZE_LOOP = 160f
+    private const val BREATH_RATE = 0.12f
+    private const val RING_RADIUS = 0.75
+    private const val RING_PERIOD = 50f
+    private const val RING_TICKS = 18f
+    private const val MOTE_PERIOD = 12
+    private const val FAR_FROM = 14.0
+    private const val FAR_GROWTH = 2.5
 }

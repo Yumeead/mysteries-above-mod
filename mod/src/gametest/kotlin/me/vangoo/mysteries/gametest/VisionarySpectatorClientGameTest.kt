@@ -121,7 +121,10 @@ class VisionarySpectatorClientGameTest : FabricClientGameTest {
                 val lost = me(srv, strangerId).level().getEntities(me(srv, strangerId), me(srv, strangerId).boundingBox.inflate(16.0)) { "lost" in it.entityTags() }.single()
                 me(srv, strangerId).lookAt(EntityAnchorArgument.Anchor.EYES, lost.eyePosition)
             }
-            context.waitTicks(60)
+            // The air shivering over the body as it is kept (two seconds of gaze), then the air left behind while it is still in sight.
+            context.waitTicks(36)
+            repeat(16) { context.takeScreenshot("visionary-spectator-32b-kept-${it + 10}") }
+            context.waitTicks(20)
             repeat(12) {
                 server.runCommand("execute as @e[tag=lost] at @s run tp @s ~0.25 ~ ~")
                 context.waitTick()
@@ -130,7 +133,11 @@ class VisionarySpectatorClientGameTest : FabricClientGameTest {
             server.runCommand("execute as @e[tag=lost] at @s run tp @s ~ -200 ~")
             server.runCommand("kill @e[tag=lost]")
             context.waitTicks(30)
-            context.takeScreenshot("visionary-spectator-33-gone")
+            // Nobody there, and the air knows it: it wavers where the memory waits.
+            repeat(8) {
+                context.takeScreenshot("visionary-spectator-33-gone-$it")
+                context.waitTicks(4)
+            }
             cast(server, strangerId, "visionary_good_memory")
             context.waitTicks(20)
             context.takeScreenshot("visionary-spectator-34-recall-gone")
