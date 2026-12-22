@@ -25,8 +25,9 @@ import kotlin.math.sin
  * light on it is white on white; inside it the real blocks of the dream stand (the
  * server carves them in). A dream far stronger than the viewer is darker and flickers as one comes near.
  *
- * The curtains are columns of flat colour a block wide with stepped tops, so they read as pixels from below, swaying
- * slowly; they hang over the dream layer on a grid of their own, so flying under them they pass by.
+ * The curtains are the second exception: an aurora has no edge either. Each is one unbroken ribbon of soft light,
+ * folding and flickering, green at the hem and violet where it melts into the sky; they hang over the dream layer on a
+ * grid of their own, so flying under them they pass by.
  */
 object DreamLayer {
 
@@ -75,12 +76,13 @@ object DreamLayer {
 
     fun submit(context: LevelRenderContext) {
         val mc = Minecraft.getInstance()
-        if (mc.level?.dimension() != MindWorld.LEVEL) return
+        val dreaming = mc.level?.dimension() == MindWorld.LEVEL
+        if (!dreaming && bubbles.isEmpty()) return
         val camera = context.levelState().cameraRenderState.pos
         val time = clock + mc.deltaTracker.getGameTimeDeltaPartialTick(false)
         val live = bubbles.values.toList()
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.textBackground()) { pose, buffer ->
-            curtains(pose, buffer, camera, time)
+            if (dreaming) curtains(pose, buffer, camera, time)
             for (b in live) bubble(pose, buffer, camera, b, time)
         }
     }
@@ -168,33 +170,58 @@ object DreamLayer {
         }
     }
 
+    /** One column of a curtain: where it stands, and the height, colour and strength of each of its [BANDS] edges. */
+    private class Column(val x: Double, val z: Double, val y: FloatArray, val rgb: IntArray, val alpha: FloatArray)
+
+    /**
+     * One curtain: a single ribbon folded along its length, every column sharing its edge with the next, so it has no
+     * seam to see through. Bottom up: a soft fringe, the bright lower hem, the body, a veil melting into the sky; the
+     * colour runs from green at the hem to violet at the top. Folds of two lengths travel along it, rays of light flicker
+     * down it, and its ends thin away, so no edge of it is ever square.
+     */
     private fun curtain(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, origin: Vec3, angle: Double, phase: Float, time: Float) {
         val along = Vec3(cos(angle), 0.0, sin(angle))
         val across = Vec3(-along.z, 0.0, along.x)
-        for (k in 0 until CURTAIN_COLUMNS) {
-            val s = k - CURTAIN_COLUMNS / 2
-            // Stepped to whole blocks, so the curtain reads as pixels from below.
-            val sway = floor(CURTAIN_SWAY * sin(s * 0.09f + time * 0.012f + phase))
-            val bottom = MindWorld.SKY + 2 + floor(3 * sin(s * 0.13f + time * 0.02f + phase))
-            val height = floor(CURTAIN_HEIGHT + 8 * sin(s * 0.05f + phase + time * 0.008f))
+        val half = CURTAIN_COLUMNS / 2f
+        var last: Column? = null
+        for (k in 0..CURTAIN_COLUMNS) {
+            val s = k - half
+            val sway = CURTAIN_SWAY * sin(s * 0.06f + time * 0.010f + phase) + FOLD * sin(s * 0.19f - time * 0.027f + phase * 2f)
+            val bottom = (MindWorld.SKY + 2).toFloat() + 2.5f * sin(s * 0.11f + time * 0.017f + phase)
+            val height = CURTAIN_HEIGHT + 8 * sin(s * 0.05f + phase + time * 0.008f)
+            // Rays no narrower than a few columns: sharper, and each quad's two triangles show as shards.
+            val rays = 0.6f + 0.25f * sin(s * 0.33f + time * 0.06f + phase) + 0.15f * sin(s * 0.12f - time * 0.04f)
+            val taper = ((half - kotlin.math.abs(s)) / TAPER).coerceIn(0f, 1f)
+            val breath = 0.75f + 0.25f * sin(time * 0.02f + phase)
+            val glow = CURTAIN_ALPHA * rays * taper * taper * breath
+            val hue = 0.40f + 0.08f * sin(s * 0.04f + phase + time * 0.004f)
             val base = origin.add(along.scale(s.toDouble())).add(across.scale(sway.toDouble()))
-            val next = base.add(along)
-            val hue = 0.42f + 0.18f * sin(s * 0.04f + phase + time * 0.004f)
-            val rgb = Mth.hsvToRgb(hue - floor(hue), 0.6f, 0.95f)
-            val glow = CURTAIN_ALPHA * (0.6f + 0.4f * sin(s * 0.21f + time * 0.05f + phase))
-            val b0 = Vec3(base.x, bottom.toDouble(), base.z)
-            val b1 = Vec3(next.x, bottom.toDouble(), next.z)
-            val t0 = b0.add(0.0, height.toDouble(), 0.0)
-            val t1 = b1.add(0.0, height.toDouble(), 0.0)
-            // Both faces: the type culls the back one, and a curtain is seen from either side.
-            vertex(pose, buffer, camera, b0, rgb, glow)
-            vertex(pose, buffer, camera, b1, rgb, glow)
-            vertex(pose, buffer, camera, t1, rgb, 0f)
-            vertex(pose, buffer, camera, t0, rgb, 0f)
-            vertex(pose, buffer, camera, b1, rgb, glow)
-            vertex(pose, buffer, camera, b0, rgb, glow)
-            vertex(pose, buffer, camera, t0, rgb, 0f)
-            vertex(pose, buffer, camera, t1, rgb, 0f)
+            val column = Column(
+                base.x, base.z,
+                floatArrayOf(bottom - FRINGE, bottom, bottom + height * 0.3f, bottom + height),
+                IntArray(BANDS) { i -> val h = hue + HUE_RISE[i]; Mth.hsvToRgb(h - floor(h), 0.55f + 0.1f * i, 0.95f) },
+                floatArrayOf(0f, glow, glow * 0.55f, 0f),
+            )
+            last?.let { band(pose, buffer, camera, it, column) }
+            last = column
+        }
+    }
+
+    /** The quads between two neighbouring columns, both faces: the type culls the back one. */
+    private fun band(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, a: Column, b: Column) {
+        for (i in 0 until BANDS - 1) {
+            val a0 = Vec3(a.x, a.y[i].toDouble(), a.z)
+            val b0 = Vec3(b.x, b.y[i].toDouble(), b.z)
+            val b1 = Vec3(b.x, b.y[i + 1].toDouble(), b.z)
+            val a1 = Vec3(a.x, a.y[i + 1].toDouble(), a.z)
+            vertex(pose, buffer, camera, a0, a.rgb[i], a.alpha[i])
+            vertex(pose, buffer, camera, b0, b.rgb[i], b.alpha[i])
+            vertex(pose, buffer, camera, b1, b.rgb[i + 1], b.alpha[i + 1])
+            vertex(pose, buffer, camera, a1, a.rgb[i + 1], a.alpha[i + 1])
+            vertex(pose, buffer, camera, b0, b.rgb[i], b.alpha[i])
+            vertex(pose, buffer, camera, a0, a.rgb[i], a.alpha[i])
+            vertex(pose, buffer, camera, a1, a.rgb[i + 1], a.alpha[i + 1])
+            vertex(pose, buffer, camera, b1, b.rgb[i + 1], b.alpha[i + 1])
         }
     }
 
@@ -230,6 +257,13 @@ object DreamLayer {
     private const val CURTAINS_PER_TILE = 2
     private const val CURTAIN_COLUMNS = 90
     private const val CURTAIN_SWAY = 10f
+    private const val FOLD = 3f
     private const val CURTAIN_HEIGHT = 22f
-    private const val CURTAIN_ALPHA = 0.7f
+    private const val CURTAIN_ALPHA = 0.6f
+    private const val FRINGE = 1.5f
+    private const val TAPER = 14f
+    private const val BANDS = 4
+
+    /** How far the hue has turned at each edge, hem to top: green, cyan, blue-violet. */
+    private val HUE_RISE = floatArrayOf(0f, 0f, 0.12f, 0.33f)
 }
