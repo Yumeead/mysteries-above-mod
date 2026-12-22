@@ -114,6 +114,32 @@ class VisionarySpectatorClientGameTest : FabricClientGameTest {
             context.takeScreenshot("visionary-spectator-32-recall-crumble")
             context.waitTicks(40)
 
+            // Good Memory of the dead: a trader watched for two seconds walks off and is gone; its double still walks.
+            server.runCommand("summon minecraft:wandering_trader ~-3.5 ~ ~5 {NoAI:1b,Rotation:[270f,0f],Tags:[\"lost\"]}")
+            context.waitTicks(5)
+            server.runOnServer<Throwable> { srv ->
+                val lost = me(srv, strangerId).level().getEntities(me(srv, strangerId), me(srv, strangerId).boundingBox.inflate(16.0)) { "lost" in it.entityTags() }.single()
+                me(srv, strangerId).lookAt(EntityAnchorArgument.Anchor.EYES, lost.eyePosition)
+            }
+            context.waitTicks(60)
+            repeat(12) {
+                server.runCommand("execute as @e[tag=lost] at @s run tp @s ~0.25 ~ ~")
+                context.waitTick()
+            }
+            context.waitTicks(3)
+            server.runCommand("execute as @e[tag=lost] at @s run tp @s ~ -200 ~")
+            server.runCommand("kill @e[tag=lost]")
+            context.waitTicks(30)
+            context.takeScreenshot("visionary-spectator-33-gone")
+            cast(server, strangerId, "visionary_good_memory")
+            context.waitTicks(20)
+            context.takeScreenshot("visionary-spectator-34-recall-gone")
+            context.waitTicks(7)
+            context.takeScreenshot("visionary-spectator-35-recall-gone-walk")
+            context.waitTicks(14)
+            context.takeScreenshot("visionary-spectator-36-recall-gone-crumble")
+            context.waitTicks(50)
+
             // Mind Reading: a husk set on the reader thinks of them, a player with a sword thinks of using it.
             server.runOnServer<Throwable> { srv ->
                 val me = me(srv, strangerId)

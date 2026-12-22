@@ -1,6 +1,6 @@
 ---
 name: visionary-rework-plan
-description: "Visionary rework: phases 0–6, the dragon and the Memory tab are committed and pushed on spike/visionary-phase0, not merged to main; left: two-client play and the Recall verdict"
+description: "Visionary rework: phases 0–6, the dragon and the Memory tab are committed and pushed on spike/visionary-phase0, not merged to main; left: two-client play, then merge"
 metadata:
   node_type: memory
   type: project
@@ -18,7 +18,7 @@ Sky of Spirituality; dream scenes via Door's `carve`). Roster: merges (ScanGaze+
 Awe at Seq 7, Cue becomes Hypnosis at Seq 6 (same identity), Dragon Scale becomes a trait. Seven phases, spikes first.
 
 **Status (22.12.2026):** all ten §10 decisions approved as recommended. Phases 0–6, the Mental Dragon, the phase 7 fixes and the
-Memory tab (§8.10) are committed and pushed on `spike/visionary-phase0`; the branch is **not merged** into main. Left in phase 7:
-two-client play and the user's verdict on Recall ([[visionary-recall-needs-live-body]]). Frames: `mod/run/screenshots/visionary-*`.
+Memory tab (§8.10) are committed and pushed on `spike/visionary-phase0`; the branch is **not merged** into main. Recall now replays
+recorded looks. **User's decision (22.12.2026):** merge into main after the two-client play, not before. That play is all that is left. Frames: `mod/run/screenshots/visionary-*`.
 
 **How to apply:** read the doc and `.claude/rules/visionary-pathway.md` before touching the pathway; later phases go on the same branch.

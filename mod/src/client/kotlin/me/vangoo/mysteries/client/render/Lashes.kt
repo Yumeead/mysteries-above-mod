@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import net.minecraft.client.renderer.SubmitNodeCollector
+import net.minecraft.client.renderer.entity.state.EntityRenderState
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
 import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.world.entity.HumanoidArm
@@ -281,17 +282,21 @@ object Lashes {
      * Psychic Piercing, the afterimages of the Verdict of Death.
      */
     internal fun double(context: LevelRenderContext, entity: Entity, at: Vec3, partial: Float, camera: Vec3) {
-        val dispatcher = Minecraft.getInstance().entityRenderDispatcher
-        val state = dispatcher.extractEntity(entity, partial)
+        double(context, Minecraft.getInstance().entityRenderDispatcher.extractEntity(entity, partial), at, camera)
+    }
+
+    /** The same double of a body as [state] caught it: the body itself may be far away or gone by now. */
+    internal fun double(context: LevelRenderContext, state: EntityRenderState, at: Vec3, camera: Vec3) {
         if (state is LivingEntityRenderState) {
             state.isInvisible = true
             state.isInvisibleToPlayer = false
         }
         state.nameTag = null
+        state.leashStates = null
         state.shadowRadius = 0f
         state.shadowPieces.clear()
         state.lightCoords = FULL_BRIGHT
-        dispatcher.submit(
+        Minecraft.getInstance().entityRenderDispatcher.submit(
             state, context.levelState().cameraRenderState,
             at.x - camera.x, at.y - camera.y, at.z - camera.z,
             context.poseStack(), context.submitNodeCollector(),

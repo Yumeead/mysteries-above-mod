@@ -7,9 +7,17 @@ import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
 import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind.Echo
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.client.renderer.entity.state.EntityRenderState
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
+import net.minecraft.resources.ResourceKey
+import net.minecraft.util.Mth
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.level.Level
 import net.minecraft.world.phys.Vec3
+import java.util.UUID
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 /**
@@ -23,10 +31,10 @@ import kotlin.math.sin
  * the item in hand) are not drawn on it: an echo is the body, not the kit.
  *
  * **Memories are recorded here, not on the server** (Good Memory, plan §6.2). The server says whom the Spectator keeps
- * ([Mind.Memory.KEEP]); while a kept body is in this client's sight its positions go into a short tape, which freezes
- * when the body leaves sight and starts over when it comes back. [Mind.Memory.RECALL] plays every tape back where it
- * was recorded. The double still needs the live body for its model, so a body this client no longer tracks is not
- * recalled.
+ * ([Mind.Memory.KEEP]); while a kept body is in this client's sight its place **and its look** (vanilla's render state:
+ * model, skin, pose) go into a short tape, which freezes when the body leaves sight and starts over when it comes back.
+ * [Mind.Memory.RECALL] plays every tape back where it was recorded, as the body was then: it may since have died, gone
+ * far away or lain down to sleep.
  */
 object Echoes {
 
@@ -38,17 +46,50 @@ object Echoes {
         var step: Vec3 = Vec3.ZERO
     }
 
-    private class Tape {
-        val path = ArrayDeque<Vec3>()
-        var seenAt = Int.MIN_VALUE
+    /** A body as it was in one tick. The turning and walking numbers are kept apart: a replay blends them between ticks. */
+    private class Frame(val at: Vec3, val look: EntityRenderState) {
+        private val living = look as? LivingEntityRenderState
+        private val age = look.ageInTicks
+        private val bodyRot = living?.bodyRot ?: 0f
+        private val yRot = living?.yRot ?: 0f
+        private val xRot = living?.xRot ?: 0f
+        private val walkPos = living?.walkAnimationPos ?: 0f
+        private val walkSpeed = living?.walkAnimationSpeed ?: 0f
+
+        /** The look [part] of the way to [next]. */
+        fun towards(next: Frame, part: Float): EntityRenderState {
+            look.ageInTicks = Mth.lerp(part, age, next.age)
+            living?.let {
+                it.bodyRot = Mth.rotLerp(part, bodyRot, next.bodyRot)
+                it.yRot = Mth.rotLerp(part, yRot, next.yRot)
+                it.xRot = Mth.lerp(part, xRot, next.xRot)
+                it.walkAnimationPos = Mth.lerp(part, walkPos, next.walkPos)
+                it.walkAnimationSpeed = Mth.lerp(part, walkSpeed, next.walkSpeed)
+            }
+            return look
+        }
     }
 
-    private class Replay(val entity: Int, val path: List<Vec3>) {
+    /**
+     * What is remembered of one body. Its network [id] changes when it is loaded anew or respawns, its [uuid] does not;
+     * the uuid is `null` until this client first meets the body.
+     */
+    private class Tape(var id: Int, var uuid: UUID?) {
+        val frames = ArrayDeque<Frame>()
+        var world: ResourceKey<Level>? = null
+        var seenAt = Int.MIN_VALUE
+
+        fun isOf(other: Int, otherUuid: UUID?) = id == other || uuid != null && uuid == otherUuid
+    }
+
+    private class Replay(val tape: Tape, val frames: List<Frame>) {
         var age = 0
     }
 
     private val shown = mutableListOf<Shown>()
-    private val tapes = LinkedHashMap<Int, Tape>()
+
+    /** Oldest first. */
+    private val tapes = mutableListOf<Tape>()
     private val replays = mutableListOf<Replay>()
     private var clock = 0
 
@@ -72,25 +113,24 @@ object Echoes {
     }
 
     private fun remember(payload: Mind) {
+        val uuid = Minecraft.getInstance().level?.getEntity(payload.to)?.uuid
         when (Mind.Memory.entries.getOrNull(payload.detail)) {
             Mind.Memory.KEEP -> {
-                tapes.remove(payload.to)
-                tapes[payload.to] = Tape()
-                while (tapes.size > payload.subject.coerceAtLeast(1)) tapes.remove(tapes.keys.first())
+                tapes.removeAll { it.isOf(payload.to, uuid) }
+                tapes += Tape(payload.to, uuid)
+                while (tapes.size > payload.subject.coerceAtLeast(1)) tapes.removeAt(0)
             }
             Mind.Memory.RECALL -> {
                 val me = Minecraft.getInstance().player ?: return
-                val level = me.level()
-                for ((id, tape) in tapes) {
-                    val end = tape.path.lastOrNull() ?: continue
-                    if (level.getEntity(id) == null || end.distanceTo(me.position()) > Mind.RECALL_REACH) continue
-                    replays.removeAll { it.entity == id }
-                    replays += Replay(id, tape.path.toList())
+                for (tape in tapes) {
+                    if (tape.frames.isEmpty() || !inReach(tape, me.level(), me.position())) continue
+                    replays.removeAll { it.tape === tape }
+                    replays += Replay(tape, tape.frames.toList())
                 }
             }
             Mind.Memory.FORGET -> {
-                tapes.remove(payload.to)
-                replays.removeAll { it.entity == payload.to }
+                tapes.removeAll { it.isOf(payload.to, uuid) }
+                replays.removeAll { it.tape.isOf(payload.to, uuid) }
             }
             null -> {}
         }
@@ -109,35 +149,42 @@ object Echoes {
 
         val me = mc.player
         if (level != null && me != null) {
-            for ((id, tape) in tapes) {
-                val body = level.getEntity(id) ?: continue
+            for (tape in tapes) {
+                val body = level.getEntity(tape.id) ?: tape.uuid?.let(level::getEntity) ?: continue
+                tape.id = body.id
+                tape.uuid = body.uuid
                 if (!me.hasLineOfSight(body)) continue
-                if (tape.seenAt != clock - 1) tape.path.clear()
+                if (tape.seenAt != clock - 1) tape.frames.clear()
                 tape.seenAt = clock
-                tape.path.addLast(body.position())
-                while (tape.path.size > Mind.MEMORY_TICKS) tape.path.removeFirst()
+                tape.world = level.dimension()
+                tape.frames.addLast(Frame(body.position(), mc.entityRenderDispatcher.extractEntity(body, 1f)))
+                while (tape.frames.size > Mind.MEMORY_TICKS) tape.frames.removeFirst()
             }
         }
         replays.removeAll { replay ->
-            val done = ++replay.age >= replay.path.size + MEMORY_LINGER
+            val done = ++replay.age >= replay.frames.size + MEMORY_LINGER
             if (done && level != null) crumble(level, replay)
             done
         }
     }
 
+    /** Whether [tape] was recorded in this world and near enough to be recalled from [here]. */
+    private fun inReach(tape: Tape, level: Level, here: Vec3): Boolean =
+        tape.world == level.dimension() && tape.frames.last().at.distanceTo(here) <= Mind.RECALL_REACH
+
     /** A memory that has played out falls apart into thought motes where it stood. */
-    private fun crumble(level: net.minecraft.client.multiplayer.ClientLevel, replay: Replay) {
-        val body = level.getEntity(replay.entity) ?: return
-        val at = replay.path.last()
+    private fun crumble(level: ClientLevel, replay: Replay) = repeat(MOTES) { mote(level, replay.frames.last(), 1.0) }
+
+    /** One thought mote off the body of [frame], flying outwards at [speed]. */
+    private fun mote(level: ClientLevel, frame: Frame, speed: Double) {
+        val (at, look) = frame.at to frame.look
         val random = level.random
-        repeat(MOTES) {
-            val angle = random.nextDouble() * 2 * PI
-            level.addParticle(
-                ModParticles.thought(VISIONARY), at.x + (random.nextDouble() - 0.5) * body.bbWidth,
-                at.y + random.nextDouble() * body.bbHeight, at.z + (random.nextDouble() - 0.5) * body.bbWidth,
-                kotlin.math.cos(angle), 0.2, sin(angle),
-            )
-        }
+        val angle = random.nextDouble() * 2 * PI
+        level.addParticle(
+            ModParticles.thought(VISIONARY), at.x + (random.nextDouble() - 0.5) * look.boundingBoxWidth,
+            at.y + random.nextDouble() * look.boundingBoxHeight, at.z + (random.nextDouble() - 0.5) * look.boundingBoxWidth,
+            cos(angle) * speed, 0.2, sin(angle) * speed,
+        )
     }
 
     fun clear() {
@@ -158,24 +205,25 @@ object Echoes {
             if (body === mc.cameraEntity && mc.options.cameraType.isFirstPerson) continue
             val t = ((echo.age + partial) / echo.ticks).coerceIn(0f, 1f)
             for ((offset, alpha) in doubles(echo, body, t, partial)) {
-                draw(context, body, body.getPosition(partial).add(offset), alpha, partial, camera)
+                tinted(alpha) { Lashes.double(context, body, body.getPosition(partial).add(offset), partial, camera) }
             }
         }
         for (replay in replays) {
-            val body = level.getEntity(replay.entity) ?: continue
             val age = replay.age + partial
-            val i = age.toInt().coerceAtMost(replay.path.size - 1)
-            val at = replay.path[i].lerp(replay.path[(i + 1).coerceAtMost(replay.path.size - 1)], (age - i).toDouble().coerceIn(0.0, 1.0))
-            val alpha = MEMORY_ALPHA * minOf(age / MEMORY_FADE_IN, (replay.path.size + MEMORY_LINGER - age) / MEMORY_LINGER, 1f)
-            draw(context, body, at, alpha, partial, camera)
+            val last = replay.frames.lastIndex
+            val frame = replay.frames[age.toInt().coerceAtMost(last)]
+            val next = replay.frames[(age.toInt() + 1).coerceAtMost(last)]
+            val part = Mth.frac(age)
+            val alpha = MEMORY_ALPHA * minOf(age / MEMORY_FADE_IN, (replay.frames.size + MEMORY_LINGER - age) / MEMORY_LINGER, 1f)
+            tinted(alpha) { Lashes.double(context, frame.towards(next, part), frame.at.lerp(next.at, part.toDouble()), camera) }
         }
     }
 
-    private fun draw(context: LevelRenderContext, body: Entity, at: Vec3, alpha: Float, partial: Float, camera: Vec3) {
+    private inline fun tinted(alpha: Float, draw: () -> Unit) {
         if (alpha <= 0.01f) return
         current = (alpha.coerceIn(0f, 1f) * 255).toInt() shl 24 or PALE
         try {
-            Lashes.double(context, body, at, partial, camera)
+            draw()
         } finally {
             current = null
         }
