@@ -21,6 +21,7 @@
     "BedlessSleepScreenMixin",
     "AweShakeMixin",
     "MindWorldFogMixin",
+    "DoorSpikeFogMixin",
     "MindBodyStateMixin",
     "MindBodyHumanoidMixin",
     "MindBodyVillagerMixin"
