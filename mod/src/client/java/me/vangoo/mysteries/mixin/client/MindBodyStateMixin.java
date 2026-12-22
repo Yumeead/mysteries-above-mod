@@ -1,6 +1,7 @@
 package me.vangoo.mysteries.mixin.client;
 
 import me.vangoo.mysteries.client.render.MindBody;
+import me.vangoo.mysteries.client.render.Tricks;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,5 +18,6 @@ abstract class MindBodyStateMixin {
         at = @At("RETURN"), require = 1)
     private void mysteries_above$readBody(LivingEntity entity, LivingEntityRenderState state, float partial, CallbackInfo ci) {
         MindBody.extract(entity, state, partial);
+        Tricks.extract(entity, state, partial);
     }
 }

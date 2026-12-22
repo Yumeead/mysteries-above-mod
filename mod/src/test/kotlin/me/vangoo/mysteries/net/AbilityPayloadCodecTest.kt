@@ -248,6 +248,20 @@ class AbilityPayloadCodecTest {
     }
 
     @Test
+    @DisplayName("Фокуси й розряд проїжджають, а гілка розряду не може вести вперед")
+    fun tricksRoundTrip() {
+        WorldEffectPayload.Trick.Kind.entries.forEach { kind ->
+            val trick = WorldEffectPayload.Trick(kind, Vec3(3.5, 64.0, -2.0), Vec3(0.0, 0.0, 1.0), 17, 160)
+            assertEquals(trick, roundTrip(trick, WorldEffectPayload.CODEC))
+        }
+        val points = listOf(Vec3(0.0, 64.0, 0.0), Vec3(1.0, 64.0, 0.0), Vec3(2.0, 64.0, 0.0))
+        val current = WorldEffectPayload.Current(17, points, listOf(-1, 0, 1))
+        assertEquals(current, roundTrip(current, WorldEffectPayload.CODEC))
+        val looped = roundTrip(current.copy(parents = listOf(2, 1, 1)), WorldEffectPayload.CODEC) as WorldEffectPayload.Current
+        assertTrue(looped.parents.withIndex().all { (i, parent) -> parent < i })
+    }
+
+    @Test
     @DisplayName("Папір, нитки, клубок, обличчя, слова й обриси проїжджають; слова без прив'язки лишаються без неї")
     fun paperAndPrivateSightRoundTrip() {
         val sheet = WorldEffectPayload.Sheet(Vec3(0.0, 65.6, 0.0), Vec3(4.0, 65.0, 9.0), 4, true)

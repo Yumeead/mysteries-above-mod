@@ -73,42 +73,6 @@ abstract class DoorSpike_(private val parts: String) : FabricClientGameTest {
             context.takeScreenshot("door-spike-a5-shut")
             }
 
-            if ('d' in parts) {
-            // (d) The cloth, by its age.
-            stand(-12.5, 0.0, 0.5, 0f, 4f)
-            server.on { srv, _ -> for (z in 7..9) srv.overworld().setBlockAndUpdate(o.offset(-13, 0, z), Blocks.GOLD_BLOCK.defaultBlockState()) }
-            context.runOnClient<Throwable> {
-                DoorSpike.fist = Vec3(o.x - 11.6, o.y + 1.2, o.z + 1.6)
-                DoorSpike.cloth = Vec3(o.x - 12.5, o.y.toDouble(), o.z + 5.0)
-            }
-            for (age in listOf(2, 5, 8, 11, 30, 45, 64, 68, 74)) {
-                context.runOnClient<Throwable> { DoorSpike.clothAge = age.toFloat() }
-                context.waitTicks(1)
-                context.takeScreenshot("door-spike-d-cloth-%02d".format(age))
-            }
-            context.runOnClient<Throwable> { DoorSpike.cloth = null }
-            }
-
-            if ('c' in parts) {
-            // (c) The fog: from outside, at its rim, inside, and at night.
-            server.on { srv, _ -> for ((dx, dz) in listOf(0 to 3, 3 to 6, -2 to 9)) srv.overworld().setBlockAndUpdate(o.offset(-30 + dx, 0, 14 + dz), Blocks.GOLD_BLOCK.defaultBlockState()) }
-            context.runOnClient<Throwable> { DoorSpike.fog = Vec3(o.x - 29.5, o.y.toDouble(), o.z + 18.0) }
-            stand(-29.5, 2.0, -1.0, 0f, 8f)
-            for (grown in listOf(0.35f, 0.7f, 1f)) {
-                context.runOnClient<Throwable> { DoorSpike.fogGrown = grown }
-                context.waitTicks(1)
-                context.takeScreenshot("door-spike-c1-outside-${(grown * 100).toInt()}")
-            }
-            stand(-29.5, 0.0, 9.0, 0f, 0f)
-            context.takeScreenshot("door-spike-c2-rim")
-            stand(-29.5, 0.0, 15.0, 0f, 0f)
-            context.takeScreenshot("door-spike-c3-inside")
-            server.runCommand("time set midnight")
-            stand(-29.5, 2.0, -1.0, 0f, 8f, 20)
-            context.takeScreenshot("door-spike-c4-night")
-            context.runOnClient<Throwable> { DoorSpike.fog = null }
-            }
-
             if ('e' in parts) {
             // (e) Slipping: the same shove on stone, on stone with the attribute, on blue ice; my own client moves me.
             server.runCommand("gamemode survival @a")
@@ -202,8 +166,7 @@ abstract class DoorSpike_(private val parts: String) : FabricClientGameTest {
         runOnServer<Throwable> { srv -> block(srv, srv.playerList.players.first()) }
 }
 
-class DoorSpikeRestClientGameTest : DoorSpike_("adeg")
-class DoorSpikeFogClientGameTest : DoorSpike_("c")
+class DoorSpikeRestClientGameTest : DoorSpike_("aeg")
 class DoorSpikeSeaClientGameTest : DoorSpike_("b")
 
 /** Spike (f), in a world of its own: run with `-Ponly=doorvillages`. */

@@ -91,10 +91,6 @@
       },
       {
         "adapter": "kotlin",
-        "value": "me.vangoo.mysteries.gametest.DoorSpikeFogClientGameTest"
-      },
-      {
-        "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.DoorSpikeSeaClientGameTest"
       },
       {

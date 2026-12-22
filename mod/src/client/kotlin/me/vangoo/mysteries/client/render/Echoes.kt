@@ -349,9 +349,9 @@ object Echoes {
         tinted(alpha) { Lashes.double(context, state, at.add(offset), camera) }
     }
 
-    private inline fun tinted(alpha: Float, draw: () -> Unit) {
+    internal inline fun tinted(alpha: Float, rgb: Int = PALE, draw: () -> Unit) {
         if (alpha <= 0.01f) return
-        current = (alpha.coerceIn(0f, 1f) * 255).toInt() shl 24 or PALE
+        current = (alpha.coerceIn(0f, 1f) * 255).toInt() shl 24 or rgb
         try {
             draw()
         } finally {

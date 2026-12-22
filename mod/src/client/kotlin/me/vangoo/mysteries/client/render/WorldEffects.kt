@@ -60,7 +60,7 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Strands::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(SpiritThreads::submit)
         // Bent air reads the frame's colour once the solid entities are in it; it is drawn with the translucent ones.
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || MindDragon.bending || Echoes.bending || Doors.bending || Peepholes.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || MindDragon.bending || Echoes.bending || Doors.bending || Peepholes.bending || Tricks.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
         LevelRenderEvents.COLLECT_SUBMITS.register(AirShots::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Pendulums::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Edicts::submit)
@@ -75,6 +75,10 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(DreamLayer::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(DreamMiniature::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(DoorSpike::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Tricks::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Cloth::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(TrickFog::submit)
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, modId("tricks"), Tricks)
         MindLens.register()
     }
 
@@ -103,6 +107,12 @@ object WorldEffects : HudElement {
             is WorldEffectPayload.Scrutiny -> Recognitions.accept(payload)
             is WorldEffectPayload.Vision -> me.vangoo.mysteries.client.hud.DreamVision.accept(payload)
             is WorldEffectPayload.Bubble -> DreamLayer.accept(payload)
+            is WorldEffectPayload.Trick -> when (payload.kind) {
+                WorldEffectPayload.Trick.Kind.CURTAIN, WorldEffectPayload.Trick.Kind.RIP -> Cloth.accept(payload)
+                WorldEffectPayload.Trick.Kind.FOG, WorldEffectPayload.Trick.Kind.SCATTER -> TrickFog.accept(payload)
+                else -> Tricks.accept(payload)
+            }
+            is WorldEffectPayload.Current -> Tricks.accept(payload)
             is WorldEffectPayload.Mind -> when (payload.kind) {
                 WorldEffectPayload.Mind.Kind.LENS -> MindLens.accept(payload)
                 WorldEffectPayload.Mind.Kind.ECHO, WorldEffectPayload.Mind.Kind.MEMORY -> Echoes.accept(payload)
@@ -151,6 +161,9 @@ object WorldEffects : HudElement {
         DreamLayer.tick()
         DreamMiniature.tick()
         DoorSpike.tick()
+        Tricks.tick()
+        Cloth.tick()
+        TrickFog.tick()
         me.vangoo.mysteries.client.hud.DreamVision.tick()
     }
 
@@ -176,6 +189,9 @@ object WorldEffects : HudElement {
         MindBody.clear()
         MindDragon.clear()
         DragonScales.clear()
+        Tricks.clear()
+        Cloth.clear()
+        TrickFog.clear()
         me.vangoo.mysteries.client.hud.DreamVision.clear()
         flash = 0f
         previousFlash = 0f
