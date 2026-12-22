@@ -24,8 +24,9 @@ committed on `spike/visionary-phase0` (user: phase 1 and later go on that branch
 (fixed in `PrivateSight`) and that Telepathy's info is useless as shown. **User decisions 26.11:** Visionary gets its own book
 tab «Пам'ять» (Dossiers mechanism, own look); Telepathy fills person cards with home, grave, dearest item, pathway emblem,
 day trail (30 min, server samples positions per minute), fear (last attacker); places as torn vanilla-map fragments plus a
-compass rose, no numbers; pinning a place spawns a private dream-mote trail toward it. Plan §8.10. No code yet (user said
-"think first"). Recall verdict still pending ([[visionary-recall-needs-live-body]]).
+compass rose, no numbers; pinning a place spawns a private dream-mote trail toward it. Plan §8.10. **Built 27.11.2026**
+(uncommitted): Recollections/Whereabouts/MemoryMaps, MemoryPage, DreamThread, DreamMiniature (roofless tilted home globe in
+a WAKE bubble), frames in mod/run/screenshots/visionary-memory/. Recall verdict still pending ([[visionary-recall-needs-live-body]]).
 
 **How to apply:** before implementing, read the doc and check which §10 decisions the user made. Related:
 [[immersive-abilities-direction]], [[spirit-world-dimension]], [[full-restraint-not-attributes]], [[justiciar-effects-design]].
