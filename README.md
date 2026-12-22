@@ -96,5 +96,5 @@ Versions are taken from `FabricMC/fabric-example-mod` (branch `26.2`): Minecraft
 Fabric API 0.158.0+26.2, Loom 1.17-SNAPSHOT, Kotlin 2.4.10. There's no mappings line, because 26.x isn't
 obfuscated.
 
-Architecture notes, conversion conventions, toolchain traps and past decisions are in `CLAUDE.md` (in
+Working rules are in `CLAUDE.md` and `.claude/rules/`, past decisions in `docs/port-reference.md` (all in
 Ukrainian).
