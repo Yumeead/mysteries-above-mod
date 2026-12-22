@@ -105,7 +105,7 @@ class Awe : ActiveAbility(AbilityIdentity.of("visionary_awe")) {
                 for (watch in alive) {
                     val target = watch.target
                     val guard = guardOf(beyonders, sequence, watch)
-                    if (guard == Guard.ABOVE || guard == Guard.PREPARED) {
+                    if (guard == Guard.ABOVE || guard == Guard.PREPARED || guard == Guard.HELD) {
                         // Braced for it: the dragon only flickers.
                         if (target is ServerPlayer) mindLoom(listOf(target), owner, BLINK_TICKS)
                         continue

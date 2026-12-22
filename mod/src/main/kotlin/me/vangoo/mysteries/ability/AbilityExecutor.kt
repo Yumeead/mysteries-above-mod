@@ -17,6 +17,7 @@ import me.vangoo.mysteries.ability.context.Messaging
 import me.vangoo.mysteries.ability.runtime.AbilityContexts
 import me.vangoo.mysteries.event.AbilityCast
 import me.vangoo.mysteries.event.GameEvent
+import me.vangoo.mysteries.event.SanityBreak
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.LivingEntity
@@ -138,6 +139,9 @@ class AbilityExecutor(
      * phase that brings Rampage.
      */
     private fun applyPenalty(caster: ServerPlayer, penalty: SanityPenalty) {
+        if (penalty.type == SanityPenalty.PenaltyType.DAMAGE || penalty.type == SanityPenalty.PenaltyType.EXTREME) {
+            if (SanityBreak(caster).also(publish).isCancelled) return
+        }
         when (penalty.type) {
             SanityPenalty.PenaltyType.DAMAGE ->
                 caster.hurtServer(caster.level(), sanityDamage(caster), penalty.amount.toFloat())

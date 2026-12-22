@@ -15,7 +15,7 @@ import me.vangoo.mysteries.ability.sessionRunning
 import me.vangoo.mysteries.ability.stopSession
 import me.vangoo.mysteries.ability.sustain
 import me.vangoo.mysteries.effect.ModSounds
-import me.vangoo.mysteries.effect.mindAura
+import me.vangoo.mysteries.effect.mindHalo
 import me.vangoo.mysteries.effect.mindLens
 import me.vangoo.mysteries.effect.mindTells
 import me.vangoo.mysteries.effect.privateGlow
@@ -31,12 +31,12 @@ import java.util.UUID
 /**
  * Visionary, Seq. 9 (Spectator): **Body Language** (Visionary plan, §6.1). The identity is the old Scan Gaze's.
  *
- * Hold the gaze on someone for a second: the world past them greys, they stay in colour, and then up to three
- * **tells** come up on their body where each is read — a trembling hand, a limp, fear in the face, eyes narrowed at
- * the reader, something hidden at the heart. No numbers. The reader alone sees any of it; the target sees nothing.
+ * Hold the gaze on someone for a second: the world past them greys, they stay in colour, and then their own body shows how
+ * it is — it pales and trembles, limps, hunches over an empty belly, shrinks in fear, and a face that hides something
+ * slips like a mask (`client/render/MindBody`). No signs, no numbers. The reader alone sees any of it; the target sees nothing.
  *
- * - **Seq. 8**, deeper, to the aura: a thin ring of the target's pathway colour round a Beyonder, as many rings as
- *   they are strong ([mindAura]). A Telepathist's own tells read as calm ([me.vangoo.mysteries.pathways.visionary.ACTING_SEQUENCE]).
+ * - **Seq. 8**, deeper, to the aura: the air close round a Beyonder glows with the colour of their pathway, the wider the
+ *   stronger they are ([mindHalo]). A Telepathist's own tells read as calm ([me.vangoo.mysteries.pathways.visionary.ACTING_SEQUENCE]).
  * - **Seq. 7**, constant and indirect: one cast keeps it open for a small upkeep, and whoever the gaze rests on for a
  *   second is read with no cast at all. Someone the reader remembers ([GoodMemory]) is read through a wall too, and
  *   then outlined, since the wall would hide the tells.
@@ -56,12 +56,12 @@ class ScanGaze : ActiveAbility(AbilityIdentity.of("visionary_scan_gaze")) {
     override fun description(sequence: Sequence): Component = Component.literal(
         if (constant(sequence)) {
             "Ви читаєте тіло кожного, на кому затримали погляд на секунду. Тих, кого пам'ятаєте, читаєте й крізь стіну.\n" +
-                "▪ Видно прикмети й ауру Потойбічного: її колір каже шлях, кількість кілець каже силу\n" +
+                "▪ Навколо Потойбічного світиться аура: колір каже шлях, а чим вона ширша, тим він сильніший\n" +
                 "▪ Дальність ${RANGE.toInt()} бл., витрата $UPKEEP духовності/с, повторне застосування вимикає"
         } else {
-            "Затримайте погляд на цілі на секунду, і її тіло видасть, що з нею: тремтіння, кульгання, голод, страх, " +
-                "ворожість або щось приховане.\n" +
-                (if (sequence.level <= AURA_SEQUENCE) "▪ Видно й ауру Потойбічного: колір каже шлях, кількість кілець каже силу\n" else "") +
+            "Затримайте погляд на цілі на секунду, і її тіло видасть, що з нею: поранений блідне й тремтить, ледь живий кульгає, " +
+                "голодний горбиться, наляканий втягує голову, а в того, хто щось приховує, обличчя пливе, мов маска.\n" +
+                (if (sequence.level <= AURA_SEQUENCE) "▪ Навколо Потойбічного світиться аура: колір каже шлях, а чим вона ширша, тим він сильніший\n" else "") +
                 "▪ Бачите лише ви, ціль нічого не помічає\n" +
                 "▪ Дальність ${RANGE.toInt()} бл., відкат $COOLDOWN_SECONDS с"
         },
@@ -143,7 +143,7 @@ class ScanGaze : ActiveAbility(AbilityIdentity.of("visionary_scan_gaze")) {
         mindTells(reader, target, tellsOf(reader, target, beyonders, sequence), TELLS_TICKS)
         val beyonder = beyonders.of(target.uuid)
         if (beyonder != null && sequence.level <= AURA_SEQUENCE) {
-            mindAura(reader, target, PathwayBranding.liquidOf(beyonder.pathway.name), RINGS_AT_ZERO - beyonder.sequence.level, TELLS_TICKS)
+            mindHalo(reader, target, PathwayBranding.liquidOf(beyonder.pathway.name), STRENGTH_AT_ZERO - beyonder.sequence.level, TELLS_TICKS)
         }
         if (indirect) privateGlow(reader, listOf(target), TELLS_TICKS)
         privateSound(reader, target.eyePosition, ModSounds.MIND_WHISPER, 0.35f, 1.2f)
@@ -168,7 +168,7 @@ class ScanGaze : ActiveAbility(AbilityIdentity.of("visionary_scan_gaze")) {
         const val AURA_SEQUENCE = 8
         const val CONSTANT_SEQUENCE = 7
 
-        /** Seq. 9 shows one ring, Seq. 0 ten. */
-        const val RINGS_AT_ZERO = 10
+        /** At Seq. 9 a hair of light round the body, at Seq. 0 a tall flame. */
+        const val STRENGTH_AT_ZERO = 10
     }
 }

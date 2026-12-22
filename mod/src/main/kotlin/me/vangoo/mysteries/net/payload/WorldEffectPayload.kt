@@ -347,17 +347,23 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
              */
             RIPPLE,
 
-            /** The body language of [to]: [detail] is a bitmask of [Tell]s, each shown where on the body it is read. */
+            /** The body language of [to]: [detail] is a bitmask of [Tell]s, each shown by the body itself. */
             TELLS,
 
-            /** A thought over [to]'s head: [detail] is a [Thought]; [subject] the entity thought of, or the item's raw id. */
-            THOUGHT,
+            /**
+             * What [to]'s mind wants, shown by the body itself: [detail] is a bitmask of [Intent]s in its low [INTENT_BITS] and
+             * the colour of the power it readies above them; [subject] the entity it thinks of (or [NO_ANCHOR]).
+             */
+            INTENT,
 
             /** A see-through double of [to] for [ticks]: [detail] is an [Echo], how it moves. */
             ECHO,
 
-            /** [to]'s aura for [ticks]: [detail] its pathway's colour, [subject] how many rings (how strong it is). */
+            /** Calm let into [to] for [ticks]: [subject] rings of the colour [detail] round it. */
             AURA,
+
+            /** [to]'s aura, light close round the body for [ticks]: [detail] its pathway's colour, [subject] how strong it is, 1 to 10. */
+            HALO,
 
             /** The viewer's sight narrowed [detail] / 10 times for [ticks], as a spyglass narrows it; 10 lets it go. */
             ZOOM,
@@ -390,17 +396,18 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         /** How a mind's sight is bent: one preset of `MindLens` each. */
         enum class Lens { FOCUS, FRENZY, AWE, CALM, TRANCE, BLINDSPOT, DREAM, MIRROR }
 
-        /** What a body gives away. Read off a body, not told: each one sits where it would be seen. */
-        enum class Tell { TREMBLE, LIMP, HUNGER, FEAR, HOSTILE, HIDDEN }
+        /** What a body gives away about how it is. */
+        enum class Tell { TREMBLE, LIMP, HUNGER, FEAR, HIDDEN }
 
-        /** What a mind is busy with. */
-        enum class Thought { TARGET, ITEM, FLEE, SLEEP, HUNGER }
+        /** What a mind wants: to strike, to reach someone in thought, to use the power it holds ready. */
+        enum class Intent { ATTACK, GAZE, CAST }
 
         /**
          * How a double moves: splits off the body and back, runs ahead of where it goes, slides into its place, or drags
-         * behind it. Resending a [LEAD] or a [TRAIL] that is still shown extends it rather than starting it over.
+         * behind it. Resending a [LEAD] or a [TRAIL] that is still shown extends it rather than starting it over. The last four
+         * step out of the body and do first what it is about to do.
          */
-        enum class Echo { SPLIT, LEAD, SETTLE, TRAIL }
+        enum class Echo { SPLIT, LEAD, SETTLE, TRAIL, STRIKE, SHOOT, EAT, FLEE }
 
         companion object {
             /** Ticks a ripple takes from the eyes to the head. Shared, so the blow lands when the rings do. */
@@ -417,6 +424,12 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
 
             /** Ticks of motion a memory keeps of each body, and replays. */
             const val MEMORY_TICKS = 60
+
+            /** How many low bits of an [Kind.INTENT]'s detail are its flags: a colour is what is left. */
+            const val INTENT_BITS = 8
+
+            /** Ticks a double takes to do what its body is about to. */
+            const val ACT_TICKS = 24
 
             /** A [Kind.RIPPLE] that is a cue whispered, not a blow struck. */
             const val WHISPER = 1

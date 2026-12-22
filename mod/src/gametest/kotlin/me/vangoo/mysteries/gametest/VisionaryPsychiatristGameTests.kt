@@ -3,11 +3,13 @@ package me.vangoo.mysteries.gametest
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.domain.valueobjects.Spirituality
+import me.vangoo.mysteries.ability.Ability
 import me.vangoo.mysteries.ability.Restraints
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.beyonder.Ascension
 import me.vangoo.mysteries.pathways.ModPathways
+import me.vangoo.mysteries.pathways.visionary.Cues
 import me.vangoo.mysteries.pathways.visionary.Psyche
 import net.fabricmc.fabric.api.gametest.v1.GameTest
 import net.minecraft.commands.arguments.EntityAnchorArgument
@@ -65,16 +67,69 @@ class VisionaryPsychiatristGameTests {
         }
     }
 
-    /** "I am no enemy": the cued zombie's blow on the caster does not land. */
+    /** "No pain": the first strong blow lands by half, and the other half comes due after the numbness. */
+    @GameTest(maxTicks = 620, skyAccess = true)
+    fun visionaryCuePutsThePainOff(helper: GameTestHelper) = scene(helper, ticks = 560) { caster, _ ->
+        val villager = helper.spawn(EntityTypes.VILLAGER, BlockPos(4, 1, 7)).also { it.isNoAi = true }
+        look(caster, villager)
+        mode(caster, "no_pain")
+        cast(caster, "visionary_psychic_cue")
+        helper.runAfterDelay(15) {
+            villager.hurtServer(helper.level, helper.level.damageSources().generic(), 8f)
+            helper.assertTrue(villager.health == 16f, "удар не зменшено: ${villager.health}")
+            helper.assertTrue(villager.getAttached(Cues.NUMB) == true, "тіло не заніміло")
+        }
+        helper.runAfterDelay(10L + Cues.NUMB_TICKS) { helper.assertTrue(villager.health == 16f, "біль прийшов завчасно: ${villager.health}") }
+        helper.runAfterDelay(135L + Cues.NUMB_TICKS) {
+            helper.assertTrue(villager.health == 12f, "відкладене не наздогнало: ${villager.health}")
+            helper.assertTrue(villager.getAttached(Cues.NUMB) == null, "тіло досі заніміле")
+        }
+    }
+
+    /** "Hold on": the first frenzy shatters against it and spends it. */
+    @GameTest(maxTicks = 100, skyAccess = true)
+    fun visionaryCueHoldsTheMind(helper: GameTestHelper) = scene(helper) { caster, patient ->
+        look(caster, patient)
+        mode(caster, "steady")
+        cast(caster, "visionary_psychic_cue")
+        helper.runAfterDelay(15) {
+            helper.assertTrue(Cues.of(patient) == Cues.Cue.STEADY, "підказку не посаджено")
+            cast(caster, "visionary_surge_of_insanity")
+        }
+        helper.runAfterDelay(45) {
+            helper.assertTrue(!Psyche.has(patient, Psyche.Mark.FRENZY), "шал пройшов крізь підказку")
+            helper.assertTrue(Cues.of(patient) == null, "підказка не витратилась")
+        }
+    }
+
+    /** "I am your own", to a player: the first blow on the caster slips, the second lands. */
+    @GameTest(maxTicks = 60, skyAccess = true)
+    fun visionaryCueSpendsOnOneBlow(helper: GameTestHelper) = scene(helper) { caster, other ->
+        look(caster, other)
+        mode(caster, "kin")
+        cast(caster, "visionary_psychic_cue")
+        helper.runAfterDelay(15) {
+            helper.assertTrue(Cues.of(other) == Cues.Cue.KIN, "підказку не посаджено")
+            val before = caster.health
+            val blow = helper.level.damageSources().playerAttack(other)
+            caster.hurtServer(helper.level, blow, 4f)
+            helper.assertTrue(caster.health == before, "перший удар пройшов")
+            caster.hurtServer(helper.level, blow, 4f)
+            helper.assertTrue(caster.health < before, "другий удар теж зірвався")
+        }
+    }
+
+    /** "I am your own", to a mob: its blows on the caster do not land for as long as the cue lies there. */
     @GameTest(maxTicks = 60, skyAccess = true)
     fun visionaryCueStopsTheBlow(helper: GameTestHelper) = scene(helper) { caster, _ ->
         val zombie = helper.spawn(EntityTypes.ZOMBIE, BlockPos(4, 1, 7)).also { it.isNoAi = true; it.setPersistenceRequired() }
         look(caster, zombie)
+        mode(caster, "kin")
         cast(caster, "visionary_psychic_cue")
         helper.runAfterDelay(15) {
             helper.assertTrue(Psyche.by(zombie, Psyche.Mark.CUE) == caster.uuid, "підказку не посаджено")
             val before = caster.health
-            caster.hurtServer(helper.level, helper.level.damageSources().mobAttack(zombie), 4f)
+            repeat(2) { caster.hurtServer(helper.level, helper.level.damageSources().mobAttack(zombie), 4f) }
             helper.assertTrue(caster.health == before, "удар пройшов: ${caster.health} з $before")
         }
     }
@@ -104,6 +159,12 @@ class VisionaryPsychiatristGameTests {
     /** At the middle of the body: that is where a gaze is said to rest ([me.vangoo.mysteries.pathways.visionary.looksAt]). */
     private fun look(who: Entity, at: Entity) = who.lookAt(EntityAnchorArgument.Anchor.EYES, at.boundingBox.center)
 
+    private fun mode(player: ServerPlayer, mode: String) {
+        val beyonder = AbilityServices.beyonders.of(player.uuid) ?: error("Гравець не Потойбічний")
+        val cue = beyonder.abilities.first { it.identity.id == "visionary_psychic_cue" } as Ability
+        AbilityServices.modes.select(player.uuid, cue, beyonder.sequence, mode)
+    }
+
     /** The request a key press sends, with a full tank and no cooldown in the way. */
     private fun cast(player: ServerPlayer, identity: String) {
         val beyonder = AbilityServices.beyonders.of(player.uuid) ?: error("Гравець не Потойбічний")
@@ -113,7 +174,7 @@ class VisionaryPsychiatristGameTests {
     }
 
     /** A Psychiatrist and a mortal player; [body] arranges and checks, and the test passes once its checks have run. */
-    private fun scene(helper: GameTestHelper, body: (ServerPlayer, ServerPlayer) -> Unit) {
+    private fun scene(helper: GameTestHelper, ticks: Int = 55, body: (ServerPlayer, ServerPlayer) -> Unit) {
         helper.floor()
         val caster = helper.player(4, 3, "visionary-psychiatrist")
         // Beside the caster, not on the line to whatever the caster looks at.
@@ -133,7 +194,7 @@ class VisionaryPsychiatristGameTests {
         }
         // ponytail: a check that fails later ends the test before this runs, and its players stay; fine for a red run.
         // Every check above is scheduled; the last of them runs before this.
-        helper.runAfterDelay(55) {
+        helper.runAfterDelay(ticks.toLong()) {
             done()
             helper.succeed()
         }

@@ -23,30 +23,17 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /**
- * What the Visionary reads off others, drawn where it is read — and the ripple, the one thing of a blow at a mind
- * that onlookers see too.
+ * What of the Visionary's kit stands beside a body rather than on it ([MindBody]): calm let into it, the things of its dream —
+ * and the ripple, the one thing of a blow at a mind that onlookers see too.
  *
- * - **Tells:** pixel signs of body language, each on the part of the body that gives it away (a trembling hand by the
- *   hands, a limp by the feet, fear by the face), coming up one after another and fading. For the reader alone.
- * - **Thoughts:** a bubble over the head with what the mind is busy with inside it: an item it means to use, a small
- *   figure of whoever it thinks of, a sign for flight, sleep or hunger. For the reader alone.
- * - **Aura:** thin rings of a Beyonder's pathway colour behind the body, one inside another, as many as they are
- *   strong, breathing. For the reader alone.
+ * - **Aura:** thin rings of calm behind the body, one inside another, breathing. For the healer and the healed.
  * - **Ripple:** a double ring with an oily film runs from the caster's eyes to the target's head, three rings a tick
  *   apart, square to the way they run; where they arrive the air bends ([Refraction]) and the target's head splits.
  *
- * Sprites are one sheet, `textures/effect/mind_signs.png`: 16×16 cells, tells and icons on the top row, the bubble and
- * the ring below. Everything is drawn emissive, with depth: it belongs to the body, so the body's own wall hides it.
+ * Sprites are one sheet, `textures/effect/mind_signs.png`: 16×16 cells, the seed of a cue and
+ * the ring. Everything is drawn emissive, with depth: it belongs to the body, so the body's own wall hides it.
  */
 object MindSigns {
-
-    private class Tells(val entity: Int, val tells: List<Mind.Tell>, val ticks: Int) {
-        var age = 0
-    }
-
-    private class Thought(val entity: Int, val thought: Mind.Thought, val subject: Int, val ticks: Int) {
-        var age = 0
-    }
 
     private class Ripple(val from: Int, val to: Int, val whisper: Boolean) {
         var age = 0
@@ -60,8 +47,6 @@ object MindSigns {
         var age = 0
     }
 
-    private val tells = mutableListOf<Tells>()
-    private val thoughts = mutableListOf<Thought>()
     private val ripples = mutableListOf<Ripple>()
     private val auras = mutableListOf<Aura>()
     private val dreams = mutableListOf<Dream>()
@@ -71,15 +56,6 @@ object MindSigns {
 
     fun accept(payload: Mind) {
         when (payload.kind) {
-            Mind.Kind.TELLS -> {
-                tells.removeAll { it.entity == payload.to }
-                tells += Tells(payload.to, Mind.Tell.entries.filter { payload.detail and (1 shl it.ordinal) != 0 }, payload.ticks)
-            }
-            Mind.Kind.THOUGHT -> {
-                val thought = Mind.Thought.entries.getOrNull(payload.detail) ?: return
-                thoughts.removeAll { it.entity == payload.to }
-                thoughts += Thought(payload.to, thought, payload.subject, payload.ticks)
-            }
             Mind.Kind.RIPPLE -> {
                 val whisper = payload.detail == Mind.WHISPER
                 ripples += Ripple(payload.from, payload.to, whisper)
@@ -101,63 +77,25 @@ object MindSigns {
     }
 
     fun tick() {
-        tells.removeAll { ++it.age >= it.ticks }
-        thoughts.removeAll { ++it.age >= it.ticks }
         ripples.removeAll { ++it.age >= Mind.RIPPLE_TICKS + WAVE_TICKS }
         auras.removeAll { ++it.age >= it.ticks }
         dreams.removeAll { ++it.age >= it.ticks }
     }
 
     fun clear() {
-        tells.clear()
-        thoughts.clear()
         ripples.clear()
         auras.clear()
         dreams.clear()
     }
 
     fun submit(context: LevelRenderContext) {
-        if (tells.isEmpty() && thoughts.isEmpty() && ripples.isEmpty() && auras.isEmpty() && dreams.isEmpty()) return
+        if (ripples.isEmpty() && auras.isEmpty() && dreams.isEmpty()) return
         val mc = Minecraft.getInstance()
         val level = mc.level ?: return
         val partial = mc.deltaTracker.getGameTimeDeltaPartialTick(false)
         val camera = context.levelState().cameraRenderState.pos
         val sprites = ArrayList<Sprite>()
         val discs = ArrayList<Pair<Vec3, Float>>()
-
-        for (shown in tells) {
-            val body = level.getEntity(shown.entity) ?: continue
-            shown.tells.forEachIndexed { i, tell ->
-                val age = shown.age + partial - i * TELL_STAGGER
-                val alpha = fade(age, shown.ticks - i * TELL_STAGGER, TELL_FADE_IN)
-                if (alpha > 0f) sprites += tell(body, tell, age, alpha, camera, partial)
-            }
-        }
-
-        for (shown in thoughts) {
-            val body = level.getEntity(shown.entity) ?: continue
-            val age = shown.age + partial
-            val alpha = fade(age, shown.ticks, BUBBLE_FADE_IN)
-            if (alpha <= 0f) continue
-            val k = reading(body.getPosition(partial), camera)
-            // Over a player's name tag, not through it.
-            val top = body.bbHeight + if (body is Player) NAME_TAG_CLEARANCE else 0.0
-            val head = body.getPosition(partial).add(0.0, top, 0.0)
-            // It rises into place out of the head, and then bobs as a thought does.
-            val rise = 1 - (1 - (age / BUBBLE_FADE_IN).coerceIn(0f, 1f)).let { it * it }
-            val lift = BUBBLE_LIFT * k * rise
-            val centre = head.add(0.0, lift + sin(age * 0.15) * 0.03, 0.0)
-            sprites += billboard(centre, camera, BUBBLE_SIZE * k, BUBBLE_CELL, argb(BUBBLE_TINT, alpha))
-            sprites += billboard(head.add(0.0, lift * 0.22, 0.0), camera, 0.09 * k, BUBBLE_CELL, argb(BUBBLE_TINT, alpha))
-            sprites += billboard(head.add(0.0, lift * 0.48, 0.0), camera, 0.14 * k, BUBBLE_CELL, argb(BUBBLE_TINT, alpha))
-            when (shown.thought) {
-                Mind.Thought.FLEE -> sprites += billboard(centre, camera, ICON_SIZE * k, FLEE_CELL, argb(SIGN_TINT, alpha), toward = 0.01)
-                Mind.Thought.SLEEP -> sprites += billboard(centre, camera, ICON_SIZE * k, SLEEP_CELL, argb(SIGN_TINT, alpha), toward = 0.01)
-                Mind.Thought.HUNGER -> sprites += billboard(centre, camera, ICON_SIZE * k, Mind.Tell.HUNGER.ordinal, argb(SIGN_TINT, alpha), toward = 0.01)
-                Mind.Thought.ITEM -> item(context, centre, camera, shown.subject, alpha, k.toFloat())
-                Mind.Thought.TARGET -> figure(context, centre, camera, level.getEntity(shown.subject), partial, alpha, k.toFloat())
-            }
-        }
 
         for (aura in auras) {
             val body = level.getEntity(aura.entity) ?: continue
@@ -255,29 +193,9 @@ object MindSigns {
         sprites += billboard(seed, camera, SEED_SIZE, BUBBLE_CELL, argb(SEED_TINT, 1f - sink * sink), toward = 0.02)
     }
 
-    /** [tell] on [body], where it is read: shifted to the viewer's side of the body, so the body does not hide it. */
-    private fun tell(body: Entity, tell: Mind.Tell, age: Float, alpha: Float, camera: Vec3, partial: Float): Sprite {
-        val (height, side) = ANCHORS.getValue(tell)
-        val base = body.getPosition(partial)
-        val toEye = camera.subtract(base).multiply(1.0, 0.0, 1.0).let { if (it.lengthSqr() < 1e-6) Vec3(0.0, 0.0, 1.0) else it.normalize() }
-        val right = Vec3(-toEye.z, 0.0, toEye.x)
-        var at = base.add(0.0, body.bbHeight * height, 0.0)
-            .add(right.scale(side * (body.bbWidth * 0.5 + SIDE_GAP)))
-            .add(toEye.scale(body.bbWidth * 0.6))
-        var size = TELL_SIZE * reading(base, camera)
-        // Each moves as what it shows: the hand shakes, the step drops, fear throbs; the rest only breathe.
-        when (tell) {
-            Mind.Tell.TREMBLE -> at = at.add(right.scale(if ((age.toInt() / 2) % 2 == 0) 0.025 else -0.025))
-            Mind.Tell.LIMP -> at = at.add(0.0, -0.05 * maxOf(0.0, sin(age * 0.5)), 0.0)
-            Mind.Tell.FEAR -> size *= 1 + 0.12 * sin(age * 0.9)
-            else -> at = at.add(0.0, 0.015 * sin(age * 0.2), 0.0)
-        }
-        return billboard(at, camera, size, tell.ordinal, argb(SIGN_TINT, alpha))
-    }
-
-    /** An item flat in the bubble (or in a dream), turned to the eye. */
+    /** An item flat in a dream, turned to the eye. */
     private fun item(context: LevelRenderContext, centre: Vec3, camera: Vec3, raw: Int, alpha: Float, k: Float) {
-        if (alpha < 0.5f) return // An item has no alpha of its own: it appears once the bubble has.
+        if (alpha < 0.5f) return // An item has no alpha of its own: it appears once its halo has.
         val item = BuiltInRegistries.ITEM.byId(raw).takeIf { it != Items.AIR } ?: return
         val mc = Minecraft.getInstance()
         val state = ItemStackRenderState()
@@ -289,24 +207,6 @@ object MindSigns {
         poses.mulPose(Axis.YP.rotationDegrees(180f))
         poses.scale(ITEM_SIZE * k, ITEM_SIZE * k, ITEM_SIZE * k)
         state.submit(poses, context.submitNodeCollector(), FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0)
-        poses.popPose()
-    }
-
-    /** A small figure of whoever the mind thinks of, standing in the bubble. */
-    private fun figure(context: LevelRenderContext, centre: Vec3, camera: Vec3, subject: Entity?, partial: Float, alpha: Float, k: Float) {
-        if (subject == null || alpha < 0.5f) return
-        val dispatcher = Minecraft.getInstance().entityRenderDispatcher
-        val state = dispatcher.extractEntity(subject, partial)
-        state.nameTag = null
-        state.shadowRadius = 0f
-        state.shadowPieces.clear()
-        state.lightCoords = FULL_BRIGHT
-        val scale = FIGURE_HEIGHT * k / maxOf(subject.bbHeight, 0.3f)
-        val poses = context.poseStack()
-        poses.pushPose()
-        poses.translate(centre.x - camera.x, centre.y - camera.y, centre.z - camera.z)
-        poses.scale(scale, scale, scale)
-        dispatcher.submit(state, context.levelState().cameraRenderState, 0.0, -subject.bbHeight / 2.0, 0.0, poses, context.submitNodeCollector())
         poses.popPose()
     }
 
@@ -346,12 +246,6 @@ object MindSigns {
         return Sprite(centre.subtract(side).subtract(up), centre.add(side).subtract(up), centre.add(side).add(up), centre.subtract(side).add(up), cell, argb)
     }
 
-    /**
-     * How much larger a sign is drawn at [at]: a reader sees body language across a room, so past [READING_NEAR] blocks
-     * a sign keeps its size on screen rather than shrinking into a speck, up to [READING_MAX] times its own.
-     */
-    private fun reading(at: Vec3, camera: Vec3): Double = (at.distanceTo(camera) / READING_NEAR).coerceIn(1.0, READING_MAX)
-
     /** 0 → 1 over [fadeIn] ticks, held, 1 → 0 over the last [FADE_OUT] of [ticks]. */
     private fun fade(age: Float, ticks: Int, fadeIn: Float): Float {
         if (age < 0f) return 0f
@@ -360,23 +254,11 @@ object MindSigns {
 
     private fun argb(rgb: Int, alpha: Float): Int = (alpha.coerceIn(0f, 1f) * 255).toInt() shl 24 or (rgb and 0xFFFFFF)
 
-    /** Where on the body each tell is read: a share of the body's height, and which side of it (−1 left, 1 right). */
-    private val ANCHORS: Map<Mind.Tell, Pair<Double, Double>> = mapOf(
-        Mind.Tell.TREMBLE to (0.42 to 1.0),
-        Mind.Tell.LIMP to (0.14 to -1.0),
-        Mind.Tell.HUNGER to (0.5 to -1.0),
-        Mind.Tell.FEAR to (0.9 to 1.0),
-        Mind.Tell.HOSTILE to (1.12 to 0.0),
-        Mind.Tell.HIDDEN to (0.7 to -1.0),
-    )
-
     private val SHEET = modId("textures/effect/mind_signs.png")
-    private const val COLUMNS = 8
-    private const val ROWS = 2
-    private const val FLEE_CELL = 6
-    private const val SLEEP_CELL = 7
-    private const val BUBBLE_CELL = 8
-    private const val RING_CELL = 9
+    private const val COLUMNS = 2
+    private const val ROWS = 1
+    private const val BUBBLE_CELL = 0
+    private const val RING_CELL = 1
     private val ORDERS = arrayOf(intArrayOf(0, 1, 2, 3), intArrayOf(3, 2, 1, 0))
     private val UP = Vec3(0.0, 1.0, 0.0)
 

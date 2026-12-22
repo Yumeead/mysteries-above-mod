@@ -103,6 +103,7 @@ object WorldEffects : HudElement {
                 WorldEffectPayload.Mind.Kind.ZOOM -> Zoom.accept(payload)
                 WorldEffectPayload.Mind.Kind.LOOM -> MindDragon.accept(payload)
                 WorldEffectPayload.Mind.Kind.SCALES -> DragonScales.accept(payload)
+                WorldEffectPayload.Mind.Kind.TELLS, WorldEffectPayload.Mind.Kind.INTENT, WorldEffectPayload.Mind.Kind.HALO -> MindBody.accept(payload)
                 else -> MindSigns.accept(payload)
             }
         }
@@ -137,6 +138,7 @@ object WorldEffects : HudElement {
         Echoes.tick()
         Zoom.tick()
         MindSigns.tick()
+        MindBody.tick()
         DragonScales.tick()
         MindDragon.tick()
         DreamLayer.tick()
@@ -162,6 +164,7 @@ object WorldEffects : HudElement {
         Echoes.clear()
         Zoom.clear()
         MindSigns.clear()
+        MindBody.clear()
         MindDragon.clear()
         DragonScales.clear()
         me.vangoo.mysteries.client.hud.DreamVision.clear()

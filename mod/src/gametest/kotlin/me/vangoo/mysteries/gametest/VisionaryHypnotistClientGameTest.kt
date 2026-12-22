@@ -87,6 +87,7 @@ class VisionaryHypnotistClientGameTest : FabricClientGameTest {
             // Hypnosis at the local player: the watch swings ever wider, the view curls towards it, it clicks.
             hypnotistLooksAt { me(it) }
             meLooksAt { hypnotist(it).boundingBox.center }
+            server.runOnServer<Throwable> { srv -> mode(hypnotist(srv), "visionary_psychic_cue", "sleep") }
             cast(server, "visionary_psychic_cue") { hypnotist(it) }
             context.waitTicks(15)
             context.takeScreenshot("visionary-hypnotist-10-watch")
@@ -98,7 +99,7 @@ class VisionaryHypnotistClientGameTest : FabricClientGameTest {
             server.runOnServer<Throwable> { srv -> check(Psyche.by(me(srv), Psyche.Mark.CUE) == hypnotistId) { "Гіпноз не посаджено" } }
 
             // Sleep at the villager: it lies down where it stands, no bed under it.
-            server.runOnServer<Throwable> { srv -> mode(hypnotist(srv), "visionary_psychic_cue", "sleep") }
+            server.runOnServer<Throwable> { srv -> Psyche.cure(me(srv)) }
             hypnotistLooksAt { villager(it) }
             cast(server, "visionary_psychic_cue") { hypnotist(it) }
             meLooksAt { villager(it).boundingBox.center }

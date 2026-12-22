@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3
 import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.sin
 
 /**
@@ -37,9 +38,11 @@ import kotlin.math.sin
  * [Mind.Memory.RECALL] plays every tape back where it was recorded, as the body was then: it may since have died, gone
  * far away or lain down to sleep.
  *
- * **Where a memory waits, the air is uneasy** ([Refraction]), for the Spectator alone: it shivers over the body the
- * moment it is kept, and from then on the spot where its replay would begin wavers. A body still standing on that spot is left alone, so nobody's face is behind the haze; the haze gives way to
- * the replay while it plays. Under a shader pack a ring let go now and then and the motes are all there is.
+ * **Where a memory waits, the air is uneasy** ([Refraction]), for the Spectator alone: it shivers faintly over the body the
+ * moment it is kept, and once the body has gone out of sight a wide, low unrest spreads from where its replay would begin.
+ * While the body is in sight there is none: the beginning of the tape is only where it stood three seconds ago, and would
+ * trail after it. The haze gives way to the replay while it plays. Under a shader pack, where air
+ * cannot be bent, thin low wisps wind there instead.
  */
 object Echoes {
 
@@ -90,6 +93,9 @@ object Echoes {
         /** How uneasy the air is where the replay would begin, 0 → 1, and what it was a tick ago. */
         var unease = 0f
         var uneaseBefore = 0f
+
+        /** Ticks the unrest has been spreading. */
+        var spreading = 0
 
         fun isOf(other: Int, otherUuid: UUID?) = id == other || uuid != null && uuid == otherUuid
     }
@@ -178,6 +184,7 @@ object Echoes {
             tape.uneaseBefore = tape.unease
             val goal = if (level != null && me != null && waits(tape, level, me.position())) 1f else 0f
             tape.unease += (goal - tape.unease).coerceIn(-UNEASE_STEP, UNEASE_STEP)
+            tape.spreading = if (tape.unease > 0f) tape.spreading + 1 else 0
             if (level != null && tape.unease > 0.5f && tape.age % MOTE_PERIOD == 0) mote(level, tape.frames.first(), 0.3)
         }
         replays.removeAll { replay ->
@@ -187,11 +194,10 @@ object Echoes {
         }
     }
 
-    /** Whether [tape] could be recalled from [here] and its beginning lies clear of the body itself. */
+    /** Whether [tape] could be recalled from [here] and its body is gone from sight, so that its beginning stays put. */
     private fun waits(tape: Tape, level: ClientLevel, here: Vec3): Boolean {
-        val start = tape.frames.firstOrNull()?.at ?: return false
-        if (!inReach(tape, level, here) || replays.any { it.tape === tape }) return false
-        return clock - tape.seenAt > SIGHT_GRACE || start.distanceTo(tape.frames.last().at) > CLEAR_OF_BODY
+        if (tape.frames.isEmpty() || !inReach(tape, level, here) || replays.any { it.tape === tape }) return false
+        return clock - tape.seenAt > SIGHT_GRACE
     }
 
     private fun inReach(tape: Tape, level: Level, here: Vec3): Boolean =
@@ -218,8 +224,8 @@ object Echoes {
         replays.clear()
     }
 
-    /** A patch of uneasy air as tall as the body it is about; [ring] is how far its ring has run where air cannot be bent. */
-    private class Haze(val at: Vec3, val height: Double, val strength: Float, val phase: Float, val ring: Float)
+    /** A patch of uneasy air [reach] blocks to either side, [phase] of the way through its loop. */
+    private class Haze(val at: Vec3, val reach: Double, val strength: Float, val phase: Float)
 
     /** Whether any air is bent: the frame's colour is copied only then. */
     val bending: Boolean get() = tapes.any { it.unease > 0f || it.age in 1..KEPT_TICKS }
@@ -231,15 +237,32 @@ object Echoes {
         if (!ShaderPacks.inUse && Refraction.ready) {
             collector.submitCustomGeometry(context.poseStack(), Refraction.TYPE) { pose, buffer ->
                 for (h in hazes) {
-                    Refraction.disc(pose, buffer, camera, h.at, h.height * HAZE_WIDTH, Refraction.Kind.HAZE, h.strength, PALE, h.phase, HAZE_TALL)
+                    Refraction.disc(pose, buffer, camera, h.at, h.reach, Refraction.Kind.HAZE, h.strength, PALE, h.phase, HAZE_TALL)
                 }
             }
         } else {
             collector.submitCustomGeometry(context.poseStack(), RenderTypes.lightning()) { pose, buffer ->
-                for (h in hazes) if (h.ring < 1f) {
-                    val alpha = (h.strength * (1 - h.ring) * 255).toInt()
-                    Refraction.rimOnly(pose, buffer, camera, h.at, h.height * RING_RADIUS * h.ring, alpha shl 24 or PALE)
+                for (h in hazes) {
+                    wisps(h, camera) { from, to, argb -> pixelLine(pose, buffer, camera, from, to, argb) }
                 }
+            }
+        }
+    }
+
+    /** What is left of a haze where air cannot be bent: thin low wisps that wind, drift and melt. */
+    private fun wisps(haze: Haze, camera: Vec3, line: (Vec3, Vec3, Int) -> Unit) {
+        val side = haze.at.subtract(camera).cross(Vec3(0.0, 1.0, 0.0)).normalize()
+        for (i in 0 until WISPS) {
+            // Whole turns of the loop only, or a wisp would jump where the loop closes.
+            val life = (haze.phase * 2 + i.toFloat() / WISPS) % 1f
+            val from = (i * 0.618 % 1 - 0.5) * 1.2 - 0.35 + (life - 0.5) * 0.4
+            val height = (i * 0.382 % 1 - 0.6) * HAZE_TALL
+            fun at(t: Double) = haze.at.add(side.scale(haze.reach * (from + t * 0.7)))
+                .add(0.0, haze.reach * (height + 0.07 * sin(t * 6 + i * 2 + life * 5)), 0.0)
+            for (n in 0 until WISP_STEPS) {
+                val t = (n + 0.5) / WISP_STEPS
+                val alpha = haze.strength * sin(life * PI) * sin(t * PI) * WISP_ALPHA
+                if (alpha > 0.02) line(at(n.toDouble() / WISP_STEPS), at((n + 1.0) / WISP_STEPS), (alpha * 255).toInt().coerceAtMost(255) shl 24 or PALE)
             }
         }
     }
@@ -255,18 +278,19 @@ object Echoes {
         if (kept < 1f) {
             val chest = tape.frames.last().at.add(0.0, height * 0.5, 0.0)
             // In front of the body, or the body would hide it.
-            out += Haze(chest.add(camera.subtract(chest).normalize().scale(height * 0.4)), height, sin(kept * PI).toFloat(), phase, kept)
+            out += Haze(chest.add(camera.subtract(chest).normalize().scale(height * 0.4)), height * KEPT_REACH, KEPT_STRENGTH * sin(kept * PI).toFloat(), phase)
         }
 
         val unease = Mth.lerp(partial, tape.uneaseBefore, tape.unease)
         if (unease <= 0f) return out
-        // A full tape still being written loses its first frame every tick: its beginning follows the body.
-        val sliding = tape.seenAt == clock && tape.frames.size == Mind.MEMORY_TICKS
-        val at = if (sliding) first.at.lerp(tape.frames[1].at, partial.toDouble()) else first.at
         // Far away it would be a speck: it grows with the distance.
-        val far = (at.distanceTo(camera) / FAR_FROM).coerceIn(1.0, FAR_GROWTH)
+        val far = (first.at.distanceTo(camera) / FAR_FROM).coerceIn(1.0, FAR_GROWTH)
         val breath = 0.8f + 0.2f * sin(age * BREATH_RATE)
-        out += Haze(at.add(0.0, height * 0.5 * far, 0.0), height * far, breath * unease, phase, age % RING_PERIOD / RING_TICKS)
+        // It seeps outwards from the spot, quickly at first, and never quite stops where it was.
+        val spread = 1 - exp(-(tape.spreading + partial) / SPREAD_TICKS)
+        val reach = Mth.lerp(spread.toDouble(), HAZE_FROM, HAZE_REACH) * far
+        // Low over the ground: its middle is half its own height up.
+        out += Haze(first.at.add(0.0, reach * HAZE_TALL * 0.8, 0.0), reach, breath * unease, phase)
         return out
     }
 
@@ -282,6 +306,11 @@ object Echoes {
             // One's own double in the first person would stand in the camera: panes of skin across the whole screen.
             if (body === mc.cameraEntity && mc.options.cameraType.isFirstPerson) continue
             val t = ((echo.age + partial) / echo.ticks).coerceIn(0f, 1f)
+            val act = ACTS[echo.echo]
+            if (act != null || echo.echo == Echo.FLEE) {
+                forerun(context, body, act, t, partial, camera)
+                continue
+            }
             for ((offset, alpha) in doubles(echo, body, t, partial)) {
                 tinted(alpha) { Lashes.double(context, body, body.getPosition(partial).add(offset), partial, camera) }
             }
@@ -295,6 +324,29 @@ object Echoes {
             val alpha = MEMORY_ALPHA * minOf(age / MEMORY_FADE_IN, (replay.frames.size + MEMORY_LINGER - age) / MEMORY_LINGER, 1f)
             tinted(alpha) { Lashes.double(context, frame.towards(next, part), frame.at.lerp(next.at, part.toDouble()), camera) }
         }
+    }
+
+    /** A double that steps out of [body] and does [act] before it does; with no [act] it tears away from the reader and runs. */
+    private fun forerun(context: LevelRenderContext, body: Entity, act: MindBody.Act?, t: Float, partial: Float, camera: Vec3) {
+        val state = Minecraft.getInstance().entityRenderDispatcher.extractEntity(body, partial)
+        val at = body.getPosition(partial)
+        val step = 1 - (1 - (t / STEP_OUT).coerceAtMost(1f)).let { it * it }
+        val alpha = FORERUN_ALPHA * minOf(t / 0.15f, (1 - t) / 0.3f, 1f)
+        val offset = if (act != null) {
+            state.setData(MindBody.LOOK, MindBody.Shown.acting(act, ((t - STEP_OUT * 0.5f) / 0.7f).coerceIn(0f, 1f)))
+            body.getViewVector(partial).multiply(1.0, 0.0, 1.0).normalize().scale(STEP_REACH * step)
+        } else {
+            val away = at.subtract(camera).multiply(1.0, 0.0, 1.0).normalize()
+            (state as? LivingEntityRenderState)?.let {
+                it.bodyRot = Math.toDegrees(kotlin.math.atan2(-away.x, away.z)).toFloat()
+                it.yRot = 0f
+                it.walkAnimationPos = t * FLEE_STRIDE
+                it.walkAnimationSpeed = 1f
+            }
+            // Not straight away from the reader: the body would hide it.
+            away.add(Vec3(-away.z, 0.0, away.x).scale(0.7)).scale(FLEE_REACH * t.toDouble())
+        }
+        tinted(alpha) { Lashes.double(context, state, at.add(offset), camera) }
     }
 
     private inline fun tinted(alpha: Float, draw: () -> Unit) {
@@ -326,6 +378,7 @@ object Echoes {
                 listOf(body.getViewVector(partial).multiply(1.0, 0.0, 1.0).scale(-SETTLE_REACH * (1 - eased)) to SETTLE_ALPHA * (1 - t))
             }
             // Dragged behind: where it was a moment ago, fainter the further back.
+            Echo.STRIKE, Echo.SHOOT, Echo.EAT, Echo.FLEE -> emptyList() // [forerun]
             Echo.TRAIL -> (1..TRAIL_DOUBLES).map { k -> shown.step.scale(-TRAIL_TICKS.toDouble() * k) to TRAIL_ALPHA * carried / k }
         }
     }
@@ -340,6 +393,15 @@ object Echoes {
     private const val PALE = 0xB4CDF6
     private val VISIONARY = PathwayBranding.liquidOf("Visionary")
     private val CARRIED_ON = setOf(Echo.LEAD, Echo.TRAIL)
+
+    private val ACTS = mapOf(Echo.STRIKE to MindBody.Act.STRIKE, Echo.SHOOT to MindBody.Act.SHOOT, Echo.EAT to MindBody.Act.EAT)
+
+    /** How far a forerunning double steps out of the body, and by when; how far one that flees gets. */
+    private const val STEP_REACH = 0.9
+    private const val STEP_OUT = 0.3f
+    private const val FORERUN_ALPHA = 0.55f
+    private const val FLEE_REACH = 3.2
+    private const val FLEE_STRIDE = 14f
 
     private const val SPLIT_REACH = 0.35
     private const val SPLIT_ALPHA = 0.5f
@@ -363,18 +425,21 @@ object Echoes {
 
     /** Ticks out of sight before a memory counts as left behind: a post passing between is not a parting. */
     private const val SIGHT_GRACE = 10
-    private const val CLEAR_OF_BODY = 1.5
     private const val UNEASE_STEP = 0.05f
 
-    /** The patch: its half-width as a share of the body's height, how much taller than wide, and the ticks of its loop. */
-    private const val HAZE_WIDTH = 0.36
-    private const val HAZE_TALL = 1.7
+    /** The patch: blocks to either side as it opens and once it has spread, its height to its width, the ticks of its loop. */
+    private const val HAZE_FROM = 0.9
+    private const val HAZE_REACH = 2.1
+    private const val HAZE_TALL = 0.65
+    private const val SPREAD_TICKS = 50f
+    private const val KEPT_REACH = 0.6
+    private const val KEPT_STRENGTH = 0.6f
     private const val HAZE_LOOP = 160f
     private const val BREATH_RATE = 0.12f
-    private const val RING_RADIUS = 0.75
-    private const val RING_PERIOD = 50f
-    private const val RING_TICKS = 18f
-    private const val MOTE_PERIOD = 12
+    private const val WISPS = 5
+    private const val WISP_STEPS = 9
+    private const val WISP_ALPHA = 0.55
+    private const val MOTE_PERIOD = 30
     private const val FAR_FROM = 14.0
     private const val FAR_GROWTH = 2.5
 }

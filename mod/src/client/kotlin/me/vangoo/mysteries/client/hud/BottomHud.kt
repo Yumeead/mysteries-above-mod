@@ -9,6 +9,7 @@ import me.vangoo.mysteries.client.render.UiTheme
 import me.vangoo.mysteries.client.render.BookAbilityIcons
 import me.vangoo.mysteries.client.screen.HudEditorScreen
 import me.vangoo.mysteries.modId
+import me.vangoo.mysteries.pathways.visionary.Cues
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
@@ -41,6 +42,11 @@ object BottomHud : HudElement {
     private var healthText = ""
     private var foodText = ""
     private var tick = 0
+
+    /** How many hearts have gone numb ([Cues.NUMB]). */
+    private var numbed = 0
+    private const val NUMB_HEARTS = 10
+    private val NUMB_HEART = modId("bottom_panel/heart_numb")
     private var owner: java.util.UUID? = null
 
     private val symbols = mapOf(
@@ -56,7 +62,8 @@ object BottomHud : HudElement {
         for (id in listOf(VanillaHudElements.HOTBAR, VanillaHudElements.HEALTH_BAR,
             VanillaHudElements.FOOD_BAR, VanillaHudElements.INFO_BAR)) {
             HudElementRegistry.replaceElement(id) { original -> HudElement { graphics, delta ->
-                if (!enabled) original.extractRenderState(graphics, delta)
+                if (id == VanillaHudElements.HEALTH_BAR && numbed >= NUMB_HEARTS) drawNumb(graphics)
+                else if (!enabled) original.extractRenderState(graphics, delta)
                 else {
                     val player = Minecraft.getInstance().cameraEntity as? Player
                     val bar = player != null && Minecraft.getInstance().gameMode?.canHurtPlayer() == true &&
@@ -70,6 +77,7 @@ object BottomHud : HudElement {
                     }
                     if (id == VanillaHudElements.HOTBAR) drawSelection(graphics)
                 }
+                if (id == VanillaHudElements.HEALTH_BAR && numbed in 1 until NUMB_HEARTS) drawNumb(graphics)
             } }
         }
         HudStatusBarHeightRegistry.addLeft(VanillaHudElements.HEALTH_BAR) { player ->
@@ -98,6 +106,7 @@ object BottomHud : HudElement {
             }
             if (player == null || client.isPaused) return@register
             tick++
+            numbed = (numbed + if (player.getAttached(Cues.NUMB) == true) 1 else -1).coerceIn(0, NUMB_HEARTS)
             healthDisplay.tick(ceil(player.health).toInt(), ceil(player.maxHealth).toInt())
             foodDisplay.tick(player.foodData.foodLevel, 20)
             healthText = "${ceil(player.health).toInt()}/${ceil(player.maxHealth).toInt()}"
@@ -161,6 +170,14 @@ object BottomHud : HudElement {
         return BottomPanel.chatRise(height,chatRight,occupied)
     }
 
+    /** A body that does not feel its wounds: every heart alike, whole and grey, going numb one after another. */
+    private fun drawNumb(g: GuiGraphicsExtractor) {
+        if (Minecraft.getInstance().gameMode?.canHurtPlayer() != true) return
+        for (n in 0 until numbed) {
+            g.blitSprite(RenderPipelines.GUI_TEXTURED, NUMB_HEART, g.guiWidth() / 2 - 91 + n * 8, g.guiHeight() - 39, 9, 9)
+        }
+    }
+
     private fun drawSelection(g: GuiGraphicsExtractor) {
         val player = Minecraft.getInstance().player ?: return
         if (player.isSpectator) return
@@ -204,7 +221,7 @@ object BottomHud : HudElement {
         if (client.gameMode?.canHurtPlayer() == true) {
             val healthY = h - HudStatusBarHeightRegistry.getHeight(VanillaHudElements.ARMOR_BAR) +
                 if (player.armorValue > 0) -9 else 1
-            if (healthDisplay.visible(ClientOptions.hudSettings.healthNumbers, player.health <= 4))
+            if (numbed == 0 && healthDisplay.visible(ClientOptions.hudSettings.healthNumbers, player.health <= 4))
                 text(graphics, healthText, c - 27 - client.font.width(healthText) / 2, healthY)
             val air = HudStatusBarHeightRegistry.getHeight(VanillaHudElements.AIR_BAR)
             val airVisible = player.isUnderWater || player.airSupply < player.maxAirSupply
@@ -212,7 +229,7 @@ object BottomHud : HudElement {
                 foodDisplay.visible(ClientOptions.hudSettings.hungerNumbers, player.foodData.foodLevel <= 6))
                 text(graphics, foodText, c + 72 - client.font.width(foodText) / 2,
                     h - (if (airVisible) air else HudStatusBarHeightRegistry.getHeight(VanillaHudElements.FOOD_BAR)) - 9, 0xE1A261)
-            if (player.health <= 4) warning(graphics, c - 5, h - 40)
+            if (numbed == 0 && player.health <= 4) warning(graphics, c - 5, h - 40)
         }
         if (ClientOptions.hud == HudMode.NEVER || !ClientAbilityState.isBeyonder) return
         val boxes = HudPlacement.boxes(graphics.guiWidth(), h)

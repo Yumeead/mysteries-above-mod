@@ -23,8 +23,11 @@ enum class Guard {
     /** Looked the caster in the eye through the wind-up: the eyes are a window, and the blow came in through them. */
     MET,
 
-    /** Looked, and crouched to brace: ready for it. Or kept clarity on itself with a cue. */
+    /** Looked, and crouched to brace: ready for it. */
     PREPARED,
+
+    /** A cue planted beforehand holds the mind ([Cues.Cue.STEADY]): the blow shatters against it, and the cue with it. */
+    HELD,
 
     /** Two Sequences or more above the caster: out of reach. */
     ABOVE,
@@ -61,10 +64,11 @@ fun settle(caster: Entity?) {
     if (caster != null && caster.getAttached(Eyes.GLOW) == EyeGlow.VISIONARY) Eyes.dim(caster)
 }
 
-/** How [watch]'s mind met the blow of a Visionary at [caster]. */
+/** How [watch]'s mind met the blow of a Visionary at [caster]. Asked once per blow: a cue that holds is spent by it. */
 fun guardOf(beyonders: Beyonders, caster: Sequence, watch: Watch): Guard = when {
     gap(beyonders, caster, watch.target) <= -ABOVE_BY -> Guard.ABOVE
-    watch.prepared || Psyche.has(watch.target, Psyche.Mark.CLARITY) -> Guard.PREPARED
+    Cues.steadied(watch.target) -> Guard.HELD
+    watch.prepared -> Guard.PREPARED
     watch.met -> Guard.MET
     else -> Guard.OPEN
 }

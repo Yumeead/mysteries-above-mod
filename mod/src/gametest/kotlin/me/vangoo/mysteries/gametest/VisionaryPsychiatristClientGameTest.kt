@@ -12,6 +12,7 @@ import me.vangoo.mysteries.client.beyonder.ClientMemory
 import me.vangoo.mysteries.client.render.WorldEffects
 import me.vangoo.mysteries.client.screen.AbilityBookScreen
 import me.vangoo.mysteries.pathways.ModPathways
+import me.vangoo.mysteries.pathways.visionary.Cues
 import me.vangoo.mysteries.pathways.visionary.Psyche
 import me.vangoo.mysteries.pathways.visionary.Recollections
 import me.vangoo.mysteries.pathways.visionary.Whereabouts
@@ -238,32 +239,20 @@ class VisionaryPsychiatristClientGameTest : FabricClientGameTest {
             held(context) { context.takeScreenshot("visionary-psychiatrist-51-cue-seed") }
             context.waitTicks(20)
 
-            // Go, at the local player: the Doctor beside them looks at a spot eight blocks off, and with no key pressed
-            // the game walks them there itself.
-            var start = net.minecraft.world.phys.Vec3.ZERO
-            var spot = BlockPos.ZERO
+            // "No pain", in the local player: a blow, and the hearts go numb one after another till none tells anything.
             server.runOnServer<Throwable> { srv ->
                 val me = me(srv, doctorId)
-                val doctor = doctor(srv, doctorId)
-                doctor.teleportTo(me.x + 1.0, me.y, me.z)
-                spot = BlockPos.containing(me.x - 6.0, me.y - 1, me.z + 6.0)
-                doctor.lookAt(EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atCenterOf(spot))
-                val cue = AbilityServices.beyonders.of(doctor.uuid)!!.abilities.first { it.identity.id == "visionary_psychic_cue" } as me.vangoo.mysteries.ability.Ability
-                AbilityServices.modes.select(doctor.uuid, cue, Sequence(7), "go")
-                start = me.position()
+                Cues.plant(me, Cues.Cue.NO_PAIN, doctorId)
+                me.hurtServer(me.level(), me.damageSources().generic(), 13f)
+                check(me.getAttached(Cues.NUMB) == true) { "Тіло не заніміло" }
             }
-            cast(server, doctorId, "visionary_psychic_cue") { doctor(it, doctorId) }
-            context.waitTicks(10)
-            // Where the Doctor's gaze actually landed: the cue's own place, not the spot aimed at.
-            server.runOnServer<Throwable> { srv -> spot = me(srv, doctorId).getAttached(Psyche.SWAY)?.at?.below() ?: error("Підказку «Іди» не посаджено") }
+            context.waitTicks(6)
+            context.takeScreenshot("visionary-psychiatrist-52-numb-coming")
             context.waitTicks(20)
-            context.takeScreenshot("visionary-psychiatrist-52-cue-walk")
-            context.waitTicks(40)
-            server.runOnServer<Throwable> { srv ->
-                val me = me(srv, doctorId)
-                val left = me.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(spot.above()))
-                check(left < 2.5) { "Гравець не дійшов: ${"%.1f".format(left)} бл. до точки, зрушив на ${"%.1f".format(me.position().distanceTo(start))}" }
-            }
+            context.takeScreenshot("visionary-psychiatrist-53-numb")
+            server.runOnServer<Throwable> { srv -> Psyche.cure(me(srv, doctorId)) }
+            context.waitTicks(15)
+            context.takeScreenshot("visionary-psychiatrist-54-numb-over")
         }
     }
 

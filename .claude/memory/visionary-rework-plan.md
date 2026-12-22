@@ -1,6 +1,6 @@
 ---
 name: visionary-rework-plan
-description: "Visionary rework: phases 0–6, the dragon and the Memory tab are committed and pushed on spike/visionary-phase0, not merged to main; left: two-client play, then merge"
+description: "Visionary rework: phases 0–6, the dragon, the northern lights and the Memory tab are merged into main (22.12.2026); then the reading moved onto the body, merged too; left: two-client play"
 metadata:
   node_type: memory
   type: project
@@ -18,8 +18,12 @@ Sky of Spirituality; dream scenes via Door's `carve`). Roster: merges (ScanGaze+
 Awe at Seq 7, Cue becomes Hypnosis at Seq 6 (same identity), Dragon Scale becomes a trait. Seven phases, spikes first.
 
 **Status (22.12.2026):** all ten §10 decisions approved as recommended. Phases 0–6, the Mental Dragon, the phase 7 fixes and the
-Memory tab (§8.10) are committed and pushed on `spike/visionary-phase0`; the branch is **not merged** into main. Recall now replays
+Memory tab (§8.10) are **merged into main** (`f702d98`, from `spike/visionary-phase0`). Recall now replays
 recorded looks. The dragon was redone as one unbroken body standing on the ground (it looks its victim in the eyes) and the Mind World's sky
-as Cirrus-like northern lights (§8.11, 22.12.2026). **User's decision (22.12.2026):** merge into main after the two-client play, not before. That play is all that is left. Frames: `mod/run/screenshots/visionary-*`.
+as Cirrus-like northern lights (§8.11, 22.12.2026). The user had it merged before the two-client play; that play is all that is left. Frames: `mod/run/screenshots/visionary-*`.
 
-**How to apply:** read the doc and `.claude/rules/visionary-pathway.md` before touching the pathway; later phases go on the same branch.
+**After the user played it (22.12.2026):** plan §8.12, merged into main from `feat/visionary-on-the-body`. The user's decisions: a reading shows on the
+body itself, never in a frame or an icon; Recall's haze never follows the body; the Cue must be worth having for both sides, with no
+orders to walk; the skin is never painted over (veins and pallor patches read as dirt), colour is light round the body. Two-client play of these is still to do.
+
+**How to apply:** read the doc and `.claude/rules/visionary-pathway.md` before touching the pathway; later work goes on a new branch from main.

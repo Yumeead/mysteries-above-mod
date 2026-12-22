@@ -102,8 +102,7 @@ object MindWorld {
         if (player.y > SKY) push(player, -SKY_PUSH)
         // A stranger is pressed by the loneliness everywhere here; a Dreamwalker only once fallen into the Sea.
         if (!drainNow || beyonder == null || (dreamwalker && !inSea)) return
-        val drain = if (Psyche.has(player, Psyche.Mark.CLARITY)) SEA_DRAIN / 2 else SEA_DRAIN
-        beyonder.increaseSanityLoss(drain)
+        beyonder.increaseSanityLoss(SEA_DRAIN)
         AbilityServices.statePump.markDirty(player.uuid)
     }
 
