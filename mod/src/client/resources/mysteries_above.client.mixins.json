@@ -19,7 +19,8 @@
     "EchoTintMixin",
     "ZoomFovMixin",
     "BedlessSleepScreenMixin",
-    "AweShakeMixin"
+    "AweShakeMixin",
+    "MindWorldFogMixin"
   ],
   "injectors": {
     "defaultRequire": 1

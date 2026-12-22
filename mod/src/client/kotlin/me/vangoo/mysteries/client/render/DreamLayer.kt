@@ -17,17 +17,16 @@ import kotlin.math.sin
 
 /**
  * What the Mind World shows above its Sea (Visionary plan, §4.1, §6.14): the dream bubbles the server names for this
- * viewer, and the slow curtains of the Sky of Spirituality, which no packet names — they are the world's own.
+ * viewer. The sky over them is [SpiritSky]'s.
  *
  * A bubble is the one exception the plan makes to the pixel rule, like the beam and bent air: a soap film has no edge to
  * put on a grid. It is a translucent sphere, nearly clear where one looks straight through it and dense at the rim, its
- * colour sliding through the oily rainbow with the angle — blended, not added: the Mind World's sky is pale, and added
- * light on it is white on white; inside it the real blocks of the dream stand (the
- * server carves them in). A dream far stronger than the viewer is darker and flickers as one comes near.
+ * colour sliding through the oily rainbow with the angle; inside it the real blocks of the dream stand (the server carves
+ * them in). A dream far stronger than the viewer is darker and flickers as one comes near.
  *
- * The curtains are the second exception: an aurora has no edge either. Each is one unbroken ribbon of soft light,
- * folding and flickering, green at the hem and violet where it melts into the sky; they hang over the dream layer on a
- * grid of their own, so flying under them they pass by.
+ * The curtains are what is left of the northern lights under a shader pack, where [SpiritSky]'s shader never reaches the
+ * screen: each one unbroken ribbon of soft light, folding and flickering, green at the hem and violet where it melts into
+ * the sky.
  */
 object DreamLayer {
 
@@ -60,6 +59,9 @@ object DreamLayer {
         }
     }
 
+    /** How long the Mind World's sky has been moving, for [SpiritSky]: stands still when the game is paused, as the dreams do. */
+    fun seconds(): Float = (clock + Minecraft.getInstance().deltaTracker.getGameTimeDeltaPartialTick(false)) / 20f
+
     fun tick() {
         clock++
         val level = Minecraft.getInstance().level
@@ -84,7 +86,7 @@ object DreamLayer {
         val time = clock + mc.deltaTracker.getGameTimeDeltaPartialTick(false)
         val live = bubbles.values.toList()
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.textBackground()) { pose, buffer ->
-            if (dreaming) curtains(pose, buffer, camera, time)
+            if (dreaming && ShaderPacks.inUse) curtains(pose, buffer, camera, time)
             for (b in live) bubble(pose, buffer, camera, b, time)
         }
     }
@@ -141,7 +143,7 @@ object DreamLayer {
         val right = dir.cross(Vec3(0.0, 1.0, 0.0)).let { if (it.lengthSqr() < 1e-6) Vec3(1.0, 0.0, 0.0) else it.normalize() }
         val up = right.cross(dir)
         val pulse = 0.75f + 0.25f * sin(time * 0.12f + b.at.x.toFloat())
-        // Saturated, unlike the film: on the pale sky of the Mind World a pale light is no light at all.
+        // Saturated, unlike the film: it has to stand out from the northern lights behind it.
         val hue = time * 0.01f + b.at.z.toFloat() * 0.1f
         for ((size, alpha) in listOf(BEACON_HALO to 0.4f, BEACON_CORE to 0.95f)) {
             val h = hue + if (size == BEACON_HALO) 0.33f else 0f

@@ -159,6 +159,10 @@
       },
       {
         "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.VisionarySkyClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.VisionaryMindDragonClientGameTest"
       },
       {

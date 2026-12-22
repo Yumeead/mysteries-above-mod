@@ -8,10 +8,10 @@
     },
     "minecraft:gameplay/respawn_anchor_works": false,
     "minecraft:visual/ambient_light_color": "#b4bcc8",
-    "minecraft:visual/fog_color": "#8e949c",
+    "minecraft:visual/fog_color": "#0d1320",
     "minecraft:visual/fog_end_distance": 192.0,
     "minecraft:visual/fog_start_distance": 16.0,
-    "minecraft:visual/sky_color": "#c3cee2",
+    "minecraft:visual/sky_color": "#0c1120",
     "minecraft:visual/sky_light_color": "#b4bcc8",
     "minecraft:visual/sky_light_factor": 0.0
   },

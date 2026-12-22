@@ -1,8 +1,8 @@
 {
   "attributes": {
-    "minecraft:visual/fog_color": "#8e949c",
-    "minecraft:visual/sky_color": "#c3cee2",
-    "minecraft:visual/water_fog_color": "#5d636b",
+    "minecraft:visual/fog_color": "#0d1320",
+    "minecraft:visual/sky_color": "#0c1120",
+    "minecraft:visual/water_fog_color": "#141b2c",
     "minecraft:visual/water_fog_end_distance": 24.0,
     "minecraft:visual/ambient_particles": [
       {
