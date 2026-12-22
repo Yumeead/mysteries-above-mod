@@ -31,6 +31,11 @@ object Edicts {
         when (payload.kind) {
             EdictKind.BONDS, EdictKind.CROWN -> return Bonds.accept(payload)
             EdictKind.EXILE, EdictKind.IMPRISON, EdictKind.CONFINE -> return Verdicts.accept(payload)
+            EdictKind.LOOSEN -> {
+                Bonds.loosen(payload)
+                Verdicts.loosen(payload)
+                return
+            }
             EdictKind.SEAL -> Unit
         }
         auras.removeAll { it.entity == payload.entity }

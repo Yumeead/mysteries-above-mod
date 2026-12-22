@@ -216,7 +216,7 @@ class DoorToTheUnderworld : ActiveAbility(AbilityIdentity.of("death_door_to_the_
             level.sendParticles(ParticleTypes.SCULK_SOUL, victim.x, victim.y + 0.2, victim.z, 4, 0.3, 0.2, 0.3, 0.01)
             level.sendParticles(ModParticles.glyph(DEATH_COLOR.shade(-0.2)), victim.x, victim.y + 0.5, victim.z, 3, 0.25, 0.3, 0.25, 0.0)
             if (!bound.add(victim.uuid)) continue
-            Restraints.hold(victim, ticks)
+            Restraints.hold(victim, ticks, context.caster)
             context.scheduling.after(ticks) { bound.remove(victim.uuid) }
         }
     }

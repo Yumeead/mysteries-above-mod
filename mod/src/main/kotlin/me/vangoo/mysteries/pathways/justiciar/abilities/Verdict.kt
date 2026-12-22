@@ -124,7 +124,7 @@ class Verdict : ActiveAbility(AbilityIdentity.of("justiciar_verdict")) {
     private fun imprison(context: CastContext, target: LivingEntity) {
         val level = context.level
         edict(level, target, EdictKind.IMPRISON, context.effects.pathwayColor, IMPRISON_TICKS)
-        Restraints.hold(target, IMPRISON_TICKS)
+        Restraints.hold(target, IMPRISON_TICKS, context.caster)
         for (layer in 0 until Edict.IMPRISON_LAYERS) {
             context.scheduling.after(layer * Edict.IMPRISON_LAYER_TICKS) { clang(level, target.position(), 1.4f + 0.2f * layer) }
         }

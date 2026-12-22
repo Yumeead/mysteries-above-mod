@@ -34,7 +34,7 @@ import kotlin.math.sin
  */
 internal object Bonds {
 
-    private class Bond(val entity: Int, val crown: Boolean, val rgb: Int, val ticks: Int) {
+    private class Bond(val entity: Int, val crown: Boolean, val rgb: Int, var ticks: Int) {
         var age = 0
     }
 
@@ -42,6 +42,11 @@ internal object Bonds {
 
     fun accept(payload: WorldEffectPayload.Edict) {
         bonds += Bond(payload.entity, payload.kind == EdictKind.CROWN, payload.color and 0xFFFFFF, payload.ticks)
+    }
+
+    /** The bonds on this body end sooner: they still come apart link by link, only in the packet's ticks. */
+    fun loosen(payload: WorldEffectPayload.Edict) {
+        for (bond in bonds) if (bond.entity == payload.entity) bond.ticks = minOf(bond.ticks, bond.age + payload.ticks)
     }
 
     fun tick() {

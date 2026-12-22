@@ -799,6 +799,9 @@ enum class EdictKind {
 
     /** Verdict, Confinement: a transparent cell round where the target stood, rippling where it is struck. */
     CONFINE,
+
+    /** Nothing of its own: whatever holds the body (chains, ring, walls) comes apart in this many ticks. */
+    LOOSEN,
 }
 
 /**

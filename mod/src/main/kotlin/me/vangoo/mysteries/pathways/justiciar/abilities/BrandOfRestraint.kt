@@ -51,7 +51,7 @@ class BrandOfRestraint : ActiveAbility(AbilityIdentity.of("justiciar_brand_of_re
         }
         if (beyonder) context.scheduling.after(Edict.CROWN_SNAP) { clang(context.level, at) }
 
-        Restraints.hold(target, DURATION_TICKS)
+        Restraints.hold(target, DURATION_TICKS, context.caster)
         return AbilityOutcome.Done()
     }
 

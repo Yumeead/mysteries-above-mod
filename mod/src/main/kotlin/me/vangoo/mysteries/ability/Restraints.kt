@@ -50,7 +50,8 @@ object Restraints {
         AttachmentRegistry.create(modId("restrained")) { it.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly()) }
     }
 
-    private class Hold(val body: LivingEntity, var until: Long, val anchor: Vec3)
+    /** [binder] — whose physical bonds these are; `null` when it is the mind or the shock that holds, not a bond. */
+    private class Hold(val body: LivingEntity, var until: Long, val anchor: Vec3, var binder: UUID?, var loosened: Boolean = false)
 
     private val holds = HashMap<UUID, Hold>()
 
@@ -67,16 +68,25 @@ object Restraints {
         AttackBlockCallback.EVENT.register { player, _, _, _, _ -> if (isRestrained(player)) InteractionResult.FAIL else InteractionResult.PASS }
     }
 
-    /** Binds [body] for [ticks] from now, or longer if it is bound already. */
-    fun hold(body: LivingEntity, ticks: Int) {
+    /**
+     * Binds [body] for [ticks] from now, or longer if it is bound already. [binder] is given for bonds one could open
+     * — chains, walls, earth, hands — and left out for a stupor, a sleep or a stun: there is nothing there to unlock.
+     */
+    fun hold(body: LivingEntity, ticks: Int, binder: LivingEntity? = null) {
         val server = body.level().server ?: return
         val until = server.tickCount.toLong() + ticks
         val held = holds[body.uuid]
         if (held != null && held.body === body) {
-            held.until = maxOf(held.until, until)
+            if (until <= held.until) return
+            held.until = until
+            // Somebody else's bonds over the first ones are new bonds, with a lock of their own.
+            if (held.binder != binder?.uuid) {
+                held.binder = binder?.uuid
+                held.loosened = false
+            }
             return
         }
-        holds[body.uuid] = Hold(body, until, body.position())
+        holds[body.uuid] = Hold(body, until, body.position(), binder?.uuid)
         body.setAttached(BOUND, true)
         // Whatever it was doing with its hands stops: a drawn bow, a meal, a raised shield.
         body.stopUsingItem()
@@ -88,6 +98,23 @@ object Restraints {
     fun release(body: Entity) {
         holds.remove(body.uuid)
         body.removeAttached(BOUND)
+    }
+
+    /** Whose bonds hold [body]; `null` — it is free, or what holds it is no bond. */
+    fun binderOf(body: Entity): UUID? = holds[body.uuid]?.binder
+
+    /**
+     * Opens the bonds on [body] a little: what is left of the hold is halved, once for one hold. Returns how many ticks
+     * are left now, or `null` — there is nothing to open, or it has been opened already.
+     */
+    fun loosen(body: LivingEntity): Int? {
+        val hold = holds[body.uuid] ?: return null
+        val now = body.level().server?.tickCount?.toLong() ?: return null
+        if (hold.binder == null || hold.loosened) return null
+        hold.loosened = true
+        val left = ((hold.until - now) / 2).coerceAtLeast(1)
+        hold.until = now + left
+        return left.toInt()
     }
 
     /** Whether [entity] is bound now; on the client, true only for the local player's own bonds. */

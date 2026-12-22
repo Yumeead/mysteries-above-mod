@@ -39,7 +39,7 @@ import kotlin.math.sqrt
  */
 internal object Verdicts {
 
-    private class Standing(val kind: EdictKind, val entity: Int, val rgb: Int, val ticks: Int, val at: Vec3) {
+    private class Standing(val kind: EdictKind, val entity: Int, val rgb: Int, var ticks: Int, val at: Vec3) {
         var age = 0
     }
 
@@ -65,6 +65,11 @@ internal object Verdicts {
     fun accept(payload: WorldEffectPayload.Edict) {
         val entity = Minecraft.getInstance().level?.getEntity(payload.entity) ?: return
         standing += Standing(payload.kind, payload.entity, payload.color and 0xFFFFFF, payload.ticks, entity.position())
+    }
+
+    /** The walls closed round this body give way sooner. */
+    fun loosen(payload: WorldEffectPayload.Edict) {
+        for (edict in standing) if (edict.kind == EdictKind.IMPRISON && edict.entity == payload.entity) edict.ticks = minOf(edict.ticks, edict.age + payload.ticks)
     }
 
     fun accept(payload: WorldEffectPayload.Lash) {
