@@ -91,11 +91,11 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("fool_divination_arts"))
     override val icon: ItemStack get() = ItemStack(Items.IRON_CHAIN)
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ворожіння: інструмент у руці обирає спосіб, екран «Питання» — питання чи ціль.\n" +
-            "▪ Золотий самородок — монета: так чи ні; $COIN_COST духовності, відкат $COIN_COOLDOWN с\n" +
-            "▪ Залізний ланцюг — маятник тягнеться до цілі ~15 с; ${COIN_COST + PENDULUM_EXTRA} + $PENDULUM_UPKEEP/с, відкат $PENDULUM_COOLDOWN с\n" +
-            "▪ Ліжко вночі — сон-провидіння: сіре видіння біля цілі; ${COIN_COST + DREAM_EXTRA} духовності й глузд, раз на ніч\n" +
-            "▪ Про сильнішого — туманно або віддача; що більше втрачено глузду, то частіше брехня",
+        "Ворожіння: інструмент у руці обирає спосіб, екран «Питання» задає питання чи ціль.\n" +
+            "▪ Монета (золотий самородок): так чи ні; $COIN_COST духовності, відкат $COIN_COOLDOWN с\n" +
+            "▪ Маятник (залізний ланцюг) тягнеться до цілі ~15 с; ${COIN_COST + PENDULUM_EXTRA} + $PENDULUM_UPKEEP/с, відкат $PENDULUM_COOLDOWN с\n" +
+            "▪ Сон-провидіння (ліжко вночі): сіре видіння біля цілі; ${COIN_COST + DREAM_EXTRA} духовності й глузд, раз на ніч\n" +
+            "▪ Про сильнішого відповідь туманна або б'є віддачею; що більше втрачено глузду, то частіше брехня",
     )
 
     override fun cast(context: CastContext): AbilityOutcome = when {
@@ -111,9 +111,9 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("fool_divination_arts"))
             context.caster.uuid,
             Component.literal("Питання: чим ворожити"),
             listOf(
-                Component.literal("Монета — візьміть золотий самородок у руку"),
-                Component.literal("Маятник духу — візьміть залізний ланцюг у руку"),
-                Component.literal("Сон-провидіння — ляжте в ліжко вночі"),
+                Component.literal("Монета: візьміть золотий самородок у руку"),
+                Component.literal("Маятник духу: візьміть залізний ланцюг у руку"),
+                Component.literal("Сон-провидіння: ляжте в ліжко вночі"),
             ),
         ) { _, _ -> }
         return AbilityOutcome.Awaiting()
@@ -164,10 +164,10 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("fool_divination_arts"))
                         backlash(beyonders, messaging, seer, about)
                         Component.literal("Монета розсипалась на порох")
                     }
-                    Clarity.FOGGY -> Component.literal("Монета стала на ребро — дух не відповідає")
+                    Clarity.FOGGY -> Component.literal("Монета стала на ребро, дух не відповідає")
                     Clarity.TRUE -> {
                         val yes = truth(seer, ask, facing).let { if (lies(beyonders, seer)) !it else it }
-                        Component.literal(if (yes) "Герб — так" else "Решка — ні")
+                        Component.literal(if (yes) "Герб: так" else "Решка: ні")
                     }
                 }
                 // Read a couple of steps ahead, where the coin fell — not in the Seer's face.
@@ -359,7 +359,7 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("fool_divination_arts"))
             val beyonder = beyonders.of(sleeper.uuid) ?: return@session
             val goal = mark.where(sleeper)
             if (goal == null) {
-                messaging.hint(sleeper, Component.literal("Сон не знаходить дороги — це в іншому світі"), Fizzle.NONE)
+                messaging.hint(sleeper, Component.literal("Сон не знаходить дороги: це в іншому світі"), Fizzle.NONE)
                 return@session
             }
             if (!beyonder.payUpkeep(DREAM_EXTRA)) {

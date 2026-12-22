@@ -43,7 +43,7 @@ class SeaMemory : ActiveAbility(AbilityIdentity.of("tyrant_sea_memory")) {
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Заряджає компас у вашій руці: він назавжди вказує на це місце, без потреби в лодестоні.\n" +
-            "▪ Носіть кілька компасів — кожен пам'ятає своє місце\n" +
+            "▪ Носіть кілька компасів, кожен пам'ятає своє місце\n" +
             "▪ Перейменуйте компас у кузні, щоб не плутати позначки",
     )
 

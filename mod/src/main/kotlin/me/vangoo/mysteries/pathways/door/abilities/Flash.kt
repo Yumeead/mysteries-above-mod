@@ -63,7 +63,7 @@ class Flash : ActiveAbility(AbilityIdentity.of("door_flash")) {
         )
 
         return AbilityOutcome.done(
-            if (blinded.isEmpty()) "Спалах — і вас немає" else "Спалах осліпив ${blinded.size}; вас немає",
+            if (blinded.isEmpty()) "Спалах, і вас немає" else "Спалах осліпив ${blinded.size}; вас немає",
         )
     }
 

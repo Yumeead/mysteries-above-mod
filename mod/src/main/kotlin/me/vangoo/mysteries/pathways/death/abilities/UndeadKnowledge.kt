@@ -50,7 +50,7 @@ class UndeadKnowledge : ActiveAbility(AbilityIdentity.of("death_undead_knowledge
     private val marks = HashMap<UUID, Subscription>()
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Дивитесь на нежить — знаходите її слабке місце. Дивитесь на землю — читаєте, хто тут помер і від чого.\n" +
+        "Дивитесь на нежить і знаходите її слабке місце. Дивитесь на землю і читаєте, хто тут помер і від чого.\n" +
             "▪ Слабке місце: ваша шкода ×${"%.2f".format(CorpseCollectorLore.markDamageMultiplier(sequence))} " +
             "на ${CorpseCollectorLore.markDurationSeconds(sequence)} с, дальність ${CorpseCollectorLore.markRange(sequence).toInt()} бл.\n" +
             "▪ Розтин: смерті в радіусі ${CorpseCollectorLore.autopsyRadius(sequence).toInt()} бл. " +
@@ -86,7 +86,7 @@ class UndeadKnowledge : ActiveAbility(AbilityIdentity.of("death_undead_knowledge
         context.messaging.tell(
             context.caster,
             Component.literal(
-                "☠ ${target.name.string}: ${"%.0f".format(target.health)} ❤ — слабке місце знайдено " +
+                "☠ ${target.name.string}: ${"%.0f".format(target.health)} ❤, слабке місце знайдено " +
                     "(шкода ×${"%.2f".format(multiplier)})\n  Стан: $ailments",
             ),
         )
@@ -103,14 +103,14 @@ class UndeadKnowledge : ActiveAbility(AbilityIdentity.of("death_undead_knowledge
             CorpseCollectorLore.autopsyRadius(sequence),
             CorpseCollectorLore.autopsyWindowSeconds(sequence) * TICKS_PER_SECOND,
         ).take(CorpseCollectorLore.autopsyMaxRecords(sequence))
-        if (deaths.isEmpty()) return AbilityOutcome.failed("Тут ніхто не вмирав — розтинати нічого")
+        if (deaths.isEmpty()) return AbilityOutcome.failed("Тут ніхто не вмирав, розтинати нічого")
 
         val caster = context.caster
         val lines = deaths.joinToString("\n") { trace ->
             val minutes = DeathTraces.ticksAgo(trace) / (60 * TICKS_PER_SECOND)
             "  • ${trace.message.string} (${if (minutes == 0L) "щойно" else "$minutes хв тому"})"
         }
-        context.messaging.tell(caster, Component.literal("☠ Розтин — смертей поблизу: ${deaths.size}\n$lines"))
+        context.messaging.tell(caster, Component.literal("☠ Розтин. Смертей поблизу: ${deaths.size}\n$lines"))
 
         // Each grave smoulders for the caster alone for a few seconds, then goes cold.
         var pulses = 0

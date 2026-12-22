@@ -50,8 +50,8 @@ class Notarization : ActiveAbility(AbilityIdentity.of("sun_notarization")) {
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Присівши й дивлячись на ціль, засвідчуєте її стан.\n" +
-            "▪ Нечисті — Анулювання: усі її здібності йдуть у відкат на ${silence(sequence)} с\n" +
-            "▪ Решті — Засвідчення: Сила й Опір на ${amplify(sequence)} с\n" +
+            "▪ Анулювання для нечисті: усі її здібності йдуть у відкат на ${silence(sequence)} с\n" +
+            "▪ Засвідчення для решти: Сила й Опір на ${amplify(sequence)} с\n" +
             "▪ Потрібно присісти; дальність ${RANGE.toInt()} бл.",
     )
 

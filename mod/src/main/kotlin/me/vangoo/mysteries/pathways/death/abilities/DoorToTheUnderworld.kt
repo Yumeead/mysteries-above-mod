@@ -72,12 +72,12 @@ class DoorToTheUnderworld : ActiveAbility(AbilityIdentity.of("death_door_to_the_
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Ви ставите двері до Загробного Світу туди, куди дивитесь (до ${GatekeeperLore.doorPlacementRange(sequence).toInt()} бл.), на $GATE_SECONDS с.\n" +
-            "▪ Присід + застосування — змінити режим\n" +
-            "▪ Волочіння: тягне все на ${GatekeeperLore.dragGateAoeRadius(sequence).toInt()} бл.; хто дійде до порогу — проковтнутий " +
-            "(гравець — у Загробний Світ на ${SWALLOW_SECONDS} с, напівмертва істота — назавжди)\n" +
+            "▪ Присід + застосування: змінити режим\n" +
+            "▪ Волочіння: тягне все на ${GatekeeperLore.dragGateAoeRadius(sequence).toInt()} бл.; поріг ковтає того, хто дійде " +
+            "(гравця у Загробний Світ на ${SWALLOW_SECONDS} с, напівмертву істоту назавжди)\n" +
             "▪ Очищення: ковтає ворожі снаряди й отруйні хмари, змиває шкідливі ефекти й вогонь (${GatekeeperLore.purgeRadius(sequence).toInt()} бл.)\n" +
             "▪ Скута: руки з-під землі тримають усіх поруч (${GatekeeperLore.bindRadius(sequence).toInt()} бл.)\n" +
-            "▪ Сходження: Загробний Світ проступає на ${GatekeeperLore.descendRadius(sequence).toInt()} бл. на ${GatekeeperLore.descendDurationSeconds(sequence)} с — " +
+            "▪ Сходження: Загробний Світ проступає на ${GatekeeperLore.descendRadius(sequence).toInt()} бл. на ${GatekeeperLore.descendDurationSeconds(sequence)} с, " +
             "ворогам темрява й Тління, вашим слугам +${(GatekeeperLore.DESCEND_UNDEAD_DAMAGE_BONUS * 100).toInt()}% шкоди, вам лікування",
     )
 

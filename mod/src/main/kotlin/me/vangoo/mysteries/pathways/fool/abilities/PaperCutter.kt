@@ -50,7 +50,7 @@ class PaperCutter : ActiveAbility(IDENTITY), PaperThrower {
     private val lastThrowTick = ConcurrentHashMap<UUID, Long>()
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Тримаючи звичайний папір, кидайте його (ПКМ) — паперовий кинджал завдає " +
+        "Тримаючи звичайний папір, кидайте його (ПКМ): паперовий кинджал завдає " +
             "${PaperThrowDamage.damageFor(sequence)} шкоди. Безкоштовно, відкат 0.5 с.\n" +
             if (sequence.level <= WEAPON_UNLOCK_SEQUENCE) {
                 "▪ Каст із бляз-рудом/палицею/цеглою в руці плете з паперу " +

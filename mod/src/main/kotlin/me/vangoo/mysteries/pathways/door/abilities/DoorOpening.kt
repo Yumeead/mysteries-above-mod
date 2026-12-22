@@ -61,7 +61,7 @@ class DoorOpening : ActiveAbility(AbilityIdentity.of("door_opening")) {
             "▪ Стіна до ${thickness(sequence)} бл. завтовшки\n" +
             (
                 if (sequence.level <= SHARED_FROM_SEQUENCE) {
-                    "▪ Прохід лишається на ${PORTAL_TICKS / TICKS_PER_SECOND} с — крізь нього " +
+                    "▪ Прохід лишається на ${PORTAL_TICKS / TICKS_PER_SECOND} с, крізь нього " +
                         "пройде будь-хто поблизу\n"
                 } else {
                     "▪ З Посл. $SHARED_FROM_SEQUENCE прохід лишається відкритим для інших\n"

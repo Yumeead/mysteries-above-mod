@@ -69,7 +69,7 @@ class SuperiorObservation :
     override fun description(sequence: Sequence): Component = Component.literal(
         buildString {
             append("Цінне саме впадає вам у око.\n")
-            append("▪ Руда за $ORE_RADIUS бл. тягне порошинку в свій бік — бачите тільки ви\n")
+            append("▪ Руда за $ORE_RADIUS бл. тягне порошинку в свій бік, бачите це тільки ви\n")
             append("▪ Кишені гравців за ${POCKET_RADIUS.toInt()} бл. читаються самі")
             if (sequence.level <= GAZE_TIER) {
                 append("\n▪ Погляд на істоту за ${GAZE_RANGE.toInt()} бл. читає її намір: ")
@@ -145,7 +145,7 @@ class SuperiorObservation :
         if (marked == 0) return
         context.messaging.actionBar(
             context.caster,
-            Component.literal("Схованок поблизу: $marked, найбагатша — ${richness(richest)}"),
+            Component.literal("Схованок поблизу: $marked, найбагатша: ${richness(richest)}"),
         )
     }
 
@@ -262,15 +262,15 @@ class SuperiorObservation :
         val target = context.targeting.lookingAt(GAZE_RANGE) ?: return false
         val line = StringBuilder(target.name.string)
 
-        line.append(if (aimingAt(target, context.caster)) " — цілиться у вас" else " — вас не бачить")
+        line.append(if (aimingAt(target, context.caster)) ", цілиться у вас" else ", вас не бачить")
 
         val other = context.beyonders.of(target)
         if (other != null) {
             line.append(
                 if (other.sequenceLevel >= context.sequence.level) {
-                    " · Потойбічний: ${other.pathway.name}, Посл. ${other.sequenceLevel}"
+                    ", Потойбічний: ${other.pathway.name}, Посл. ${other.sequenceLevel}"
                 } else {
-                    " · Потойбічний, але глибше не розгледіти"
+                    ", Потойбічний, але глибше не розгледіти"
                 },
             )
         }
@@ -286,7 +286,7 @@ class SuperiorObservation :
     private fun readPockets(context: AbilityContext) {
         val lines = context.targeting.playersNear(POCKET_RADIUS).mapNotNull { neighbour ->
             val goods = valuablesOf(neighbour)
-            if (goods.isEmpty()) null else "${neighbour.name.string} — ${goods.joinToString(", ")}"
+            if (goods.isEmpty()) null else "${neighbour.name.string}: ${goods.joinToString(", ")}"
         }
         if (lines.isEmpty()) return
         context.messaging.actionBar(

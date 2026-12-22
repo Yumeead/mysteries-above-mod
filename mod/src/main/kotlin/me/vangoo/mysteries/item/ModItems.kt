@@ -79,7 +79,7 @@ object ModItems {
                 listOf(
                     Component.literal("Шлях: $pathwayName"),
                     Component.literal("Послідовність: $sequence"),
-                    Component.literal("Згущена сила Потойбічного. Пити не можна — це складник."),
+                    Component.literal("Згущена сила Потойбічного. Пити не можна: це складник."),
                 ),
             ),
         )

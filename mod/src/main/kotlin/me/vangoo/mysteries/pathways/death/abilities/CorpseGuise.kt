@@ -120,7 +120,7 @@ class CorpseGuise : ActiveAbility(AbilityIdentity.of("death_corpse_guise")) {
                     // Someone removed the shell (a command, a void): the guise falls rather than
                     // going on charging for nothing.
                     if (!shell.isAlive) {
-                        messaging.actionBar(wearer, Component.literal("☠ Оболонку знищено — личина спала"))
+                        messaging.actionBar(wearer, Component.literal("☠ Оболонку знищено, личина спала"))
                         scheduling.stop(ownerId, ability.identity)
                         return@sustain
                     }
@@ -129,7 +129,7 @@ class CorpseGuise : ActiveAbility(AbilityIdentity.of("death_corpse_guise")) {
                     if (wearer.hasEffect(MobEffects.HUNGER)) wearer.removeEffect(MobEffects.HUNGER)
                     if (shell.isOnFire) wearer.igniteForSeconds(SUN_FIRE_SECONDS)
                 }
-                if (end == SessionEnd.EXHAUSTED) owner?.let { messaging.actionBar(it, Component.literal("✗ Духовність вичерпана — личина спадає")) }
+                if (end == SessionEnd.EXHAUSTED) owner?.let { messaging.actionBar(it, Component.literal("✗ Духовність вичерпана, личина спадає")) }
             } finally {
                 guise.cancel()
                 kinship.cancel()
@@ -140,7 +140,7 @@ class CorpseGuise : ActiveAbility(AbilityIdentity.of("death_corpse_guise")) {
                 }
             }
         }
-        return AbilityOutcome.done("☠ Ви прикинулись мерцем — інші бачать зомбі")
+        return AbilityOutcome.done("☠ Ви прикинулись мерцем: інші бачать зомбі")
     }
 
     /**

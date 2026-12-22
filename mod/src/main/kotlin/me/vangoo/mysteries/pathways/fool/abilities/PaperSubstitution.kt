@@ -62,9 +62,9 @@ class PaperSubstitution : ActiveAbility(AbilityIdentity.of("fool_paper_substitut
     private val absorbSubscriptions = ConcurrentHashMap<UUID, Subscription>()
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "ПКМ — складає партію з ${DollBatch.dollsPerCast(sequence)} ляльок " +
+        "ПКМ складає партію з ${DollBatch.dollsPerCast(sequence)} ляльок " +
             "(${DollBatch.paperCost(sequence)} паперу, накопичуються до ${DollBatch.maxStored(sequence)}).\n" +
-            "▪ Shift+ПКМ — вмикає/вимикає захист: важкий удар поглинає лялька, ви телепортуєтесь поруч",
+            "▪ Shift+ПКМ вмикає або вимикає захист: важкий удар поглинає лялька, ви телепортуєтесь поруч",
     )
 
     override fun cast(context: CastContext): AbilityOutcome =
@@ -79,7 +79,7 @@ class PaperSubstitution : ActiveAbility(AbilityIdentity.of("fool_paper_substitut
             return AbilityOutcome.Awaiting()
         }
         if (dollsOf(context) <= 0) {
-            return AbilityOutcome.failed("Немає ляльок — спершу складіть партію")
+            return AbilityOutcome.failed("Немає ляльок, спершу складіть партію")
         }
 
         protecting.add(casterId)
@@ -138,7 +138,7 @@ class PaperSubstitution : ActiveAbility(AbilityIdentity.of("fool_paper_substitut
         if (dolls <= 0) {
             protecting.remove(casterId)
             absorbSubscriptions.remove(casterId)?.cancel()
-            context.messaging.hint(caster, Component.literal("Ляльки скінчились — захист знято"), Fizzle.NONE)
+            context.messaging.hint(caster, Component.literal("Ляльки скінчились, захист знято"), Fizzle.NONE)
         }
         return true
     }

@@ -47,8 +47,8 @@ class SpiritWorldKnowledge :
         context.messaging.actionBar(
             context.caster,
             Component.literal(
-                "✦ $kind ${target.name.string} — ${"%.0f".format(target.health)} ❤ · слабке місце: ${weakness(target)}" +
-                    (master?.let { " · служить: $it" } ?: ""),
+                "✦ $kind ${target.name.string}: ${"%.0f".format(target.health)} ❤, слабке місце: ${weakness(target)}" +
+                    (master?.let { ", служить: $it" } ?: ""),
             ),
         )
     }

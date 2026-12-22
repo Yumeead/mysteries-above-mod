@@ -76,7 +76,7 @@ class Spellcasting : ActiveAbility(AbilityIdentity.of("whitetower_spellcasting")
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Тримайте книгу із замовлянням — мод знайде в тексті слова сили.\n" +
+        "Тримайте книгу із замовлянням, мод знайде в тексті слова сили.\n" +
             "▪ Форма: ${Shape.entries.joinToString(", ") { it.label.lowercase() }}\n" +
             "▪ Стихія: ${Element.entries.joinToString(", ") { it.label }}\n" +
             "▪ Підсилення: сильно, далеко, довго (повторення додає ще)\n" +
@@ -295,11 +295,11 @@ class Spellcasting : ActiveAbility(AbilityIdentity.of("whitetower_spellcasting")
 
         fun summary(): String = buildString {
             append(shape.label)
-            element?.let { append(" · ").append(it.label) }
-            if (power > 0) append(" · сильно ×").append(power)
-            if (reachWords > 0) append(" · далеко ×").append(reachWords)
-            if (lengthWords > 0) append(" · довго ×").append(lengthWords)
-            append(" · ").append(cost).append(" духовності")
+            element?.let { append(", ").append(it.label) }
+            if (power > 0) append(", сильно ×").append(power)
+            if (reachWords > 0) append(", далеко ×").append(reachWords)
+            if (lengthWords > 0) append(", довго ×").append(lengthWords)
+            append(", ").append(cost).append(" духовності")
         }
 
         companion object {

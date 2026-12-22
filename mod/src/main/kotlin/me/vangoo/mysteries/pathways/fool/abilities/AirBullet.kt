@@ -51,7 +51,7 @@ class AirBullet : ActiveAbility(AbilityIdentity.of("fool_air_bullet")) {
     override fun description(sequence: Sequence): Component = Component.literal(
         "Стискає повітря в кулю й стріляє нею з пальця в ціль під прицілом. Куля летить, а стіна її зупиняє.\n" +
             "▪ Шкода ${damageFor(sequence)}, дальність ${MAX_RANGE.toInt()} бл.\n" +
-            "▪ Присід — посилений постріл: x2 шкода й вартість",
+            "▪ Присід: посилений постріл, подвійні шкода й вартість",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {

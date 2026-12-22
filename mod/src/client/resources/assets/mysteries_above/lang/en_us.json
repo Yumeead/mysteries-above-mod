@@ -280,7 +280,7 @@
   "book.mysteries_above.sanity.extreme": "On the brink",
   "book.mysteries_above.sanity.chance": ", backlash on use: %s%%",
   "book.mysteries_above.acting.missing": "Not tracked by the mod yet",
-  "book.mysteries_above.always_on": "Always active — no key needed",
+  "book.mysteries_above.always_on": "Always active, no key needed",
   "book.mysteries_above.keys_hint": "Click a row to assign a key",
   "book.mysteries_above.keys_group": "Group: %s",
   "book.mysteries_above.keys_empty": "This group has no abilities that take a key",
@@ -386,7 +386,7 @@
   "hud.mysteries_above.instant": "Зміни застосовуються одразу",
   "hud.mysteries_above.reset_one": "Скинути цей елемент",
   "hud.mysteries_above.reset_all": "Скинути все",
-  "hud.mysteries_above.drag_hint": "Середина — рух · край — розмір · Tab — вибір · стрілки — зсув",
+  "hud.mysteries_above.drag_hint": "Середина: рух, край: розмір, Tab: вибір, стрілки: зсув",
   "hud.mysteries_above.overlap": "Елементи накладаються. Перемістіть підсвічений блок.",
   "hud.mysteries_above.part.flask": "Духовність",
   "hud.mysteries_above.part.bar": "Духовність",
@@ -428,6 +428,6 @@
   "hud.mysteries_above.aux_live": "Indicators show your current state.",
   "hud.mysteries_above.aux_zero": "Zero values remain visible.",
   "hud.mysteries_above.part.auxiliary": "Additional indicators",
-  "hud.mysteries_above.panel_drag_hint": "Mouse: move · Tab: select · Arrows: nudge",
+  "hud.mysteries_above.panel_drag_hint": "Mouse: move, Tab: select, Arrows: nudge",
   "hud.mysteries_above.scroll_hint": "Scroll: mouse wheel or PgUp/PgDn"
 }

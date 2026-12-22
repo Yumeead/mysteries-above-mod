@@ -39,11 +39,11 @@ class Singing : ActiveAbility(AbilityIdentity.of("tyrant_singing")) {
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Голос б'є духовно — крізь стіни й затулені вуха, у радіусі ${RADIUS.toInt()} бл.\n" +
+        "Голос б'є духовно, крізь стіни й затулені вуха, у радіусі ${RADIUS.toInt()} бл.\n" +
             "▪ Чарівний спів: вороги марніють, ваша шкода +${(CHARM_AMPLIFY * 100 - 100).toInt()}%\n" +
             "▪ Какофонія: моби кидаються один на одного, гравці слабнуть\n" +
             "▪ Громовий Рев: усіх відкидає, моби тікають, гравців накриває пітьма\n" +
-            "▪ Shift+каст — перемкнути голос",
+            "▪ Shift+каст: перемкнути голос",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {

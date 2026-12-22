@@ -29,7 +29,7 @@ class DeathSight :
     override val displayName: Component = Component.literal("Бачення духів")
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ваша природа сама бачить духовні тіла — без жодного напруження.\n" +
+        "Ваша природа сама бачить духовні тіла, без жодного напруження.\n" +
             "▪ Невидиме видає себе димком душі в радіусі ${CorpseCollectorLore.deathSightRange(sequence).toInt()} бл.\n" +
             "▪ Димок бачите лише ви",
     )

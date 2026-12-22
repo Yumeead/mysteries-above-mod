@@ -47,7 +47,7 @@ class AbilityTheft : ActiveAbility(ConceptualTheft.key("capacity")) {
     private enum class Capacity(val label: String, val loss: String) {
         FLIGHT("політ", "Небо більше вас не тримає"),
         LEGS("ходу", "Ноги перестали слухатись"),
-        VOICE("голос", "Слова застрягли — сили не відгукуються"),
+        VOICE("голос", "Слова застрягли, сили не відгукуються"),
     }
 
     override val displayName: Component = Component.literal("Крадіжка здатності")
@@ -57,9 +57,9 @@ class AbilityTheft : ActiveAbility(ConceptualTheft.key("capacity")) {
     override fun cooldownSeconds(sequence: Sequence): Int = ConceptualTheft.COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ви забираєте не силу, а вміння — те, яким ціль саме користується.\n" +
+        "Ви забираєте не силу, а вміння: те, яким ціль саме користується.\n" +
             "▪ Ціль під поглядом, до ${ConceptualTheft.RANGE.toInt()} бл.\n" +
-            "▪ У повітрі — політ, у русі — хода, на місці — голос (і сили разом із ним)\n" +
+            "▪ У повітрі політ, у русі хода, на місці голос (і сили разом із ним)\n" +
             "▪ Триває ${holdTicks(sequence) / TICKS_PER_SECOND} с; забране працює у вас\n" +
             "▪ Займає ваш єдиний слот украденого\n" +
             "▪ Відкат ${ConceptualTheft.COOLDOWN_SECONDS} с",

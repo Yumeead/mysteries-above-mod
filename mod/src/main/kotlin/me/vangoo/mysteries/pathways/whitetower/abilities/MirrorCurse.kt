@@ -45,7 +45,7 @@ class MirrorCurse : ActiveAbility(AbilityIdentity.of("whitetower_mirror_curse"))
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Латунне дзеркало показує цілі її власні рани — і вони відкриваються знову.\n" +
+        "Латунне дзеркало показує цілі її власні рани, і вони відкриваються знову.\n" +
             "▪ Шкода: ${damageOf(sequence, 0f)} + ${(MISSING_HEALTH_FACTOR * 100).roundToInt()}% " +
             "від утраченого ціллю здоров'я\n" +
             "▪ Умова: ціль мусить бути поранена, у межах ${RANGE.toInt()} бл.",
@@ -57,7 +57,7 @@ class MirrorCurse : ActiveAbility(AbilityIdentity.of("whitetower_mirror_curse"))
 
         val missing = target.maxHealth - target.health
         if (missing < MIN_WOUND) {
-            return AbilityOutcome.failed("${target.name.string} неушкоджений — дзеркало порожнє")
+            return AbilityOutcome.failed("${target.name.string} неушкоджений, дзеркало порожнє")
         }
 
         val damage = damageOf(context.sequence, missing)

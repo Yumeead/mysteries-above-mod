@@ -62,11 +62,11 @@ class Decryption : ActiveAbility(AbilityIdentity.of("error_decryption")) {
             .coerceAtLeast(MIN_COOLDOWN_SECONDS)
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ви читаєте те, що інші лишили по собі. Що читати — обирає ваш погляд.\n" +
-            "▪ Жива ціль — її стан і чи бралась вона за силу\n" +
-            "▪ Блок — хто тут був і куди пішов\n" +
-            "▪ Річ у руці — що вона насправді несе\n" +
-            "▪ Порожнеча перед вами — усе таємне в межах ${ZONE_RADIUS} бл.\n" +
+        "Ви читаєте те, що інші лишили по собі. Що читати, обирає ваш погляд.\n" +
+            "▪ Жива ціль: її стан і чи бралась вона за силу\n" +
+            "▪ Блок: хто тут був і куди пішов\n" +
+            "▪ Річ у руці: що вона насправді несе\n" +
+            "▪ Порожнеча перед вами: усе таємне в межах ${ZONE_RADIUS} бл.\n" +
             "▪ Глибина відповіді залежить від того, скільки слідів існує: " +
             "${threshold(DEPTH_1, sequence)} / ${threshold(DEPTH_2, sequence)} / " +
             "${threshold(DEPTH_3, sequence)}\n" +
@@ -114,7 +114,7 @@ class Decryption : ActiveAbility(AbilityIdentity.of("error_decryption")) {
         if (depth >= 3) {
             val sanity = context.beyonders.of(target)?.sanityLoss
             lines += when {
-                sanity == null -> "розум звичайний — тут нема чого зриватись"
+                sanity == null -> "розум звичайний, тут нема чого зриватись"
                 sanity.isExtreme() || sanity.isCritical() -> "розум на межі зриву"
                 sanity.isSevere() || sanity.isSerious() -> "розум помітно розхитаний"
                 else -> "розум тримається"
@@ -144,7 +144,7 @@ class Decryption : ActiveAbility(AbilityIdentity.of("error_decryption")) {
                 lines += "і зараз він за ${walker.position().distanceTo(Vec3.atCenterOf(pos)).roundToInt()} бл. звідси"
                 trail(context, Vec3.atCenterOf(pos), walker.position().add(0.0, 1.0, 0.0))
             } else {
-                lines += "але слід уривається — його тут уже немає"
+                lines += "але слід уривається: його тут уже немає"
             }
         }
 
@@ -170,9 +170,9 @@ class Decryption : ActiveAbility(AbilityIdentity.of("error_decryption")) {
         if (brew != null) {
             val pathway = brew.resolvePathway()
             lines += if (pathway == null) {
-                "у пляшці — шлях, якого цей світ ще не знає: ${brew.pathway}, Посл. ${brew.sequence}"
+                "у пляшці шлях, якого цей світ ще не знає: ${brew.pathway}, Посл. ${brew.sequence}"
             } else {
-                "у пляшці: ${pathway.name}, Посл. ${brew.sequence} — ${pathway.sequenceName(brew.sequence)}"
+                "у пляшці: ${pathway.name}, Посл. ${brew.sequence}, ${pathway.sequenceName(brew.sequence)}"
             }
             if (depth >= 2 && pathway != null) {
                 val roster = pathway.abilitiesFor(brew.sequence)
@@ -192,7 +192,7 @@ class Decryption : ActiveAbility(AbilityIdentity.of("error_decryption")) {
             }
         } else {
             lines += if (patches == 0) {
-                "ця річ не приховує нічого — вона рівно те, чим здається"
+                "ця річ не приховує нічого: вона рівно те, чим здається"
             } else {
                 "ця річ несе прихованого: $patches"
             }

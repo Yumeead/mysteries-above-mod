@@ -99,7 +99,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Двері, які ведуть або в духовний світ, або в точку.\n" +
-            "▪ Каст: двері стоять ${DOOR_TICKS / TICKS_PER_SECOND} с — увійдіть, щоб вирушити\n" +
+            "▪ Каст: двері стоять ${DOOR_TICKS / TICKS_PER_SECOND} с, увійдіть, щоб вирушити\n" +
             "▪ Погляд на гравця + присідання: взяти його з собою\n" +
             "▪ У білому: ${TRAVEL_TICKS / TICKS_PER_SECOND} с, $UPKEEP_PER_SECOND духовності/с; " +
             "удар рукою відчиняє двері назад\n" +
@@ -115,7 +115,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
             return AbilityOutcome.failed("Ви зачиняєте двері")
         }
         if (SpiritWorld.holds(context.caster)) {
-            return AbilityOutcome.failed("Тут двері не відчиняються — ви вже поза світом")
+            return AbilityOutcome.failed("Тут двері не відчиняються, ви вже поза світом")
         }
         return if (context.caster.isShiftKeyDown) leap(context) else open(context)
     }
@@ -124,11 +124,11 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
 
     private fun leap(context: CastContext): AbilityOutcome {
         val tracker = context.caster.mainHandItem.get(DataComponents.LODESTONE_TRACKER)
-            ?: return AbilityOutcome.failed("Присідання відкриває двері до лодестона — візьміть його компас")
+            ?: return AbilityOutcome.failed("Присідання відкриває двері до лодестона, візьміть його компас")
         val target = tracker.target().orElse(null)
             ?: return AbilityOutcome.failed("Компас нічого не пам'ятає")
         if (target.dimension() != context.level.dimension()) {
-            return AbilityOutcome.failed("Лодестон в іншому вимірі — туди двері не ведуть")
+            return AbilityOutcome.failed("Лодестон в іншому вимірі, туди двері не ведуть")
         }
 
         val to = Vec3(target.pos().x + 0.5, target.pos().y + 1.0, target.pos().z + 0.5)
@@ -178,7 +178,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
             val party = LinkedHashSet<UUID>()
             try {
                 if (!awaitEntry(footing, fellowship, messaging)) {
-                    messaging.hint(ownerId, Component.literal("Двері зачинились — ніхто не увійшов"))
+                    messaging.hint(ownerId, Component.literal("Двері зачинились, ніхто не увійшов"))
                     return@session
                 }
                 ticket.complete()
@@ -243,7 +243,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
         messaging.hint(walker, Component.literal("${seen.name.string} піде з вами"))
         messaging.tell(
             seen,
-            Component.literal("Мандрівник бере вас у духовний світ — тримайтесь ближче за ${FELLOW_RADIUS.toInt()} бл."),
+            Component.literal("Мандрівник бере вас у духовний світ, тримайтесь ближче за ${FELLOW_RADIUS.toInt()} бл."),
         )
         seen.level().playSound(
             null, seen.x, seen.y, seen.z,
@@ -322,7 +322,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
                         exitCloses = ticksAlive + EXIT_TICKS
                         messaging.hint(
                             walker,
-                            Component.literal("Двері назад відчинено — за ними ваше місце виходу"),
+                            Component.literal("Двері назад відчинено, за ними ваше місце виходу"),
                         )
                     }
                 } else if (ticksAlive >= exitCloses) {
@@ -336,7 +336,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
                 if (sinceUpkeep >= TICKS_PER_SECOND) {
                     sinceUpkeep -= TICKS_PER_SECOND
                     if (!payUpkeep()) {
-                        messaging.hint(ownerId, Component.literal("Духовності не стало — біле виштовхує вас"), Fizzle.EMPTY)
+                        messaging.hint(ownerId, Component.literal("Духовності не стало, біле виштовхує вас"), Fizzle.EMPTY)
                         return
                     }
                 }

@@ -63,7 +63,7 @@ class SpiritPerception :
     override fun description(sequence: Sequence): Component = Component.literal(
         "Духи для вас свої: ви відчуваєте їх навіть із заплющеними очима, а вони самі підказують про небезпеку.\n" +
             "▪ Духи світяться крізь стіни в радіусі ${SpiritMediumLore.perceptionRadius(sequence).toInt()} бл.\n" +
-            "▪ Душі загиблих гравців видно на місці смерті ще ${DeathTraces.SOUL_TICKS / 1200} хв, тіла — ${DeathTraces.CORPSE_TICKS / 1200} хв (присядьте, щоб побачити знову)\n" +
+            "▪ Душі загиблих гравців видно на місці смерті ще ${DeathTraces.SOUL_TICKS / 1200} хв, тіла ${DeathTraces.CORPSE_TICKS / 1200} хв (присядьте, щоб побачити знову)\n" +
             "▪ Духи шепочуть, коли вас обирає ворог" +
             if (sequence.level <= GATEKEEPER) "\n▪ Ви відчуваєте нежить і духів, що наближаються здалеку ($APPROACH_RADIUS бл.)" else "",
     )
@@ -81,7 +81,7 @@ class SpiritPerception :
             val toMob = event.mob.position().subtract(medium.position()).normalize()
             val behind = medium.getViewVector(1f).dot(toMob) < 0
             val where = if (behind) "за спиною" else "поруч"
-            messaging.actionBar(casterId, Component.literal("Духи шепочуть: $where — ${event.mob.name.string}"))
+            messaging.actionBar(casterId, Component.literal("Духи шепочуть: $where, ${event.mob.name.string}"))
         }
     }
 

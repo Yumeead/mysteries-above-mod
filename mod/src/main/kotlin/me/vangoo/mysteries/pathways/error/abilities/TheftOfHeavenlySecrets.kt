@@ -60,9 +60,9 @@ class TheftOfHeavenlySecrets : ActiveAbility(AbilityIdentity.of("error_theft_of_
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ви видаєте себе за чужого — і чуже небо відповідає вам як своєму.\n" +
+        "Ви видаєте себе за чужого, і чуже небо відповідає вам як своєму.\n" +
             "▪ Потрібен вівтар: щонайменше $MIN_CANDLES запалених свічок навколо\n" +
-            "▪ І приношення на землі — зілля того шляху, за чийого ви себе видаєте\n" +
+            "▪ І приношення на землі: зілля того шляху, за чийого ви себе видаєте\n" +
             "▪ На ${HOLD_TICKS / TICKS_PER_SECOND / 60} хв ви отримуєте його найнижчі сили й ритуальну магію\n" +
             "▪ Другий каст, поки личина тримається, її зриває\n" +
             "▪ Відкат $COOLDOWN_SECONDS с",
@@ -82,7 +82,7 @@ class TheftOfHeavenlySecrets : ActiveAbility(AbilityIdentity.of("error_theft_of_
 
         val candles = Altar.candles(level, anchor)
         if (candles < MIN_CANDLES) {
-            return AbilityOutcome.failed("Замало свічок: $candles з $MIN_CANDLES — небо вас не почує")
+            return AbilityOutcome.failed("Замало свічок: $candles з $MIN_CANDLES, небо вас не почує")
         }
 
         val offering = Altar.offerings(level, anchor)
@@ -93,7 +93,7 @@ class TheftOfHeavenlySecrets : ActiveAbility(AbilityIdentity.of("error_theft_of_
         val borrowed = brew.resolvePathway()
             ?: return AbilityOutcome.failed("Цього божества цей світ ще не знає")
         if (borrowed.name == context.beyonder.pathway.name) {
-            return AbilityOutcome.failed("Своїм ви і так є — личина тут ні до чого")
+            return AbilityOutcome.failed("Своїм ви і так є, личина тут ні до чого")
         }
 
         drop.item.shrink(1)
@@ -136,7 +136,7 @@ class TheftOfHeavenlySecrets : ActiveAbility(AbilityIdentity.of("error_theft_of_
                 }
             } finally {
                 granted.forEach { beyonder.remove(it.identity) }
-                messaging.tell(ownerId, Component.literal("Личина спала — небо впізнало чужого"))
+                messaging.tell(ownerId, Component.literal("Личина спала, небо впізнало чужого"))
             }
         }
     }

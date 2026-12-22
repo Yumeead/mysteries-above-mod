@@ -60,9 +60,9 @@ class SpiritualVision :
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Погляд, що затримався, читає живе.\n" +
-            "▪ ${AURA_TICKS / TICKS_PER_SECOND} с — аура здоров'я; її бачать усі поруч\n" +
-            "▪ ${REVEAL_TICKS / TICKS_PER_SECOND} с — шлях і Послідовність цілі\n" +
-            "▪ Дальність ${RANGE.toInt()} бл.; відвели погляд — лічильник з нуля",
+            "▪ ${AURA_TICKS / TICKS_PER_SECOND} с: аура здоров'я; її бачать усі поруч\n" +
+            "▪ ${REVEAL_TICKS / TICKS_PER_SECOND} с: шлях і Послідовність цілі\n" +
+            "▪ Дальність ${RANGE.toInt()} бл.; якщо відвести погляд, лік почнеться з нуля",
     )
 
     override fun onEnable(context: AbilityContext) {
@@ -91,7 +91,7 @@ class SpiritualVision :
         aura(context, target)
         context.messaging.actionBar(
             context.caster,
-            Component.literal("${target.name.string} · ❤ ${target.health.roundToInt()}/${target.maxHealth.roundToInt()}"),
+            Component.literal("${target.name.string}, ❤ ${target.health.roundToInt()}/${target.maxHealth.roundToInt()}"),
         )
 
         if (gaze.ticks < REVEAL_TICKS || gaze.named) return

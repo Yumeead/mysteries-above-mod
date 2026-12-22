@@ -32,11 +32,11 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Керує наявною водою — лише біля води або під дощем.\n" +
+        "Керує наявною водою, лише біля води або під дощем.\n" +
             "▪ Струмінь: ${jetDamage(sequence)} шкоди й відкид цілі\n" +
             "▪ Щит: водяна завіса, Опір і Регенерація на ${SHIELD_TICKS / 20} с\n" +
             "▪ Просочення: ${soakDamage(sequence)} шкоди, сповільнення й збите полум'я\n" +
-            "▪ Присід + застосування — перемкнути режим",
+            "▪ Присід + застосування: перемкнути режим",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
@@ -50,7 +50,7 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
         }
 
         if (!nearWater(context)) {
-            return AbilityOutcome.failed("Поруч немає води — і дощу теж")
+            return AbilityOutcome.failed("Поруч немає води, і дощу теж")
         }
 
         return when (Mode.entries.firstOrNull { it.name.lowercase() == mode(context) } ?: Mode.JET) {

@@ -56,11 +56,11 @@ class SwindlerCharm :
     override val displayName: Component = Component.literal("Шарм Афериста")
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ваша чарівність обеззброює — вам не треба нічого робити.\n" +
+        "Ваша чарівність обеззброює: вам не треба нічого робити.\n" +
             "▪ Вороже створіння за ${CHARM_RANGE.toInt()} бл. з шансом " +
             "${percent(denialChance(sequence))}% не може взяти вас на приціл\n" +
             "▪ Залізні големи байдужі до вас завжди\n" +
-            "▪ Селяни поруч торгують дешевше — знижка близько ${percent(discount(sequence))}%",
+            "▪ Селяни поруч торгують дешевше: знижка близько ${percent(discount(sequence))}%",
     )
 
     override fun onActivate(context: AbilityContext) {

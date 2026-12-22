@@ -73,7 +73,7 @@ class MaterialTheft : ActiveAbility(AbilityIdentity.of("error_material_theft")) 
 
     override fun description(sequence: Sequence): Component = Component.literal(
         buildString {
-            append("Річ сама йде до вашої руки — навіть крізь стіну.\n")
+            append("Річ сама йде до вашої руки, навіть крізь стіну.\n")
             append("▪ Дальність ${reach(sequence).toInt()} бл., дивитись не треба\n")
             if (prometheus(sequence)) {
                 append("▪ Береться будь-що: з кишень, зі скринь, із землі\n")
@@ -81,7 +81,7 @@ class MaterialTheft : ActiveAbility(AbilityIdentity.of("error_material_theft")) 
                 append("▪ Вогонь поблизу гасне й лягає вам у руку вогняною кулею\n")
             } else {
                 append("▪ Бере одну річ: із кишень поруч або зі скрині за стіною\n")
-                append("▪ Тільки духовні матеріали — золото й зброя не піддаються\n")
+                append("▪ Тільки духовні матеріали: золото й зброя не піддаються\n")
             }
             append("▪ Відкат ${cooldownSeconds(sequence)} с")
         },
@@ -109,7 +109,7 @@ class MaterialTheft : ActiveAbility(AbilityIdentity.of("error_material_theft")) 
             null, hand.x, hand.y, hand.z,
             SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.4f,
         )
-        return AbilityOutcome.done("${loot.stack.hoverName.string} — до вашої руки")
+        return AbilityOutcome.done("${loot.stack.hoverName.string} у вашій руці")
     }
 
     // ── Where a thing can come from ──────────────────────────────────────────────
@@ -202,7 +202,7 @@ class MaterialTheft : ActiveAbility(AbilityIdentity.of("error_material_theft")) 
     /** The reverse theft: what is in the hand goes quietly into someone else's pocket. */
     private fun plant(context: CastContext, reach: Double): AbilityOutcome {
         val held = context.caster.mainHandItem
-        if (held.isEmpty) return AbilityOutcome.failed("У руці порожньо — підкидати нема чого")
+        if (held.isEmpty) return AbilityOutcome.failed("У руці порожньо, підкидати нема чого")
 
         val mark = context.targeting.lookingAt(reach) as? ServerPlayer
             ?: return AbilityOutcome.failed("Наведіть погляд на того, кому підкидаєте")

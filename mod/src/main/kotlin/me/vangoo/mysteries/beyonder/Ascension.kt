@@ -56,7 +56,7 @@ object Ascension {
         if (!pathway.hasAnyAbility()) {
             AbilityServices.messaging.tell(
                 player,
-                Component.literal("Сили цього шляху ще не прокинулись у цьому світі — здібностей поки немає"),
+                Component.literal("Сили цього шляху ще не прокинулись у цьому світі, здібностей поки немає"),
             )
         }
 
@@ -128,7 +128,7 @@ object Ascension {
         AbilityServices.messaging.tell(
             player,
             Component.literal(
-                "Шлях: ${pathway.name} · Посл. ${beyonder.sequenceLevel} " +
+                "Шлях: ${pathway.name}, Посл. ${beyonder.sequenceLevel} " +
                     "(${pathway.sequenceName(beyonder.sequenceLevel)})",
             ),
         )
@@ -150,13 +150,13 @@ object Ascension {
     ): Component? {
         if (pathway.group != beyonder.pathway.group) {
             return Component.literal(
-                "Це зілля групи «${pathway.group.displayName}», а ваш шлях — " +
+                "Це зілля групи «${pathway.group.displayName}», а ваш шлях: " +
                     "«${beyonder.pathway.group.displayName}»",
             )
         }
         if (beyonder.sequence.level != sequence.level + 1) {
             return Component.literal(
-                "Наступна ваша Послідовність — ${beyonder.sequence.level - 1}, а не ${sequence.level}",
+                "Наступна ваша Послідовність: ${beyonder.sequence.level - 1}, а не ${sequence.level}",
             )
         }
         if (!beyonder.mastery.canAdvance()) {
@@ -188,12 +188,12 @@ object Ascension {
         AbilityServices.messaging.tell(
             player,
             Component.literal(
-                "Ви піднеслись до Послідовності ${beyonder.sequenceLevel} — " +
+                "Ви піднеслись до Послідовності ${beyonder.sequenceLevel}. " +
                     "${pathway.sequenceName(beyonder.sequenceLevel)}",
             ),
         )
         if (changingPathway) {
-            AbilityServices.messaging.tell(player, Component.literal("Ваш шлях відтепер — ${pathway.name}"))
+            AbilityServices.messaging.tell(player, Component.literal("Ваш шлях відтепер: ${pathway.name}"))
         }
     }
 

@@ -30,7 +30,7 @@ class CleansingLight : ActiveAbility(AbilityIdentity.of("tyrant_cleansing_light"
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Чиста вода збиває полум'я з вас і всіх, хто горить поруч, і гасить вогонь у радіусі.\n" +
-            "▪ Радіус ${RADIUS.toInt()} бл. — побутова магія, не для бою",
+            "▪ Радіус ${RADIUS.toInt()} бл.; побутова магія, не для бою",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {

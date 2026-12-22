@@ -95,9 +95,9 @@ class InternalUnderworld : ActiveAbility(AbilityIdentity.of("death_internal_unde
     override fun cooldownSeconds(sequence: Sequence): Int = GatekeeperLore.underworldCastCooldownSeconds(sequence)
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ваше тіло — клітка для одного мерця чи духа. Сила залежить від того, ким він був.\n" +
-            "▪ Присід + застосування на свого слугу чи духа (${ABSORB_RANGE.toInt()} бл.) — поглинути; ще раз — випустити\n" +
-            "▪ Застосування — сила того, хто всередині (${GatekeeperLore.UNDERWORLD_CAST_BASE_COST}+ духовності)\n" +
+        "Ваше тіло стає кліткою для одного мерця чи духа. Сила залежить від того, ким він був.\n" +
+            "▪ Присід + застосування на свого слугу чи духа (${ABSORB_RANGE.toInt()} бл.): поглинути або випустити\n" +
+            "▪ Застосування: сила того, хто всередині (${GatekeeperLore.UNDERWORLD_CAST_BASE_COST}+ духовності)\n" +
             "▪ Поки хтось усередині: менше здоров'я, повільна втрата глузду, Тління на вас не діє",
     )
 
@@ -105,11 +105,11 @@ class InternalUnderworld : ActiveAbility(AbilityIdentity.of("death_internal_unde
         val caster = context.caster
         val inside = occupantOf(caster)
         if (caster.isShiftKeyDown) return if (inside != null) release(context, caster, inside) else absorb(context, caster)
-        inside ?: return AbilityOutcome.failed("Усередині нікого немає — поглиньте слугу (присід + застосування)")
+        inside ?: return AbilityOutcome.failed("Усередині нікого немає. Поглиньте слугу (присід + застосування)")
         val occupant = Occupant.of(inside, caster.getAttached(INNER_CREATURE))
-        if (occupant.castCost <= 0) return AbilityOutcome.failed("${occupant.title} діє сам собою — кликати нема чого")
+        if (occupant.castCost <= 0) return AbilityOutcome.failed("${occupant.title} діє сам собою, кликати нема чого")
         // A target first: nobody pays to aim at empty air.
-        if (occupant.aim > 0 && context.targeting.lookingAt(occupant.aim) == null) return AbilityOutcome.failed("Немає цілі — гляньте на когось")
+        if (occupant.aim > 0 && context.targeting.lookingAt(occupant.aim) == null) return AbilityOutcome.failed("Немає цілі, гляньте на когось")
         val price = GatekeeperLore.UNDERWORLD_CAST_BASE_COST + occupant.castCost
         if (!context.payBranch(price, cooldownSeconds(context.sequence))) return AbilityOutcome.failed("Недостатньо духовності: потрібно $price")
         return occupant.power(context)
@@ -167,7 +167,7 @@ class InternalUnderworld : ActiveAbility(AbilityIdentity.of("death_internal_unde
 
     /** [aim] — the range a targeted power needs a creature in sight at; `0` — it needs none. */
     private enum class Occupant(val title: String, val summary: String, val castCost: Int, val erosionHp: Double, val aim: Double = 0.0) {
-        SPIRIT("Дух", "розвідка — усе живе довкола обведене", GatekeeperLore.WANDERING_SPIRIT_CAST_COST, GatekeeperLore.WANDERING_SPIRIT_EROSION_HP),
+        SPIRIT("Дух", "розвідка: усе живе довкола обведене", GatekeeperLore.WANDERING_SPIRIT_CAST_COST, GatekeeperLore.WANDERING_SPIRIT_EROSION_HP),
         CORPSE("Мрець", "вибух мертвої плоті довкола вас", GatekeeperLore.RESURRECTED_SERVANT_CAST_COST, GatekeeperLore.RESURRECTED_SERVANT_EROSION_HP),
         DROWNED("Утоплений", "хвилі мертвої води на ціль", GatekeeperLore.SEA_BEASTS_CAST_COST, GatekeeperLore.SEA_BEASTS_EROSION_HP, SEA_RANGE),
         ARCHER("Кістяк", "залп стріл уздовж погляду", GatekeeperLore.DEATH_KNIGHT_CAST_COST, GatekeeperLore.DEATH_KNIGHT_EROSION_HP),

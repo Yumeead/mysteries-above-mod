@@ -30,7 +30,7 @@ object AbilityRequests {
         if (selected == null) {
             AbilityServices.messaging.hint(
                 player,
-                Component.literal("Здібність не обрано — утримайте клавішу касту, щоб обрати"),
+                Component.literal("Здібність не обрано"),
             )
             return
         }

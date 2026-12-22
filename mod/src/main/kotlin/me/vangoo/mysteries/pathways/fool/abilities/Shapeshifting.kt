@@ -68,7 +68,7 @@ class Shapeshifting : ActiveAbility(AbilityIdentity.of("fool_shapeshifting")) {
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Носите обличчя будь-кого, кого бачили: інші бачать чуже ім'я та скін.\n" +
-            "▪ Погляд на гравця (до ${RANGE.toInt()} бл.) знімає його обличчя одразу; без цілі — галерея побачених облич\n" +
+            "▪ Погляд на гравця (до ${RANGE.toInt()} бл.) знімає його обличчя одразу; без цілі відкриває галерею побачених облич\n" +
             "▪ Без обмеження часу; шкода личину не знімає, у повідомленнях гри теж чуже ім'я\n" +
             "▪ Витрата $COST_PER_SECOND духовності/с; повторний каст знімає личину",
     )
@@ -89,7 +89,7 @@ class Shapeshifting : ActiveAbility(AbilityIdentity.of("fool_shapeshifting")) {
         }
 
         val seen = Faces.seenBy(context.caster)
-        if (seen.isEmpty()) return AbilityOutcome.failed("Ви ще нікого не бачили — погляньте на гравця")
+        if (seen.isEmpty()) return AbilityOutcome.failed("Ви ще нікого не бачили, погляньте на гравця")
 
         // The gallery: the cast stays open until a face is picked, and costs nothing if none is.
         val chosen = CompletableDeferred<Disguise.Face>()
@@ -116,7 +116,7 @@ class Shapeshifting : ActiveAbility(AbilityIdentity.of("fool_shapeshifting")) {
             face(wearer.level(), Kind.MASK, wearer)
             Disguise.wear(wearer, face)
             wearer.level().playSound(null, wearer.x, wearer.y, wearer.z, SoundEvents.ILLUSIONER_PREPARE_MIRROR, SoundSource.PLAYERS, 1.0f, 1.2f)
-            if (face.textures == null) messaging.hint(wearer, Component.literal("Скін цієї личини не збережено — узято лише ім'я"), Fizzle.NONE)
+            if (face.textures == null) messaging.hint(wearer, Component.literal("Скін цієї личини не збережено, узято лише ім'я"), Fizzle.NONE)
             ticket.complete()
             face
         }
@@ -129,7 +129,7 @@ class Shapeshifting : ActiveAbility(AbilityIdentity.of("fool_shapeshifting")) {
         val at = context.origin
         context.level.playSound(null, at.x, at.y, at.z, SoundEvents.ILLUSIONER_PREPARE_MIRROR, SoundSource.PLAYERS, 1.0f, 1.0f)
         if (face.textures == null) {
-            context.messaging.hint(context.caster, Component.literal("Скін цієї личини не збережено — узято лише ім'я"), Fizzle.NONE)
+            context.messaging.hint(context.caster, Component.literal("Скін цієї личини не збережено, узято лише ім'я"), Fizzle.NONE)
         }
     }
 
@@ -148,7 +148,7 @@ class Shapeshifting : ActiveAbility(AbilityIdentity.of("fool_shapeshifting")) {
                     upkeepPeriodTicks = TICKS_PER_SECOND,
                 ) { }
                 if (end == SessionEnd.EXHAUSTED) {
-                    messaging.hint(ownerId, Component.literal("Духовність вичерпана — личина спала"), Fizzle.EMPTY)
+                    messaging.hint(ownerId, Component.literal("Духовність вичерпана, личина спала"), Fizzle.EMPTY)
                 }
             } finally {
                 val masked = owner

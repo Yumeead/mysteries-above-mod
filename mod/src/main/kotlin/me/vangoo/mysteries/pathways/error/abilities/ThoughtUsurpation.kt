@@ -43,10 +43,10 @@ class ThoughtUsurpation : ActiveAbility(ConceptualTheft.key("thought")) {
     override fun cooldownSeconds(sequence: Sequence): Int = ConceptualTheft.COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ви забираєте намір, який ціль щойно збиралась втілити, — і втілюєте його самі.\n" +
+        "Ви забираєте намір, який ціль щойно збиралась втілити, і втілюєте його самі.\n" +
             "▪ Ціль під поглядом, до ${ConceptualTheft.RANGE.toInt()} бл.\n" +
             "▪ ${dullTicks(sequence) / TICKS_PER_SECOND} с ціль порожня: не біжить, не б'є як слід, не кличе сил\n" +
-            "▪ Вас кидає вперед — украдену думку не втримати, її треба зробити\n" +
+            "▪ Вас кидає вперед: украдену думку не втримати, її треба зробити\n" +
             "▪ Відкат ${ConceptualTheft.COOLDOWN_SECONDS} с",
     )
 
@@ -69,7 +69,7 @@ class ThoughtUsurpation : ActiveAbility(ConceptualTheft.key("thought")) {
 
         ConceptualTheft.reach(context, target)
         ConceptualTheft.tell(context, target, "Ви забули, що саме збирались зробити…")
-        return AbilityOutcome.done("Думку ${target.name.string} забрано — робіть її самі")
+        return AbilityOutcome.done("Думку ${target.name.string} забрано, робіть її самі")
     }
 
     private fun dullTicks(sequence: Sequence): Int =

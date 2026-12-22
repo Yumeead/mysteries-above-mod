@@ -56,7 +56,7 @@ class ClownAgility : PermanentPassiveAbility(IDENTITY), Ticking {
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Акробатична спритність: швидкість +${(speedBonus(sequence) * 100).toInt()}% і повний імунітет до шкоди від падіння.\n" +
-            "▪ Стрибок у стіну в присіді (Shift+Пробіл) — дертеся вгору\n" +
+            "▪ Стрибок у стіну в присіді (Shift+Пробіл): дертеся вгору\n" +
             if (sequence.level <= GRACE_UNLOCK_SEQUENCE) {
                 "▪ Витончений спуск: падіння лишає слід, тіло слухається повністю"
             } else {

@@ -49,7 +49,7 @@ class HolyOath : ActiveAbility(AbilityIdentity.of("sun_holy_oath")) {
     override fun description(sequence: Sequence): Component = Component.literal(
         "Клятва на ${duration(sequence)} с: Сила, Швидкість, і кожен ваш удар підпалює " +
             "на ${FIRE_SECONDS} с.\n" +
-            "▪ Поки клятва тримається, вас видно крізь стіни — і це частина ціни\n" +
+            "▪ Поки клятва тримається, вас видно крізь стіни, і це частина ціни\n" +
             "▪ Порушити не вийде: клятва спливає сама",
     )
 

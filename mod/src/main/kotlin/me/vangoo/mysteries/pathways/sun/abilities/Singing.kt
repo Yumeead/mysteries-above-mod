@@ -57,7 +57,7 @@ class Singing : ActiveAbility(AbilityIdentity.of("sun_singing")) {
         "Ви співаєте ${SONG_TICKS / TICKS_PER_SECOND} с, і світло збирається навколо тих, хто слухає.\n" +
             "▪ Радіус: ${range(sequence).toInt()} бл.\n" +
             "▪ Підсилення на ${boonSeconds(sequence)} с: Регенерація, Опір, Сила\n" +
-            "▪ Отримає лише той, хто дослухав до кінця — вас зокрема",
+            "▪ Отримає лише той, хто дослухав до кінця, і ви теж",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {

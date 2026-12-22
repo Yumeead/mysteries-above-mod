@@ -57,7 +57,7 @@ class EyeOfDeath : ActiveAbility(IDENTITY) {
     private val nodes = HashMap<UUID, Subscription>()
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ваші очі сіріють — і ви бачите вузол цілі. Наступний ваш удар по ній посилений.\n" +
+        "Ваші очі сіріють, і ви бачите вузол цілі. Наступний ваш удар по ній посилений.\n" +
             "▪ Мертве (нежить, духи): ×${"%.2f".format(GravediggerLore.eyeDeadDamageMultiplier(sequence))}, крізь броню\n" +
             "▪ Живе: ×${"%.2f".format(GravediggerLore.eyeLivingDamageMultiplier(sequence))}\n" +
             "▪ Дальність погляду ${GravediggerLore.eyeRange(sequence).toInt()} бл.",
@@ -99,8 +99,8 @@ class EyeOfDeath : ActiveAbility(IDENTITY) {
             else -> "живе тіло"
         }
         return AbilityOutcome.done(
-            "✦ Вузол: ${target.name.string} · $essence · $percent% · ×${"%.2f".format(multiplier)}" +
-                if (dead) " — навстіж" else " — схований плоттю",
+            "✦ Вузол: ${target.name.string}, $essence, $percent%, ×${"%.2f".format(multiplier)}" +
+                if (dead) ", навстіж" else ", схований плоттю",
         )
     }
 

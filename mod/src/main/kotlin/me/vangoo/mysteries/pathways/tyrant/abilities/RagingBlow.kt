@@ -52,7 +52,7 @@ class RagingBlow : ActiveAbility(AbilityIdentity.of("tyrant_raging_blow")) {
         ensureTracking(context)
         val owner = context.caster.uuid
         if (rage(owner) < THRESHOLD) {
-            return AbilityOutcome.failed("Гнів ще накопичується: ${rage(owner)}/$THRESHOLD — бийте ворогів у ближньому бою")
+            return AbilityOutcome.failed("Гнів ще накопичується: ${rage(owner)}/$THRESHOLD, бийте ворогів у ближньому бою")
         }
         rageByPlayer[owner] = 0
 

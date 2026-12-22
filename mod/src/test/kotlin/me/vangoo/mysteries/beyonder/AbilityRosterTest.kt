@@ -8,6 +8,7 @@ import me.vangoo.domain.valueobjects.Mastery
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.GameRegistries
 import me.vangoo.mysteries.ability.Ability
+import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.tyrant.Tyrant
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.item.Items
@@ -122,6 +123,20 @@ class AbilityRosterTest {
             !ability.icon.has(DataComponents.DYED_COLOR),
             "фарба лягла на спільний екземпляр іконки",
         )
+    }
+
+    @Test
+    @DisplayName("В описах здібностей немає тире, крапок посередині й стрілок")
+    fun descriptionsAreFreeOfForbiddenMarks() {
+        val marked = ModPathways.all.flatMap { pathway ->
+            (0..9).flatMap { level ->
+                pathway.abilitiesFor(level).filterIsInstance<Ability>().filter { ability ->
+                    val text = ability.displayName.string + ability.description(Sequence(level)).string
+                    text.any { it in "—·←→↑↓▸▶" }
+                }.map { "${it.identity.id} (Посл. $level)" }
+            }
+        }
+        assertEquals(emptyList<String>(), marked)
     }
 
     // ── Fixtures ────────────────────────────────────────────────────────────────

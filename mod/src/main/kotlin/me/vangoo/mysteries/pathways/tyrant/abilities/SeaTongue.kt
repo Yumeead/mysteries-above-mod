@@ -62,7 +62,7 @@ class SeaTongue : ActiveAbility(AbilityIdentity.of("tyrant_sea_tongue")) {
         context.effects.bodyAura(caster, RISE_TICKS, counterFlow = ParticleTypes.BUBBLE)
         context.level.playSound(null, center.x, center.y, center.z, SoundEvents.DOLPHIN_PLAY, SoundSource.PLAYERS, 1.4f, 0.8f)
 
-        context.messaging.actionBar(caster.uuid, Component.literal("Глибина відгукнулась: союзників — $allies"))
+        context.messaging.actionBar(caster.uuid, Component.literal("Глибина відгукнулась: союзників $allies"))
         return AbilityOutcome.done("Ви говорите мовою глибин")
     }
 

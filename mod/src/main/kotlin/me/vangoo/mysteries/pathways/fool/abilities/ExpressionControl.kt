@@ -50,7 +50,7 @@ class ExpressionControl :
     override fun tick(context: AbilityContext) {
         // A perfect mask shows nothing — that is the whole of it. Only its slipping is felt.
         if (!context.beyonder.payUpkeep(COST_PER_SECOND)) {
-            context.messaging.hint(context.caster, Component.literal("Духовність вичерпана — маска тримається на волосині"), Fizzle.EMPTY)
+            context.messaging.hint(context.caster, Component.literal("Духовність вичерпана, маска тримається на волосині"), Fizzle.EMPTY)
         }
     }
 

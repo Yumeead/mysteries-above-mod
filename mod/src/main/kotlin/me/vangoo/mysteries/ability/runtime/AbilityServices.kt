@@ -232,7 +232,7 @@ object AbilityServices {
     private fun takeBackStolen(theft: TheftRegistry.Theft) {
         beyonders.of(theft.thiefId)?.remove(theft.identity)
         messaging.tell(theft.thiefId, Component.literal("Вкрадене розтануло у ваших руках"))
-        messaging.tell(theft.victimId, Component.literal("Ваша сила більше не в чужих руках — але ще не ваша"))
+        messaging.tell(theft.victimId, Component.literal("Ваша сила більше не в чужих руках, але ще не ваша"))
     }
 
     private fun reset() {

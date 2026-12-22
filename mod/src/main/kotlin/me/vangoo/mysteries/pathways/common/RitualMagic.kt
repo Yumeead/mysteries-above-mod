@@ -89,9 +89,9 @@ class RitualMagic : ActiveAbility(AbilityIdentity.of("common_ritual_magic")) {
     override fun description(sequence: Sequence): Component = Component.literal(
         "Знання обрядів: вівтар зі свічок, приношення на землі й прохання до тих, хто відповідає.\n" +
             "▪ Станьте посеред запалених свічок ($MIN_CANDLES+), покладіть приношення на землю\n" +
-            "▪ Обряд визначає сам вівтар — найбагатший із тих, що він витягує\n" +
+            "▪ Обряд визначає сам вівтар: найбагатший із тих, що він витягує\n" +
             "▪ Доступно обрядів: ${available(sequence).size} із ${RitualCatalog.ALL.size}\n" +
-            "▪ Обряд триває ${RITE_TICKS / TICKS_PER_SECOND} с; відійдете — згасне",
+            "▪ Обряд триває ${RITE_TICKS / TICKS_PER_SECOND} с; якщо відійти, згасне",
     )
 
     /** A second rite on top of the first is not a rite. A player has one session. */
@@ -251,7 +251,7 @@ class RitualMagic : ActiveAbility(AbilityIdentity.of("common_ritual_magic")) {
     }
 
     private fun stray(player: ServerPlayer, rite: Rite) {
-        rite.messaging.actionBar(player, Component.literal("Ви вийшли з кола — обряд обірвався"))
+        rite.messaging.actionBar(player, Component.literal("Ви вийшли з кола, обряд обірвався"))
         // "A broken ritual brings misfortune" is a promise from the catalogue, and it must come true.
         if (rite.recipe.type == RitualType.LUCK_PRAYER) {
             player.addEffect(MobEffectInstance(MobEffects.UNLUCK, BACKLASH_TICKS, 0, false, true, true))
@@ -367,8 +367,8 @@ class RitualMagic : ActiveAbility(AbilityIdentity.of("common_ritual_magic")) {
             rite.messaging.tell(
                 player,
                 Component.literal(
-                    "  $name — ${other.pathway.name} ${other.sequenceLevel} " +
-                        "(${other.pathway.sequenceName(other.sequenceLevel)}) · $where",
+                    "  $name: ${other.pathway.name} ${other.sequenceLevel} " +
+                        "(${other.pathway.sequenceName(other.sequenceLevel)}), $where",
                 ),
             )
         }

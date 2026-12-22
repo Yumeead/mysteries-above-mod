@@ -42,7 +42,7 @@ class DamageTransfer : ActiveAbility(AbilityIdentity.of("fool_damage_transfer"))
     override fun description(sequence: Sequence): Component = Component.literal(
         "Загоює половину шкоди, отриманої за останні ${RecentDamageHeal.DAMAGE_WINDOW_MS / 1000} с " +
             "(до ${RecentDamageHeal.healCeiling(sequence).roundToInt()} HP, не до фулл).\n" +
-            "▪ Shift + погляд на ціль — лікує її з її ж недавньої шкоди",
+            "▪ Shift + погляд на ціль: лікує її з її ж недавньої шкоди",
     )
 
     override fun cast(context: CastContext): AbilityOutcome =

@@ -22,7 +22,7 @@ class AbyssalDominion : PermanentPassiveAbility(AbilityIdentity.of("tyrant_abyss
     override val displayName: Component = Component.literal("Володіння Безоднею")
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Поки ви у воді, безодня — ваша.\n" +
+        "Поки ви у воді, безодня ваша.\n" +
             "▪ Вхідна шкода: -${((1 - INCOMING_MULTIPLIER) * 100).toInt()}%\n" +
             "▪ Ваші удари: +${((MELEE_MULTIPLIER - 1) * 100).toInt()}%",
     )

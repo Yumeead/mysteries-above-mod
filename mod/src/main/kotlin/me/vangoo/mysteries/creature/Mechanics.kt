@@ -437,7 +437,7 @@ class SealPowers(val seconds: Int) : Mechanic {
         AbilityServices.cooldowns.lockAll(subject.uuid, seconds)
         AbilityServices.statePump.pushNow(subject.uuid)
         cast.level.playSound(null, subject.x, subject.y, subject.z, SoundEvents.IRON_DOOR_CLOSE, SoundSource.HOSTILE, 0.9f, 0.5f)
-        AbilityServices.messaging.tell(subject, Component.literal("Ваш розум запечатано — здібності мовчать $seconds с"))
+        AbilityServices.messaging.tell(subject, Component.literal("Ваш розум запечатано: здібності мовчать $seconds с"))
     }
 
     companion object {
@@ -465,7 +465,7 @@ class StealPower(val seconds: Int) : Mechanic {
         cast.level.playSound(null, subject.x, subject.y, subject.z, SoundEvents.ENDERMAN_STARE, SoundSource.HOSTILE, 1f, 0.5f)
         AbilityServices.messaging.tell(
             subject,
-            Component.literal("У вас вкрали силу «").append(name).append("» — вона мовчатиме $seconds с"),
+            Component.literal("У вас вкрали силу «").append(name).append("», вона мовчатиме $seconds с"),
         )
     }
 

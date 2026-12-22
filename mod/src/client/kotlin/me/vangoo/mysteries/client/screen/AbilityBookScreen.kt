@@ -273,7 +273,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
                 sanity.scale / 100f, UiTheme.CRITICAL, SANITY_MARKS,
             ),
             // The plugin's acting mechanic has no port yet: say so instead of drawing a fake bar.
-            Stat(tr("stat.acting"), Component.literal("—"), tr("acting.missing"), null, UiTheme.MUTED),
+            Stat(tr("stat.acting"), Component.literal("?"), tr("acting.missing"), null, UiTheme.MUTED),
             ClientMarionettes.takeIf { it.hasThreads || it.limit > 0 }?.let {
                 Stat(tr("stat.marionettes"), Component.literal("${it.entries.size} / ${it.limit}"), null, null, accent)
             },
@@ -360,7 +360,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             row.rightColor = UiTheme.TEXT
             row.right = when {
                 capturing == target -> fit(tr("press_key").withColor(UiTheme.ACCENT), KEY_BADGE - 6)
-                keyName == null -> FormattedCharSequence.forward("—", net.minecraft.network.chat.Style.EMPTY)
+                keyName == null -> FormattedCharSequence.forward("-", net.minecraft.network.chat.Style.EMPTY)
                 else -> fit(InputConstants.getKey(keyName).displayName.copy(), KEY_BADGE - 14)
             }
             row.conflict = keyName?.takeIf { capturing != target }?.let { conflicts(it) }

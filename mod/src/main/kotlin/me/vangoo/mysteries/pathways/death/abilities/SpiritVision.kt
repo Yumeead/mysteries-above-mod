@@ -72,7 +72,7 @@ class SpiritVision : ActiveAbility(IDENTITY) {
                 reveal(player, sequence)
                 report(player, sequence)?.let { messaging.actionBar(player, it) }
             }
-            if (end == SessionEnd.EXHAUSTED) owner?.let { messaging.actionBar(it, Component.literal("✗ Духовність вичерпана — зір мутніє")) }
+            if (end == SessionEnd.EXHAUSTED) owner?.let { messaging.actionBar(it, Component.literal("✗ Духовність вичерпана, зір мутніє")) }
         }
         return AbilityOutcome.done("✦ Духовний зір розкрився")
     }
@@ -97,7 +97,7 @@ class SpiritVision : ActiveAbility(IDENTITY) {
             else -> "плоть"
         }
         val mood = target.activeEffects.joinToString { it.effect.value().displayName.string }.ifEmpty { "спокій" }
-        return Component.literal("✦ ${target.name.string} · $percent% · $essence · $mood")
+        return Component.literal("✦ ${target.name.string}, $percent%, $essence, $mood")
     }
 
     companion object {

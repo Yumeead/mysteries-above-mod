@@ -47,7 +47,7 @@ object WhiteTower {
                 PhysicalEnhancement(
                     identity = AbilityIdentity.of("whitetower_physical_enhancement"),
                     displayName = Component.literal("Фізичні посилення"),
-                    flavour = "Роки над книгами не зробили вас слабким — навпаки.",
+                    flavour = "Роки над книгами не зробили вас слабким, навпаки.",
                     hearts = 3,
                 ),
                 CrimeReconstruction(),

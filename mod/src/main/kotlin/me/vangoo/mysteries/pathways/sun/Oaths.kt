@@ -196,7 +196,7 @@ object Oaths {
         level.playSound(null, holder.x, holder.y, holder.z, SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 1.0f, 1.4f)
         worldText(
             AbilityServices.scheduling, level, holder.position().add(0.0, holder.bbHeight + 0.5, 0.0),
-            Component.literal("Клятву виконано — сувій згорів").withStyle(ChatFormatting.GOLD),
+            Component.literal("Клятву виконано, сувій згорів").withStyle(ChatFormatting.GOLD),
             PAID_TEXT_TICKS,
         )
         return true
@@ -211,7 +211,7 @@ object Oaths {
                 debt.breach()
                 AbilityServices.messaging.tell(
                     debt.partyA,
-                    Component.literal("☀ Строк Клятви минув — Сонце карає боржника"),
+                    Component.literal("☀ Строк Клятви минув: Сонце карає боржника"),
                 )
             }
         debts.filter { it.state == DomainContract.ContractState.BREACHED }
