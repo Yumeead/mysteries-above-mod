@@ -1,3 +1,3 @@
 - [Перевірка у грі на двох клієнтах](in-game-verification-with-two-clients.md) — the user judges by playing; give a checklist, defer what dev cannot show
 - [Resumed session: re-read files first](resumed-session-reread-files-first.md) — an interrupted session may have changed files since your earlier Read
-- [Visionary rework](visionary-rework-plan.md) — phases 0–6 + Memory tab on spike/visionary-phase0, not merged; two-client play first, then merge (user decision)
+- [Visionary rework](visionary-rework-plan.md) — merged into main 22.12.2026; with the reading shown on the body; full two-client play still to do
