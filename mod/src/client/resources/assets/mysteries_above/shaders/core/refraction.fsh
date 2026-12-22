@@ -29,9 +29,9 @@ const float WAVE_WIDTH = 0.16;
 // How bright the rim catches the light.
 const float RIM = 0.55;
 // How far a haze throws the scene about, how many cells its veins are drawn in, and how bright they are.
-const float WAVER = 0.09;
-const vec2 CELLS = vec2(11.0, 19.0);
-const float VEIN = 0.8;
+const float WAVER = 0.055;
+const vec2 CELLS = vec2(24.0, 13.0);
+const float VEIN = 0.62;
 // Right at the eye a disc would fill the view: it is gone nearer than this.
 const float NEAR_START = 0.5;
 const float NEAR_END = 1.5;
@@ -58,11 +58,16 @@ void main() {
         // Ripples climbing through the patch, broken up as they go: no crossing lines, or they read as letters.
         float t = shape.y * 6.2831853;
         vec2 p = (floor(local * CELLS) + 0.5) / CELLS;
-        float ripple = p.y * 13.0 - t * 5.0 + 1.1 * sin(p.x * 2.4 + t * 2.0) + 0.7 * sin(p.x * 5.0 - p.y * 2.0 - t * 3.0);
-        float broken = 0.5 + 0.5 * sin(p.x * 3.0 + p.y * 4.0 + t * 3.0);
+        float ripple = p.y * 9.0 - t * 4.0 + 1.6 * sin(p.x * 3.4 + t * 2.0) + 0.9 * sin(p.x * 7.0 - p.y * 2.0 - t * 3.0);
+        float broken = 0.5 + 0.5 * sin(p.x * 6.0 + p.y * 3.0 + t * 3.0);
         offset = vec2(sin(ripple), cos(ripple) * 0.5) * WAVER * pixels;
-        body = 1.0 - smoothstep(0.3, 1.0, length(p));
-        veins = pow(0.5 + 0.5 * sin(ripple), 6.0) * (0.25 + 0.75 * broken) * VEIN;
+        // It lies in tongues that lap outwards and draw back, thickest in the middle, with no outline anywhere.
+        float angle = atan(p.y, p.x);
+        float lap = 0.16 * sin(angle * 3.0 + t * 2.0) + 0.10 * sin(angle * 5.0 - t * 3.0);
+        float gather = 0.55 + 0.45 * sin(p.x * 4.0 - t * 2.0 + 1.3 * sin(p.y * 3.0 + t));
+        body = (1.0 - smoothstep(0.10, 0.96, length(p) + lap)) * (0.45 + 0.55 * gather);
+        body *= 1.0 - smoothstep(0.85, 1.0, r);
+        veins = pow(0.5 + 0.5 * sin(ripple), 5.0) * (0.15 + 0.85 * broken) * VEIN;
     } else {
         // A ring of air thrown outwards: the scene is pushed out across it, and its crest catches light.
         float d = (r - shape.y) / WAVE_WIDTH;
