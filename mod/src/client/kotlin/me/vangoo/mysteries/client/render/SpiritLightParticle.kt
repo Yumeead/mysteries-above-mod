@@ -48,7 +48,7 @@ import kotlin.math.sqrt
  *
  * ## It flies exactly as sent
  *
- * Built through the constructor **without** velocity (see pitfall 6 in `CLAUDE.md`): the vanilla
+ * Built through the constructor **without** velocity (see `.claude/rules/world-effects.md`): the vanilla
  * one mixes a random spread into the velocity, and a shell or a beam would fray. The velocity is
  * the packet's deltas as they are.
  */

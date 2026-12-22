@@ -35,7 +35,7 @@ import kotlin.math.sin
  * Everything but the bond is already on the client: the living things, their health, their death
  * animation. The server sends only who holds whom ([ThreadSightPayload]); the rest is derived
  * here, every frame, against the body as it is being drawn — the only way a strand can rise out
- * of a moving shoulder without trailing behind it (see pitfall 7 in CLAUDE.md, which the glyph
+ * of a moving shoulder without trailing behind it (see `.claude/rules/world-effects.md`, which the glyph
  * already paid for).
  *
  * ## A line a pixel wide

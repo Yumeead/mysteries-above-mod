@@ -34,8 +34,8 @@ import net.minecraft.world.phys.Vec3
  *
  * The answer, on 16.11.2026: yes to all three, with Iris 1.11.4 and Complementary Reimagined r5.7.1 too.
  *
- * The screenshots land in `mod/build/run/clientGameTest/screenshots`. For the shader pack run, see
- * `.claude/memory/light-shaft-beam.md` ("Iris — тимчасово").
+ * The screenshots land in `mod/build/run/clientGameTest/screenshots`. For the shader pack run,
+ * add `-Piris`.
  */
 @Suppress("UnstableApiUsage")
 class JusticiarProbeClientGameTest : FabricClientGameTest {
