@@ -6,21 +6,10 @@
 abilities — that split is gone). The list is ordered **index 0 → 9 == Sequence 0 → 9**.
 `Pathway.sequenceName(level)` does `sequenceNames[level]`, so **the sequence level IS the list index.**
 
-**Ported so far:** `WhiteTower`, `Sun`, `Door`, `Error`, `Visionary` and `Tyrant` (phase 08,
-complete for Seq 9-5). The other eighteen pathways are still plugin-only; `ModPathways.byName`
-returns `null` for them.
+**Filled at Seq 9-5:** `WhiteTower`, `Sun`, `Door`, `Error`, `Visionary`, `Tyrant`, `Justiciar`, `Fool`, `Death`. The other 13
+are stubs with potions and colours but no abilities (`StubPathways`). For a pathway without a table below, read its factory.
 
-**The plugin fills Seq 9-5 only.** No pathway in the plugin has a roster at Seq 4-0 - writing
-those is new game design, not a port. Match the plugin's coverage unless told otherwise.
-
-**Phase 08 rule: the plugin is the list of powers, not their implementation.** What an ability
-*is* - pathway, sequence, place in the roster, lore - comes from the plugin as-is. What it
-*does* is redesigned whenever the mod can do it better than Spigot could. Measured on WhiteTower:
-`Agility` went from 149 lines of polling to two transient attribute modifiers; `MysticalReenactment`
-became `CrimeReconstruction`, reading vanilla `lastHurtByMob` instead of keeping a world-change
-journal; `Spellcasting`'s six-row chest editor became a vanilla book-and-quill you write an
-incantation into; `RitualMagic`'s choice menu became a real altar of lit candles with the offering
-lying on the ground. Same power, bigger effect, smaller file.
+**Seq 4-0 is empty everywhere**, in the plugin too: writing those is new game design, not a port.
 
 - Sequence **9** = the FIRST potion a player drinks = **weakest** (index 9 in the list).
 - Sequence **0** = the LAST = **strongest / near-deity** (index 0 in the list).
@@ -175,5 +164,5 @@ flavour, hearts, effects) and each pathway passes its **own** identity.
    `mod/src/main/kotlin/me/vangoo/mysteries/pathways/<pathway>/`).
 2. `Glob` the pathway's `abilities/` folder and read 2–3 sibling abilities — match their tone, and make sure your ability is **not a duplicate** of an existing one.
 3. If the pathway has no folder in the mod yet, its siblings live only in the plugin
-   (`C:\Users\yuryp\IdeaProjects\mysteries-above\src\main\java\me\vangoo\pathways\<pathway>\`) —
+   (`~\IdeaProjects\mysteries-above\src\main\java\me\vangoo\pathways\<pathway>\`) —
    read those for tone and coverage, and create the factory the way `Tyrant`/`Sun` do it.
