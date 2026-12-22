@@ -4,6 +4,7 @@ import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.entities.PathwayGroup
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.mysteries.pathways.common.PhysicalEnhancement
+import me.vangoo.mysteries.pathways.common.RitualMagic
 import me.vangoo.mysteries.pathways.door.abilities.AntiDivination
 import me.vangoo.mysteries.pathways.door.abilities.Blink
 import me.vangoo.mysteries.pathways.door.abilities.Burning
@@ -63,7 +64,7 @@ object Door {
         group = PathwayGroup.LordOfMysteries,
         sequenceNames = SEQUENCE_NAMES,
         roster = mapOf(
-            9 to listOf(DoorOpening()),
+            9 to listOf(DoorOpening(), RitualMagic(AbilityIdentity.of("door_ritual_magic"))),
             8 to listOf(Flash(), EscapeTrick(), Burning(), ElectricShock()),
             7 to listOf(DivinationArts(), SpiritualVision(), SpiritualIntuition(), AntiDivination()),
             6 to listOf(

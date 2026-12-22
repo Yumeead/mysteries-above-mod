@@ -63,7 +63,7 @@ class BookArtTest {
         val icons = identities.map { identity ->
             BookAbilityIcons.texture(identity, "Door").also { assertNotNull(it, identity) }
         }
-        assertEquals(14, identities.size)
+        assertEquals(15, identities.size)
         assertEquals(icons.size, icons.toSet().size)
         assertEquals(BookAbilityIcons.foolOverrides["door_burning"], BookAbilityIcons.texture("door_burning", "Fool"))
         assertEquals(BookAbilityIcons.justiciarOverrides["door_anti_divination"], BookAbilityIcons.texture("door_anti_divination", "Justiciar"))

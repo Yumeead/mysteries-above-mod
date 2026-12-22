@@ -78,7 +78,7 @@ import kotlin.math.sin
  * `CandleBlock.CANDLES` is the very number a recipe asks for. One block with four candles covers
  * a third-tier rite; four separate ones do too. The shape of the altar is left to the player.
  */
-class RitualMagic : ActiveAbility(AbilityIdentity.of("common_ritual_magic")) {
+class RitualMagic(identity: AbilityIdentity = AbilityIdentity.of("common_ritual_magic")) : ActiveAbility(identity) {
 
     override val displayName: Component = Component.literal("Ритуальна магія")
 
