@@ -46,6 +46,10 @@
       {
         "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.VisionaryDreamwalkerGameTests"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.VisionaryMemoryGameTests"
       }
     ],
     "fabric-client-gametest": [

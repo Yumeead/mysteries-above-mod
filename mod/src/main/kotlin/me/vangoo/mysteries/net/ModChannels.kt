@@ -12,9 +12,12 @@ import me.vangoo.mysteries.net.payload.FaceGalleryPayload
 import me.vangoo.mysteries.net.payload.WornFacePayload
 import me.vangoo.mysteries.net.payload.HintPayload
 import me.vangoo.mysteries.net.payload.MarionetteOrderPayload
+import me.vangoo.mysteries.net.payload.MemoryMapPayload
+import me.vangoo.mysteries.net.payload.RecollectionsPayload
 import me.vangoo.mysteries.net.payload.MarionetteStatePayload
 import me.vangoo.mysteries.net.payload.ThreadSightPayload
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.MiniaturePayload
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
@@ -89,6 +92,18 @@ object ModChannels {
     /** The Sheriff's files of those they have recognised: footprints in the world, «Справи» in the book. */
     val DOSSIERS: ClientboundChannel<DossiersPayload> =
         clientbound(DossiersPayload.TYPE, DossiersPayload.CODEC)
+
+    /** The Visionary's Memory: Good Memory's cards, filled by Telepathy, for the book's «Пам'ять». */
+    val RECOLLECTIONS: ClientboundChannel<RecollectionsPayload> =
+        clientbound(RecollectionsPayload.TYPE, RecollectionsPayload.CODEC)
+
+    /** A home seen in a dream, as a snow globe over the dreamer's head: Telepathy, to the reader alone. */
+    val MINIATURE: ClientboundChannel<MiniaturePayload> =
+        clientbound(MiniaturePayload.TYPE, MiniaturePayload.CODEC)
+
+    /** One map fragment of the Visionary's Memory: a remembered home or grave. */
+    val MEMORY_MAP: ClientboundChannel<MemoryMapPayload> =
+        clientbound(MemoryMapPayload.TYPE, MemoryMapPayload.CODEC)
 
     /** A threat the Seer feels coming: an arrow around the crosshair turns towards it. */
     val DANGER: ClientboundChannel<DangerPayload> =

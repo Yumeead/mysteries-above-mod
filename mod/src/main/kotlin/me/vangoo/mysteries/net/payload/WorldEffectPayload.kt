@@ -430,6 +430,9 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
             const val DARK = 1
             const val POP = 2
             const val FAR = 4
+
+            /** Shown in the waking world too, not only in the Mind World: a dream opening over a sleeper's head. */
+            const val WAKE = 8
             const val MAX_RADIUS = 16f
         }
     }

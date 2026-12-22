@@ -12,18 +12,27 @@ import me.vangoo.mysteries.ability.context.Fizzle
 import me.vangoo.mysteries.ability.session
 import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.effect.ModSounds
+import me.vangoo.mysteries.effect.dreamBubble
 import me.vangoo.mysteries.effect.mindDream
 import me.vangoo.mysteries.effect.mindLens
 import me.vangoo.mysteries.effect.mindRipple
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.effect.privateText
+import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.MiniaturePayload
+import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.pathways.visionary.Visionary
+import me.vangoo.mysteries.ability.context.Beyonders
+import me.vangoo.mysteries.pathways.visionary.Recollections
+import me.vangoo.mysteries.pathways.visionary.Whereabouts
 import me.vangoo.mysteries.pathways.visionary.gap
 import me.vangoo.mysteries.pathways.visionary.glaze
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents
 import net.minecraft.core.BlockPos
 import net.minecraft.core.GlobalPos
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
@@ -41,6 +50,7 @@ import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.roundToInt
+import kotlin.math.sign
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -57,7 +67,8 @@ import kotlin.math.sin
  * 3. Let in: for thirty seconds what either of them says in chat is heard by the other alone, as words over the
  *    speaker's head. And the caster goes down to the bottom of the target's dream: their sight greys into the Sea, and
  *    round the target three things of the dream come up for a few seconds, seen by the caster alone — a pale bed lying
- *    towards the real one, the thing they keep closest, a grave towards where they last died.
+ *    towards the real one, the thing they keep closest, a grave towards where they last died. All of it, and their
+ *    pathway, fear and the day's steps, is kept in the caster's Memory (the book's «Пам'ять»).
  * 4. Kept out: one thing of the dream only, and the intrusion hurts the target.
  *
  * ## Talk goes through chat
@@ -79,6 +90,7 @@ class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
             "▪ Ціль дві секунди дивиться на вогонь і завмирає; гравець може впустити вас, присівши\n" +
             "▪ Впустила або слабша за вас: ${TALK_TICKS / TICKS_PER_SECOND} с ваш чат чує лише вона, " +
             "а ви бачите на дні її сну дім, найдорожчу річ і місце смерті\n" +
+            "▪ Усе побачене лишається в книзі, у вкладці «Пам'ять»: дім і могила на карті, шлях цілі, її страх і куди вона ходила\n" +
             "▪ Сильніша й не впустила: ви бачите лише одне, а вона відчуває біль\n" +
             "▪ Дальність ${RANGE.toInt()} бл.",
     )
@@ -135,14 +147,17 @@ class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
                 privateSound(me, target.eyePosition, ModSounds.DREAM_CHIME, 0.8f, 0.8f)
                 if (won) {
                     dream(me, target, all = true)
+                    remember(me, target, all = true, beyonders, sequence)
                     if (target is ServerPlayer) talk(me, target, level.server.tickCount.toLong())
                 } else {
                     dream(me, target, all = false)
+                    remember(me, target, all = false, beyonders, sequence)
                     mindRipple(level, me, target)
                     target.hurtServer(level, level.damageSources().indirectMagic(me, me), PAIN)
                     if (target is ServerPlayer) privateSound(target, target.eyePosition, ModSounds.MIND_PULSE, 1f, 1.2f)
                 }
                 waitTicks(DREAM_TICKS)
+                owner?.let { carryOff(it, target) }
             } finally {
                 if (Restraints.isRestrained(target)) Restraints.release(target)
             }
@@ -165,13 +180,73 @@ class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
             val yaw = apart(toward?.let { yawTo(dreamer.position(), Vec3.atCenterOf(it)) } ?: yawTo(dreamer.position(), viewer.position()), taken)
             taken += yaw
             mindDream(viewer, dreamer, thing, yaw, DREAM_TICKS, item?.item)
-            if (toward != null) {
-                val at = dreamer.position().add(along(yaw).scale(DREAM_REACH)).add(0.0, dreamer.bbHeight * 0.5 - LABEL_DROP, 0.0)
-                val blocks = Vec3.atCenterOf(toward).distanceTo(dreamer.position()).roundToInt()
-                privateText(viewer, at, Component.literal("$blocks бл."), DREAM_TICKS, LABEL_TINT)
-            }
         }
     }
+
+    /**
+     * What the dream showed, kept on [viewer]'s card of [dreamer] (the book's «Пам'ять»): where they sleep and died, what
+     * they hold dear, their pathway, whom they fear and where they went today. A mind that kept the caster out gives
+     * one thing only, as it shows only one.
+     */
+    private fun remember(viewer: ServerPlayer, dreamer: LivingEntity, all: Boolean, beyonders: Beyonders, sequence: Sequence) {
+        val home = homeOf(dreamer)?.let(::placeOf)
+        val treasure = keepsake(dreamer)?.let { BuiltInRegistries.ITEM.getKey(it.item).toString() }
+        val dream = if (!all) {
+            Recollections.Dream(home, null, treasure.takeIf { home == null }, null, 0, null, emptyList(), System.currentTimeMillis())
+        } else {
+            val gap = gap(beyonders, sequence, dreamer)
+            Recollections.Dream(
+                home = home,
+                grave = (dreamer as? ServerPlayer)?.lastDeathLocation?.orElse(null)?.let(::placeOf),
+                treasure = treasure,
+                pathway = beyonders.of(dreamer.uuid)?.pathway?.name,
+                stronger = -gap.sign,
+                fear = Whereabouts.fearOf(dreamer.uuid),
+                trail = Whereabouts.trailOf(dreamer.uuid),
+                at = System.currentTimeMillis(),
+            )
+        }
+        val opened = viewer.level().server.tickCount
+        Recollections.dreamt(viewer, dreamer, dream) { reader, level ->
+            // The home's land has come: if the dream is still open, it shows over the dreamer's head.
+            val left = DREAM_TICKS - (reader.level().server.tickCount - opened)
+            if (left > GLOBE_MIN_TICKS && dreamer.isAlive) globe(reader, dreamer, level, dream.home!!, left)
+        }
+    }
+
+    /**
+     * The dreamer's home as a snow globe over their head, for [reader] alone: a bubble of the dream's film, and inside it
+     * the real blocks round their bed, small, turning slowly.
+     */
+    private fun globe(reader: ServerPlayer, dreamer: LivingEntity, level: ServerLevel, home: Whereabouts.Place, ticks: Int) {
+        val at = dreamer.eyePosition.add(0.0, GLOBE_LIFT, 0.0)
+        val side = GLOBE_REACH * 2 + 1
+        val states = IntArray(side * side * GLOBE_HEIGHT)
+        val cursor = BlockPos.MutableBlockPos()
+        var i = 0
+        for (y in 0 until GLOBE_HEIGHT) for (z in 0 until side) for (x in 0 until side) {
+            cursor.set(home.pos.x - GLOBE_REACH + x, home.pos.y - 1 + y, home.pos.z - GLOBE_REACH + z)
+            states[i++] = net.minecraft.world.level.block.Block.getId(level.getBlockState(cursor))
+        }
+        dreamBubble(reader, at, GLOBE_RADIUS, ticks, WorldEffectPayload.Bubble.WAKE)
+        ModChannels.MINIATURE.sendTo(reader, MiniaturePayload(at, side, GLOBE_HEIGHT, states, ticks))
+    }
+
+    /** The dream closes: what it showed flies as thoughts from the dreamer's head into the reader's chest. */
+    private fun carryOff(reader: ServerPlayer, dreamer: LivingEntity) {
+        val from = dreamer.eyePosition.add(0.0, 0.4, 0.0)
+        val to = reader.position().add(0.0, reader.bbHeight * 0.6, 0.0)
+        val way = to.subtract(from)
+        val heading = way.normalize()
+        val mote = ModParticles.thought(me.vangoo.domain.PathwayBranding.liquidOf(Visionary.NAME))
+        for (k in 0 until CARRIED) {
+            val at = from.add(way.scale(k / CARRIED.toDouble() * 0.6))
+            reader.level().sendParticles(reader, mote, true, true, at.x, at.y, at.z, 0, heading.x, 0.0, heading.z, 1.0)
+        }
+        privateSound(reader, to, ModSounds.MIND_WHISPER, 0.5f, 1.3f)
+    }
+
+    private fun placeOf(at: GlobalPos) = Whereabouts.Place(at.pos(), at.dimension().identifier().toString())
 
     // ponytail: "kept longest" has no record in vanilla; the rarest thing carried stands for it. Track pickup times if it reads wrong.
     private fun keepsake(body: LivingEntity): ItemStack? {
@@ -225,8 +300,6 @@ class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
         return yaw
     }
 
-    private fun along(yaw: Float): Vec3 = Vec3(-sin(Math.toRadians(yaw.toDouble())), 0.0, cos(Math.toRadians(yaw.toDouble())))
-
     private class Talk(val partner: UUID, val until: Long)
 
     companion object {
@@ -261,9 +334,14 @@ class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
         private const val CONSENT_TICKS = 5 * TICKS_PER_SECOND
         private const val DREAM_TICKS = 6 * TICKS_PER_SECOND
         private const val TALK_TICKS = 30 * TICKS_PER_SECOND
-        private const val DREAM_REACH = 1.8
         private const val MIN_APART = 70f
-        private const val LABEL_DROP = 0.45
+        private const val GLOBE_LIFT = 1.3
+        private const val GLOBE_RADIUS = 0.95
+        private const val GLOBE_REACH = 5
+        /** The floor and three storeys of wall: no roof, so the room inside is what the globe shows, as in a dollhouse. */
+        private const val GLOBE_HEIGHT = 4
+        private const val GLOBE_MIN_TICKS = 20
+        private const val CARRIED = 9
         private const val ASK_LIFT = 0.9
         private const val WORDS_LIFT = 0.6
         private const val WORDS_TICKS = 4 * TICKS_PER_SECOND
@@ -271,6 +349,5 @@ class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
         private const val ASK = "Хтось просить впустити його у ваші думки. Присядьте, щоб дозволити."
         private val FLAME_TINT: RgbColor = RgbColor.of(255, 196, 120)
         private val ASK_TINT: RgbColor = RgbColor.of(210, 226, 255)
-        private val LABEL_TINT: RgbColor = RgbColor.of(200, 210, 230)
     }
 }

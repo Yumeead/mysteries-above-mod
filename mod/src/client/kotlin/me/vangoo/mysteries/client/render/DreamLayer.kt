@@ -63,10 +63,12 @@ object DreamLayer {
     fun tick() {
         clock++
         val level = Minecraft.getInstance().level
-        if (level == null || level.dimension() != MindWorld.LEVEL) {
+        if (level == null) {
             bubbles.clear()
             return
         }
+        // Out of the Mind World only a dream opened over a sleeper's head stays (Telepathy).
+        if (level.dimension() != MindWorld.LEVEL) bubbles.values.removeIf { it.flags and Bubble.WAKE == 0 }
         bubbles.values.removeIf { b ->
             b.age++
             if (b.popAge >= 0) b.popAge++

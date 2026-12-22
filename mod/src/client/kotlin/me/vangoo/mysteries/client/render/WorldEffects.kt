@@ -69,6 +69,7 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(MindSigns::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(MindDragon::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(DreamLayer::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(DreamMiniature::submit)
         MindLens.register()
     }
 
@@ -138,6 +139,7 @@ object WorldEffects : HudElement {
         DragonScales.tick()
         MindDragon.tick()
         DreamLayer.tick()
+        DreamMiniature.tick()
         me.vangoo.mysteries.client.hud.DreamVision.tick()
     }
 

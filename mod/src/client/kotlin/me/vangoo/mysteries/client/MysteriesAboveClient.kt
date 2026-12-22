@@ -76,6 +76,9 @@ object MysteriesAboveClient : ClientModInitializer {
         ModChannels.HINT.receiveOnClient { payload, _ -> HintHud.accept(payload) }
         ModChannels.DANGER.receiveOnClient { payload, _ -> DangerArrows.accept(payload) }
         ModChannels.DOSSIERS.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientDossiers.accept(payload) }
+        ModChannels.RECOLLECTIONS.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientMemory.accept(payload) }
+        ModChannels.MINIATURE.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.DreamMiniature.accept(payload) }
+        ModChannels.MEMORY_MAP.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientMemory.acceptMap(payload) }
         ModChannels.FACE_GALLERY.receiveOnClient { payload, context -> context.client().gui.setScreen(FaceGalleryScreen(payload)) }
         ModChannels.WORN_FACE.receiveOnClient { payload, _ -> PuppetSkins.mask(payload.wearer, payload.face) }
         ModChannels.WORLD_EFFECT.receiveOnClient { payload, _ -> WorldEffects.accept(payload) }
@@ -91,6 +94,7 @@ object MysteriesAboveClient : ClientModInitializer {
             HintHud.tick()
             DangerArrows.tick()
             WorldEffects.tick()
+            me.vangoo.mysteries.client.render.DreamThread.tick()
         }
 
         // A mote's motion and fade are the client's: the server only sends "where and what colour".
@@ -147,6 +151,7 @@ object MysteriesAboveClient : ClientModInitializer {
             HintHud.clear()
             DangerArrows.clear()
             me.vangoo.mysteries.client.beyonder.ClientDossiers.clear()
+            me.vangoo.mysteries.client.beyonder.ClientMemory.clear()
             me.vangoo.mysteries.client.render.SkinEyes.clear()
             PuppetSkins.masks.clear()
             WorldEffects.clear()

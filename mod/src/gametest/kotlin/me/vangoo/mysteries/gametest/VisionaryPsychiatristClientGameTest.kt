@@ -8,9 +8,13 @@ import me.vangoo.domain.valueobjects.Spirituality
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.beyonder.Ascension
+import me.vangoo.mysteries.client.beyonder.ClientMemory
 import me.vangoo.mysteries.client.render.WorldEffects
+import me.vangoo.mysteries.client.screen.AbilityBookScreen
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.visionary.Psyche
+import me.vangoo.mysteries.pathways.visionary.Recollections
+import me.vangoo.mysteries.pathways.visionary.Whereabouts
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext
@@ -122,6 +126,20 @@ class VisionaryPsychiatristClientGameTest : FabricClientGameTest {
             context.input.pressKey { it.keyTogglePerspective }
             context.waitTicks(80)
 
+            // The Doctor's day, for the Memory: a walk round the field (sampled as the minute's steps would be), and a
+            // zombie's blow to be afraid of. Their home is a little house forty blocks off, so its map has something to show.
+            server.runOnServer<Throwable> { srv ->
+                val doctor = doctor(srv, doctorId)
+                val me = me(srv, doctorId)
+                for ((dx, dz) in listOf(-30.0 to 10.0, -20.0 to 35.0, 5.0 to 45.0, 25.0 to 30.0, 38.0 to 22.0)) {
+                    doctor.teleportTo(me.x + dx, me.y, me.z + dz)
+                    Whereabouts.sample(srv)
+                }
+                val zombie = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(me.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND)!!
+                doctor.hurtServer(me.level(), me.level().damageSources().mobAttack(zombie), 1f)
+                doctor.heal(20f)
+            }
+
             // Telepathy on the Doctor: a candle burns by them, they watch it, the bottom of their dream comes up.
             server.runOnServer<Throwable> { srv ->
                 val doctor = doctor(srv, doctorId)
@@ -130,9 +148,35 @@ class VisionaryPsychiatristClientGameTest : FabricClientGameTest {
                 AbilityServices.cooldowns.forget(me.uuid)
                 me.inventory.add(ItemStack(Items.GLOWSTONE_DUST, 4))
                 doctor.inventory.add(ItemStack(Items.TOTEM_OF_UNDYING))
-                val home = BlockPos.containing(doctor.x + 40, doctor.y, doctor.z + 20)
+                val home = BlockPos.containing(me.x + 40, me.y, me.z + 25)
+                // A small house round the bed and a gravel patch where they fell, so the maps have something to show.
+                val world = srv.overworld()
+                for (p in BlockPos.betweenClosed(home.offset(-5, 0, -5), home.offset(5, 3, 5))) {
+                    val edge = p.x == home.x - 5 || p.x == home.x + 5 || p.z == home.z - 5 || p.z == home.z + 5
+                    val block = when {
+                        p.y == home.y + 3 -> net.minecraft.world.level.block.Blocks.DARK_OAK_PLANKS
+                        edge -> net.minecraft.world.level.block.Blocks.COBBLESTONE
+                        else -> net.minecraft.world.level.block.Blocks.AIR
+                    }
+                    world.setBlockAndUpdate(p, block.defaultBlockState())
+                }
+                // Inside: the bed itself, a table and a lamp — what the globe shows through its missing roof.
+                world.setBlockAndUpdate(home, net.minecraft.world.level.block.Blocks.BED.red().defaultBlockState())
+                world.setBlockAndUpdate(home.offset(2, 0, -2), net.minecraft.world.level.block.Blocks.CRAFTING_TABLE.defaultBlockState())
+                world.setBlockAndUpdate(home.offset(-3, 0, 3), net.minecraft.world.level.block.Blocks.BOOKSHELF.defaultBlockState())
+                world.setBlockAndUpdate(home.offset(-3, 0, -3), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState())
+                for (p in BlockPos.betweenClosed(home.offset(-4, -1, -4), home.offset(4, -1, 4))) {
+                    world.setBlockAndUpdate(p, net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState())
+                }
+                for (p in BlockPos.betweenClosed(home.offset(12, -1, -3), home.offset(18, -1, 3))) {
+                    world.setBlockAndUpdate(p, net.minecraft.world.level.block.Blocks.DIRT_PATH.defaultBlockState())
+                }
+                val grave = BlockPos.containing(me.x - 60, me.y, me.z + 10)
+                for (p in BlockPos.betweenClosed(grave.offset(-3, -1, -3), grave.offset(3, -1, 3))) {
+                    world.setBlockAndUpdate(p, net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState())
+                }
                 doctor.setRespawnPosition(ServerPlayer.RespawnConfig(LevelData.RespawnData.of(doctor.level().dimension(), home, 0f, 0f), true), false)
-                doctor.lastDeathLocation = Optional.of(GlobalPos.of(doctor.level().dimension(), BlockPos.containing(doctor.x - 60, doctor.y, doctor.z + 5)))
+                doctor.lastDeathLocation = Optional.of(GlobalPos.of(doctor.level().dimension(), grave))
                 val candle = BlockPos.containing(doctor.x + 1.5, doctor.y, doctor.z - 1.5)
                 srv.overworld().setBlockAndUpdate(candle, net.minecraft.world.level.block.Blocks.CANDLE.defaultBlockState()
                     .setValue(net.minecraft.world.level.block.CandleBlock.LIT, true))
@@ -146,7 +190,38 @@ class VisionaryPsychiatristClientGameTest : FabricClientGameTest {
             context.takeScreenshot("visionary-psychiatrist-41-telepathy-trance")
             context.waitTicks(110)
             context.takeScreenshot("visionary-psychiatrist-42-telepathy-dream")
-            context.waitTicks(130)
+            context.waitTicks(30)
+            context.takeScreenshot("visionary-psychiatrist-43-telepathy-globe")
+            context.waitTicks(68)
+            context.takeScreenshot("visionary-psychiatrist-44-telepathy-carried")
+            context.waitTicks(32)
+
+            // The Memory: what the dream gave up is kept in the book, on a compass round the reader and on the torn maps
+            // of the Doctor's home and grave; pinned, the home draws a thread of motes in the world.
+            server.runOnServer<Throwable> { srv ->
+                val card = Recollections.of(me(srv, doctorId)).firstOrNull { it.id == doctorId } ?: error("Телепатія не завела картку в Пам'яті")
+                check(card.dream?.home != null && card.dream?.fear != null && card.dream!!.trail.size >= 3) { "Сон записано не весь: ${card.dream}" }
+            }
+            context.waitTicks(20)
+            for ((shown, shot) in listOf("COMPASS" to "60-memory-compass", "HOME" to "61-memory-home", "GRAVE" to "62-memory-grave")) {
+                context.runOnClient<Throwable> {
+                    ClientMemory.shown = shown
+                    it.gui.setScreen(AbilityBookScreen(AbilityBookScreen.Page.MEMORY))
+                }
+                context.waitTicks(6)
+                context.takeScreenshot("visionary-psychiatrist-$shot")
+            }
+            context.runOnClient<Throwable> {
+                it.gui.setScreen(null)
+                ClientMemory.pinned = ClientMemory.entries.first { e -> e.card.id == doctorId }.card.dream!!.home
+            }
+            server.runOnServer<Throwable> { srv ->
+                val me = me(srv, doctorId)
+                me.lookAt(EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3(me.x + 40, me.eyeY - 0.4, me.z + 25))
+            }
+            context.waitTicks(40)
+            context.takeScreenshot("visionary-psychiatrist-63-memory-thread")
+            context.runOnClient<Throwable> { ClientMemory.pinned = null }
 
             // A cue whispered at the villager: one thin ring and a seed sinking into the head.
             server.runOnServer<Throwable> { srv ->

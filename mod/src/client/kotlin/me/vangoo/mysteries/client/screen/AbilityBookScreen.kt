@@ -11,6 +11,7 @@ import me.vangoo.mysteries.client.ClientOptions
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState
 import me.vangoo.mysteries.client.beyonder.ClientMarionettes
 import me.vangoo.mysteries.client.beyonder.ClientDossiers
+import me.vangoo.mysteries.client.beyonder.ClientMemory
 import me.vangoo.mysteries.client.input.ModKeys
 import me.vangoo.mysteries.client.net.sendToServer
 import me.vangoo.mysteries.client.render.UiTheme
@@ -68,12 +69,15 @@ fun originLine(origin: AbilityRosterPayload.Origin?, pathwayRgb: Int): Component
  */
 class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("book.$MOD_ID.title")) {
 
-    enum class Page(val icon: String) { STATUS("status"), LIBRARY("library"), KEYS("keys"), GROUPS("groups"), CASES("cases") }
+    enum class Page(val icon: String) { STATUS("status"), LIBRARY("library"), KEYS("keys"), GROUPS("groups"), CASES("cases"), MEMORY("memory") }
 
     /** The tabs shown: «Справи» only once the Sheriff remembers someone. */
-    private val pages: List<Page> get() = Page.entries.filter { it != Page.CASES || ClientDossiers.entries.isNotEmpty() }
+    private val pages: List<Page> get() = Page.entries.filter {
+        (it != Page.CASES || ClientDossiers.entries.isNotEmpty()) && (it != Page.MEMORY || ClientMemory.entries.isNotEmpty())
+    }
 
     private val cases by lazy { CasesPage(font, { g, id, x, y, w, h -> sprite(g, id, x, y, w, h) }, ROW_ON, SLOT) }
+    private val memory by lazy { MemoryPage(font, { g, id, x, y, w, h -> sprite(g, id, x, y, w, h) }, ROW_ON, SLOT) }
 
     private var page = initial ?: lastPage
 
@@ -207,6 +211,10 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             if (ClientDossiers.entries.isEmpty()) { open(Page.LIBRARY); return }
             if (cases.stale) cases.rebuild()
         }
+        if (page == Page.MEMORY) {
+            if (ClientMemory.entries.isEmpty()) { open(Page.LIBRARY); return }
+            if (memory.stale) memory.rebuild()
+        }
         // Cooldowns, spirituality and toggles move on their own: refresh the live labels.
         refreshLive()
     }
@@ -231,6 +239,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             Page.KEYS -> rebuildKeys()
             Page.GROUPS -> rebuildGroups()
             Page.CASES -> cases.layout(cx, cy, lw, rx, rw, ch, accent)
+            Page.MEMORY -> memory.layout(cx, cy, lw, rx, rw, ch, accent)
         }
         refreshLive()
     }
@@ -422,6 +431,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             }
             Page.STATUS -> if (statusTick++ % 10 == 0) rebuildStatus()
             Page.CASES -> cases.refresh(statusTick++)
+            Page.MEMORY -> memory.refresh(statusTick++)
             else -> Unit
         }
     }
@@ -543,6 +553,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             Page.KEYS -> clickKeys(x, y)
             Page.GROUPS -> clickGroups(x, y)
             Page.CASES -> cases.click(x, y)
+            Page.MEMORY -> memory.click(x, y)
         }
         return true
     }
@@ -637,6 +648,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             Page.GROUPS -> if (mouseX >= rx) scroll = (scroll + step).coerceIn(0, (rows.size - groupVisible()).coerceAtLeast(0))
             Page.STATUS -> statusScroll = (statusScroll + step * LINE * 2).coerceIn(0, (statusHeight - ch + 16).coerceAtLeast(0))
             Page.CASES -> cases.scrollBy(mouseX, step)
+            Page.MEMORY -> memory.scrollBy(mouseX, step)
         }
         return true
     }
@@ -653,7 +665,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             if (!selected && inside(mouseX, mouseY, x, by + 31, tabWidth(), TAB_H)) graphics.outline(x, by + 31, tabWidth(), TAB_H, UiTheme.argb(UiTheme.ACCENT_DEEP, 1f))
         }
         when (page) {
-            Page.STATUS, Page.LIBRARY, Page.GROUPS, Page.CASES -> {
+            Page.STATUS, Page.LIBRARY, Page.GROUPS, Page.CASES, Page.MEMORY -> {
                 sprite(graphics, LEAF, cx, cy, lw, ch)
                 sprite(graphics, LEAF, rx, cy, rw, ch)
             }
@@ -681,6 +693,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             Page.KEYS -> drawKeys(graphics, mouseX, mouseY)
             Page.GROUPS -> drawGroups(graphics, mouseX, mouseY)
             Page.CASES -> cases.draw(graphics, mouseX, mouseY)
+            Page.MEMORY -> memory.draw(graphics, mouseX, mouseY)
         }
     }
 
