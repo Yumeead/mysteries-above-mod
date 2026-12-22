@@ -1,6 +1,6 @@
 ---
 name: visionary-rework-plan
-description: "Visionary rework plan (20.11.2026): docs/pathways/visionary-rework-plan.md; phases 0–6 built on branch spike/visionary-phase0 (§8.1–8.8), §10 approved"
+description: "Visionary rework: phases 0–6, the dragon and the Memory tab are committed and pushed on spike/visionary-phase0, not merged to main; left: two-client play and the Recall verdict"
 metadata:
   node_type: memory
   type: project
@@ -17,16 +17,8 @@ Seq 5 lives in a new dimension `mysteries_above:mind_world` (dream bubbles over 
 Sky of Spirituality; dream scenes via Door's `carve`). Roster: merges (ScanGaze+passive, IntentReader+DangerSense), new
 Awe at Seq 7, Cue becomes Hypnosis at Seq 6 (same identity), Dragon Scale becomes a trait. Seven phases, spikes first.
 
-**Status (26.11.2026):** all ten §10 decisions approved as recommended. Phases 0–6 and the Mental Dragon rework are
-committed on `spike/visionary-phase0` (user: phase 1 and later go on that branch). Phase 7 started 26.11: rules moved to
-`.claude/rules/visionary-pathway.md`, `-Piris` flag added, 96 frames each on OpenGL/Vulkan/Iris in
-`mod/run/screenshots/visionary-phase7/`, Iris fix (no emissive dragon/signs under a pack) — uncommitted. Two-client play (26.11) found overlapping private texts
-(fixed in `PrivateSight`) and that Telepathy's info is useless as shown. **User decisions 26.11:** Visionary gets its own book
-tab «Пам'ять» (Dossiers mechanism, own look); Telepathy fills person cards with home, grave, dearest item, pathway emblem,
-day trail (30 min, server samples positions per minute), fear (last attacker); places as torn vanilla-map fragments plus a
-compass rose, no numbers; pinning a place spawns a private dream-mote trail toward it. Plan §8.10. **Built 27.11.2026**
-(uncommitted): Recollections/Whereabouts/MemoryMaps, MemoryPage, DreamThread, DreamMiniature (roofless tilted home globe in
-a WAKE bubble), frames in mod/run/screenshots/visionary-memory/. Recall verdict still pending ([[visionary-recall-needs-live-body]]).
+**Status (22.12.2026):** all ten §10 decisions approved as recommended. Phases 0–6, the Mental Dragon, the phase 7 fixes and the
+Memory tab (§8.10) are committed and pushed on `spike/visionary-phase0`; the branch is **not merged** into main. Left in phase 7:
+two-client play and the user's verdict on Recall ([[visionary-recall-needs-live-body]]). Frames: `mod/run/screenshots/visionary-*`.
 
-**How to apply:** before implementing, read the doc and check which §10 decisions the user made. Related:
-[[immersive-abilities-direction]], [[spirit-world-dimension]], [[full-restraint-not-attributes]], [[justiciar-effects-design]].
+**How to apply:** read the doc and `.claude/rules/visionary-pathway.md` before touching the pathway; later phases go on the same branch.
