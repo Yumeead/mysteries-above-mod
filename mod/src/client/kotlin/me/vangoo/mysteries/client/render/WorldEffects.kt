@@ -56,7 +56,7 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Strands::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(SpiritThreads::submit)
         // Bent air reads the frame's colour once the solid entities are in it; it is drawn with the translucent ones.
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || Echoes.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || MindDragon.bending || Echoes.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
         LevelRenderEvents.COLLECT_SUBMITS.register(AirShots::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Pendulums::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Edicts::submit)

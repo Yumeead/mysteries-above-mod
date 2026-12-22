@@ -104,11 +104,11 @@ class VisionaryPsychiatristClientGameTest : FabricClientGameTest {
             server.runOnServer<Throwable> { srv -> me(srv, doctorId).lookAt(EntityAnchorArgument.Anchor.EYES, doctor(srv, doctorId).eyePosition.add(0.0, 2.0, 0.0)) }
             context.waitTicks(4)
             cast(server, doctorId, "visionary_awe") { doctor(it, doctorId) }
-            context.waitTicks(6)
+            context.waitTicks(12)
             held(context) { context.takeScreenshot("visionary-psychiatrist-30-awe-rising") }
-            context.waitTicks(8)
+            context.waitTicks(16)
             context.takeScreenshot("visionary-psychiatrist-31-awe-roar")
-            context.waitTicks(30)
+            context.waitTicks(36)
             context.takeScreenshot("visionary-psychiatrist-32-awe-hold")
             context.waitTicks(30)
             held(context) { context.takeScreenshot("visionary-psychiatrist-33-awe-crumble") }

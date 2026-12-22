@@ -53,7 +53,7 @@ class VisionaryPsychiatristGameTests {
             look(braced, caster)
             braced.isShiftKeyDown = true
             cast(caster, "visionary_awe")
-            helper.runAfterDelay(16) {
+            helper.runAfterDelay(32) {
                 helper.assertTrue(Restraints.isRestrained(zombie), "самотній зомбі не завмер")
                 helper.assertTrue(Restraints.isRestrained(mortal), "смертний гравець не завмер")
                 helper.assertTrue(!Restraints.isRestrained(villager) && Psyche.has(villager, Psyche.Mark.AWE), "житель не тікає")
@@ -61,7 +61,7 @@ class VisionaryPsychiatristGameTests {
                 helper.assertTrue(!Restraints.isRestrained(braced) && !Psyche.has(braced, Psyche.Mark.AWE), "підготовлений піддався")
             }
         } finally {
-            helper.runAfterDelay(20) { helper.level.server.playerList.remove(braced) }
+            helper.runAfterDelay(36) { helper.level.server.playerList.remove(braced) }
         }
     }
 

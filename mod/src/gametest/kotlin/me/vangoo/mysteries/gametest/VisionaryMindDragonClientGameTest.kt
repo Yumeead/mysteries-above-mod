@@ -12,12 +12,18 @@ import net.minecraft.network.protocol.PacketFlow
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.server.network.CommonListenerCookie
+import net.minecraft.world.entity.PositionMoveRotation
 import net.minecraft.world.level.GameType
+import net.minecraft.world.phys.Vec3
 import java.util.UUID
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * The Mental Dragon of Awe alone (Visionary plan, §6.6): every phase of it behind a server-made caster, from the front
- * and from the side, by day and by night. The loom is handed to the client directly, and held still for each shot.
+ * The Mental Dragon of Awe alone (Visionary plan, §6.6): every phase of it behind a server-made caster, as its victim
+ * sees it, close, from the side and from behind, by day and by night. The loom is handed to the client directly, and
+ * held still for each shot.
  * Run with `-Ponly=minddragon`; frames: `mod/build/run/clientGameTest/screenshots/visionary-dragon-*`.
  */
 @Suppress("UnstableApiUsage")
@@ -31,8 +37,8 @@ class VisionaryMindDragonClientGameTest : FabricClientGameTest {
             server.runCommand("gamerule doDaylightCycle false")
             server.runCommand("weather clear")
             server.runCommand("time set noon")
-            server.runCommand("fill ~-20 ~-1 ~-6 ~20 ~-1 ~40 minecraft:grass_block")
-            server.runCommand("fill ~-20 ~ ~-6 ~20 ~16 ~40 minecraft:air")
+            server.runCommand("fill ~-30 ~-1 ~-6 ~30 ~-1 ~50 minecraft:grass_block")
+            server.runCommand("fill ~-30 ~ ~-6 ~30 ~8 ~50 minecraft:air")
             server.runCommand("tp @a ~0.5 ~ ~0.5 0 -12")
             context.waitTicks(10)
             val casterId = UUID.randomUUID()
@@ -53,31 +59,43 @@ class VisionaryMindDragonClientGameTest : FabricClientGameTest {
             }
             context.waitTicks(20)
 
-            /** The camera [reach] blocks off the caster towards [turn] degrees from where the caster's body faces, looking back. */
-            fun view(turn: Float, reach: Double, rise: Double) {
+            context.runOnClient<Throwable> { if (!it.gui.hud.isHidden()) it.gui.hud.toggle() }
+
+            /**
+             * The camera [reach] blocks off the caster towards [turn] degrees from where the caster's body faces, looking back
+             * at a point [aim] blocks over their feet and [past] blocks beyond them.
+             */
+            fun view(turn: Float, reach: Double, rise: Double, aim: Double, past: Double = 0.0) {
                 var yaw = 0f
                 context.runOnClient<Throwable> { mc -> yaw = mc.level!!.players().first { it.uuid == casterId }.yBodyRot }
                 server.runOnServer<Throwable> { srv ->
                     val caster = srv.playerList.getPlayer(casterId)!!
                     val me = srv.playerList.players.first { it.uuid != casterId }
                     val r = Math.toRadians((yaw + turn).toDouble())
-                    val x = caster.x - Math.sin(r) * reach
-                    val z = caster.z + Math.cos(r) * reach
-                    me.connection.teleport(
-                        net.minecraft.world.entity.PositionMoveRotation(net.minecraft.world.phys.Vec3(x, caster.y + rise, z), net.minecraft.world.phys.Vec3.ZERO, yaw + turn + 180f, -14f),
-                        emptySet(),
-                    )
+                    val face = Math.toRadians(yaw.toDouble())
+                    val at = Vec3(caster.x - sin(r) * reach, caster.y + rise, caster.z + cos(r) * reach)
+                    val look = Vec3(caster.x + sin(face) * past, caster.y + aim, caster.z - cos(face) * past).subtract(at.add(0.0, 1.62, 0.0))
+                    val toYaw = Math.toDegrees(atan2(-look.x, look.z)).toFloat()
+                    val toPitch = -Math.toDegrees(atan2(look.y, look.horizontalDistance())).toFloat()
+                    me.abilities.flying = true
+                    me.onUpdateAbilities()
+                    me.connection.teleport(PositionMoveRotation(at, Vec3.ZERO, toYaw, toPitch), emptySet())
                 }
                 context.waitTicks(5)
             }
 
-            fun run(label: String, ages: List<Pair<Int, String>>) {
-                var casterEntity = -1
+            /** One dragon, shot at each of [ages]; [then] moves the camera once it stands, so it can be seen from aside. */
+            fun run(label: String, ages: List<Pair<Int, String>>, then: (() -> Unit)? = null) {
                 context.runOnClient<Throwable> { mc ->
-                    casterEntity = mc.level!!.players().first { it.uuid == casterId }.id
-                    MindDragon.accept(Mind(Mind.Kind.LOOM, casterEntity, casterEntity, LOOM_TICKS))
+                    val caster = mc.level!!.players().first { it.uuid == casterId }.id
+                    MindDragon.accept(Mind(Mind.Kind.LOOM, caster, caster, LOOM_TICKS))
                 }
                 var at = 0
+                if (then != null) {
+                    context.waitTicks(2)
+                    then()
+                    at = 7
+                }
                 for ((age, name) in ages) {
                     context.waitTicks(age - at)
                     at = age
@@ -85,24 +103,31 @@ class VisionaryMindDragonClientGameTest : FabricClientGameTest {
                     context.takeScreenshot("visionary-dragon-$label-$name")
                     context.runOnClient<Throwable> { WorldEffects.held = false }
                 }
-                context.waitTicks(LOOM_TICKS - at + 5)
+                context.runOnClient<Throwable> { MindDragon.clear() }
+                context.waitTicks(3)
             }
 
-            view(0f, 18.0, 0.0)
+            // As the one it strikes sees it, eight blocks from the caster.
+            view(0f, 8.0, 0.0, 4.5)
             run("front", listOf(
-                2 to "01-gather", 5 to "02-grow", 8 to "03-draw-back", 11 to "04-roar", 14 to "05-roar-wide",
-                24 to "06-hover-up", 37 to "07-hover-down", 72 to "08-apart", 80 to "09-apart-late",
+                3 to "01-eyes", 8 to "02-scales", 13 to "03-rising", 20 to "04-reared", 24 to "05-breath", 27 to "06-landed", 32 to "07-roar",
+                40 to "08-roar-late", 66 to "09-stare", 94 to "10-going", 103 to "11-eyes-last",
             ))
-            // From the side, a little higher: the slant of the body, the neck over the caster, the tail hanging.
-            view(90f, 18.0, 2.0)
-            run("side", listOf(14 to "04-roar", 30 to "06-hover"))
+            // The face, close: the stare from where a victim frozen before it would see it.
+            view(20f, 5.0, 0.0, 4.6)
+            run("face", listOf(31 to "roar", 66 to "stare"))
+            // From aside: on the ground, all four feet.
+            view(0f, 8.0, 0.0, 4.5)
+            run("side", listOf(14 to "rising", 21 to "reared", 32 to "roar", 66 to "stare")) { view(75f, 19.0, 2.0, 3.5, past = 5.0) }
+            view(0f, 8.0, 0.0, 4.5)
+            run("back", listOf(66 to "stare")) { view(150f, 26.0, 9.0, 3.5, past = 7.0) }
             server.runCommand("time set midnight")
-            view(0f, 18.0, 0.0)
-            run("night", listOf(30 to "06-hover"))
+            view(0f, 10.0, 0.0, 4.5)
+            run("night", listOf(4 to "eyes", 12 to "rising", 32 to "roar", 66 to "stare"))
         }
     }
 
     private companion object {
-        const val LOOM_TICKS = 90
+        const val LOOM_TICKS = 110
     }
 }

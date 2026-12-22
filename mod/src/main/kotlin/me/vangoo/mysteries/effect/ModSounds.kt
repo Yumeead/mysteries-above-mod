@@ -53,6 +53,9 @@ object ModSounds {
     /** A dream's bubble: a glassy ring, high and thin. */
     val DREAM_CHIME: SoundEvent = event("dream_chime")
 
+    /** The Mental Dragon's forefeet coming down. */
+    val DRAGON_STEP: SoundEvent = event("dragon_step")
+
     /** Forces the class to initialise before the registries close. */
     fun register() {
         declared.forEach { Registry.register(BuiltInRegistries.SOUND_EVENT, it.location(), it) }

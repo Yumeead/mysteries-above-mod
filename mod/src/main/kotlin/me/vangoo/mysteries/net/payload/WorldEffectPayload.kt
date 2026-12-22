@@ -406,6 +406,12 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
             /** Ticks a ripple takes from the eyes to the head. Shared, so the blow lands when the rings do. */
             const val RIPPLE_TICKS = 6
 
+            /** Ticks from the first glimmer of a [Kind.LOOM] to its roar. Shared, so the blow lands when the forefeet do. */
+            const val ROAR_TICK = 25
+
+            /** A [Kind.LOOM] no longer than this is one already standing let go at once: its viewer had braced for it. */
+            const val BRACED_TICKS = 8
+
             /** How far from the viewer a kept body is still recalled. */
             const val RECALL_REACH = 64.0
 

@@ -1,372 +1,308 @@
-"""Builds the Mental Dragon that looms behind a Visionary's Awe (plan §6.6, docs/pathways/visionary-rework-plan.md).
+"""Paints the skin of the Mental Dragon of a Visionary's Awe (plan §6.6, docs/pathways/visionary-rework-plan.md).
 
 Run from the repo root: python tools/visionary/mind_dragon.py
-Writes mod/src/client/resources/assets/mysteries_above/bbmodel/visionary_mental_dragon.bbmodel and two textures:
-textures/entity/visionary_mental_dragon.png (grey-white scales, bone, membrane) and visionary_mental_dragon_signs.png
-(the glowing signs and the eyes alone, drawn over the scales and pulsing on their own).
+Writes three textures of one layout into textures/entity/:
+  visionary_mental_dragon.png        the hide: scales, belly, head, horn, membrane
+  visionary_mental_dragon_signs.png  what glows: the signs on the hide, the eyes, the eyes' halo
+  visionary_mental_dragon_mask.png   when each pixel appears as the dragon forms (alpha, 1..255): a whole scale at a
+                                     time on the hide, in blots elsewhere
 
-The dragon is built STRAIGHT and is bent by the renderer (client/render/MindDragon): the body is two chains of bones
-from the pelvis, forward (chest, neck, head) and back (tail), every segment a bone nested in the one before it, so one
-turned segment carries the rest. Each segment is a core ringed with scale plates, a lighter belly and a spike on the
-spine. The wings are an arm and a hand with four fingers fanning back from the wrist, the membrane between them filled
-row by row in cubes with a scalloped trailing edge.
-
-Blockbench units, y up, front towards -z (north), as vanilla's own models face. Every face samples a tile of the
-material it is made of (an atlas, not a box-UV net per cube): four hundred cubes would not fit one net each.
+There is no model file: the body is one unbroken mesh built every frame by client/render/DragonBody. Its regions there
+(DragonBody.Skin) and here (REGIONS) are the same rectangles. In a region the horizontal runs round the part, from the
+middle of the belly (left) to the ridge of the back (right), both flanks alike; the vertical runs along it.
 """
-import json
 import math
 import os
 import random
-import uuid
 
+import numpy as np
 from PIL import Image
 
-ROOT = os.path.join("mod", "src", "client", "resources", "assets", "mysteries_above")
-SIZE = 128
-IDS = random.Random(11)  # stable ids: a regenerated model diffs only where it changed
-OFFSETS = random.Random(5)
+OUT = os.path.join("mod", "src", "client", "resources", "assets", "mysteries_above", "textures", "entity")
+SIZE = 512
+rng = random.Random(7)
+noise_rng = np.random.default_rng(3)
 
-# Material tiles in the atlas: (x, y, width, height).
-TILES = {
-    "membrane": (0, 0, 64, 32),
-    "bone": (64, 0, 64, 32),
-    "scale": (0, 32, 32, 32),
-    "plate": (32, 32, 32, 32),
-    "belly": (64, 32, 32, 32),
-    "spike": (96, 32, 32, 32),
-    "horn": (0, 64, 32, 32),
-    "tooth": (32, 64, 16, 16),
-    "claw": (48, 64, 16, 16),
-    "eye": (32, 80, 16, 16),
-    "dark": (48, 80, 16, 16),
-    "crest": (64, 64, 32, 32),
+# (x, y, width, height)
+REGIONS = {
+    "body": (0, 0, 128, 512),     # head end at the top, tail tip at the bottom
+    "head": (128, 0, 128, 128),   # neck at the top, snout at the bottom
+    "leg": (128, 128, 128, 128),
+    "horn": (128, 256, 64, 64),
+    "claw": (192, 256, 32, 32),
+    "tooth": (224, 256, 32, 32),
+    "arm": (128, 320, 128, 128),
+    "membrane": (256, 0, 256, 256),
+    "jaw": (256, 256, 128, 128),
+    "eye": (384, 256, 32, 32),
+    "halo": (416, 256, 64, 64),
 }
 
-
-class Bone:
-    def __init__(self, name, origin, parent=None):
-        self.name = name
-        self.origin = origin
-        self.cubes = []  # (name, from, to, material, rotation, pivot)
-        self.children = []
-        if parent is not None:
-            parent.children.append(self)
-
-    def cube(self, material, frm, to, rotation=None, pivot=None, name=None):
-        lo = [min(frm[i], to[i]) for i in range(3)]
-        hi = [max(frm[i], to[i]) for i in range(3)]
-        self.cubes.append((name or material, lo, hi, material, rotation, pivot))
+hide = np.zeros((SIZE, SIZE, 4), np.float64)
+signs = np.zeros((SIZE, SIZE, 4), np.float64)
+mask = np.zeros((SIZE, SIZE), np.float64)
 
 
-# ── the body ────────────────────────────────────────────────────────────────
-
-# (length, half-width, half-height) per segment, from the pelvis forward: chest, then neck.
-FRONT = [(8, 7.5, 8.0), (8, 8.0, 8.5), (7, 7.0, 7.5),
-         (4.5, 5.0, 5.2), (4.5, 4.5, 4.7), (4.5, 4.1, 4.3), (4.5, 3.8, 4.0), (4, 3.6, 3.8), (4, 3.4, 3.6), (4, 3.3, 3.4)]
-# From the pelvis back: the tail, thinning to a whip.
-TAIL = [(7, 6.5, 7.0), (6.5, 5.4, 5.8), (6, 4.4, 4.8), (5, 3.5, 3.8), (5, 3.0, 3.3), (4.5, 2.6, 2.9), (4, 2.2, 2.5),
-        (4, 1.9, 2.1), (3.5, 1.6, 1.8), (3.5, 1.3, 1.5), (3, 1.1, 1.3), (3, 0.9, 1.1), (3, 0.8, 0.9), (3, 0.7, 0.8)]
-
-
-def segment(bone, start, length, w, h, direction, spike=True):
-    """One ring of the body from z=start, [length] along [direction] (-1 forward, +1 back)."""
-    end = start + direction * length
-    # The core runs on past the joint into the next ring: bent at the joint, a core that stopped there would open a wedge
-    # of sky on the outside of the bend (the neck and tail bend up to ~0.35 rad; tan(0.35) ≈ 0.37).
-    overlap = 0.4 * max(w, h)
-    bone.cube("scale", (-w, -h, start), (w, h, end + direction * overlap), name="core")
-    # Scale plates ringing the back and the flanks, every 2.5: the ribbed look of a dragon's hide.
-    z = start
-    while abs(z - start) < length - 0.5:
-        bone.cube("plate", (-w - 0.6, -h + 1.2, z), (w + 0.6, h + 0.6, z + direction * 1.3))
-        z += direction * 2.5
-    # The belly: lighter, in bands.
-    z = start
-    while abs(z - start) < length - 0.3:
-        bone.cube("belly", (-w + 1.0, -h - 0.7, z), (w - 1.0, -h + 0.4, z + direction * 1.6))
-        z += direction * 2.0
-    if spike and h > 1.2:
-        mid = start + direction * length * 0.45
-        tall = max(1.2, h * 0.55)
-        bone.cube("spike", (-0.7, h + 0.6, mid), (0.7, h + 0.6 + tall, mid + direction * 1.6))
-        back = -direction * 0.8  # the tip leans towards the tail
-        bone.cube("spike", (-0.4, h + 0.6 + tall, mid + back), (0.4, h + 0.6 + tall * 1.8, mid + back + direction * 0.9))
-    return end
+def smooth(w, h, cell):
+    """Smooth noise 0..1, [cell] pixels a wave."""
+    gw, gh = w // cell + 3, h // cell + 3
+    g = noise_rng.random((gh, gw))
+    y, x = np.mgrid[0:h, 0:w] / cell
+    yi, xi = y.astype(int), x.astype(int)
+    fy, fx = y - yi, x - xi
+    fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
+    top = g[yi, xi] * (1 - fx) + g[yi, xi + 1] * fx
+    low = g[yi + 1, xi] * (1 - fx) + g[yi + 1, xi + 1] * fx
+    return top * (1 - fy) + low * fy
 
 
-def head(parent, z):
-    """The head at the neck's end, z forward of it; the jaw a bone of its own, hinged at the back."""
-    bone = Bone("head", (0, 0, z), parent)
-    bone.cube("scale", (-4, -2.5, z), (4, 3, z - 8), name="skull")
-    bone.cube("plate", (-4.6, 2, z - 3), (-3.2, 3.6, z - 8.5), name="brow")
-    bone.cube("plate", (3.2, 2, z - 3), (4.6, 3.6, z - 8.5), name="brow")
-    bone.cube("scale", (-3, -2, z - 8), (3, 1.6, z - 15.5), name="snout")
-    bone.cube("crest", (-1.2, 1.6, z - 7.5), (1.2, 2.5, z - 14.5), name="ridge")
-    bone.cube("dark", (-2.4, 1.0, z - 14.6), (-1.2, 1.7, z - 15.6), name="nostril")
-    bone.cube("dark", (1.2, 1.0, z - 14.6), (2.4, 1.7, z - 15.6), name="nostril")
-    bone.cube("eye", (-4.2, 0.6, z - 6.2), (-3.8, 1.8, z - 8.2), name="eye")
-    bone.cube("eye", (3.8, 0.6, z - 6.2), (4.2, 1.8, z - 8.2), name="eye")
-    # Upper teeth along the snout's lower edge.
-    t = z - 8.6
-    while t > z - 15.2:
-        for side in (-1, 1):
-            bone.cube("tooth", (side * 2.4 - 0.35, -3.1, t), (side * 2.4 + 0.35, -2.0, t - 0.7))
-        t -= 1.5
-    # Two great horns swept back and up from the back of the skull, and a smaller pair below them.
-    for side in (-1, 1):
-        x, y, zz, s = side * 2.8, 2.6, z - 1.0, 1.7
-        for step in range(7):
-            bone.cube("horn", (x - s / 2, y, zz), (x + s / 2, y + s, zz + 2.2))
-            x += side * 0.35
-            y += 1.25
-            zz += 1.9
-            s = max(0.5, s - 0.2)
-        x, y, zz, s = side * 3.9, -0.6, z - 2.0, 1.1
-        for step in range(4):
-            bone.cube("horn", (x - s / 2, y, zz), (x + s / 2, y + s, zz + 2.0))
-            x += side * 0.7
-            y -= 0.15
-            zz += 1.8
-            s = max(0.4, s - 0.2)
-        # A fan of thin frill spikes behind the jaw.
-        for k, (dy, reach) in enumerate([(-1.5, 4.0), (-2.6, 3.4), (-3.5, 2.8)]):
-            bone.cube("crest", (side * 4.0 - 0.25, dy, z - 1.0), (side * (4.0 + reach * 0.5) + 0.25, dy + 0.6, z + reach))
-    jaw = Bone("jaw", (0, -2.5, z - 1.5), bone)
-    jaw.cube("scale", (-2.8, -4.4, z - 1.5), (2.8, -2.5, z - 14.5), name="jaw")
-    jaw.cube("belly", (-2.0, -4.9, z - 2.5), (2.0, -4.4, z - 13.5), name="throat")
-    t = z - 9.2
-    while t > z - 14.2:
-        for side in (-1, 1):
-            jaw.cube("tooth", (side * 2.1 - 0.3, -2.5, t), (side * 2.1 + 0.3, -1.6, t - 0.6))
-        t -= 1.6
-    jaw.cube("spike", (-0.5, -5.6, z - 11), (0.5, -4.4, z - 12.2), name="chin")
+def mix(a, b, t):
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
 
 
-def limb(parent, side, name, root, lengths, widths, claws, toes_forward):
-    """A leg hanging down from [root]: upper, lower, and a foot of claws, each a bone so it can swing."""
-    x, y, z = root
-    upper = Bone(f"{name}_{'l' if side > 0 else 'r'}", (x, y, z), parent)
-    w0, w1, w2 = widths
-    upper.cube("scale", (x - w0, y, z - w0), (x + w0, y - lengths[0], z + w0))
-    upper.cube("plate", (x - w0 - 0.5, y - 1, z - w0 - 0.5), (x + w0 + 0.5, y - lengths[0] * 0.55, z + w0 + 0.5))
-    y1 = y - lengths[0]
-    lower = Bone(upper.name + "_lower", (x, y1, z), upper)
-    lower.cube("scale", (x - w1, y1, z - w1), (x + w1, y1 - lengths[1], z + w1))
-    y2 = y1 - lengths[1]
-    foot = Bone(upper.name + "_foot", (x, y2, z), lower)
-    foot.cube("scale", (x - w2, y2, z - w2), (x + w2, y2 - 1.6, z + w2 * 0.6))
-    for k in range(claws):
-        cx = x + (k - (claws - 1) / 2) * w2 * 0.8
-        fz = -1 if toes_forward else 1
-        foot.cube("scale", (cx - 0.5, y2 - 1.6, z - fz * 0.2), (cx + 0.5, y2 - 2.6, z - fz * 2.4 * 1))
-        foot.cube("claw", (cx - 0.35, y2 - 2.2, z - fz * 2.4), (cx + 0.35, y2 - 3.6, z - fz * 3.2))
+IVORY = (236, 232, 222)
+PALE = (224, 229, 238)
+STEEL = (186, 194, 211)
+DEEP = (134, 143, 170)
+CREASE = (52, 58, 78)
 
 
-# ── the wings ───────────────────────────────────────────────────────────────
-
-ARM = 28
-FINGERS = [(8, 44), (33, 47), (58, 41), (84, 33)]  # degrees back from the span, length
-
-
-def fill(bone, polygon, y, thickness=0.4, cell=1.0):
-    """Fills [polygon] (x, z pairs) row by row with thin cubes at height [y]: the membrane."""
-    zs = [p[1] for p in polygon]
-    z = math.floor(min(zs))
-    while z < max(zs):
-        mid = z + cell / 2
-        xs = []
-        for i in range(len(polygon)):
-            (x1, z1), (x2, z2) = polygon[i], polygon[(i + 1) % len(polygon)]
-            if (z1 <= mid < z2) or (z2 <= mid < z1):
-                xs.append(x1 + (mid - z1) * (x2 - x1) / (z2 - z1))
-        xs.sort()
-        for a, b in zip(xs[::2], xs[1::2]):
-            a, b = round(a), round(b)
-            if b - a >= 1:
-                bone.cube("membrane", (a, y - thickness / 2, z), (b, y + thickness / 2, z + cell))
-        z += cell
+def put(name, x, y, rgb, a=255):
+    rx, ry, rw, rh = REGIONS[name]
+    if 0 <= x < rw and 0 <= y < rh:
+        hide[ry + y, rx + x] = (*rgb, a)
 
 
-def scallop(a, b, steps=6, depth=0.18):
-    """The trailing edge between two finger tips, bowed in towards the wrist."""
-    points = []
-    for i in range(1, steps):
-        s = i / steps
-        x = a[0] + (b[0] - a[0]) * s
-        z = a[1] + (b[1] - a[1]) * s
-        k = 1 - depth * math.sin(math.pi * s)
-        points.append((x * k, z * k))
-    return points
+def scale_shape(name, cx, cy, w, h, tone, threshold):
+    """One overlapping scale: its tip towards the tail, lit along the middle, dark in the crease round its tip."""
+    rx, ry, rw, rh = REGIONS[name]
+    for y in range(int(cy), int(cy + h) + 1):
+        t = (y - cy) / h  # 0 at the root, 1 at the tip
+        half = w / 2 * math.sqrt(max(0.0, 1 - max(0.0, t - 0.35) ** 2 / 0.43))
+        for x in range(int(cx - half), int(cx + half) + 1):
+            if not (0 <= x < rw and 0 <= y < rh):
+                continue
+            d = abs(x + 0.5 - cx) / max(half, 0.5)
+            edge = max(d, t)
+            if edge > 0.93:
+                rgb = mix(CREASE, tone, 0.22)
+            else:
+                light = 0.74 + 0.30 * t - 0.16 * d * d + (0.09 if 0.72 < edge <= 0.93 and x < cx else 0)
+                rgb = tuple(c * light for c in tone)
+            hide[ry + y, rx + x] = (*rgb, 255)
+            mask[ry + y, rx + x] = threshold
 
 
-def wing(parent, side, shoulder):
-    sx, sy, sz = shoulder
-    tag = "l" if side > 0 else "r"
-    arm = Bone(f"wing_{tag}", shoulder, parent)
-    wx = sx + side * ARM
-    arm.cube("bone", (sx, sy - 1.3, sz - 1.3), (wx, sy + 1.3, sz + 1.3), name="arm")
-    arm.cube("plate", (sx + side * 2, sy - 1.6, sz - 1.6), (sx + side * 9, sy + 1.6, sz + 1.6), name="shoulder")
-    arm.cube("bone", (wx - 1.6, sy - 1.6, sz - 1.6), (wx + 1.6, sy + 1.6, sz + 1.6), name="wrist")
-    hand = Bone(f"wing_{tag}_hand", (wx, sy, sz), arm)
-    tips = []
-    for k, (degrees, length) in enumerate(FINGERS):
-        a = math.radians(degrees)
-        hand.cube("bone", (wx, sy - 0.6, sz - 0.6), (wx + side * length, sy + 0.6, sz + 0.6),
-                  rotation=[0, -side * degrees, 0], pivot=[wx, sy, sz], name=f"finger_{k}")
-        tip = (side * length * math.cos(a), length * math.sin(a))
-        tips.append(tip)
-        # A claw at each tip.
-        hand.cube("claw", (wx + tip[0] - 0.5, sy - 0.5, sz + tip[1] - 0.5), (wx + tip[0] + 0.5, sy + 0.5, sz + tip[1] + 0.5))
-    # The thumb: a hooked claw pointing forward from the wrist.
-    hand.cube("claw", (wx - 0.5, sy + 0.8, sz - 1.0), (wx + 0.5, sy + 2.2, sz - 3.4), name="thumb")
-    # The hand's membrane: a fan from the wrist through the tips, its edge bowed between them.
-    outline = [(0.0, 0.0), tips[0]]
-    for a, b in zip(tips, tips[1:]):
-        outline += scallop(a, b) + [b]
-    fill(hand, [(wx + x, sz + z) for x, z in outline], sy)
-    # The arm's membrane: shoulder, wrist, the last finger's tip, down to the flank at the hip.
-    last = (wx + tips[-1][0], sz + tips[-1][1])
-    flank = (sx - side * 1.0, sz + 26.0)
-    inner = [(sx, sz), (wx, sz), last] + scallop((last[0] - sx, last[1] - sz), (flank[0] - sx, flank[1] - sz), depth=0.12)
-    inner = inner[:3] + [(sx + x, sz + z) for x, z in inner[3:]] + [flank]
-    fill(arm, inner, sy - 0.4)
+def scales(name, u0, u1, w, h, tone_at, y0=0, y1=None):
+    """Rows of scales from the tail end up, so that each row lies over the roots of the one behind it."""
+    _, _, rw, rh = REGIONS[name]
+    y1 = rh if y1 is None else y1
+    row, y = 0, y1
+    while y > y0 - 2 * h:
+        x = u0 * rw + (w / 2 if row % 2 else 0)
+        while x <= u1 * rw + w / 2:
+            tone = tone_at(x / rw, y / rh)
+            k = 0.94 + 0.12 * rng.random()
+            scale_shape(name, x, y, w * 1.12, h * 1.75, tuple(c * k for c in tone), 0.05 + 0.9 * rng.random())
+            x += w
+        y -= h
+        row += 1
 
 
-def build_skeleton():
-    root = Bone("dragon", (0, 0, 0))
-    # Forward: chest, then neck; the head at the end.
-    parent, z = root, 0.0
-    chest_starts = []
-    for i, (length, w, h) in enumerate(FRONT):
-        bone = Bone(f"f{i}", (0, 0, z), parent)
-        chest_starts.append(z)
-        z = segment(bone, z, length, w, h, -1)
-        parent = bone
-    head(parent, z)
-    # Back: the tail, with a spade of flat plates at its tip.
-    parent, z = root, 0.0
-    for i, (length, w, h) in enumerate(TAIL):
-        bone = Bone(f"t{i}", (0, 0, z), parent)
-        z = segment(bone, z, length, w, h, +1, spike=i < len(TAIL) - 2)
-        parent = bone
-    parent.cube("crest", (-0.3, -2.5, z - 1), (0.3, 2.5, z + 3), name="spade")
-    parent.cube("crest", (-0.3, -1.6, z + 3), (0.3, 1.6, z + 4.5), name="spade")
-    # Wings from the top of the second chest ring; forelegs under it; hind legs from the pelvis.
-    shoulder_bone = root.children[0].children[0]  # f1
-    wing(shoulder_bone, +1, (7.5, 7.0, chest_starts[1] - 1.5))
-    wing(shoulder_bone, -1, (-7.5, 7.0, chest_starts[1] - 1.5))
-    for side in (-1, 1):
-        limb(shoulder_bone, side, "arm", (side * 6.0, -6.5, chest_starts[1] - 3.5), (7, 7), (1.8, 1.4, 1.6), 3, True)
-        limb(root, side, "leg", (side * 6.2, -4.0, 1.0), (9, 9), (2.8, 1.9, 2.2), 3, True)
-    return root
+def blots(name, cell=5):
+    x, y, w, h = REGIONS[name]
+    n = smooth(w, h, cell)
+    n = (n - n.min()) / (n.max() - n.min())
+    mask[y:y + h, x:x + w] = 0.05 + 0.9 * n
 
 
-# ── the file ────────────────────────────────────────────────────────────────
+for region in REGIONS:
+    blots(region)
 
-def face_uv(material, a, b):
-    tx, ty, tw, th = TILES[material]
-    w, h = min(max(1, math.ceil(a)), tw), min(max(1, math.ceil(b)), th)
-    ox = OFFSETS.randrange(0, tw - w + 1)
-    oy = OFFSETS.randrange(0, th - h + 1)
-    return [tx + ox, ty + oy, tx + ox + w, ty + oy + h]
+# ── the body: belly plates, flank scales, broad plates down the back ─────────
+flank_patch = smooth(128, 512, 22)
 
 
-def build():
-    elements = []
-
-    def emit(bone):
-        kids = []
-        for name, lo, hi, material, rotation, pivot in bone.cubes:
-            dx, dy, dz = (hi[i] - lo[i] for i in range(3))
-            uid = str(uuid.UUID(int=IDS.getrandbits(128)))
-            faces = {
-                "north": face_uv(material, dx, dy), "south": face_uv(material, dx, dy),
-                "east": face_uv(material, dz, dy), "west": face_uv(material, dz, dy),
-                "up": face_uv(material, dx, dz), "down": face_uv(material, dx, dz),
-            }
-            elements.append({
-                "name": name, "box_uv": False, "rescale": False, "from": lo, "to": hi,
-                "origin": list(pivot or bone.origin), "rotation": list(rotation or [0, 0, 0]), "type": "cube", "uuid": uid,
-                "faces": {k: {"uv": uv, "texture": 0} for k, uv in faces.items()},
-            })
-            kids.append(uid)
-        kids += [emit(child) for child in bone.children]
-        return {"name": bone.name, "origin": list(bone.origin), "rotation": [0, 0, 0],
-                "uuid": str(uuid.UUID(int=IDS.getrandbits(128))), "export": True, "visibility": True, "children": kids}
-
-    outliner = [emit(build_skeleton())]
-    return {
-        "meta": {"format_version": "4.10", "model_format": "free", "box_uv": False},
-        "name": "visionary_mental_dragon",
-        "resolution": {"width": SIZE, "height": SIZE},
-        "elements": elements,
-        "outliner": outliner,
-        "textures": [],
-        "animations": [],
-    }
+def flank(u, v):
+    patch = flank_patch[min(511, max(0, int(v * 512))), min(127, max(0, int(u * 128)))]
+    t = min(1.0, max(0.0, (u - 0.25) / 0.6))
+    tone = mix(PALE, STEEL, t ** 1.5)
+    return mix(tone, DEEP, 0.55 * t * max(0.0, patch - 0.45) * 2)
 
 
-# ── the textures ────────────────────────────────────────────────────────────
-
-def paint():
-    rng = random.Random(7)
-    scales = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    signs = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-
-    def grey(v, a=255, blue=8):
-        v = max(0, min(255, int(v)))
-        return (v, min(255, v + 2), min(255, v + blue), a)
-
-    def tile(material, colour):
-        tx, ty, tw, th = TILES[material]
-        for y in range(th):
-            for x in range(tw):
-                scales.putpixel((tx + x, ty + y), colour(x, y))
-
-    # Scales: staggered rows two pixels high, a light crown and a darker rim to each.
-    tile("scale", lambda x, y: grey(222 + (12 if (x + (y // 2) % 2) % 3 == 0 else 0) - (26 if y % 2 else 0) - rng.randint(0, 8)))
-    # Plates: wide ribs, bright on top, a dark lip underneath.
-    tile("plate", lambda x, y: grey([236, 222, 210, 196, 168][y % 5] - rng.randint(0, 6)))
-    # The belly: warmer and lighter, banded.
-    tile("belly", lambda x, y: (lambda v: (v + 4, v + 3, v, 255))(240 - (22 if y % 3 == 2 else 0) - rng.randint(0, 5)))
-    tile("spike", lambda x, y: grey(200 - y * 2.2 - rng.randint(0, 6), blue=4))
-    tile("horn", lambda x, y: grey(190 - (y % 4) * 9 - rng.randint(0, 6), blue=2))
-    tile("crest", lambda x, y: grey(206 - (x % 3) * 12 - rng.randint(0, 5)))
-    tile("bone", lambda x, y: grey(200 - (16 if x % 7 == 0 else 0) - rng.randint(0, 6)))
-    tile("tooth", lambda x, y: (246, 244, 236, 255))
-    tile("claw", lambda x, y: grey(96 - y * 2))
-    tile("eye", lambda x, y: (176, 214, 255, 255))
-    tile("dark", lambda x, y: grey(58))
-    # The membrane: pale, see-through, with darker veins running out from the bones.
-    tile("membrane", lambda x, y: grey(176, 235, blue=12) if (x + 2 * y) % 9 == 0 else grey(206 - rng.randint(0, 6), 190, blue=14))
-
-    # The signs: short strokes of the pathway's pale blue on the hide, and the eyes, which burn.
-    for material in ("scale", "plate", "crest", "horn"):
-        tx, ty, tw, th = TILES[material]
-        for _ in range(tw * th // 60):
-            sx, sy = tx + rng.randrange(tw), ty + rng.randrange(th)
-            for dx, dy in rng.choice([[(0, 0), (1, 0), (2, 0)], [(0, 0), (0, 1), (0, 2)], [(0, 0), (1, 1), (2, 2)],
-                                      [(0, 0), (1, 0), (1, 1), (1, 2)], [(0, 0), (1, 0), (0, 1)]]):
-                px, py = sx + dx, sy + dy
-                if tx <= px < tx + tw and ty <= py < ty + th:
-                    signs.putpixel((px, py), (190, 216, 255, 255))
-    tx, ty, tw, th = TILES["eye"]
-    for y in range(th):
-        for x in range(tw):
-            signs.putpixel((tx + x, ty + y), (220, 238, 255, 255))
-    return scales, signs
+scales("body", 0.24, 0.84, 9, 7, flank)
+scales("body", 0.86, 1.0, 14, 12, lambda u, v: mix(STEEL, DEEP, 0.35 + 0.4 * (flank_patch[min(511, max(0, int(v * 512))), 120] - 0.5)))
 
 
-def main():
-    model = build()
-    scales, signs = paint()
-    with open(os.path.join(ROOT, "bbmodel", "visionary_mental_dragon.bbmodel"), "w", encoding="utf-8") as out:
-        json.dump(model, out, indent=1)
-    scales.save(os.path.join(ROOT, "textures", "entity", "visionary_mental_dragon.png"))
-    signs.save(os.path.join(ROOT, "textures", "entity", "visionary_mental_dragon_signs.png"))
-    print(f"cubes: {len(model['elements'])}")
+def belly(name, share, step, x_scale=1.0):
+    """Broad ivory plates across the middle of the belly, each lying over the next."""
+    rx, ry, rw, rh = REGIONS[name]
+    for y in range(rh):
+        t = (y % step) / step
+        plate_mask = 0.05 + 0.9 * random.Random(y // step * 31 + 5).random()
+        for x in range(int(share * rw)):
+            u = x / (share * rw)
+            bow = (y + int(3 * u * u)) % step / step
+            tone = mix(IVORY, PALE, u)
+            k = 0.97 - 0.30 * bow ** 2 - 0.10 * u * u
+            rgb = tuple(c * k for c in tone)
+            if (y + int(3 * u * u)) % step == step - 1:
+                rgb = mix(CREASE, tone, 0.3)
+            if u > 0.95:
+                rgb = mix(CREASE, tone, 0.35)
+            hide[ry + y, rx + x] = (*rgb, 255)
+            mask[ry + y, rx + x] = plate_mask
 
 
-if __name__ == "__main__":
-    main()
+belly("body", 0.23, 9)
+
+# ── the legs ─────────────────────────────────────────────────────────────────
+scales("leg", 0.0, 1.0, 9, 7, lambda u, v: mix(mix(PALE, STEEL, 0.25 + 0.55 * u), DEEP, 0.35 * v))
+
+# ── the head: small scales, heavier plates over the crown, the palate under it ─
+scales("head", 0.0, 1.0, 7, 5.5, lambda u, v: mix(mix(PALE, STEEL, min(1, 1.1 * max(0, u - 0.25))), IVORY, 0.35 * v))
+scales("head", 0.80, 1.0, 11, 9, lambda u, v: mix(STEEL, DEEP, 0.55 - 0.4 * v))
+hx, hy, hw, hh = REGIONS["head"]
+for y in range(hh):
+    v = y / hh
+    for x in range(hw):
+        u = x / hw
+        if u < 0.24 and v > 0.30:  # the palate, ridged across
+            k = 0.75 + 0.25 * ((y // 3) % 2)
+            hide[hy + y, hx + x] = (58 * k, 50 * k, 74 * k, 255)
+        elif 0.24 <= u < 0.29 and v > 0.30:  # the lip
+            hide[hy + y, hx + x] = (*mix(CREASE, STEEL, 0.4), 255)
+        # The nostril: a dark slit near the tip.
+        if 0.60 < u < 0.74 and 0.86 < v < 0.93 and (u - 0.67) ** 2 / 0.0045 + (v - 0.895) ** 2 / 0.0011 < 1:
+            hide[hy + y, hx + x] = (26, 26, 38, 255)
+        # Shadow round the eye.
+        d = math.hypot((u - 0.66) / 0.17, (v - 0.56) / 0.12)
+        if d < 1:
+            hide[hy + y, hx + x, :3] *= 0.16 + 0.84 * d * d
+
+# ── the lower jaw: chin plates below, tongue and dark flesh above ─────────────
+scales("jaw", 0.0, 0.62, 8, 6, lambda u, v: mix(IVORY, PALE, u))
+jx, jy, jw, jh = REGIONS["jaw"]
+for y in range(jh):
+    for x in range(int(0.60 * jw), jw):
+        u = x / jw
+        if u < 0.66:
+            rgb = mix(CREASE, STEEL, 0.4)
+        elif u < 0.84:
+            rgb = (52, 44, 66)
+        else:  # the tongue, a groove down its middle
+            k = 1.0 - 0.35 * (u > 0.97) - 0.12 * ((y // 4) % 2)
+            rgb = (96 * k, 74 * k, 104 * k)
+        hide[jy + y, jx + x] = (*rgb, 255)
+
+# ── horn, claw, tooth: base at the top, point at the bottom ───────────────────
+for name, base, tip, rings in (("horn", (92, 96, 112), (232, 230, 222), 5), ("claw", (150, 154, 166), (34, 36, 48), 0),
+                               ("tooth", (238, 232, 214), (255, 255, 250), 0)):
+    x0, y0, w, h = REGIONS[name]
+    grain = smooth(w, h, 4)
+    for y in range(h):
+        for x in range(w):
+            rgb = mix(base, tip, (y / h) ** 1.2)
+            k = 0.92 + 0.14 * grain[y, x]
+            if rings and y % rings == 0 and y < h * 0.8:
+                k *= 0.72
+            hide[y0 + y, x0 + x] = (*[c * k for c in rgb], 255)
+
+# ── the wing: scaled arm, veined membrane ────────────────────────────────────
+scales("arm", 0.0, 1.0, 10, 7, lambda u, v: mix(STEEL, DEEP, 0.15 + 0.35 * u))
+mx, my, mw, mh = REGIONS["membrane"]
+cloth, fine = smooth(mw, mh, 34), smooth(mw, mh, 6)
+for y in range(mh):
+    v = y / mh  # along the finger, from the wrist to the trailing edge
+    for x in range(mw):
+        u = x / mw  # across, from one finger to the next
+        rgb = mix((226, 230, 240), (170, 178, 204), 0.25 + 0.75 * v)
+        k = 0.90 + 0.18 * (cloth[y, x] - 0.5) + 0.08 * (fine[y, x] - 0.5)
+        k -= 0.20 * max(0.0, 1 - min(u, 1 - u) / 0.10)  # darker where it is drawn over the bone
+        hide[my + y, mx + x] = (*[c * k for c in rgb], 255)
+
+
+def vein(x, y, dx, dy, length, width):
+    """A vein wandering down the membrane, forking as it goes."""
+    for step in range(int(length)):
+        for ox in range(-int(width), int(width) + 1):
+            px, py = int(x) + ox, int(y)
+            if 0 <= px < mw and 0 <= py < mh:
+                hide[my + py, mx + px, :3] = hide[my + py, mx + px, :3] * 0.80 + np.array((84, 92, 122)) * 0.20
+        x, y = x + dx, y + dy
+        dx = max(-0.7, min(0.7, dx + rng.uniform(-0.10, 0.10)))
+        if step > 14 and rng.random() < 0.035 and length - step > 20:
+            vein(x, y, dx + rng.choice((-0.5, 0.5)), dy, (length - step) * 0.6, max(0, width - 1))
+
+
+for start in (20, 62, 104, 150, 196, 238):
+    vein(start, 0, rng.uniform(-0.2, 0.2), 1.0, mh, 1)
+
+# ── the signs: strokes of the pathway's pale blue, cut into the hide ─────────
+# Nothing that reads as a letter: eyes, spirals, crescents, thorns.
+GLYPHS = [
+    ["..#..", ".#.#.", "#.#.#", ".#.#.", "..#.."],
+    ["..#..", "..#..", "##.##", "..#..", "..#.."],
+    [".###.", "#...#", "#.#.#", "#..##", ".#..."],
+    ["#.#.#", ".###.", "..#..", ".#.#.", "..#.."],
+    ["..##.", ".#...", "#..#.", ".#...", "..##."],
+    ["#....", ".##..", "..#..", "..##.", "....#"],
+    ["#...#", ".#.#.", ".....", ".#.#.", "#...#"],
+]
+BLUE = (178, 212, 255)
+
+
+def glyph(name, u, y, size=2):
+    x0, y0, w, h = REGIONS[name]
+    art = rng.choice(GLYPHS)
+    for row, line in enumerate(art):
+        for col, c in enumerate(line):
+            if c != "#":
+                continue
+            for a in range(size):
+                for b in range(size):
+                    px, py = x0 + int(u * w) + (col - 2) * size + a, y0 + int(y) + row * size + b
+                    if x0 <= px < x0 + w and y0 <= py < y0 + h:
+                        signs[py, px] = (*BLUE, 255)
+
+
+for n, y in enumerate(range(14, 330, 19)):  # one chain down each flank, thinning out on the tail
+    glyph("body", 0.60 + (0.10 if n % 2 else -0.06), y, 2 if 60 < y < 280 else 1)
+for y in (20, 58, 92):
+    glyph("leg", 0.55, y)
+glyph("head", 0.80, 18, 1)
+for y in (24, 64, 100):
+    glyph("arm", 0.5, y, 2)
+
+# ── the eye (a slit pupil in pale fire) and the halo it burns in the mist with ──
+ex, ey, ew, eh = REGIONS["eye"]
+for y in range(eh):
+    for x in range(ew):
+        u, v = (x + 0.5) / ew * 2 - 1, (y + 0.5) / eh * 2 - 1
+        r = math.hypot(u, v)
+        rgb = mix((236, 250, 255), (44, 160, 240), min(1, r * 1.3))
+        if abs(u) < 0.13 * math.sqrt(1 - v * v):
+            rgb = (8, 10, 24)
+        if abs(v) + u * u > 0.78:  # the lids: the eye is cut to this very shape
+            rgb = (14, 15, 26)
+        signs[ey + y, ex + x] = (*rgb, 255)
+        hide[ey + y, ex + x] = (*rgb, 255)
+        mask[ey + y, ex + x] = 0.01
+gx, gy, gw, gh = REGIONS["halo"]
+for y in range(gh):
+    for x in range(gw):
+        qx, qy = (x // 4 * 4 + 2) / gw * 2 - 1, (y // 4 * 4 + 2) / gh * 2 - 1
+        r = math.hypot(qx, qy * 1.5)
+        signs[gy + y, gx + x] = (190, 218, 255, 215 * max(0.0, 1 - r) ** 2.0)
+
+
+def save(name, data):
+    Image.fromarray(np.clip(data, 0, 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, name))
+
+
+save("visionary_mental_dragon.png", hide)
+save("visionary_mental_dragon_signs.png", signs)
+veil = np.zeros((SIZE, SIZE, 4))
+veil[..., :3] = 255
+veil[..., 3] = np.clip(mask, 1 / 255, 0.99) * 255
+save("visionary_mental_dragon_mask.png", veil)

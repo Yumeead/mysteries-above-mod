@@ -42,7 +42,7 @@ import net.minecraft.world.entity.monster.Enemy
  *
  * Behind the caster rears the grey-white silhouette of the Mental Dragon, signs glowing on its scales — and everyone it
  * reaches is facing a dragon. Only they see it; the caster sees a pale shape of it, onlookers only the caster's pupils.
- * Half a second later it roars: the heart stops for a beat, the edge of sight darkens, and each mind gives way as it
+ * A second and a quarter later its forefeet strike the ground and it roars: the heart stops for a beat, the edge of sight darkens, and each mind gives way as it
  * can — it freezes where it stands, it runs, or it loses order and turns on its own.
  *
  * Who knew it was coming is ready for it: looking at the caster and crouching through the wind-up, the dragon only
@@ -184,11 +184,11 @@ class Awe : ActiveAbility(AbilityIdentity.of("visionary_awe")) {
     private companion object {
         const val BASE_RADIUS = 8
         const val COOLDOWN_SECONDS = 45
-        const val WINDUP_TICKS = 10
+        const val WINDUP_TICKS = Mind.ROAR_TICK
 
-        /** The dragon: rises through the wind-up, holds through the awe, crumbles over the last 20 ticks. */
-        const val LOOM_TICKS = 90
-        const val BLINK_TICKS = 6
+        /** The dragon: rises through the wind-up, stands through the awe, comes apart over the last 24 ticks. */
+        const val LOOM_TICKS = 110
+        const val BLINK_TICKS = Mind.BRACED_TICKS
         const val SWAY_TICKS = 60
         const val PANIC_TICKS = 30
         const val ROAR_VOLUME = 1.6f

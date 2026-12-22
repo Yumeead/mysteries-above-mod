@@ -57,6 +57,12 @@
     ],
     "subtitle": "subtitles.mysteries_above.mind_whisper"
   },
+  "dragon_step": {
+    "sounds": [
+      { "name": "minecraft:item/mace/smash_ground_heavy", "volume": 1.0, "pitch": 0.55 }
+    ],
+    "subtitle": "subtitles.mysteries_above.dragon_step"
+  },
   "dream_chime": {
     "sounds": [
       { "name": "minecraft:block/amethyst/resonate1", "volume": 0.6, "pitch": 1.6 },
