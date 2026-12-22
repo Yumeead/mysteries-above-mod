@@ -19,6 +19,7 @@ Awe at Seq 7, Cue becomes Hypnosis at Seq 6 (same identity), Dragon Scale become
 
 **Status (22.12.2026):** all ten §10 decisions approved as recommended. Phases 0–6, the Mental Dragon, the phase 7 fixes and the
 Memory tab (§8.10) are committed and pushed on `spike/visionary-phase0`; the branch is **not merged** into main. Recall now replays
-recorded looks. **User's decision (22.12.2026):** merge into main after the two-client play, not before. That play is all that is left. Frames: `mod/run/screenshots/visionary-*`.
+recorded looks. The dragon was redone as one unbroken body standing on the ground (it looks its victim in the eyes) and the Mind World's sky
+as Cirrus-like northern lights (§8.11, 22.12.2026). **User's decision (22.12.2026):** merge into main after the two-client play, not before. That play is all that is left. Frames: `mod/run/screenshots/visionary-*`.
 
 **How to apply:** read the doc and `.claude/rules/visionary-pathway.md` before touching the pathway; later phases go on the same branch.

@@ -33,7 +33,9 @@ paths:
 | прозорий двійник істоти | `Lashes.double`, `Echoes` |
 | очі, що світяться | `effect/Eyes` (`EyeGlow`), один власник на тіло за раз |
 | папір, нитки | `Paper`, `Strands`, `SpiritThreads` |
-| модель Blockbench без сутності | `BbModel` + `submitModelPart`, зразок — `MindDragon` |
+| велике живе тіло без кубів і швів | сітка щокадру з трубок по кривій, зразок — `DragonBody` |
+| поява й розпад тіла шматками текстури | `RenderTypes.entityCutoutDissolve(текстура, маска)`, зразок — `MindDragon` |
+| небо виміру | власний прохід по відкритому небу, зразок — `SpiritSky` |
 | копія кадру чи глибини | `FrameCopy`, `SceneDepth` |
 | звук | `ModSounds` + `sounds.json`; своя подія навіть на ванільному `.ogg`: свій мікс і субтитр |
 
