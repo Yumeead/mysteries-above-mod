@@ -306,6 +306,11 @@ object Echoes {
             // One's own double in the first person would stand in the camera: panes of skin across the whole screen.
             if (body === mc.cameraEntity && mc.options.cameraType.isFirstPerson) continue
             val t = ((echo.age + partial) / echo.ticks).coerceIn(0f, 1f)
+            val act = ACTS[echo.echo]
+            if (act != null || echo.echo == Echo.FLEE) {
+                forerun(context, body, act, t, partial, camera)
+                continue
+            }
             for ((offset, alpha) in doubles(echo, body, t, partial)) {
                 tinted(alpha) { Lashes.double(context, body, body.getPosition(partial).add(offset), partial, camera) }
             }
@@ -319,6 +324,29 @@ object Echoes {
             val alpha = MEMORY_ALPHA * minOf(age / MEMORY_FADE_IN, (replay.frames.size + MEMORY_LINGER - age) / MEMORY_LINGER, 1f)
             tinted(alpha) { Lashes.double(context, frame.towards(next, part), frame.at.lerp(next.at, part.toDouble()), camera) }
         }
+    }
+
+    /** A double that steps out of [body] and does [act] before it does; with no [act] it tears away from the reader and runs. */
+    private fun forerun(context: LevelRenderContext, body: Entity, act: MindBody.Act?, t: Float, partial: Float, camera: Vec3) {
+        val state = Minecraft.getInstance().entityRenderDispatcher.extractEntity(body, partial)
+        val at = body.getPosition(partial)
+        val step = 1 - (1 - (t / STEP_OUT).coerceAtMost(1f)).let { it * it }
+        val alpha = FORERUN_ALPHA * minOf(t / 0.15f, (1 - t) / 0.3f, 1f)
+        val offset = if (act != null) {
+            state.setData(MindBody.LOOK, MindBody.Shown.acting(act, ((t - STEP_OUT * 0.5f) / 0.7f).coerceIn(0f, 1f)))
+            body.getViewVector(partial).multiply(1.0, 0.0, 1.0).normalize().scale(STEP_REACH * step)
+        } else {
+            val away = at.subtract(camera).multiply(1.0, 0.0, 1.0).normalize()
+            (state as? LivingEntityRenderState)?.let {
+                it.bodyRot = Math.toDegrees(kotlin.math.atan2(-away.x, away.z)).toFloat()
+                it.yRot = 0f
+                it.walkAnimationPos = t * FLEE_STRIDE
+                it.walkAnimationSpeed = 1f
+            }
+            // Not straight away from the reader: the body would hide it.
+            away.add(Vec3(-away.z, 0.0, away.x).scale(0.7)).scale(FLEE_REACH * t.toDouble())
+        }
+        tinted(alpha) { Lashes.double(context, state, at.add(offset), camera) }
     }
 
     private inline fun tinted(alpha: Float, draw: () -> Unit) {
@@ -350,6 +378,7 @@ object Echoes {
                 listOf(body.getViewVector(partial).multiply(1.0, 0.0, 1.0).scale(-SETTLE_REACH * (1 - eased)) to SETTLE_ALPHA * (1 - t))
             }
             // Dragged behind: where it was a moment ago, fainter the further back.
+            Echo.STRIKE, Echo.SHOOT, Echo.EAT, Echo.FLEE -> emptyList() // [forerun]
             Echo.TRAIL -> (1..TRAIL_DOUBLES).map { k -> shown.step.scale(-TRAIL_TICKS.toDouble() * k) to TRAIL_ALPHA * carried / k }
         }
     }
@@ -364,6 +393,15 @@ object Echoes {
     private const val PALE = 0xB4CDF6
     private val VISIONARY = PathwayBranding.liquidOf("Visionary")
     private val CARRIED_ON = setOf(Echo.LEAD, Echo.TRAIL)
+
+    private val ACTS = mapOf(Echo.STRIKE to MindBody.Act.STRIKE, Echo.SHOOT to MindBody.Act.SHOOT, Echo.EAT to MindBody.Act.EAT)
+
+    /** How far a forerunning double steps out of the body, and by when; how far one that flees gets. */
+    private const val STEP_REACH = 0.9
+    private const val STEP_OUT = 0.3f
+    private const val FORERUN_ALPHA = 0.55f
+    private const val FLEE_REACH = 3.2
+    private const val FLEE_STRIDE = 14f
 
     private const val SPLIT_REACH = 0.35
     private const val SPLIT_ALPHA = 0.5f

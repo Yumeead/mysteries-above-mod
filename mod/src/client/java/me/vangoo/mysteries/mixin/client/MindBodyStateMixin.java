@@ -1,0 +1,21 @@
+package me.vangoo.mysteries.mixin.client;
+
+import me.vangoo.mysteries.client.render.MindBody;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.world.entity.LivingEntity;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** What the local Visionary reads off a body rides on its render state, so all that is drawn from it agrees ({@link MindBody}). */
+@Mixin(LivingEntityRenderer.class)
+abstract class MindBodyStateMixin {
+
+    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V",
+        at = @At("RETURN"), require = 1)
+    private void mysteries_above$readBody(LivingEntity entity, LivingEntityRenderState state, float partial, CallbackInfo ci) {
+        MindBody.extract(entity, state, partial);
+    }
+}

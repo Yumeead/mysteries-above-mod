@@ -20,7 +20,10 @@
     "ZoomFovMixin",
     "BedlessSleepScreenMixin",
     "AweShakeMixin",
-    "MindWorldFogMixin"
+    "MindWorldFogMixin",
+    "MindBodyStateMixin",
+    "MindBodyHumanoidMixin",
+    "MindBodyVillagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

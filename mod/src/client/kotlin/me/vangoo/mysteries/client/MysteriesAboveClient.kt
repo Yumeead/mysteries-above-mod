@@ -1,5 +1,11 @@
 package me.vangoo.mysteries.client
 
+import net.minecraft.client.model.HumanoidModel
+import net.minecraft.client.model.npc.VillagerModel
+import net.minecraft.client.model.EntityModel
+import net.minecraft.client.renderer.entity.LivingEntityRenderer
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
+import me.vangoo.mysteries.client.render.MindBody
 import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState
 import me.vangoo.mysteries.client.dev.WheelShots
@@ -134,6 +140,11 @@ object MysteriesAboveClient : ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.THOUSAND_FACED_HUNTER) { BbModelRenderer(it, "fool_thousand_faced_hunter_6") }
         // The suns of the Sun's Night Vision: one more layer on the vanilla player renderer, wide and slim alike.
         LivingEntityRenderLayerRegistrationCallback.EVENT.register { type, renderer, helper, _ ->
+            // What a Visionary reads off a body: on everything built like a person, and on villagers.
+            @Suppress("UNCHECKED_CAST")
+            if (renderer.model is HumanoidModel<*> || renderer.model is VillagerModel) {
+                helper.register(MindBody.Layer(renderer as LivingEntityRenderer<*, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>))
+            }
             @Suppress("UNCHECKED_CAST")
             if (type == EntityTypes.PLAYER) {
                 helper.register(SunEyesLayer(renderer as RenderLayerParent<AvatarRenderState, PlayerModel>))

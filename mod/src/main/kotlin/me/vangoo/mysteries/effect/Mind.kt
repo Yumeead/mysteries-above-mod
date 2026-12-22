@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3
 /*
  * The Visionary's kit, server side: the pathway changes not the world but whoever looks at it, so nearly all of it
  * goes down one connection and is drawn in that one head. Only the ripple is the world's: it is what onlookers see of
- * a blow at a mind. The client builds every shape itself (`client/render/MindLens`, `Echoes`, `MindSigns`).
+ * a blow at a mind. The client builds every shape itself (`client/render/MindLens`, `Echoes`, `MindBody`, `MindSigns`).
  */
 
 /** [viewer]'s own sight bent by [lens] for [ticks], held on [focus] if given (it follows the body on screen). */
@@ -62,20 +62,25 @@ fun mindDream(viewer: ServerPlayer, dreamer: Entity, dream: Mind.Dream, yaw: Flo
     send(viewer, Mind(Mind.Kind.DREAM, viewer.id, dreamer.id, ticks, dream.ordinal or (heading shl 8), item?.let(BuiltInRegistries.ITEM::getId) ?: 0))
 }
 
-/** What [target]'s body gives away, shown to [viewer] alone where on the body each is read. */
+/** What [target]'s body gives away, shown to [viewer] alone by the body itself. */
 fun mindTells(viewer: ServerPlayer, target: Entity, tells: Set<Mind.Tell>, ticks: Int) {
     if (tells.isEmpty()) return
     send(viewer, Mind(Mind.Kind.TELLS, viewer.id, target.id, ticks, tells.fold(0) { mask, tell -> mask or (1 shl tell.ordinal) }))
 }
 
-/** A thought over [thinker]'s head for [viewer] alone: of [about] for a [Mind.Thought.TARGET]. */
-fun mindThought(viewer: ServerPlayer, thinker: Entity, thought: Mind.Thought, ticks: Int, about: Entity? = null) {
-    send(viewer, Mind(Mind.Kind.THOUGHT, viewer.id, thinker.id, ticks, thought.ordinal, about?.id ?: WorldEffectPayload.NO_ANCHOR))
+/**
+ * What [thinker]'s mind wants, shown to [viewer] alone by the body itself; [about] whoever it thinks of, [power] the colour
+ * of the power it readies ([Mind.Intent.CAST]). Resent while it lasts, it is extended.
+ */
+fun mindIntent(viewer: ServerPlayer, thinker: Entity, intents: Set<Mind.Intent>, ticks: Int, about: Entity? = null, power: RgbColor? = null) {
+    val flags = intents.fold(0) { mask, intent -> mask or (1 shl intent.ordinal) }
+    val detail = flags or ((power?.packed ?: 0) and 0xFFFFFF shl Mind.INTENT_BITS)
+    send(viewer, Mind(Mind.Kind.INTENT, viewer.id, thinker.id, ticks, detail, about?.id ?: WorldEffectPayload.NO_ANCHOR))
 }
 
-/** A thought of using [item], over [thinker]'s head for [viewer] alone. */
-fun mindThought(viewer: ServerPlayer, thinker: Entity, item: Item, ticks: Int) {
-    send(viewer, Mind(Mind.Kind.THOUGHT, viewer.id, thinker.id, ticks, Mind.Thought.ITEM.ordinal, BuiltInRegistries.ITEM.getId(item)))
+/** [target]'s aura for [viewer] alone: light of its pathway's [color] close round the body, the wider the greater its [strength] (1 to 10). */
+fun mindHalo(viewer: ServerPlayer, target: Entity, color: RgbColor, strength: Int, ticks: Int) {
+    send(viewer, Mind(Mind.Kind.HALO, viewer.id, target.id, ticks, color.packed and 0xFFFFFF, strength.coerceIn(1, MAX_AURA)))
 }
 
 /** A see-through double of [body] for [viewers], moving as [echo] says. */
@@ -84,9 +89,9 @@ fun mindEcho(viewers: Collection<ServerPlayer>, body: Entity, echo: Mind.Echo, t
     ModChannels.WORLD_EFFECT.sendTo(viewers.toList(), Mind(Mind.Kind.ECHO, body.id, body.id, ticks, echo.ordinal))
 }
 
-/** [target]'s aura for [viewer] alone: rings of its pathway's [color] round the body, [rings] of them for its strength. */
+/** Calm let into [target], for [viewer] alone: [rings] rings of [color] round the body. */
 fun mindAura(viewer: ServerPlayer, target: Entity, color: RgbColor, rings: Int, ticks: Int) {
-    send(viewer, Mind(Mind.Kind.AURA, viewer.id, target.id, ticks, color.packed, rings.coerceIn(1, MAX_AURA_RINGS)))
+    send(viewer, Mind(Mind.Kind.AURA, viewer.id, target.id, ticks, color.packed, rings.coerceIn(1, MAX_AURA)))
 }
 
 /** [viewer]'s view narrowed [factor] times for [ticks]; `1f` lets it go at once. */
@@ -144,7 +149,7 @@ private fun send(viewer: ServerPlayer, payload: Mind) = ModChannels.WORLD_EFFECT
 /** How far past the line between the two a ripple is still seen. */
 private const val AUDIENCE = 32.0
 
-private const val MAX_AURA_RINGS = 10
+private const val MAX_AURA = 10
 
 /** Spread over 4 ticks, held, slid back over the last second. */
 const val SCALES_TICKS = 30

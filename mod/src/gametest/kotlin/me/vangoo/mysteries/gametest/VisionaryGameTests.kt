@@ -16,7 +16,7 @@ import net.minecraft.world.entity.EntityTypes
 /** The Visionary's Seq. 9–8 rules (plan §6.1–6.2): what a body gives away, the Telepathist's acting, the memory's limit. */
 class VisionaryGameTests {
 
-    /** A badly hurt body trembles, limps and is afraid; a healthy one set on the reader is hostile and nothing else. */
+    /** A badly hurt body trembles, limps and is afraid; a healthy one gives nothing away, even set on the reader: what it wants is for Mind Reading. */
     @GameTest(maxTicks = 20, skyAccess = true)
     fun visionaryTells(helper: GameTestHelper) = withReaders(helper, 9) { reader, _ ->
         val hurt = helper.spawn(EntityTypes.HUSK, BlockPos(2, 1, 4)).also { it.isNoAi = true; it.health = 3f }
@@ -25,7 +25,7 @@ class VisionaryGameTests {
         val hurtTells = tellsOf(reader, hurt, AbilityServices.beyonders, sequence)
         val angryTells = tellsOf(reader, angry, AbilityServices.beyonders, sequence)
         helper.expect(hurtTells.containsAll(listOf(Tell.TREMBLE, Tell.LIMP, Tell.FEAR)), "поранений: $hurtTells")
-        helper.expect(angryTells == setOf(Tell.HOSTILE), "ворожий: $angryTells")
+        helper.expect(angryTells.isEmpty(), "ворожий: $angryTells")
     }
 
     /** A Telepathist hides behind calm from a weaker Visionary, and not from a stronger one. */

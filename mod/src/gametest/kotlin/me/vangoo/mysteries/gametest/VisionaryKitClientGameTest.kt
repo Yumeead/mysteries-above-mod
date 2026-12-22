@@ -11,8 +11,6 @@ import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.effect.mindEcho
 import me.vangoo.mysteries.effect.mindLens
 import me.vangoo.mysteries.effect.mindRipple
-import me.vangoo.mysteries.effect.mindTells
-import me.vangoo.mysteries.effect.mindThought
 import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -27,7 +25,6 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.PositionMoveRotation
 import net.minecraft.world.entity.monster.zombie.Husk
 import net.minecraft.world.entity.npc.villager.Villager
-import net.minecraft.world.item.Items
 import net.minecraft.world.phys.Vec3
 import java.util.UUID
 
@@ -35,8 +32,7 @@ import java.util.UUID
  * Phase 1 of the Visionary plan (`docs/pathways/visionary-rework-plan.md`, §8): every figure of the kit on a frame,
  * sent the way a power will send it — through the server's `effect/Mind.kt` and the real packet.
  *
- * The lens in all seven presets (and its HUD double for two of them), tells on a villager, thought bubbles over five
- * heads, the three kinds of echo, a ripple in four phases, the Visionary's and the glassy eyes at night, thought motes
+ * The lens in all seven presets (and its HUD double for two of them), the three kinds of echo, a ripple in four phases, the Visionary's and the glassy eyes at night, thought motes
  * by day and by night. Run with `-Ponly=visionary`; frames: `mod/build/run/clientGameTest/screenshots/visionary-kit-*`.
  */
 @Suppress("UnstableApiUsage")
@@ -86,32 +82,6 @@ class VisionaryKitClientGameTest : FabricClientGameTest {
                 context.takeScreenshot("visionary-kit-18-hud-${lens.name.lowercase()}")
             }
             context.runOnClient<Throwable> { MindLens.forceHud = false; MindLens.clear() }
-
-            // Tells: every one of them on the reader, coming up one after another.
-            server.runOnServer<Throwable> { srv -> mindTells(me(srv, ids), reader(srv), Mind.Tell.entries.toSet(), 60) }
-            context.waitTicks(8)
-            context.takeScreenshot("visionary-kit-20-tells-coming")
-            context.waitTicks(16)
-            context.takeScreenshot("visionary-kit-21-tells")
-            context.waitTicks(50)
-
-            // Thoughts over five heads.
-            server.runOnServer<Throwable> { srv ->
-                val me = me(srv, ids)
-                mindThought(me, armed(srv), Items.IRON_SWORD, 120)
-                mindThought(me, dreamer(srv), Mind.Thought.TARGET, 120, about = armed(srv))
-                mindThought(me, reader(srv), Mind.Thought.HUNGER, 120)
-                mindThought(me, srv.playerList.getPlayer(ids.first)!!, Mind.Thought.FLEE, 120)
-                mindThought(me, srv.playerList.getPlayer(ids.second)!!, Mind.Thought.TARGET, 120, about = me)
-            }
-            context.waitTicks(3)
-            context.takeScreenshot("visionary-kit-30-thoughts-rising")
-            context.waitTicks(10)
-            context.takeScreenshot("visionary-kit-31-thoughts")
-            server.runOnServer<Throwable> { srv -> mindThought(me(srv, ids), dreamer(srv), Mind.Thought.SLEEP, 60) }
-            context.waitTicks(10)
-            context.takeScreenshot("visionary-kit-32-thought-sleep")
-            context.waitTicks(120)
 
             // Echoes: a head splitting, a body a breath ahead of itself, a hidden body sliding back into place.
             server.runOnServer<Throwable> { srv -> mindEcho(listOf(me(srv, ids)), reader(srv), Mind.Echo.SPLIT, 30) }
