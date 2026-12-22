@@ -12,6 +12,7 @@ import me.vangoo.domain.valueobjects.SanityLoss
 import me.vangoo.mysteries.net.payload.AbilityStatePayload
 import me.vangoo.mysteries.ability.context.Fizzle
 import me.vangoo.mysteries.net.payload.HintPayload
+import me.vangoo.mysteries.net.payload.DoorEnd
 import me.vangoo.mysteries.net.payload.DoorKind
 import me.vangoo.mysteries.net.payload.EdictKind
 import me.vangoo.mysteries.net.payload.ProhibitionSign
@@ -231,6 +232,9 @@ class AbilityPayloadCodecTest {
 
         assertEquals(door, roundTrip(door, WorldEffectPayload.CODEC))
         assertEquals(passage, roundTrip(passage, WorldEffectPayload.CODEC))
+        DoorEnd.entries.forEach { end -> assertEquals(door.copy(end = end), roundTrip(door.copy(end = end), WorldEffectPayload.CODEC)) }
+        val jolt = WorldEffectPayload.Jolt(Vec3(3.5, 64.0, -2.0))
+        assertEquals(jolt, roundTrip(jolt, WorldEffectPayload.CODEC))
 
         val wild = roundTrip(door.copy(holdTicks = 10_000, depth = 1e9f), WorldEffectPayload.CODEC) as WorldEffectPayload.Door
         assertEquals(WorldEffectPayload.MAX_TICKS, wild.holdTicks)

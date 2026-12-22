@@ -36,7 +36,47 @@ const float VEIN = 0.62;
 const float NEAR_START = 0.5;
 const float NEAR_END = 1.5;
 
+// The mouth of a door: how far the bending reaches from its edge, and how hard it drags the scene in, in blocks.
+const float REACH = 0.25;
+const float DRAG = 0.085;
+const float ARCH_HALF = 0.5;
+const float ARCH_SPRING = 1.5;
+const float HOLE = 3.0 / 16.0;
+
+// The scene round an opening is drawn into it: here [local] is in blocks on the opening's own plane. An arch (3) or a
+// round hole (4). The way out from the edge is turned into pixels by the plane's own slope on the screen.
+void mouth() {
+    vec2 q = shape.x < 3.5 ? vec2(local.x, max(local.y - ARCH_SPRING, 0.0)) : local;
+    float edge = length(q) - (shape.x < 3.5 ? ARCH_HALF : HOLE);
+    float reach = shape.x < 3.5 ? REACH : REACH * 0.6;
+    // The round is cut along the pixels: its own corners belong to the wall, and the air bends over them too.
+    bool within = shape.x < 3.5 ? edge <= 0.0 : length(floor(local * 16.0) + 0.5) < 3.0;
+    if (within || edge >= reach || (shape.x < 3.5 && local.y < 0.0)) discard;
+    edge = max(edge, 0.0);
+    vec2 out_ = normalize(q);
+    float t = shape.y * 6.2831853;
+    float k = edge / reach;
+    float pull = (1.0 - k) * (1.0 - k);
+    // Folds of air running in towards the edge, never quite round: broken up along it.
+    float along = atan(q.y, q.x) * 3.0 + local.y * 2.0;
+    float fold = sin(k * 9.0 + t * 4.0 + 0.8 * sin(along + t));
+    vec2 shift = out_ * DRAG * (reach / REACH) * pull * (1.0 + 0.35 * fold);
+    mat2 slope = mat2(dFdx(local), dFdy(local));
+    vec2 offset = abs(determinant(slope)) > 1e-12 ? inverse(slope) * shift : vec2(0.0);
+    float strength = vertexColor.a * smoothstep(0.12, 0.45, length(position));
+    ivec2 size = textureSize(Sampler0, 0);
+    ivec2 at = clamp(ivec2(gl_FragCoord.xy + offset * strength), ivec2(0), size - 1);
+    vec3 scene = texelFetch(Sampler0, at, 0).rgb;
+    // On an even wall or an open sky the bending itself cannot be seen: the folds catch a little light.
+    float catches = pow(0.5 + 0.5 * fold, 6.0) * pull * 0.34;
+    fragColor = vec4(mix(scene, vertexColor.rgb, catches), smoothstep(1.0, 0.7, k) * strength) * ColorModulator;
+}
+
 void main() {
+    if (shape.x > 2.5) {
+        mouth();
+        return;
+    }
     float r = length(local);
     if (r >= 1.0) discard;
 

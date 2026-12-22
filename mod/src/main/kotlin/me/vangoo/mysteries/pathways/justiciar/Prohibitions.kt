@@ -7,6 +7,7 @@ import me.vangoo.mysteries.event.ProhibitionViolated
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.ProhibitionSign
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.pathways.door.abilities.rustedDoor
 import net.fabricmc.fabric.api.event.player.UseItemCallback
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.server.level.ServerLevel
@@ -64,10 +65,19 @@ object Prohibitions {
      * under a Prohibition of teleportation. The cast is refused before it costs anything, and counts as a breach.
      */
     fun forbids(caster: ServerPlayer, ability: AbilityIdentity): Boolean {
-        if (ability.id !in TELEPORTING) return false
+        return ability.id in TELEPORTING && bars(caster, ability)
+    }
+
+    /**
+     * Whether the law stands in the way of [caster] being carried off by [ability] right now — asked by a power that
+     * moves the body only in one of its uses. A breach like any other. The Door sees the law for what it is: a heavy
+     * rusted door comes down across its own (Door plan §3.4, the novel's own words).
+     */
+    fun bars(caster: ServerPlayer, ability: AbilityIdentity): Boolean {
         val law = over(caster, ProhibitionSign.TELEPORTATION) ?: return false
         if (law.enforcer == caster.uuid) return false
         breach(law, caster, "спробував телепортуватися")
+        if (ability.id.startsWith("door_")) rustedDoor(AbilityServices.scheduling, caster)
         return true
     }
 
@@ -103,7 +113,8 @@ object Prohibitions {
      * forbid stand-ins only from Seq. 4.
      */
     private val TELEPORTING = setOf(
-        "door_blink", "door_travellers_door", "door_opening",
+        // `door_opening` asks [bars] itself: a lock or a peephole carries nobody anywhere.
+        "door_blink", "door_travellers_door",
         "fool_flame_jump",
         "visionary_dream_traversal",
     )

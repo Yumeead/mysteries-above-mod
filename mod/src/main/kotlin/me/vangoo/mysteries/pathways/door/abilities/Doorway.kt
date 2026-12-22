@@ -1,17 +1,24 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
+import me.vangoo.domain.PathwayBranding
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.ability.context.Scheduling
 import me.vangoo.mysteries.effect.flare
 import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.DoorEnd
 import me.vangoo.mysteries.net.payload.DoorKind
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.pathways.door.Door
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.BlockPos
+import net.minecraft.core.particles.BlockParticleOption
+import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
+import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.Vec3
 import kotlin.math.atan2
 
@@ -53,12 +60,14 @@ internal fun doorway(
     depth: Float = 0f,
     /** The glow at the corridor's end: the colour of where the door leads. */
     far: RgbColor = color.shade(FAR_SHADE),
+    /** What is to be seen at that end. */
+    end: DoorEnd = DoorEnd.GLOW,
 ) {
     require(holdTicks >= 0) { "Двері не можуть стояти від'ємний час: $holdTicks" }
     val into = horizontal(facing)
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(level, footing, AUDIENCE),
-        WorldEffectPayload.Door(footing, atan2(into.z, into.x).toFloat(), kind, holdTicks, depth, color.packed, far.packed),
+        WorldEffectPayload.Door(footing, atan2(into.z, into.x).toFloat(), kind, holdTicks, depth, color.packed, far.packed, end),
     )
 
     val shut = kind.shut(holdTicks)
@@ -86,16 +95,47 @@ internal fun passage(level: ServerLevel, from: Vec3, to: Vec3, color: RgbColor, 
     )
 }
 
+/** Somebody goes through the door standing at [footing]: everyone sees its leaves dragged along and shuddering. */
+internal fun jolt(level: ServerLevel, footing: Vec3) =
+    ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, footing, AUDIENCE), WorldEffectPayload.Jolt(footing))
+
+/**
+ * A Prohibition of teleportation as the Door meets it: [caster]'s own door only begins to run, and a heavy rusted leaf
+ * comes down across it. It lets nobody through and hurts nobody; it is the refusal itself, and everyone near sees it.
+ */
+internal fun rustedDoor(scheduling: Scheduling, caster: ServerPlayer) {
+    val level = caster.level()
+    val ahead = horizontal(caster.lookAngle)
+    // At arm's length, or against the wall if that is nearer: it must not fall inside one.
+    val chest = caster.position().add(0.0, 1.0, 0.0)
+    val hit = level.clip(ClipContext(chest, chest.add(ahead.scale(RUST_REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster))
+    val reach = (hit.location.distanceTo(chest) - RUST_CLEARANCE).coerceAtLeast(RUST_CLOSEST)
+    val footing = caster.position().add(ahead.scale(reach))
+    val color = PathwayBranding.liquidOf(Door.NAME)
+    ModChannels.WORLD_EFFECT.sendTo(
+        PlayerLookup.around(level, footing, AUDIENCE),
+        WorldEffectPayload.Door(footing, atan2(ahead.z, ahead.x).toFloat(), DoorKind.RUSTED, RUST_TICKS, 0f, color.packed, color.packed),
+    )
+    sound(level, footing, SoundEvents.AMETHYST_BLOCK_CHIME, 0.45f, OPEN_PITCH)
+    later(scheduling, DoorKind.RUSTED.opened) {
+        sound(level, footing, SoundEvents.ANVIL_LAND, 0.9f, 0.5f)
+        sound(level, footing, SoundEvents.IRON_DOOR_CLOSE, 1.2f, 0.5f)
+        val ground = level.getBlockState(BlockPos.containing(footing.subtract(0.0, 0.1, 0.0)))
+        if (!ground.isAir) level.sendParticles(BlockParticleOption(ParticleTypes.BLOCK, ground), footing.x, footing.y + 0.05, footing.z, 26, 0.45, 0.02, 0.45, 0.12)
+    }
+    later(scheduling, DoorKind.RUSTED.opened + RUST_TICKS) { sound(level, footing, SoundEvents.GRAVEL_BREAK, 0.6f, 0.6f) }
+}
+
 /** The horizontal component of a direction; the degenerate case faces north. */
 internal fun horizontal(direction: Vec3): Vec3 = Vec3(direction.x, 0.0, direction.z).let {
     if (it.lengthSqr() < 1.0e-6) Vec3(0.0, 0.0, 1.0) else it.normalize()
 }
 
-private fun later(scheduling: Scheduling, ticks: Int, block: () -> Unit) {
+internal fun later(scheduling: Scheduling, ticks: Int, block: () -> Unit) {
     if (ticks <= 0) block() else scheduling.after(ticks, block)
 }
 
-private fun sound(level: ServerLevel, at: Vec3, event: SoundEvent, volume: Float, pitch: Float) =
+internal fun sound(level: ServerLevel, at: Vec3, event: SoundEvent, volume: Float, pitch: Float) =
     level.playSound(null, at.x, at.y + 1.0, at.z, event, SoundSource.PLAYERS, volume, pitch)
 
 /** Who is sent a door: anyone near enough to make it out. */
@@ -110,3 +150,9 @@ private const val CHIME_EVERY = 3
 private const val OPEN_PITCH = 1.15f
 private const val OPEN_PITCH_STEP = 0.06f
 private const val CLOSE_PITCH = 0.7f
+
+/** How far ahead the rusted door falls, how far off a wall it keeps, how near it may come, how long it stands. */
+private const val RUST_REACH = 2.2
+private const val RUST_CLEARANCE = 0.3
+private const val RUST_CLOSEST = 0.7
+private const val RUST_TICKS = 44

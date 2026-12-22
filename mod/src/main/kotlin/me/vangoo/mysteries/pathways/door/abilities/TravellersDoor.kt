@@ -15,6 +15,7 @@ import me.vangoo.mysteries.ability.session
 import me.vangoo.mysteries.ability.sessionRunning
 import me.vangoo.mysteries.ability.stopSession
 import me.vangoo.mysteries.effect.ModParticles
+import me.vangoo.mysteries.net.payload.DoorEnd
 import me.vangoo.mysteries.net.payload.DoorKind
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import me.vangoo.mysteries.schedule.TaskHandle
@@ -166,8 +167,8 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
         // moment of entry.
         val ticket = context.cast
 
-        // Its corridor ends in the spirit world's white: you see where it leads before you go.
-        doorway(scheduling, context.level, footing, forward, DOOR_TICKS, color, DoorKind.FREE, CORRIDOR_DEPTH, SPIRIT_WHITE)
+        // Its corridor ends in the spirit world's sea of colours: you see where it leads before you go.
+        doorway(scheduling, context.level, footing, forward, DOOR_TICKS, color, DoorKind.FREE, CORRIDOR_DEPTH, SPIRIT_GLOW, DoorEnd.SPIRIT)
         context.level.playSound(
             null, footing.x, footing.y, footing.z,
             SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.8f, 1.5f,
@@ -182,6 +183,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
                     return@session
                 }
                 ticket.complete()
+                (owner?.level() as? ServerLevel)?.let { jolt(it, footing) }
 
                 party += gather(server, fellowship)
                 party.forEach { id ->
@@ -523,8 +525,8 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
         const val LEAP_DOOR_TICKS = 3 * TICKS_PER_SECOND
         /** How far a Traveller's door seems to run: a corridor, not a pane. */
         const val CORRIDOR_DEPTH = 6f
-        /** The glow at the end of a door into the spirit world. */
-        val SPIRIT_WHITE = RgbColor.of(240, 244, 255)
+        /** What the sea of colours at the end throws on the corridor's frames. */
+        val SPIRIT_GLOW = RgbColor.of(178, 160, 255)
 
         const val WATCH_PERIOD_TICKS = 4
         const val MARK_RANGE = 12.0

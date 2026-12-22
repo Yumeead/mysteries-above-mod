@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.modId
+import me.vangoo.mysteries.net.payload.DoorEnd
 import me.vangoo.mysteries.net.payload.DoorKind
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
@@ -33,6 +34,7 @@ import net.minecraft.world.phys.Vec3
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -47,7 +49,10 @@ import kotlin.math.sqrt
  * |---|---|---|
  * | rim | the crack round the arch, and later its scar | [RenderTypes.lightning]: light, a pixel wide, pack-safe |
  * | leaves | the wall's own face, swinging out on its jambs — or a pale pane of the pathway's light | the wall's block textures ([RenderTypes.entityCutout]), or lightning |
- * | corridor | what lies behind: a passage deeper than the wall, arch after arch, to a glow | a shader of the mod's own (`shaders/core/rift`) |
+ * | corridor | what lies behind: a passage deeper than the wall, arch after arch, to a glow, to stars or to the Spirit World ([DoorEnd]) | a shader of the mod's own (`shaders/core/rift`) |
+ * | air | the last few pixels before the edge, dragged into the opening | [Refraction.mouth] |
+ * | dust | grains of the wall itself, or of the ground under a door in the air, drawn in while it stands open | the block's texture |
+ * | iron | the rusted leaf a Prohibition drops across the way ([DoorKind.RUSTED]) | a texture of its own |
  *
  * ## Pixels, not curves
  *
@@ -59,8 +64,8 @@ import kotlin.math.sqrt
  *
  * ## Under a shader pack
  *
- * A pack runs none of the mod's shaders (see [ShaderPacks]), so the corridor there is a plain glow in
- * the colour of where the door leads. The rim and the leaves are vanilla render types and stay as they are.
+ * A pack runs none of the mod's shaders (see [ShaderPacks]), so there the same corridor is reckoned here, a square a
+ * pixel ([corridorPlain]), and the air does not bend. The rest are vanilla render types and stay as they are.
  */
 object Doors {
 
@@ -86,7 +91,13 @@ object Doors {
         }
 
         val kind = payload.kind
+        val end = payload.end
         val hold = payload.holdTicks
+        /** The age at which somebody last went through. */
+        var jolted = NEVER
+        /** What the dust is made of, found with the panels; `null` — there is nothing to raise it from. */
+        var dust: Dust? = null
+        var looked = false
         val depth = payload.depth
         val rim = RgbColor(payload.color and 0xFFFFFF)
         val palette = rim.shades(SHADES, SHADE_SPREAD).map { it.packed }.toIntArray()
@@ -106,6 +117,10 @@ object Doors {
         var rimAlpha = 1f
         var tick = 0f
 
+        /** How far the leaves are still thrown about by whoever went through, 1 → 0, and which way they lean now. */
+        val shudder get() = if (tick < jolted) 0f else exp(-(tick - jolted) / JOLT_FADE)
+        private val lean get() = shudder * cos((tick - jolted) * JOLT_SPEED)
+
         /** Where the door stands in its life at [age] ticks: a pure function of it, phase after phase. */
         fun pose(age: Float) {
             tick = age
@@ -124,6 +139,8 @@ object Doors {
             if (t > 0 && kind.fold > 0) width = 1 - clamp(t / kind.fold)
             t -= kind.fold
             scar = if (t > 0 && kind.scar > 0) clamp(t / kind.scar) else 0f
+            // Whoever goes through drags the leaves after them, and they swing back and forth till they are still.
+            if (swing > 0f && jolted != NEVER) swing = (swing * (1 - JOLT * lean)).coerceIn(0.05f, 1.1f)
         }
     }
 
@@ -140,6 +157,9 @@ object Doors {
         val atlas: Identifier,
     )
 
+    /** A grain's matter: a texture of the world's own and the light it lies in. */
+    private class Dust(val sprite: TextureAtlasSprite, val light: Int)
+
     private class Passage(payload: WorldEffectPayload.Passage) {
         val from: Vec3 = payload.from
         val to: Vec3 = payload.to
@@ -155,8 +175,17 @@ object Doors {
     private val passages = mutableListOf<Passage>()
 
     fun accept(payload: WorldEffectPayload.Door) {
+        // One rusted leaf is enough to bar the way, however often the power is called on it.
+        if (payload.kind == DoorKind.RUSTED && doors.any { it.kind == DoorKind.RUSTED && it.age < it.kind.opened + it.hold && it.footing.distanceToSqr(payload.footing) < 4.0 }) return
         doors += Door(payload)
     }
+
+    fun accept(payload: WorldEffectPayload.Jolt) {
+        for (door in doors) if (door.footing.distanceToSqr(payload.footing) < 0.01) door.jolted = door.age.toFloat()
+    }
+
+    /** Whether the air is bent round any door: the frame's colour must be copied for it. */
+    val bending: Boolean get() = doors.any { it.kind != DoorKind.RUSTED }
 
     fun accept(payload: WorldEffectPayload.Passage) {
         passages += Passage(payload)
@@ -186,7 +215,11 @@ object Doors {
         val tunnels = passages.toList()
         for (door in standing) {
             door.pose(door.age + partial)
-            if (door.kind.leaves == DoorKind.Leaves.WALL && door.panels == null) door.panels = cut(level, door)
+            if (!door.looked) {
+                door.looked = true
+                if (door.kind.leaves == DoorKind.Leaves.WALL) door.panels = cut(level, door)
+                if (door.hold >= DUST_FROM_HOLD) door.dust = matter(level, door)
+            }
         }
 
         val collector = context.submitNodeCollector()
@@ -195,9 +228,25 @@ object Doors {
             for (door in standing) {
                 rim(pose, buffer, camera, door)
                 if (door.kind.leaves == DoorKind.Leaves.PLAIN) paneLeaves(pose, buffer, camera, door)
-                if (plain) corridorPlain(pose, buffer, camera, door)
             }
             for (tunnel in tunnels) tunnel(pose, buffer, camera, tunnel, partial)
+        }
+        if (!plain && Refraction.ready) {
+            collector.submitCustomGeometry(poses, Refraction.TYPE) { pose, buffer ->
+                for (door in standing) mouth(pose, buffer, camera, door)
+            }
+        }
+        val dusty = standing.filter { it.dust != null }
+        if (dusty.isNotEmpty()) {
+            collector.submitCustomGeometry(poses, RenderTypes.entityCutout(dusty.first().dust!!.sprite.atlasLocation())) { pose, buffer ->
+                for (door in dusty) dust(pose, buffer, camera, door)
+            }
+        }
+        val rusted = standing.filter { it.kind == DoorKind.RUSTED }
+        if (rusted.isNotEmpty()) {
+            collector.submitCustomGeometry(poses, RenderTypes.entityCutout(RUST)) { pose, buffer ->
+                for (door in rusted) rusted(pose, buffer, camera, door, LightCoordsUtil.getLightCoords(level, BlockPos.containing(door.footing.add(0.0, 1.0, 0.0))))
+            }
         }
         val walled = standing.filter { it.swing > 0f && !it.panels.isNullOrEmpty() }
         if (walled.isNotEmpty()) {
@@ -207,9 +256,141 @@ object Doors {
             }
         }
         val deep = standing.filter { it.depth > 0f && it.swing > 0f }
-        if (!plain && deep.isNotEmpty()) {
-            collector.submitCustomGeometry(poses, RIFT) { pose, buffer ->
-                for (door in deep) corridor(pose, buffer, camera, door)
+        if (deep.isNotEmpty()) {
+            collector.submitCustomGeometry(poses, if (plain) RenderTypes.textBackground() else RIFT) { pose, buffer ->
+                for (door in deep) if (plain) corridorPlain(pose, buffer, camera, door) else corridor(pose, buffer, camera, door)
+            }
+        }
+    }
+
+    // ── The air and the dust ─────────────────────────────────────────────────────────
+
+    /** The air at the edge gives as the arch is cut, is dragged in while it stands open, and jerks when someone goes through. */
+    private fun mouth(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, door: Door) {
+        if (door.kind == DoorKind.RUSTED || door.width <= 0f) return
+        val strength = (0.35f * door.drawn + 0.55f * clamp(door.swing) + 0.3f * door.shudder) * (1 - clamp(door.scar * 3)) * door.width
+        val across = Vec3(door.acrossX.toDouble(), 0.0, door.acrossZ.toDouble())
+        val at = door.footing.subtract(door.intoX * AIR_LIFT.toDouble(), 0.0, door.intoZ * AIR_LIFT.toDouble())
+        Refraction.mouth(pose, buffer, camera, at, across, UP, Refraction.Kind.ARCH, strength, door.tip, door.tick / AIR_LOOP)
+    }
+
+    /** What the grains are of: the wall the door is cut in, or the ground a door in the air stands on. */
+    private fun matter(level: ClientLevel, door: Door): Dust? {
+        val walled = door.kind.leaves == DoorKind.Leaves.WALL
+        val pos = if (walled) BlockPos.containing(door.footing.add(door.intoX * INSIDE, 0.5, door.intoZ * INSIDE)) else BlockPos.containing(door.footing.subtract(0.0, 0.1, 0.0))
+        val state = level.getBlockState(pos)
+        if (state.isAir) return null
+        val face = if (walled) Direction.getApproximateNearest(-door.intoX.toDouble(), 0.0, -door.intoZ.toDouble()) else Direction.UP
+        return Dust(faceSprite(state, face), LightCoordsUtil.getLightCoords(level, pos.relative(face)))
+    }
+
+    /**
+     * Grains drawn in: each lifts off somewhere round the door, gathers speed and goes over the threshold, one after
+     * another for as long as it stands open. A door in the air draws them from both sides, for it is open to both.
+     */
+    private fun dust(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, door: Door) {
+        val dust = door.dust ?: return
+        val walled = door.kind.leaves == DoorKind.Leaves.WALL
+        val opens = (door.kind.unfold + door.kind.cut).toFloat()
+        val shuts = (door.kind.opened + door.hold).toFloat()
+        val across = Vec3(door.acrossX.toDouble(), 0.0, door.acrossZ.toDouble())
+        val out = Vec3(-door.intoX.toDouble(), 0.0, -door.intoZ.toDouble())
+        for (i in 0 until GRAINS) {
+            val period = 16f + 12f * roll(i, 0)
+            val since = door.tick - opens - roll(i, 1) * period
+            if (since < 0f) continue
+            val turn = floor(since / period).toInt()
+            // It is on its way only if it gets there before the door shuts.
+            if (opens + (roll(i, 1) + turn + 1) * period > shuts + 2) continue
+            val t = since / period - turn
+            val seed = i + turn * GRAINS
+            val side = if (walled || i % 2 == 0) 1.0 else -1.0
+            val angle = PI * (roll(seed, 2) * 1.3 - 0.15)
+            val from = across.scale(cos(angle) * (0.75 + 0.7 * roll(seed, 3)))
+                .add(0.0, if (walled) 0.35 + 1.2 * roll(seed, 4) + 0.7 * sin(angle) else 0.04 + 0.35 * roll(seed, 4), 0.0)
+                .add(out.scale(side * (if (walled) 0.06 + 0.5 * roll(seed, 5) else 0.15 + 0.9 * roll(seed, 5))))
+            val to = across.scale((roll(seed, 6) - 0.5) * 0.6).add(0.0, 0.35 + 1.1 * roll(seed, 7), 0.0).add(out.scale(side * 0.03))
+            val gone = (t * t * t).toDouble()
+            val at = from.lerp(to, gone).add(0.0, sin(t * PI) * 0.12, 0.0)
+            speck(pose, buffer, camera, door.footing.add(at), PIXEL * (0.55f + 0.45f * roll(seed, 8)) * clamp(t * 6) * (1 - 0.45f * t), dust.sprite, roll(seed, 9), roll(seed, 10), dust.light)
+        }
+    }
+
+    /** One grain at [at], [size] across, turned to the eye, with a texel of [sprite] on it. */
+    internal fun speck(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, at: Vec3, size: Float, sprite: TextureAtlasSprite, u: Float, v: Float, light: Int) {
+        val view = at.subtract(camera)
+        if (view.lengthSqr() < 0.09 || size <= 0f) return
+        val side = view.cross(UP).normalize().scale(size / 2.0)
+        val up = side.cross(view).normalize().scale(size / 2.0)
+        val u0 = floor(u * 15.99f) / 16
+        val v0 = floor(v * 15.99f) / 16
+        for ((a, b) in SPECK) {
+            val p = view.add(side.scale(a * 2.0 - 1)).add(up.scale(b * 2.0 - 1))
+            buffer.addVertex(pose, p.x.toFloat(), p.y.toFloat(), p.z.toFloat()).setColor(-1)
+                .setUv(sprite.u(u0 + a * PIXEL), sprite.v(v0 + b * PIXEL))
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0f, 1f, 0f)
+        }
+    }
+
+    /** A steady random number of grain [i], [n] of its numbers. */
+    internal fun roll(i: Int, n: Int): Float {
+        var h = i * 374761393 + n * 668265263
+        h = (h xor (h ushr 13)) * 1274126177
+        return ((h xor (h ushr 16)) ushr 8 and 0xFFFF) / 65536f
+    }
+
+    // ── The rusted leaf ─────────────────────────────────────────────────────────────
+
+    /**
+     * A slab of rusted iron three pixels thick in the shape of the very arch it bars: it drops from over the lintel,
+     * lands dead with a jar, stands, and then crumbles from the top down, a texel at a time.
+     */
+    private fun rusted(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, door: Door, light: Int) {
+        val fall = clamp((door.tick - door.kind.cut) / door.kind.open)
+        if (door.tick < door.kind.cut) return
+        val landed = door.tick - door.kind.opened
+        val jar = if (landed > 0) exp(-landed / 1.6f) * abs(sin(landed * 2.2f)) * 0.05f else 0f
+        val lift = RUST_DROP * (1 - fall * fall) + jar
+        fun there(c: Int, row: Int): Boolean {
+            if (c < -HALF_PX || c >= HALF_PX || row < 0 || row >= TOP[c + HALF_PX]) return false
+            return door.scar <= 0f || roll(c + row * 32, 3) * 0.75f + (1 - row / 32f) * 0.25f > door.scar
+        }
+        fun corner(x: Float, y: Float, out: Float, c: Int, row: Int, du: Int, dv: Int, nx: Float, ny: Float, nz: Float, shade: Int) {
+            // What has come loose slides down a little as it goes.
+            buffer.addVertex(
+                pose,
+                (door.footing.x - camera.x).toFloat() + door.acrossX * x - door.intoX * out,
+                (door.footing.y - camera.y).toFloat() + y + lift,
+                (door.footing.z - camera.z).toFloat() + door.acrossZ * x - door.intoZ * out,
+            ).setColor(0xFF shl 24 or (shade shl 16) or (shade shl 8) or shade)
+                .setUv((c + HALF_PX + du) / 16f, 1 - (row + dv) / 32f)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, nx, ny, nz)
+        }
+        for (c in -HALF_PX until HALF_PX) for (row in 0 until TOP[c + HALF_PX]) {
+            if (!there(c, row)) continue
+            val x0 = c * PIXEL
+            val x1 = x0 + PIXEL
+            val y0 = row * PIXEL
+            val y1 = y0 + PIXEL
+            for (out in floatArrayOf(RUST_HALF, -RUST_HALF)) {
+                val n = if (out > 0) -1f else 1f
+                corner(x0, y0, out, c, row, 0, 0, door.intoX * n, 0f, door.intoZ * n, 255)
+                corner(x1, y0, out, c, row, 1, 0, door.intoX * n, 0f, door.intoZ * n, 255)
+                corner(x1, y1, out, c, row, 1, 1, door.intoX * n, 0f, door.intoZ * n, 255)
+                corner(x0, y1, out, c, row, 0, 1, door.intoX * n, 0f, door.intoZ * n, 255)
+            }
+            for (side in intArrayOf(-1, 1)) if (!there(c + side, row)) {
+                val x = if (side < 0) x0 else x1
+                corner(x, y0, -RUST_HALF, c, row, 0, 0, door.acrossX * side, 0f, door.acrossZ * side, 190)
+                corner(x, y0, RUST_HALF, c, row, 1, 0, door.acrossX * side, 0f, door.acrossZ * side, 190)
+                corner(x, y1, RUST_HALF, c, row, 1, 1, door.acrossX * side, 0f, door.acrossZ * side, 190)
+                corner(x, y1, -RUST_HALF, c, row, 0, 1, door.acrossX * side, 0f, door.acrossZ * side, 190)
+            }
+            if (!there(c, row + 1)) {
+                corner(x0, y1, -RUST_HALF, c, row, 0, 0, 0f, 1f, 0f, 235)
+                corner(x1, y1, -RUST_HALF, c, row, 1, 0, 0f, 1f, 0f, 235)
+                corner(x1, y1, RUST_HALF, c, row, 1, 1, 0f, 1f, 0f, 235)
+                corner(x0, y1, RUST_HALF, c, row, 0, 1, 0f, 1f, 0f, 235)
             }
         }
     }
@@ -229,7 +410,9 @@ object Doors {
             for ((pixels, alpha) in arrayOf(RIM[side] to door.rimAlpha, HALO[side] to door.rimAlpha * HALO_ALPHA)) {
                 val count = pixels.size / 2
                 val last = minOf(count, (door.drawn * count + 0.999f).toInt())
-                outline(pose, buffer, camera, door, pixels, (door.scar * count).toInt(), last, door.width, alpha, door.palette, door.tick, tip)
+                // Struck by the iron, the crack goes out behind it.
+                val barred = if (door.kind == DoorKind.RUSTED) clamp(1 - (door.tick - door.kind.opened) / RUST_DIM) else 1f
+                if (barred > 0f) outline(pose, buffer, camera, door, pixels, (door.scar * count).toInt(), last, door.width, alpha * barred, door.palette, door.tick, tip)
             }
         }
     }
@@ -363,7 +546,7 @@ object Doors {
     private val parts = ArrayList<BlockStateModelPart>()
 
     /** The texture a block shows on [face]: its first untinted quad there, or its particle texture. */
-    private fun faceSprite(state: BlockState, face: Direction): TextureAtlasSprite {
+    internal fun faceSprite(state: BlockState, face: Direction): TextureAtlasSprite {
         val model = Minecraft.getInstance().modelManager.blockStateModelSet.get(state)
         parts.clear()
         model.collectParts(RandomSource.create(state.hashCode().toLong()), parts)
@@ -373,8 +556,8 @@ object Doors {
         return model.particleMaterial().sprite()
     }
 
-    private fun TextureAtlasSprite.u(t: Float) = u0 + (u1 - u0) * t
-    private fun TextureAtlasSprite.v(t: Float) = v0 + (v1 - v0) * t
+    internal fun TextureAtlasSprite.u(t: Float) = u0 + (u1 - u0) * t
+    internal fun TextureAtlasSprite.v(t: Float) = v0 + (v1 - v0) * t
 
     // ── The corridor ────────────────────────────────────────────────────────────────
 
@@ -404,7 +587,7 @@ object Doors {
             buffer.addVertex(pose, ox + door.acrossX * x - door.intoX * CORRIDOR_LIFT, oy + y, oz + door.acrossZ * x - door.intoZ * CORRIDOR_LIFT)
                 .setColor(color)
                 .setUv(x, y)
-                .setUv1(depth, 0)
+                .setUv1(depth, door.end.ordinal)
                 .setUv2(clock, 0)
                 .setNormal(door.intoX, 0f, door.intoZ)
         }
@@ -416,13 +599,73 @@ object Doors {
         }
     }
 
-    /** Under a shader pack: no corridor, only a glow in the colour of where the door leads. */
+    /**
+     * Under a shader pack: the shader's own reckoning (`core/rift`), done here once for each pixel of the arch instead of each
+     * pixel of the screen. Coarser, but it is the same corridor with the same end, and it shifts as one walks past.
+     */
     private fun corridorPlain(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, door: Door) {
-        if (door.depth <= 0f || door.swing <= 0f) return
-        val argb = argb(door.far, PLAIN_CORRIDOR_ALPHA)
-        columns(door) { _, x0, x1, top ->
-            glow(pose, buffer, argb, door, camera, x0, 0f, CORRIDOR_LIFT, x1, 0f, CORRIDOR_LIFT, x1, top, CORRIDOR_LIFT, x0, top, CORRIDOR_LIFT)
+        val eye = camera.subtract(door.footing)
+        val eyeX = (eye.x * door.acrossX + eye.z * door.acrossZ).toFloat()
+        val eyeY = eye.y.toFloat()
+        val eyeZ = (eye.x * door.intoX + eye.z * door.intoZ).toFloat()
+        val front = if (eyeZ <= 0f) 1f else -1f
+        val away = abs(eyeZ).coerceAtLeast(0.05f)
+        columns(door) { c, x0, x1, top ->
+            for (row in 0 until TOP[c + HALF_PX]) {
+                val y0 = row * PIXEL
+                val x = (c + 0.5f) * PIXEL
+                val y = y0 + PIXEL / 2
+                val argb = 0xFF shl 24 or beyond(door, x, y, (x - eyeX) / away, (y - eyeY) / away)
+                val lift = CORRIDOR_LIFT * front
+                val corners = arrayOf(x0 to y0, x1 to y0, x1 to y0 + PIXEL, x0 to y0 + PIXEL)
+                for ((px, py) in if (front > 0) corners.toList() else corners.reversed()) {
+                    buffer.addVertex(
+                        pose,
+                        (door.footing.x - camera.x).toFloat() + door.acrossX * px - door.intoX * lift,
+                        (door.footing.y - camera.y).toFloat() + py,
+                        (door.footing.z - camera.z).toFloat() + door.acrossZ * px - door.intoZ * lift,
+                    ).setColor(argb).setLight(LightCoordsUtil.FULL_BRIGHT)
+                }
+            }
         }
+    }
+
+    /** What is seen through the point ([x], [y]) of the opening, looking on by [dx] and [dy] for every block in: RGB. */
+    private fun beyond(door: Door, x: Float, y: Float, dx: Float, dy: Float): Int {
+        fun inside(px: Float, py: Float): Boolean {
+            val c = floor(px / PIXEL).toInt()
+            return c >= -HALF_PX && c < HALF_PX && py >= 0f && floor(py / PIXEL) < TOP[c + HALF_PX]
+        }
+        var w = 0.5f
+        while (w <= door.depth) {
+            val px = x + dx * w
+            val py = y + dy * w
+            val t = w / door.depth
+            if (!inside(px, py)) return if (door.end == DoorEnd.STARS) dim(door.far, 0.05f * (1 - t) + 0.01f) else dim(door.far, 0.07f + 0.31f * t)
+            val edge = !inside(px + (if (px < 0) -PIXEL else PIXEL), py) || !inside(px, py + PIXEL)
+            if (edge) return dim(door.far, 0.8f - 0.5f * t)
+            w += 0.5f
+        }
+        return when (door.end) {
+            DoorEnd.GLOW -> dim(door.far, 0.9f)
+            DoorEnd.STARS -> {
+                val h = roll(floor(dx * 48).toInt() + 512, floor(dy * 48).toInt() + 512)
+                if (h > 0.9f) dim(0xE8FCFF, 0.55f + 0.45f * sin(door.tick * 0.1f + h * 400)) else 0x04060C
+            }
+            DoorEnd.SPIRIT -> {
+                val wave = dx * 13 + 1.4f * sin(dy * 6 + door.tick * 0.02f) + door.tick * 0.012f
+                val one = (0.5f + 0.5f * sin(wave)).let { it * it * it }
+                val two = (0.5f + 0.5f * sin(wave * 0.7f - dy * 8 + 2f)).let { it * it * it }
+                val rise = clamp(0.5f + dy * 0.5f)
+                fun mix(low: Int, high: Int, other: Int, base: Int) = (base + one * (low + (high - low) * rise) + two * other).toInt().coerceIn(0, 255)
+                mix(25, 76, 230, 9) shl 16 or (mix(216, 64, 90, 7) shl 8) or mix(140, 242, 120, 26)
+            }
+        }
+    }
+
+    private fun dim(rgb: Int, light: Float): Int {
+        val k = light.coerceIn(0f, 1f)
+        return ((rgb shr 16 and 255) * k).toInt() shl 16 or (((rgb shr 8 and 255) * k).toInt() shl 8) or ((rgb and 255) * k).toInt()
     }
 
     // ── The passage ─────────────────────────────────────────────────────────────────
@@ -646,7 +889,24 @@ object Doors {
     private const val PANE_SHADE = 0.3
     private const val PANE_ALPHA = 0.3f
     private const val PANE_EDGE_ALPHA = 0.6f
-    private const val PLAIN_CORRIDOR_ALPHA = 0.35f
+    private const val NEVER = Float.MAX_VALUE
+    /** Someone going through: how far the leaves are dragged to, how fast they shake, how soon they are still. */
+    private const val JOLT = 0.34f
+    private const val JOLT_SPEED = 1.15f
+    private const val JOLT_FADE = 5f
+    /** The bent air: how far off the plane, and how many ticks its clock takes to come round. */
+    private const val AIR_LIFT = 0.005f
+    private const val AIR_LOOP = 90f
+    private const val GRAINS = 34
+    /** A door open for less than this raises no dust. */
+    private const val DUST_FROM_HOLD = 20
+    private val SPECK = arrayOf(0 to 0, 0 to 1, 1 to 1, 1 to 0)
+    private val UP = Vec3(0.0, 1.0, 0.0)
+
+    private val RUST = modId("textures/effect/rusted_door.png")
+    private const val RUST_HALF = 1.5f / 16
+    private const val RUST_DROP = 2.4f
+    private const val RUST_DIM = 14f
     /** The passage: an arch every this many blocks, faint, flaring as the Traveller passes within reach. */
     private const val ARCH_SPACING = 1.5
     private const val ARCH_ALPHA = 0.22f

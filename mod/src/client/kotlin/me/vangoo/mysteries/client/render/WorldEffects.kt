@@ -59,7 +59,7 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Strands::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(SpiritThreads::submit)
         // Bent air reads the frame's colour once the solid entities are in it; it is drawn with the translucent ones.
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || MindDragon.bending || Echoes.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || MindDragon.bending || Echoes.bending || Doors.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
         LevelRenderEvents.COLLECT_SUBMITS.register(AirShots::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Pendulums::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Edicts::submit)
@@ -84,6 +84,7 @@ object WorldEffects : HudElement {
             is WorldEffectPayload.Flash -> weigh(payload)
             is WorldEffectPayload.Door -> Doors.accept(payload)
             is WorldEffectPayload.Passage -> Doors.accept(payload)
+            is WorldEffectPayload.Jolt -> Doors.accept(payload)
             is WorldEffectPayload.Sheet -> Paper.accept(payload)
             is WorldEffectPayload.Effigy -> Paper.accept(payload)
             is WorldEffectPayload.Words -> PrivateSight.accept(payload)

@@ -49,7 +49,7 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
      * Y in radians, the direction being `(cos, 0, sin)`: into the wall, or the way one steps through.
      * [kind] says how it comes and goes; it stands open for [holdTicks]. Its rim is [color]; behind it
      * a corridor runs [depth] blocks in and glows [far] at its end — the colour of where it leads.
-     * Depth 0 is no corridor at all.
+     * Depth 0 is no corridor at all. [end] says what is to be seen there.
      */
     data class Door(
         val footing: Vec3,
@@ -59,7 +59,11 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         val depth: Float,
         val color: Int,
         val far: Int,
+        val end: DoorEnd = DoorEnd.GLOW,
     ) : WorldEffectPayload
+
+    /** Somebody has just gone through the door standing at [footing]: its leaves are dragged along and shudder. */
+    data class Jolt(val footing: Vec3) : WorldEffectPayload
 
     /**
      * A passage folded through space from [from] to [to] — arch after arch of the door's own outline. It
@@ -502,6 +506,11 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                             buf.writeFloat(payload.depth)
                             buf.writeInt(payload.color)
                             buf.writeInt(payload.far)
+                            buf.writeByte(payload.end.ordinal)
+                        }
+                        is Jolt -> {
+                            buf.writeByte(JOLT)
+                            Vec3.STREAM_CODEC.encode(buf, payload.footing)
                         }
                         is Passage -> {
                             buf.writeByte(PASSAGE)
@@ -653,8 +662,10 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                             val facing = buf.readFloat().takeIf { it.isFinite() } ?: 0f
                             val kind = DoorKind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідомі двері")
                             Door(footing, facing, kind, buf.readVarInt().coerceIn(0, MAX_TICKS), buf.readFloat().coerceIn(0f, MAX_DEPTH),
-                                buf.readInt(), buf.readInt())
+                                buf.readInt(), buf.readInt(),
+                                DoorEnd.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідомий кінець коридору"))
                         }
+                        JOLT -> Jolt(Vec3.STREAM_CODEC.decode(buf))
                         PASSAGE -> {
                             val from = Vec3.STREAM_CODEC.decode(buf)
                             var to = Vec3.STREAM_CODEC.decode(buf)
@@ -766,6 +777,7 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         private const val SCRUTINY = 18
         private const val MIND = 19
         private const val BUBBLE = 20
+        private const val JOLT = 21
 
         /** The widest a Sheriff's square may reach out from its centre. */
         const val MAX_JURISDICTION = 256
@@ -804,6 +816,18 @@ enum class EdictKind {
     LOOSEN,
 }
 
+/** What stands at the end of a door's corridor. */
+enum class DoorEnd {
+    /** A glow in the colour of the place it leads to. */
+    GLOW,
+
+    /** Blackness and white stars: the Door from Seq. 7 on, whose doors look out between places. */
+    STARS,
+
+    /** The Spirit World's sea of colours. */
+    SPIRIT,
+}
+
 /**
  * How a door comes and goes, in ticks of each phase — in this order, any of them possibly none:
  * a line widens into a door ([unfold]), its outline is cut round the arch ([cut]), its leaves swing
@@ -831,7 +855,13 @@ enum class DoorKind(
      * Either end of a blink: a line widens into a pale door that swings open at once, stands while the
      * Traveller rushes through, shuts behind them and folds away.
      */
-    BLINK(unfold = 1, cut = 0, open = 2, close = 3, fold = 2, scar = 0, leaves = Leaves.PLAIN);
+    BLINK(unfold = 1, cut = 0, open = 2, close = 3, fold = 2, scar = 0, leaves = Leaves.PLAIN),
+
+    /**
+     * Not the Door's own: a Prohibition of teleportation standing in its way. The crack of a door begins to run, and
+     * a heavy rusted leaf falls across it before it can open; later it crumbles away. It never opens.
+     */
+    RUSTED(unfold = 0, cut = 4, open = 4, close = 0, fold = 0, scar = 18, leaves = Leaves.IRON);
 
     /** Ticks from the packet until the door stands fully open. */
     val opened: Int get() = unfold + cut + open
@@ -842,6 +872,6 @@ enum class DoorKind(
     /** Ticks from the packet until nothing of the door is left. */
     fun life(hold: Int): Int = shut(hold) + fold + scar
 
-    /** What swings open: the wall's own surface, a pale pane of the pathway's light, or nothing at all. */
-    enum class Leaves { NONE, WALL, PLAIN }
+    /** What swings open: the wall's own surface, a pale pane of the pathway's light, or nothing at all; iron falls. */
+    enum class Leaves { NONE, WALL, PLAIN, IRON }
 }

@@ -8,7 +8,9 @@ import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.session
 import me.vangoo.mysteries.ability.sustain
+import me.vangoo.mysteries.net.payload.DoorEnd
 import me.vangoo.mysteries.net.payload.DoorKind
+import me.vangoo.mysteries.pathways.justiciar.Prohibitions
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
@@ -94,6 +96,7 @@ class DoorOpening : ActiveAbility(AbilityIdentity.of("door_opening")) {
                     "Ця стіна товща за $maxThickness бл. або за нею немає місця",
                 )
             }
+        if (Prohibitions.bars(context.caster, identity)) return AbilityOutcome.failed(FORBIDDEN)
 
         // Both doors stand at the same height, so the two halves of the passage are level with each
         // other: one on the face in front, one on the far face behind the exit, opening the other way.
@@ -103,8 +106,10 @@ class DoorOpening : ActiveAbility(AbilityIdentity.of("door_opening")) {
         val color = context.effects.pathwayColor
         val entrance = Vec3.atBottomCenterOf(wall).subtract(through.scale(0.5))
         val far = Vec3.atBottomCenterOf(exit).subtract(through.scale(0.5))
-        doorway(context.scheduling, context.level, entrance, through, hold, color, DoorKind.WALL, depth)
-        doorway(context.scheduling, context.level, far, through.reverse(), hold, color, DoorKind.WALL, depth)
+        // From the Astrologer on, their doors look out into the dark between places.
+        val end = if (context.sequence.level <= STARS_FROM_SEQUENCE) DoorEnd.STARS else DoorEnd.GLOW
+        doorway(context.scheduling, context.level, entrance, through, hold, color, DoorKind.WALL, depth, end = end)
+        doorway(context.scheduling, context.level, far, through.reverse(), hold, color, DoorKind.WALL, depth, end = end)
 
         // Who has already gone through. State of one cast, not a field of the ability: the ability
         // instance is shared by every Apprentice on the server.
@@ -118,7 +123,10 @@ class DoorOpening : ActiveAbility(AbilityIdentity.of("door_opening")) {
                 // Up to Seq. 7 the door is the Apprentice's alone; from it, anyone who comes up walks through.
                 val walkers = if (shared) level.getEntitiesOfClass(ServerPlayer::class.java, reach) else listOf(opener)
                 walkers.forEach { walker ->
-                    if (walker.boundingBox.intersects(reach) && passed.add(walker.uuid)) step(walker, exit)
+                    if (walker.boundingBox.intersects(reach) && passed.add(walker.uuid) && step(walker, exit)) {
+                        jolt(level, entrance)
+                        jolt(level, far)
+                    }
                 }
             }
         }
@@ -153,13 +161,15 @@ class DoorOpening : ActiveAbility(AbilityIdentity.of("door_opening")) {
     private fun open(level: ServerLevel, at: BlockPos): Boolean =
         level.getBlockState(at).let { it.isAir || it.`is`(Blocks.LIGHT) }
 
-    private fun step(walker: ServerPlayer, exit: BlockPos) {
-        val level = walker.level() as? ServerLevel ?: return
+    /** Carries [walker] to the far side; `false` — they stayed where they were. */
+    private fun step(walker: ServerPlayer, exit: BlockPos): Boolean {
+        val level = walker.level() as? ServerLevel ?: return false
         // Someone may have walled the far side up while the leaves were opening.
-        if (!fits(level, exit)) return
+        if (!fits(level, exit)) return false
         val at = Vec3.atBottomCenterOf(exit)
         level.playSound(null, at.x, at.y, at.z, SoundEvents.IRON_DOOR_OPEN, SoundSource.PLAYERS, 1.0f, 1.5f)
         walker.teleportTo(at.x, at.y, at.z)
+        return true
     }
 
     /** How far the corridor behind the leaves seems to run: deeper than the wall, and deeper the higher the Sequence. */
@@ -174,6 +184,8 @@ class DoorOpening : ActiveAbility(AbilityIdentity.of("door_opening")) {
         const val ACTIVATION_RANGE = 2.5
         const val COOLDOWN_SECONDS = 15
         const val SHARED_FROM_SEQUENCE = 7
+        const val STARS_FROM_SEQUENCE = 7
+        const val FORBIDDEN = "Тут це заборонено"
         const val PORTAL_TICKS = 5 * TICKS_PER_SECOND
         /** How long the door stands open when it is the Apprentice's alone. */
         const val DOOR_FLASH_TICKS = 2 * TICKS_PER_SECOND
