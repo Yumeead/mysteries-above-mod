@@ -52,3 +52,5 @@ paths:
 - Перевірити, що міксин влучає: тимчасово `require = 2`, гра має впасти з «(1/2) succeeded».
 - `AbilityGameTests` кастує кожну силу кожного шляху й падає на будь-якому `log.error` мода: ганяти після зміни спільного шару.
 - `creature_game_tests_a_ranged_caster_keeps_its_distance` нестабільний: падав раз із трьох без причини.
+- `creature_game_tests_a_beast_dreads_abeyonder_two_sequences_above` теж: 22.12.2026 раз упав у повному наборі (мурлоку забракло 0,2 бл.),
+  потім тричі поспіль пройшов.
