@@ -99,7 +99,11 @@
       },
       {
         "adapter": "kotlin",
-        "value": "me.vangoo.mysteries.gametest.DoorSpikeRestClientGameTest"
+        "value": "me.vangoo.mysteries.gametest.DoorSpiritEyeClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.DoorSprintClientGameTest"
       },
       {
         "adapter": "kotlin",
@@ -139,11 +143,15 @@
       },
       {
         "adapter": "kotlin",
-        "value": "me.vangoo.mysteries.gametest.DoorSpikeSeaClientGameTest"
+        "value": "me.vangoo.mysteries.gametest.DoorSpiritCastleClientGameTest"
       },
       {
         "adapter": "kotlin",
-        "value": "me.vangoo.mysteries.gametest.DoorVillagesClientGameTest"
+        "value": "me.vangoo.mysteries.gametest.DoorSpiritSeaClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.DoorSpiritJellyfishClientGameTest"
       },
       {
         "adapter": "kotlin",
