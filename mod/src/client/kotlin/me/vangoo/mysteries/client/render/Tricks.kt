@@ -14,8 +14,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey
 import net.minecraft.client.DeltaTracker
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.model.HumanoidModel
+import net.minecraft.client.model.geom.ModelPart
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.renderer.entity.state.EntityRenderState
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
 import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
@@ -30,8 +33,10 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.acos
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -74,13 +79,32 @@ object Tricks : HudElement {
         var age = 0
         /** Where one was looking when one's feet went; one looks there again after. */
         var pitch: Float? = null
-        /** 0 standing, 1 flat; past the ground a little as it lands, then the knees and up. */
-        fun down(t: Float): Float {
-            val drop = (t / DROP_TICKS).coerceIn(0f, 1f)
-            val bounce = if (t in DROP_TICKS..DROP_TICKS + 4f) sin((t - DROP_TICKS) / 4f * PI.toFloat()) * 0.07f else 0f
-            return drop * drop - bounce - ease((t - ticks) / RISE_TICKS)
-        }
-        val over: Boolean get() = age > ticks + RISE_TICKS
+        fun at(t: Float) = Sprawl(t, (t - (ticks - RISE_LEAD)) / RISE_TICKS)
+        val over: Boolean get() = age > ticks - RISE_LEAD + RISE_TICKS
+    }
+
+    /**
+     * How a body is thrown at [t] ticks after its feet went, [rise] 0..1 of its getting up. The feet shoot forward first and
+     * the back follows them down; the hips strike, then the back, the heels last. One gets up by sitting up first.
+     */
+    private class Sprawl(t: Float, rise: Float) {
+        private val drop = (t / DROP_TICKS).coerceIn(0f, 1f)
+        private val stand = ease((rise - 0.4f) / 0.6f)
+        /** What of the fall goes on once the hips are down: the back gives once, the heels come after. */
+        private val give = if (t > DROP_TICKS) sin(((t - DROP_TICKS) / 5f).coerceIn(0f, 1f) * PI.toFloat()) * 0.06f else 0f
+        /** How far back the body leans: 0 upright, 1 flat. */
+        val lean = drop.pow(2.2f) - give - ease(rise / 0.6f)
+        /** The same for a body that can bend forward to get its weight over its feet. */
+        val bend = lean - 0.25f * sin(stand * PI.toFloat())
+        /** How high the hips are: 1 standing, 0 on the ground. */
+        val hips = 1 - drop * drop + stand
+        /** Where the legs point, in radians: 0 down, a quarter turn straight ahead. The feet keep to the ground, but for the kick. */
+        val legs = acos(hips.coerceIn(0f, 1f)) + 0.65f * sin(((t / DROP_TICKS - 0.25f) / 1.35f).coerceIn(0f, 1f) * PI.toFloat())
+        /** How much of the pose is the fall's and not the body's own. */
+        val grip = ease(t / 3f) * (1 - ease((rise - 0.7f) / 0.3f))
+        /** The arms fly up and wide, and drop on the ground beside the body. */
+        val fling = sin((t / (DROP_TICKS + 3)).coerceIn(0f, 1f) * PI.toFloat())
+        val prop = ease(rise / 0.4f)
     }
 
     private var deaf = 0
@@ -143,8 +167,9 @@ object Tricks : HudElement {
             if (player != null && id == player.id) {
                 // One's own sight goes up to the sky with one's head, and comes back to where it was.
                 val level = fall.pitch ?: player.xRot.also { fall.pitch = it }
-                player.xRot = level + (SKYWARDS - level) * fall.down(fall.age.toFloat()).coerceIn(0f, 1f) * if (ClientOptions.reducedMotion) 0.3f else 1f
+                player.xRot = level + (SKYWARDS - level) * fall.at(fall.age.toFloat()).lean.coerceIn(0f, 1f) * if (ClientOptions.reducedMotion) 0.3f else 1f
             }
+            if (fall.age == DROP_TICKS.toInt()) client.level?.getEntity(id)?.let(::land)
             fall.over
         }
         if (deaf > 0) {
@@ -166,32 +191,66 @@ object Tricks : HudElement {
 
     // ── A body on its back ───────────────────────────────────────────────────────
 
-    private val DOWN: RenderStateDataKey<Float> = RenderStateDataKey.create { "mysteries_above:tumble" }
+    private val SPRAWL: RenderStateDataKey<Sprawl> = RenderStateDataKey.create { "mysteries_above:tumble" }
 
     @JvmStatic
     fun extract(entity: LivingEntity, state: LivingEntityRenderState, partial: Float) {
         val fall = falls[entity.id]
-        val down = fall?.down(fall.age + partial)
-        state.setData(DOWN, down)
-        if (fall == null || down == null) return
-        // The legs go on running with nothing under them.
-        val kick = (1 - (fall.age + partial) / (DROP_TICKS + 5)).coerceIn(0f, 1f)
+        state.setData(SPRAWL, fall?.at(fall.age + partial))
+        // A body [flail] cannot reach only goes on running with nothing under its legs.
+        if (fall == null || state is HumanoidRenderState) return
+        val kick = ease((fall.age + partial) / 3) * (1 - (fall.age + partial) / (DROP_TICKS + 5)).coerceIn(0f, 1f)
         state.walkAnimationSpeed = maxOf(state.walkAnimationSpeed, kick * 1.3f)
         state.walkAnimationPos += (fall.age + partial) * 0.9f * kick
     }
 
+    /** The whole body turns about its hips, and they come straight down. One that cannot bend goes down as a board does. */
     @JvmStatic
     fun tumble(state: LivingEntityRenderState, poses: PoseStack) {
-        val down = state.getData(DOWN) ?: return
-        // The feet shoot forward and the back comes down where they were.
-        poses.translate(0f, state.boundingBoxWidth * 0.22f * down, -state.boundingBoxHeight * 0.42f * down)
-        poses.mulPose(Axis.XP.rotationDegrees(88f * down))
+        val sprawl = state.getData(SPRAWL) ?: return
+        val bends = state is HumanoidRenderState
+        val lean = (if (bends) sprawl.bend else sprawl.lean) * FLAT
+        val hips = state.boundingBoxHeight * HIPS
+        val back = state.boundingBoxWidth * 0.22f
+        val height = if (bends) back + (hips - back) * sprawl.hips else hips * cos(lean) + back * sprawl.lean
+        poses.translate(0f, height, 0f)
+        poses.mulPose(Axis.XP.rotation(lean))
+        poses.translate(0f, -hips, 0f)
+    }
+
+    /** What a body with arms and legs does with them on its way down and up again. */
+    @JvmStatic
+    fun flail(model: HumanoidModel<*>, state: HumanoidRenderState) {
+        val sprawl = state.getData(SPRAWL) ?: return
+        val grip = sprawl.grip
+        fun ModelPart.to(x: Float, z: Float) {
+            xRot += (x - xRot) * grip
+            yRot *= 1 - grip
+            zRot += (z - zRot) * grip
+        }
+        val legs = sprawl.bend * FLAT - sprawl.legs
+        val apart = 0.12f + 0.12f * sprawl.fling
+        model.rightLeg.to(legs - 0.2f * sprawl.fling, apart)
+        model.leftLeg.to(legs + 0.2f * sprawl.fling, -apart)
+        // On the ground the arms lie wide; to get up they go behind the back and push.
+        val arms = -1.5f * sprawl.fling + 0.7f * sprawl.prop
+        val wide = 0.8f + 0.7f * sprawl.fling - 0.5f * sprawl.prop
+        model.rightArm.to(arms, wide)
+        model.leftArm.to(arms, -wide)
+        // The chin goes to the chest: nobody lets their head strike first.
+        model.head.to(0.15f + 0.5f * sprawl.fling, 0f)
+    }
+
+    private fun land(body: Entity) {
+        body.level().playLocalSound(body, SoundEvents.PLAYER_SMALL_FALL, SoundSource.PLAYERS, 1f, 0.8f)
     }
 
     @JvmStatic
     fun lying(height: Float): Float {
-        val fall = falls[Minecraft.getInstance().player?.id ?: return height] ?: return height
-        return height * (1 - 0.78f * fall.down(fall.age.toFloat()).coerceIn(0f, 1f))
+        val player = Minecraft.getInstance().player ?: return height
+        val sprawl = falls[player.id]?.let { it.at(it.age.toFloat()) } ?: return height
+        val hips = player.bbHeight * HIPS
+        return (hips * sprawl.hips + (height - hips) * cos(sprawl.bend * FLAT)).coerceIn(height * 0.22f, height)
     }
 
     // ── In the world ─────────────────────────────────────────────────────────────
@@ -690,8 +749,13 @@ object Tricks : HudElement {
     private const val SPARK = 0x3F8CFF
     private const val HUSK_FALL = 11f
     private const val HUSK_TICKS = 24
-    private const val DROP_TICKS = 5f
-    private const val RISE_TICKS = 6f
+    private const val DROP_TICKS = 8f
+    /** Getting up takes this long, and begins this long before the body is let go. */
+    private const val RISE_TICKS = 13f
+    private const val RISE_LEAD = 6
+    /** A body flat on its back, in radians, and how high its hips are, of its height. */
+    private const val FLAT = 1.536f
+    private const val HIPS = 0.39f
     private const val SKYWARDS = -68f
     private const val FOLD_BANDS = 14
     private const val QUIET = 0.12f

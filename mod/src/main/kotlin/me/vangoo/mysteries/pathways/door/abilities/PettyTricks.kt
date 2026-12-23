@@ -333,7 +333,6 @@ class PettyTricks : ActiveAbility(AbilityIdentity.of("door_burning")) {
     private fun fall(level: ServerLevel, body: LivingEntity) {
         trick(level, Trick(Trick.Kind.FALL, body.position(), entity = body.id, ticks = DOWN_TICKS))
         sound(level, body.position(), SoundEvents.SLIME_SQUISH, 0.7f, 1.5f)
-        level.playSound(null, body.x, body.y, body.z, SoundEvents.PLAYER_SMALL_FALL, SoundSource.PLAYERS, 1f, 0.8f)
         Restraints.hold(body, DOWN_TICKS)
     }
 

@@ -9,7 +9,9 @@ import me.vangoo.mysteries.ability.Ability
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.beyonder.Ascension
+import me.vangoo.mysteries.client.render.Tricks
 import me.vangoo.mysteries.client.render.WorldEffects
+import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import me.vangoo.mysteries.pathways.ModPathways
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -225,20 +227,31 @@ abstract class DoorTricks(private val parts: String) : FabricClientGameTest {
 
                 server.runCommand("fill ${o.x + 1} ${o.y} ${o.z + 5} ${o.x + 4} ${o.y} ${o.z + 8} minecraft:air")
                 server.runCommand("kill @e[type=husk]")
-                stand(0.5, 1.2, 1.5, 0f, 22f)
-                server.runCommand("summon minecraft:husk ${o.x + 1.5} ${o.y} ${o.z + 6.5} {NoAI:1b,OnGround:1b,Rotation:[180f,0f]}")
+                // From the side: how a body goes down on its back shows only in profile. One that bends, and one that cannot.
+                stand(0.5, 1.2, 2.8, 0f, 24f)
+                server.runCommand("summon minecraft:husk ${o.x + 1.5} ${o.y} ${o.z + 6.5} {NoAI:1b,OnGround:1b,Rotation:[90f,0f]}")
+                server.runCommand("summon minecraft:villager ${o.x + 1.5} ${o.y} ${o.z + 7.7} {NoAI:1b,OnGround:1b,Rotation:[90f,0f]}")
                 other(-1.5, 6.5, 270f, 4f)
                 cast("door_burning", "slick")
                 series("slip-stands", 2, 5, 9, 16)
                 server.on { srv, _ -> srv.overworld().getEntitiesOfClass(net.minecraft.world.entity.Mob::class.java, me(srv).boundingBox.inflate(20.0)).forEach { it.setPos(it.x + 0.3, it.y, it.z) } }
-                series("slip", 1, 3, 5, 7, 14, 21, 24, 28)
+                series("slip", 1, 3, 5, 7, 8, 10, 12, 15, 17, 19, 21, 23, 25, 27)
                 server.runCommand("kill @e[type=husk]")
+                server.runCommand("kill @e[type=villager]")
                 server.on { srv, _ -> srv.playerList.getPlayer(trickster)!!.isShiftKeyDown = true }
                 other(-1.5, 6.5, 270f, 35f)
                 cast("door_burning", "slick")
                 series("puddle", 2, 5, 8, 40, 122, 128)
                 server.on { srv, _ -> srv.playerList.getPlayer(trickster)!!.isShiftKeyDown = false }
                 wipe()
+                // A player's fall, from the side: only the picture, for nobody ticks this one.
+                stand(0.5, 0.6, 2.8, 0f, 16f)
+                other(1.0, 6.5, 90f)
+                val faller = server.computeOnServer<Int, Throwable> { srv -> srv.playerList.getPlayer(trickster)!!.id }
+                context.runOnClient<Throwable> {
+                    Tricks.accept(WorldEffectPayload.Trick(WorldEffectPayload.Trick.Kind.FALL, Vec3.ZERO, entity = faller, ticks = 20))
+                }
+                series("player-slip", 2, 4, 6, 8, 11, 15, 18, 20, 22, 24, 26, 28)
                 // One's own fall, and one's own hand.
                 stand(0.5, 0.0, 1.5, 0f, 0f)
                 other(0.5, 5.5, 180f)
@@ -246,7 +259,7 @@ abstract class DoorTricks(private val parts: String) : FabricClientGameTest {
                 context.waitTicks(10)
                 context.takeScreenshot("door-tricks-own-slip-stands")
                 context.input.holdKeyFor({ it.keyUp }, 3)
-                series("own-slip", 1, 3, 5, 10, 22, 28)
+                series("own-slip", 1, 3, 5, 7, 10, 16, 20, 24, 28)
                 context.waitTicks(10)
                 stand(2.5, 0.0, 6.5, 270f, 0f)
                 cast("door_burning", "cold", null)
