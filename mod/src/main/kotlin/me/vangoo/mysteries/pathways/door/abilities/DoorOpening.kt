@@ -162,6 +162,13 @@ class DoorOpening : ActiveAbility(AbilityIdentity.of("door_opening")) {
         doorway(context.scheduling, context.level, entrance, through, hold, color, DoorKind.WALL, depth, end = end)
         doorway(context.scheduling, context.level, far, through.reverse(), hold, color, DoorKind.WALL, depth, end = end)
 
+        // What waits out there is felt before anyone goes through. Such a door does not carry its owner off: they walk in.
+        val threatened = Threat.beyond(context.caster, context.level, exit) != Threat.NONE
+        if (threatened) {
+            wary(context.caster, entrance)
+            wary(context.caster, far)
+        }
+
         // Who has already gone through. State of one cast, not a field of the ability: the ability
         // instance is shared by every Apprentice on the server.
         val passed = HashSet<UUID>()
@@ -174,6 +181,7 @@ class DoorOpening : ActiveAbility(AbilityIdentity.of("door_opening")) {
                 // Up to Seq. 7 the door is the Apprentice's alone; from it, anyone who comes up walks through.
                 val walkers = if (shared) level.getEntitiesOfClass(ServerPlayer::class.java, reach) else listOf(opener)
                 walkers.forEach { walker ->
+                    if (threatened && walker === opener && !walker.lastClientInput.forward()) return@forEach
                     if (walker.boundingBox.intersects(reach) && passed.add(walker.uuid) && step(walker, exit)) {
                         jolt(level, entrance)
                         jolt(level, far)

@@ -366,6 +366,8 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
         val forward = horizontal(walker.getViewVector(1.0f))
         val footing = walker.position().add(forward.scale(STEP_OUT))
         doorway(scheduling, spirit, footing, forward, EXIT_TICKS, color, DoorKind.FREE, CORRIDOR_DEPTH, color)
+        val out = BlockPos.containing(footing.x, Otherworlds.surface(home, footing.x, footing.z), footing.z)
+        if (Threat.beyond(walker, home, out) != Threat.NONE) wary(walker, footing)
         spirit.playSound(
             null, footing.x, footing.y, footing.z,
             SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.8f, 0.9f,

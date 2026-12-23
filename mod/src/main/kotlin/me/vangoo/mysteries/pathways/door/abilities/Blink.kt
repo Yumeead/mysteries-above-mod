@@ -21,6 +21,7 @@ import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.PositionMoveRotation
 import net.minecraft.world.entity.Relative
 import net.minecraft.world.phys.Vec3
+import java.util.UUID
 import kotlin.math.ceil
 
 /**
@@ -76,6 +77,14 @@ class Blink : ActiveAbility(AbilityIdentity.of("door_blink")) {
 
         val from = context.origin
         val ahead = horizontal(look)
+        val threat = Threat.beyond(context.caster, context.level, BlockPos.containing(landing))
+        // Into lava or a pit the first cast only shows the door, red and trembling. Asked again at once, it means it.
+        if (threat == Threat.DEADLY && !insists(context.caster.uuid, context.scheduling.tick)) {
+            val door = from.add(ahead.scale(WARNING_GAP))
+            doorway(context.scheduling, context.level, door, ahead, WARNING_TICKS, context.effects.pathwayColor.shade(PALE), DoorKind.BLINK)
+            wary(context.caster, door)
+            return AbilityOutcome.Awaiting()
+        }
         val pale = context.effects.pathwayColor.shade(PALE)
         val flight = flightTicks(from.distanceTo(landing))
         val opened = DoorKind.BLINK.opened
@@ -87,6 +96,10 @@ class Blink : ActiveAbility(AbilityIdentity.of("door_blink")) {
         doorway(context.scheduling, context.level, departure, ahead.reverse(), flight, pale, DoorKind.BLINK)
         doorway(context.scheduling, context.level, arrival, ahead.reverse(), flight, pale, DoorKind.BLINK)
         passage(context.level, departure, arrival, pale, opened, flight)
+        if (threat != Threat.NONE) {
+            wary(context.caster, departure)
+            wary(context.caster, arrival)
+        }
         sound(context.level, from, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4f)
 
         context.session {
@@ -118,6 +131,14 @@ class Blink : ActiveAbility(AbilityIdentity.of("door_blink")) {
         return AbilityOutcome.Done()
     }
 
+    /** When each Traveller was last warned off. */
+    private val warned = HashMap<UUID, Long>()
+
+    private fun insists(id: UUID, now: Long): Boolean {
+        val last = warned.put(id, now) ?: return false
+        return now - last <= INSIST_TICKS
+    }
+
     /** Puts the Traveller exactly on the landing, at rest — unless it was walled up on the way. */
     private fun arrive(traveller: ServerPlayer, landing: Vec3) {
         val level = traveller.level() as? ServerLevel ?: return
@@ -145,6 +166,11 @@ class Blink : ActiveAbility(AbilityIdentity.of("door_blink")) {
 
     private companion object {
         const val BASE_DISTANCE = 15
+
+        /** A door that only warns: how far ahead it stands, for how long, and how soon the same cast counts as asked twice. */
+        const val WARNING_GAP = 1.6
+        const val WARNING_TICKS = 24
+        const val INSIST_TICKS = 40
         const val COOLDOWN_SECONDS = 8
         const val CLEARANCE = 0.6
         /** How far ahead of the Traveller the first door stands, and behind them the second. */
