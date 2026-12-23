@@ -65,7 +65,7 @@
     `SpiritualVision`, `SpiritualIntuition`, `AntiDivination`, `Record`, `DecryptPatterns`,
     `TravellersDoor`, `Blink`. Разом із ним у мод приїхали **друга подія шини**
     (`AbilityCast`) і **запит стану тогла** (`Beyonders.isToggled`), а з другою редакцією
-    `TravellersDoor` — **перший власний вимір**: `mysteries_above:spirit_world`
+    `TravellersDoor` — **перший власний вимір**: `mysteries_above:spirit_sea` (до 23.12.2026 `spirit_world`)
     (`data/mysteries_above/` + `mysteries/world/SpiritWorld.kt`).
   - **Error** (Посл. 9–5, 5 Послідовностей — Marauder, Swindler, Cryptologist, Prometheus,
     Dream Stealer): `ShadowTheft`, `SuperiorObservation`, `SwindlerCharm`, `Eloquence`,
@@ -229,7 +229,7 @@
   (Засвідчення, чужі очі). Разом 69 тест-класів / 429 юніт-тестів + 29 ігрових + 3 клієнтські ігрові зелені.
 - 🔄 **Зріз Дверей — рушій явищ** (14.11.2026, гілка `feat/door-slice`, злито в main) — двері одним пакетом,
   стулки зі стіни, коридор у власному шейдері, шов Миттєвого кроку; розгорнуто — «Двері одним пакетом». Відкриття
-  дверей, Двері Мандрівника й Миттєвий крок говорять світом. Далі шлях іде за планом `docs/pathways/door-rework-plan.md`: фази 0-4 (Посл. 9-6) зроблено 22-23.12.2026.
+  дверей, Двері Мандрівника й Миттєвий крок говорять світом. Далі шлях іде за планом `docs/pathways/door-rework-plan.md`: фази 0-5 (Посл. 9-6 і Духовний світ) зроблено 22-23.12.2026.
   Миттєвий крок — ривок тунелем арок між двома дверима (друга редакція). `DoorClientGameTest` — 9 кадрів. Разом
   4 клієнтські ігрові тести зелені.
 - ✅ **Дурень і колесо: план переробки** (14.11.2026, гілка `feat/fool-wheel-rework`; план — артефакт «Дурень і колесо: план
