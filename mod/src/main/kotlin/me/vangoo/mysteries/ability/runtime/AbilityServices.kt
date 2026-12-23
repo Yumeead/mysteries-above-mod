@@ -14,6 +14,8 @@ import me.vangoo.mysteries.event.GameEvent
 import me.vangoo.mysteries.event.GameEventBridge
 import me.vangoo.mysteries.event.IncomingDamage
 import me.vangoo.mysteries.event.MobTargeting
+import me.vangoo.mysteries.event.Teleported
+import me.vangoo.mysteries.pathways.door.Passages
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.pathways.common.SoulWard
 import me.vangoo.mysteries.pathways.death.Death
@@ -217,6 +219,7 @@ object AbilityServices {
     private fun publish(event: GameEvent) {
         if (event is AbilityCast) EvidenceLog.record(event)
         if (event is Commotion) Diversions.record(event)
+        if (event is Teleported) Passages.record(event)
         if (event is IncomingDamage) {
             RecentDamageLedger.record(event)
             PaperWeaponHits.onDamage(event)
@@ -241,6 +244,7 @@ object AbilityServices {
     private fun reset() {
         GameEventBridge.reset()
         EvidenceLog.reset()
+        Passages.reset()
         RecentDamageLedger.reset()
         TheftRegistry.reset()
         Marionettes.reset()

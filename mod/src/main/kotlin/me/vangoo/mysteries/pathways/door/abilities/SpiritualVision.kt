@@ -1,163 +1,86 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
 import me.vangoo.domain.valueobjects.AbilityIdentity
-import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityContext
 import me.vangoo.mysteries.ability.Ticking
 import me.vangoo.mysteries.ability.ToggleablePassiveAbility
-import me.vangoo.mysteries.effect.ModParticles
+import me.vangoo.mysteries.ability.context.Fizzle
+import me.vangoo.mysteries.effect.privateSound
+import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.WorldEffectPayload.Scars
+import me.vangoo.mysteries.pathways.door.Passages
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.network.chat.Component
-import net.minecraft.server.level.ServerLevel
+import net.minecraft.resources.ResourceKey
 import net.minecraft.sounds.SoundEvents
-import net.minecraft.sounds.SoundSource
-import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.level.Level
 import java.util.UUID
-import kotlin.math.roundToInt
 
 /**
  * Door, Seq. 7 (Astrologer): **Spiritual Vision**.
  *
- * Look at someone for longer than a moment and you will see how much life is in them. Look for
- * five seconds and you will see whose they are.
+ * Auras and outlines are what the Fool, the Death and the Visionary see. The Door sees what nobody else does: **where space
+ * was opened**. Every passage of the last five minutes ([Passages]) is a scar in the air, bright while fresh and barely
+ * flickering when old, in the colour of whose power it was, with a faint likeness of whoever passed.
  *
- * ## This is not the White Tower's `EnhancedMind`
- *
- * Both powers "look and learn", but their verbs differ, and that is exactly why they coexist:
- *
- * | | Enhanced Mind (WT 9) | Spiritual Vision (Door 7) |
- * |---|---|---|
- * | what it reads | anything, blocks included | the living only |
- * | when | instantly, while sneaking | it builds up with the gaze |
- * | who sees it | the Reader alone | **the aura is visible in the world** |
- * | what it gives | health, armour, pathway | health as colour, pathway after 5 s |
- *
- * The main difference is the third row: the health aura hangs on the target, so everyone nearby
- * sees it. An Astrologer studying someone gives themselves away by it.
- *
- * ## The gaze accumulates, and the counter has to live somewhere
- *
- * There is one ability instance for the whole server, so the counter is kept in a map by owner —
- * exactly as in the plugin. But there is one map here instead of three: the plugin tracked the
- * gaze duration, "who has already been given an aura" and "whose pathway has already been named"
- * separately, and all three had to be cleaned in step. One [Gaze] record per owner is enough: a
- * change of target resets it entirely, and none of the three states can drift from the others.
+ * A scar is sent once, when it comes into sight: it fades by its own age on the Astrologer's client, and nobody else is
+ * told of it.
  */
-class SpiritualVision :
-    ToggleablePassiveAbility(AbilityIdentity.of("door_spiritual_vision")),
-    Ticking {
+class SpiritualVision : ToggleablePassiveAbility(AbilityIdentity.of("door_spiritual_vision")), Ticking {
 
-    /** Four times a second: the aura should trail rather than blink. */
-    override val tickPeriodTicks: Int = 5
+    override val tickPeriodTicks: Int = TICKS_PER_SECOND / 2
 
     override val displayName: Component = Component.literal("Духовне бачення")
 
-    /** Whom the owner is studying right now and for how many ticks. */
-    private class Gaze(val target: UUID, var ticks: Int, var named: Boolean = false)
-
-    private val gazes = HashMap<UUID, Gaze>()
-
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Погляд, що затримався, читає живе.\n" +
-            "▪ ${AURA_TICKS / TICKS_PER_SECOND} с: аура здоров'я; її бачать усі поруч\n" +
-            "▪ ${REVEAL_TICKS / TICKS_PER_SECOND} с: шлях і Послідовність цілі\n" +
-            "▪ Дальність ${RANGE.toInt()} бл.; якщо відвести погляд, лік почнеться з нуля",
+        "Бачите, де відчиняли простір.\n" +
+            "▪ Кожен перехід за останні ${Scars.LIFE_TICKS / TICKS_PER_SECOND / 60} хв лишає шрам у повітрі: сили, перлини, хорус, портали\n" +
+            "▪ Свіжий шрам світиться, старий ледь мерехтить; колір каже, чия це сила\n" +
+            "▪ Коло шраму видно відбиток того, хто пройшов\n" +
+            "▪ Радіус ${RANGE.toInt()} бл., бачите лише ви\n" +
+            "▪ Витрата $COST_PER_SECOND духовності/с",
     )
 
+    /** What each Astrologer has been shown already, and in which world. */
+    private class Sight(var level: ResourceKey<Level>, val shown: HashSet<Long> = HashSet(), var ticks: Int = 0)
+
+    private val sights = HashMap<UUID, Sight>()
+
     override fun onEnable(context: AbilityContext) {
-        gazes.remove(context.caster.uuid)
-        chime(context, SoundEvents.BEACON_ACTIVATE, 1.8f)
+        sights[context.caster.uuid] = Sight(context.level.dimension())
+        privateSound(context.caster, context.caster.eyePosition, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 1.4f)
     }
 
     override fun onDisable(context: AbilityContext) {
-        gazes.remove(context.caster.uuid)
-        chime(context, SoundEvents.BEACON_DEACTIVATE, 1.5f)
+        sights.remove(context.caster.uuid)
+        ModChannels.WORLD_EFFECT.sendTo(context.caster, Scars(emptyList()))
+        privateSound(context.caster, context.caster.eyePosition, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.6f, 0.7f)
     }
 
     override fun tick(context: AbilityContext) {
-        val owner = context.caster.uuid
-        val target = context.targeting.lookingAt(RANGE)
-        if (target == null) {
-            gazes.remove(owner)
+        val caster = context.caster
+        val level = caster.level()
+        val sight = sights.getOrPut(caster.uuid) { Sight(level.dimension()) }
+        sight.ticks += tickPeriodTicks
+        if (sight.ticks % TICKS_PER_SECOND == 0 && !context.beyonder.payUpkeep(COST_PER_SECOND)) {
+            context.messaging.hint(caster, Component.literal("Духовність вичерпана, шрами згасають"), Fizzle.EMPTY)
             return
         }
-
-        val gaze = gazes[owner]?.takeIf { it.target == target.uuid }
-            ?: Gaze(target.uuid, 0).also { gazes[owner] = it }
-        gaze.ticks += tickPeriodTicks
-
-        if (gaze.ticks < AURA_TICKS) return
-        aura(context, target)
-        context.messaging.actionBar(
-            context.caster,
-            Component.literal("${target.name.string}, ❤ ${target.health.roundToInt()}/${target.maxHealth.roundToInt()}"),
-        )
-
-        if (gaze.ticks < REVEAL_TICKS || gaze.named) return
-        gaze.named = true
-        reveal(context, target)
-    }
-
-    /**
-     * An aura in the colour of health rather than of the pathway — and this is the only place in
-     * the mod where a shape's colour is not the pathway's. Here it **carries meaning**: green is
-     * whole, red is near death. The pathway colour would say the same thing already written in
-     * the HUD.
-     */
-    private fun aura(context: AbilityContext, target: LivingEntity) {
-        val level = target.level() as? ServerLevel ?: return
-        val mote = ModParticles.mote(healthColor(target))
-        repeat(AURA_MOTES) {
-            val angle = level.random.nextDouble() * TAU
-            val radius = AURA_RADIUS + level.random.nextDouble() * AURA_SPREAD
-            level.sendParticles(
-                mote,
-                target.x + radius * Math.cos(angle),
-                target.y + level.random.nextDouble() * target.bbHeight,
-                target.z + radius * Math.sin(angle),
-                1, 0.0, 0.0, 0.0, 0.0,
-            )
+        // Another world has scars of its own; those of the last one are gone from sight with it.
+        if (sight.level != level.dimension()) {
+            sight.level = level.dimension()
+            sight.shown.clear()
+            ModChannels.WORLD_EFFECT.sendTo(caster, Scars(emptyList()))
         }
-    }
-
-    private fun reveal(context: AbilityContext, target: LivingEntity) {
-        val beyonder = context.beyonders.of(target.uuid)
-        val note = if (beyonder == null) {
-            "✦ ${target.name.string}: жодних ознак потойбічності"
-        } else {
-            "✦ ${target.name.string}: ${beyonder.pathway.name} " +
-                "${beyonder.sequenceLevel} (${beyonder.pathway.sequenceName(beyonder.sequenceLevel)})"
-        }
-        context.messaging.tell(context.caster, Component.literal(note))
-        context.level.playSound(
-            null, context.origin.x, context.origin.y, context.origin.z,
-            SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0f, 0.8f,
-        )
-    }
-
-    private fun healthColor(target: LivingEntity): RgbColor {
-        val share = if (target.maxHealth <= 0f) 0f else target.health / target.maxHealth
-        return when {
-            share > 0.75f -> RgbColor.of(0, 255, 100)
-            share > 0.50f -> RgbColor.of(150, 255, 0)
-            share > 0.25f -> RgbColor.of(255, 200, 0)
-            else -> RgbColor.of(255, 50, 50)
-        }
-    }
-
-    private fun chime(context: AbilityContext, sound: net.minecraft.sounds.SoundEvent, pitch: Float) {
-        val at = context.origin
-        context.level.playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, 0.5f, pitch)
+        val fresh = Passages.near(level, caster.position(), RANGE).filter { it.id !in sight.shown }.take(Scars.MAX_SCARS)
+        if (fresh.isEmpty()) return
+        fresh.forEach { sight.shown += it.id }
+        ModChannels.WORLD_EFFECT.sendTo(caster, Scars(fresh.map(Passages::scar)))
     }
 
     private companion object {
-        const val RANGE = 30.0
-        const val AURA_TICKS = 1 * TICKS_PER_SECOND
-        const val REVEAL_TICKS = 5 * TICKS_PER_SECOND
-        const val AURA_MOTES = 2
-        const val AURA_RADIUS = 0.25
-        const val AURA_SPREAD = 0.15
-        const val TAU = 2.0 * Math.PI
+        const val COST_PER_SECOND = 2
+        const val RANGE = 48.0
     }
 }

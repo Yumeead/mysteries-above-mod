@@ -108,6 +108,9 @@ object Prohibitions {
         }
     }
 
+    /** Whether the power [ability] carries a body from one place to another at all, by law or not. */
+    fun carries(ability: String): Boolean = ability == "door_opening" || ability in TELEPORTING
+
     /**
      * The powers that carry a body from one place to another. Substitution is not here: the novel has the Judge
      * forbid stand-ins only from Seq. 4.

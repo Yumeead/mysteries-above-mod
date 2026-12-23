@@ -8,7 +8,9 @@ import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.session
 import me.vangoo.mysteries.net.payload.DoorKind
+import me.vangoo.mysteries.event.Teleported
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.pathways.door.Passages
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
@@ -105,7 +107,11 @@ class Blink : ActiveAbility(AbilityIdentity.of("door_blink")) {
                     waitTicks(1)
                 }
             } finally {
-                owner?.let { arrive(it, landing) }
+                owner?.let {
+                    // A flight, not a teleport: nobody but the blink itself knows space was opened here.
+                    Passages.record(Teleported(it, it.level(), start, it.level(), landing))
+                    arrive(it, landing)
+                }
             }
         }
 
@@ -121,6 +127,8 @@ class Blink : ActiveAbility(AbilityIdentity.of("door_blink")) {
         // Not `teleportTo(x, y, z)`: that one keeps the client's own velocity (`Relative.DELTA`), and the
         // Traveller would sail on a few blocks past the landing. Here the velocity is set to nothing.
         if (fits(level, BlockPos.containing(landing)) != null) {
+            // Already there for the server: what is left of a lagging flight must not count as a passage of its own.
+            traveller.setPos(landing)
             traveller.connection.teleport(PositionMoveRotation(landing, Vec3.ZERO, 0f, 0f), Relative.ROTATION)
         }
         sound(level, landing, SoundEvents.AMETHYST_BLOCK_CHIME, 1.6f)
