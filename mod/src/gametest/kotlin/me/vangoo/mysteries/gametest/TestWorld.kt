@@ -60,4 +60,4 @@ internal fun GameTestHelper.player(x: Int, z: Int, name: String = "test-survivor
 
 /** `-Ponly=<word>`: a client test whose class name lacks the word steps aside. */
 internal fun net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest.skipped(): Boolean =
-    System.getProperty("mysteries.gametest.only")?.let { it !in javaClass.simpleName.lowercase() } ?: false
+    System.getProperty("mysteries.gametest.only")?.split(",")?.none { it in javaClass.simpleName.lowercase() } ?: false
