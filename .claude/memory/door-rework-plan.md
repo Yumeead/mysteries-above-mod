@@ -1,6 +1,6 @@
 ---
 name: door-rework-plan
-description: "Door rework (Seq. 9-5 and the Spirit World): plan written and approved 22.12.2026; phases 0-2 done; 0 and 1 committed and checked in play, phase 2 (Seq. 8) committed, changed after a first play, the changes not replayed yet"
+description: "Door rework (Seq. 9-5 and the Spirit World): plan written and approved 22.12.2026; phases 0-3 done; all committed, phase 3 (Seq. 7) built 23.12.2026; the changes to phase 2 and all of phase 3 not yet played"
 metadata:
   node_type: memory
   type: project
@@ -16,11 +16,12 @@ white Spirit World does not match the novel.
 
 **How to apply:** all twelve decisions in §10 were approved as recommended on 22.12.2026; do not ask them again. Phase 0 (spikes) is done
 the same day on `spike/door-phase0`: all seven answers are yes, results and the Spirit World recipe are in the plan's «Журнал» (§8). The spike
-code (`DoorSpike*`) is throwaway.
+code is throwaway: `DoorSpike.kt` went with phase 3, `DoorSpikeClientGameTest` stays for its sea and villages until phase 5.
 
 Phase 1 was done the same day on the same branch; both are committed there, not merged or pushed. The user played it on two clients
 the same day ([[in-game-verification-with-two-clients]]): all of it works. 
-Phase 2 (Seq. 8) was asked for and built the same evening on the same branch; the user played it once and had the flash and the grease changed; those changes are still to be replayed. Phase 3 (Seq. 7) only when asked.
+Phase 2 (Seq. 8) was asked for and built the same evening on the same branch; the user played it once and had the flash and the grease changed; those changes are still to be replayed. 
+Phase 3 (Seq. 7, the ball, the star, the scars) was asked for and built on 23.12.2026, checked by frames only, vanilla and Iris. Phase 4 (Seq. 6) only when asked.
 Making the peephole a wheel mode instead of a crouch was offered and not taken up. What was decided on the way is in the plan's «Журнал».
 
 The user rejected the first Spirit World look (pixel squares, sharp-edged sheets) the same day: it must be rendered like the Mind World's

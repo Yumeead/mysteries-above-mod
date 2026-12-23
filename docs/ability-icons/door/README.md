@@ -30,7 +30,7 @@
 | 8 | Трюк зі зникненням | [door_escape_trick.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_escape_trick.png) |
 | 8 | Дрібні фокуси | [door_burning.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_burning.png) |
 | 8 | Спритні руки | [door_invisible_hand.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_invisible_hand.png) |
-| 7 | Мистецтво ворожіння | [door_divination_arts.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_divination_arts.png) |
+| 7 | Астрологія | [door_divination_arts.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_divination_arts.png) |
 | 7 | Духовне бачення | [door_spiritual_vision.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_spiritual_vision.png) |
 | 7 | Духовна інтуїція | [door_spiritual_intuition.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_spiritual_intuition.png) |
 | 7 | Протидія ворожінню | [door_anti_divination.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_anti_divination.png) |
