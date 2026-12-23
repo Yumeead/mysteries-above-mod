@@ -77,7 +77,9 @@ internal enum class Threat {
         /** What [owner] would feel of the spot at [feet], standing on this side; [NONE] for one without the intuition. */
         fun beyond(owner: ServerPlayer, level: ServerLevel, feet: BlockPos): Threat {
             if (AbilityServices.beyonders.of(owner.uuid)?.abilityBy(SpiritualIntuition.IDENTITY) == null) return NONE
-            if (deadly(level, feet)) return DEADLY
+            // One who flies does not fall: over the Spirit World's void every blink would be "into a pit".
+            val flies = level === owner.level() && owner.abilities.flying
+            if (deadly(level, feet, flies)) return DEADLY
             val near = AABB.ofSize(Vec3.atCenterOf(feet), FOE_REACH * 2, FOE_REACH, FOE_REACH * 2)
             val foe = level.getEntitiesOfClass(LivingEntity::class.java, near) { it !== owner && it.isAlive && hostile(it, owner) }.any()
             return if (foe) FOE else NONE
@@ -88,7 +90,7 @@ internal enum class Threat {
             body is Enemy || body is ServerPlayer && owner.lastHurtByMob === body && !AntiDivination.hides(body.uuid)
 
         /** Straight down to where they would stand: water breaks a fall, ground ends it, and what has neither is a pit. */
-        private fun deadly(level: ServerLevel, feet: BlockPos): Boolean {
+        private fun deadly(level: ServerLevel, feet: BlockPos, flies: Boolean): Boolean {
             for (down in 0..DEADLY_FALL) {
                 val at = feet.below(down)
                 val state = level.getBlockState(at)
@@ -99,7 +101,7 @@ internal enum class Threat {
                 return level.getBlockState(floor).`is`(Blocks.MAGMA_BLOCK) ||
                     BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1)).any { level.getFluidState(it).`is`(FluidTags.LAVA) }
             }
-            return true
+            return !flies
         }
     }
 }

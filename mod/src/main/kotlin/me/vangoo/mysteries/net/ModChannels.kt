@@ -15,6 +15,8 @@ import me.vangoo.mysteries.net.payload.MarionetteOrderPayload
 import me.vangoo.mysteries.net.payload.MemoryMapPayload
 import me.vangoo.mysteries.net.payload.RecollectionsPayload
 import me.vangoo.mysteries.net.payload.MarionetteStatePayload
+import me.vangoo.mysteries.net.payload.SpiritMarkPayload
+import me.vangoo.mysteries.net.payload.SpiritVillagePayload
 import me.vangoo.mysteries.net.payload.ThreadSightPayload
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import me.vangoo.mysteries.net.payload.MiniaturePayload
@@ -100,6 +102,14 @@ object ModChannels {
     /** A home seen in a dream, as a snow globe over the dreamer's head: Telepathy, to the reader alone. */
     val MINIATURE: ClientboundChannel<MiniaturePayload> =
         clientbound(MiniaturePayload.TYPE, MiniaturePayload.CODEC)
+
+    /** What one steers by in the Spirit World: the projection of a real village, once as one flies near it… */
+    val SPIRIT_VILLAGE: ClientboundChannel<SpiritVillagePayload> =
+        clientbound(SpiritVillagePayload.TYPE, SpiritVillagePayload.CODEC)
+
+    /** …and the lodestones, and for a Traveller the place they came in by. */
+    val SPIRIT_MARK: ClientboundChannel<SpiritMarkPayload> =
+        clientbound(SpiritMarkPayload.TYPE, SpiritMarkPayload.CODEC)
 
     /** One map fragment of the Visionary's Memory: a remembered home or grave. */
     val MEMORY_MAP: ClientboundChannel<MemoryMapPayload> =

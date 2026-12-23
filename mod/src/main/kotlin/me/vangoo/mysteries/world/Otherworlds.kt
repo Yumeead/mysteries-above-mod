@@ -59,6 +59,11 @@ object Otherworlds {
     /** [player] is away from home in one of the worlds beyond. */
     fun isAway(player: ServerPlayer): Boolean = player.hasAttached(HOME)
 
+    /** The world [player] left and the spot in it they left from; `null` — they are at home. */
+    fun homeOf(player: ServerPlayer): Pair<ResourceKey<Level>, Vec3>? = player.getAttached(HOME)?.let {
+        ResourceKey.create(Registries.DIMENSION, it.dimension) to Vec3(it.x, it.y, it.z)
+    }
+
     /**
      * Takes [player] into [into] at [at]. The first step out remembers home; a step from one far world into another
      * keeps the first home. A [weightless] body flies in adventure mode: a spirit body holds no tool and builds no walls.
@@ -101,8 +106,9 @@ object Otherworlds {
      * Flight speed by the active hotbar slot: beyond the world the scroll wheel has nothing to switch, but the server
      * sees it as a change of slot — no key and no packet of our own is needed for it.
      */
-    fun drift(player: ServerPlayer) {
-        val speed = flySpeed(player.inventory.selectedSlot)
+    fun drift(player: ServerPlayer, held: Boolean = false) {
+        // Something holds them: whatever the wheel says, they crawl.
+        val speed = if (held) HELD_FLY_SPEED else flySpeed(player.inventory.selectedSlot)
         if (player.abilities.flyingSpeed == speed) return
         player.abilities.setFlyingSpeed(speed)
         player.onUpdateAbilities()
@@ -152,6 +158,13 @@ object Otherworlds {
     private const val NOTCHES = 9
     private const val DEFAULT_NOTCH = 2
     private const val SLOWEST_FLY_SPEED = 0.05f
-    private const val FLY_SPEED_STEP = 0.075f
+
+    /**
+     * ⚠ With the sprint key down a body flies 21.8 times this a tick, and a server throws back whoever crosses ten blocks a
+     * tick, or barely six when their packets bunch up: past this every dash is a string of jerks. Chunks do not keep up either.
+     */
+    private const val FASTEST_FLY_SPEED = 0.257f
+    private const val HELD_FLY_SPEED = 0.02f
+    private const val FLY_SPEED_STEP = (FASTEST_FLY_SPEED - SLOWEST_FLY_SPEED) / (NOTCHES - 1)
     private const val VANILLA_FLY_SPEED = 0.05f
 }

@@ -14,12 +14,13 @@ import me.vangoo.mysteries.ability.runtime.LiveTargeting
 import me.vangoo.mysteries.ability.session
 import me.vangoo.mysteries.ability.sessionRunning
 import me.vangoo.mysteries.ability.stopSession
-import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.net.payload.DoorEnd
 import me.vangoo.mysteries.net.payload.DoorKind
+import me.vangoo.mysteries.net.payload.SpiritMarkPayload
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import me.vangoo.mysteries.schedule.TaskHandle
 import me.vangoo.mysteries.world.Otherworlds
+import me.vangoo.mysteries.world.SpiritBearings
 import me.vangoo.mysteries.world.SpiritWorld
 import net.minecraft.core.BlockPos
 import net.minecraft.core.component.DataComponents
@@ -34,13 +35,15 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Block
-import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.levelgen.Heightmap
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import java.util.UUID
+import kotlin.math.atan2
 import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.sin
 
 /**
  * Door, Seq. 5 (Traveller): **The Traveller's Door**.
@@ -49,7 +52,7 @@ import kotlin.math.floor
  *
  * | how | what | price |
  * |---|---|---|
- * | an ordinary cast | a door into the **spirit world**: a white plain with no walls and no distance | the cast + upkeep |
+ * | an ordinary cast | a door into the **Spirit World**: a sea of colour with no ground and no distance | the cast + upkeep |
  * | sneaking, with a lodestone compass | a door **into a point**: an instant passage to the lodestone | the cast |
  *
  * ## A door is a door, not a button
@@ -72,17 +75,18 @@ import kotlin.math.floor
  *
  * ## The spirit world is a place, not a mode
  *
- * Behind the door lies [SpiritWorld]: a white, soundless mirror of the real world with the very
- * same coordinate grid. The player walks it on foot — no walls, no mountains, no water — and comes
- * out exactly where they stop.
+ * Behind the door lies [SpiritWorld]: a sea of living colour laid over the real world's own coordinate
+ * grid. The Traveller flies it — no walls, no mountains, no water, and those who live there — and
+ * comes out exactly where they stop.
  *
  * The way out is a door too: a punch places it in front of them, and **the real world itself
- * stands behind it** — its blocks, carried into the white at the same coordinates (see [carve]).
+ * comes up round it** as an island — its blocks, at the same coordinates (see [carve]).
  * The Traveller sees whether they are coming out into a field, into an ocean or into somebody's
  * living room **before** they come out.
  *
- * The time in the white is limited ([TRAVEL_TICKS] / [TICKS_PER_SECOND] s) and costs
- * [UPKEEP_PER_SECOND] spirituality per second. When the time, the spirituality, the connection or
+ * One stays for as long as one can pay for it: [UPKEEP_PER_SECOND] spirituality per second, always
+ * more than a Traveller gets back. The last [EBB_SECONDS] s are announced by the sea itself, whose
+ * lights go out from the farthest to the nearest. When the spirituality, the connection or
  * the server itself runs out, `finally` brings everyone back, and that is the same single return
  * path that in the plugin was assembled from four static maps.
  */
@@ -102,8 +106,9 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
         "Двері, які ведуть або в духовний світ, або в точку.\n" +
             "▪ Каст: двері стоять ${DOOR_TICKS / TICKS_PER_SECOND} с, увійдіть, щоб вирушити\n" +
             "▪ Погляд на гравця + присідання: взяти його з собою\n" +
-            "▪ У білому: ${TRAVEL_TICKS / TICKS_PER_SECOND} с, $UPKEEP_PER_SECOND духовності/с; " +
-            "удар рукою відчиняє двері назад\n" +
+            "▪ У духовному світі: $UPKEEP_PER_SECOND духовності/с, доки вона є; удар рукою відчиняє двері назад\n" +
+            "▪ Море гасне, коли духовності лишилось на ${EBB_SECONDS} с\n" +
+            "▪ Не дивіться на тамтешніх мешканців довше кількох секунд\n" +
             "▪ Присівши з компасом лодестона: перехід просто до нього\n" +
             "▪ Відкат $COOLDOWN_SECONDS с",
     )
@@ -267,7 +272,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
         return party
     }
 
-    /** The journey through the white: until the time or the spirituality runs out — or until a door back is found. */
+    /** The journey through the Spirit World: until the spirituality runs out — or until a door back is found. */
     private suspend fun SessionScope.wander(
         server: MinecraftServer,
         spirit: ServerLevel,
@@ -278,13 +283,16 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
         color: RgbColor,
     ) {
         val back = server.getLevel(home) ?: server.overworld()
-        val deadline = ticksAlive + TRAVEL_TICKS
         var exit: Exit? = null
+        var exitOpens = 0L
         var exitCloses = 0L
-        var sinceUpkeep = 0
+        var upkeepAt = ticksAlive + TICKS_PER_SECOND
+        var ebbing = false
+        var had = beyonder?.spirituality?.current ?: 0
+        var was = owner?.position() ?: return
 
         try {
-            while (ticksAlive < deadline) {
+            while (true) {
                 val walker = owner ?: return
                 if (!SpiritWorld.holds(walker)) return
                 // The terrain appears **around** the door, i.e. where the party is standing too: a
@@ -297,31 +305,18 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
                         traveller.teleportTo(traveller.x, traveller.y + 1.0, traveller.z)
                     }
                 }
-                // Flight speed is the active hotbar slot: the wheel switches nothing in the white,
-                // but the server sees it with no packet from the mod at all.
-                // Everyone in the party turns their own.
-                party.forEach { id ->
-                    val traveller = server.playerList.getPlayer(id) ?: return@forEach
-                    if (SpiritWorld.holds(traveller)) {
-                        Otherworlds.drift(traveller)
-                    }
-                }
-                spirit.sendParticles(
-                    ModParticles.mote(color),
-                    walker.x, walker.y + 1.0, walker.z,
-                    2, 0.35, 0.6, 0.35, 0.0,
-                )
-
                 val open = exit
                 if (open == null) {
-                    // A punch rather than sneaking: sneaking in the white would mean the Traveller
-                    // can neither sneak up nor hide without opening a door. The server sees the
+                    // A punch rather than sneaking: sneaking is how one flies down. The server sees the
                     // swing itself (`swinging` holds for a few ticks after the packet), so no key
-                    // of our own is needed here — and there are no mobs in the spirit world to hit
-                    // by accident.
+                    // of our own is needed here — and nobody who lives there can be hit by accident.
                     if (walker.swinging) {
                         exit = openExit(scheduling, spirit, back, walker, color)
+                        exitOpens = ticksAlive + DoorKind.FREE.opened
                         exitCloses = ticksAlive + EXIT_TICKS
+                        // It catches one in flight: nobody is carried through a door they have not seen yet.
+                        walker.deltaMovement = Vec3.ZERO
+                        walker.hurtMarked = true
                         messaging.hint(
                             walker,
                             Component.literal("Двері назад відчинено, за ними ваше місце виходу"),
@@ -330,30 +325,41 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
                 } else if (ticksAlive >= exitCloses) {
                     open.close()
                     exit = null
-                } else if (walker.boundingBox.intersects(open.threshold)) {
+                } else if (ticksAlive >= exitOpens && crossed(open.threshold, was, walker)) {
                     return
                 }
+                was = walker.position()
 
-                sinceUpkeep += WATCH_PERIOD_TICKS
-                if (sinceUpkeep >= TICKS_PER_SECOND) {
-                    sinceUpkeep -= TICKS_PER_SECOND
+                if (ticksAlive >= upkeepAt) {
+                    upkeepAt += TICKS_PER_SECOND
                     if (!payUpkeep()) {
-                        messaging.hint(ownerId, Component.literal("Духовності не стало, біле виштовхує вас"), Fizzle.EMPTY)
+                        messaging.hint(ownerId, Component.literal("Духовності не стало, духовний світ виштовхує вас"), Fizzle.EMPTY)
                         return
                     }
+                    // Reckoned by what the last second took, so it holds whatever feeds them; a cast is not a leak.
+                    val left = beyonder?.spirituality?.current ?: 0
+                    val ends = left - UPKEEP_PER_SECOND < (had - left).coerceAtMost(UPKEEP_PER_SECOND) * EBB_SECONDS
+                    if (ends != ebbing) SpiritBearings.ebb(party.mapNotNull(server.playerList::getPlayer), ends)
+                    ebbing = ends
+                    had = left
                 }
-                waitTicks(WATCH_PERIOD_TICKS)
+                // By an open door every tick counts: a flier is through it in one.
+                waitTicks(if (exit == null) WATCH_PERIOD_TICKS else 1)
             }
-            messaging.hint(ownerId, Component.literal("Час у білому вийшов"))
         } finally {
-            // The cut-out is real blocks in a real world. Not filling it back in means leaving a
-            // hole in the white behind, and that is the only thing in this ability that outlives
-            // the server.
+            // The island is real blocks in a real world. Not taking it back means leaving it hanging
+            // there, and that is the only thing in this ability that outlives the server.
             exit?.close()
         }
     }
 
-    /** An opened door back: the threshold to step into, and the cut-out to fill back in. */
+    /** They stand in the doorway or went through it since the last look at them, [was] being where they were then. */
+    private fun crossed(threshold: AABB, was: Vec3, walker: ServerPlayer): Boolean {
+        val middle = Vec3(0.0, walker.bbHeight / 2.0, 0.0)
+        return walker.boundingBox.intersects(threshold) || threshold.clip(was.add(middle), walker.position().add(middle)).isPresent
+    }
+
+    /** An opened door back: the threshold to step into, and the island to take back. */
     private class Exit(val threshold: AABB, val close: () -> Unit)
 
     private fun openExit(
@@ -364,7 +370,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
         color: RgbColor,
     ): Exit {
         val forward = horizontal(walker.getViewVector(1.0f))
-        val footing = walker.position().add(forward.scale(STEP_OUT))
+        val footing = walker.position().add(forward.scale(EXIT_AHEAD))
         doorway(scheduling, spirit, footing, forward, EXIT_TICKS, color, DoorKind.FREE, CORRIDOR_DEPTH, color)
         val out = BlockPos.containing(footing.x, Otherworlds.surface(home, footing.x, footing.z), footing.z)
         if (Threat.beyond(walker, home, out) != Threat.NONE) wary(walker, footing)
@@ -376,34 +382,30 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
     }
 
     /**
-     * **A cut-out in the white**: behind the door stands not a hologram but a real piece of the
-     * real world — its blocks, inserted into the spirit world at **the very same coordinates**.
+     * **An island in the sea of colour**: behind the door stands not a hologram but a real piece of the
+     * real world — its blocks, inserted into the Spirit World at **the very same coordinates**.
      *
      * ## Why not a "portal"
      *
      * Real portal rendering means a second world in the client's memory, streaming its chunks and
      * a second camera pass clipped by the door's plane: a subsystem the size of a separate mod.
-     * The first revision tried to get by with particles (`BLOCK_MARKER` — a block texture per
-     * cell), and it looked exactly like what it was: three holograms in a frame.
-     *
-     * Here is a different answer to the same question. The client **already** knows how to draw
-     * the blocks of the world it is standing in — so the blocks are brought there. The cut-out has
-     * real geometry, real textures, real depth and parallax: lean your head aside and you see past
-     * the jamb. The price is that it is a **copy**, taken at the moment of opening: without
-     * entities and without anyone else's changes.
+     * The client **already** knows how to draw the blocks of the world it is standing in — so the
+     * blocks are brought there. The island has real geometry, real textures, real depth and parallax.
+     * The price is that it is a **copy**, taken at the moment of opening: without entities and
+     * without anyone else's changes.
      *
      * ## A circle, not a cone
      *
-     * The first revision copied the cone of visibility through the frame — what is visible from
-     * one spot and in one direction. But the Traveller needs not to peek through a crack but to
-     * **recognise the terrain**: where they are coming out, what is nearby, whether this is the
-     * place at all. So a circle of radius [CARVE_RADIUS] around the door is copied — and it
-     * appears from the door outwards, column by column.
+     * The Traveller needs not to peek through a crack but to **recognise the terrain**: where they are
+     * coming out, what is nearby, whether this is the place at all. So a circle of about [CARVE_RADIUS]
+     * around the door is copied, column by column from the door outwards; and because there is nothing
+     * under it, it is a floating island: ragged at the rim, deep at the middle, its underside the
+     * very earth and stone that lie there.
      *
      * The heights are taken from the real world's ground: the [Otherworlds.surface] level lands on
      * the threshold, so what stands on the ground there stands on the threshold here.
      *
-     * Returns what the cut-out is filled back in with. Calling it is **mandatory** — this is the
+     * Returns what the island is taken back with. Calling it is **mandatory** — this is the
      * only thing this ability leaves behind in the world.
      */
     private fun carve(
@@ -417,14 +419,14 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
         // anyway, when the player steps through.
         val ground = Otherworlds.surface(home, footing.x, footing.z).toInt()
         val base = BlockPos(floor(footing.x).toInt(), floor(footing.y).toInt(), floor(footing.z).toInt())
-        val saved = HashMap<BlockPos, BlockState>()
+        // By column, in the order they came: they go back from the rim inwards.
+        val placed = ArrayList<List<Pair<BlockPos, BlockState>>>()
 
-        // Columns in order of increasing distance: the terrain appears from the door outwards
-        // rather than landing as a finished slab.
         val columns = buildList {
             for (dx in -CARVE_RADIUS..CARVE_RADIUS) {
                 for (dz in -CARVE_RADIUS..CARVE_RADIUS) {
-                    if (dx * dx + dz * dz <= CARVE_RADIUS * CARVE_RADIUS) add(dx to dz)
+                    val depth = depthAt(dx, dz, base)
+                    if (depth > 0) add(Triple(dx, dz, depth))
                 }
             }
         }.sortedBy { (dx, dz) -> dx * dx + dz * dz }
@@ -436,29 +438,41 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
         // server.
         handle = scheduling.every(1, delayTicks = 0) {
             if (next >= columns.size) return@every handle.cancel()
-            val until = minOf(next + COLUMNS_PER_TICK, columns.size)
-            while (next < until) {
-                val (dx, dz) = columns[next++]
-                column(spirit, home, base, ground, dx, dz, saved)
+            repeat(minOf(COLUMNS_PER_TICK, columns.size - next)) {
+                val (dx, dz, depth) = columns[next++]
+                placed += column(spirit, home, base, ground, dx, dz, depth)
             }
         }
 
+        fun takeBack(count: Int) = repeat(minOf(count, placed.size)) {
+            placed.removeLast().forEach { (spot, was) -> spirit.setBlock(spot, was, CARVE_FLAGS) }
+        }
         return {
             handle.cancel()
-            saved.forEach { (spot, state) -> spirit.setBlock(spot, state, CARVE_FLAGS) }
+            // With nobody left to see it, or no more ticks to come, it goes at once.
+            if (spirit.players().isEmpty() || !spirit.server.isRunning) takeBack(placed.size)
+            else handle = scheduling.every(1, delayTicks = 0) {
+                takeBack(if (spirit.players().isEmpty()) placed.size else COLUMNS_PER_TICK)
+                if (placed.isEmpty()) handle.cancel()
+            }
         }
     }
 
+    /** How deep the island is at a column off its middle; nothing past its ragged rim. */
+    private fun depthAt(dx: Int, dz: Int, base: BlockPos): Int {
+        val angle = atan2(dz.toDouble(), dx.toDouble())
+        val turn = Math.floorMod(base.hashCode(), 628) / 100.0
+        val rim = CARVE_RADIUS * (0.86 + 0.07 * sin(angle * 5 + turn) + 0.05 * sin(angle * 11 + turn * 3) + 0.02 * sin(angle * 23))
+        val out = hypot(dx.toDouble(), dz.toDouble()) / rim
+        if (out >= 1) return 0
+        // Teeth of rock hanging under it, a few blocks wide each.
+        val teeth = 0.5 + 0.25 * sin(dx * 0.55 + turn) + 0.25 * sin(dz * 0.61 - turn) * sin(dx * 0.23)
+        return (SKIN + (1 - out * out) * (THICK + TEETH * teeth)).toInt()
+    }
+
     /**
-     * One column of terrain: the skin of the real relief plus a cut-out in the white above it.
-     *
-     * What is copied is not the whole thickness but the **skin** — from [SKIN_BELOW] blocks below
-     * the ground to the top of whatever stands in this column (`WORLD_SURFACE` catches both a tree
-     * and a roof). Copying the thickness makes no sense: it cannot be seen through its own surface
-     * anyway, and it costs as much as everything else put together.
-     *
-     * A dip in the relief would be covered from above by the white slab, so a ceiling is cut out
-     * over the skin — up to [CLEAR_CAP] blocks, until air begins.
+     * One column of the island: [depth] blocks of the ground there and everything standing on it
+     * (`WORLD_SURFACE` catches both a tree and a roof). Answers what was there before.
      */
     private fun column(
         spirit: ServerLevel,
@@ -467,8 +481,8 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
         ground: Int,
         dx: Int,
         dz: Int,
-        saved: MutableMap<BlockPos, BlockState>,
-    ) {
+        depth: Int,
+    ): List<Pair<BlockPos, BlockState>> {
         val x = base.x + dx
         val z = base.z + dz
         // The same chunk-before-heightmap as in Otherworlds.surface: an unloaded chunk returns
@@ -477,35 +491,19 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
         val top = home.getHeight(Heightmap.Types.WORLD_SURFACE, x, z)
         val solid = home.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)
 
-        for (ry in (solid - SKIN_BELOW) until top) {
+        val was = ArrayList<Pair<BlockPos, BlockState>>()
+        for (ry in (solid - depth) until top) {
             val state = home.getBlockState(BlockPos(x, ry, z))
-            // A chest without its own entity is a block that breaks everything walking over it.
-            if (state.hasBlockEntity()) continue
-            put(spirit, BlockPos(x, base.y + (ry - ground), z), state, saved)
+            // Air is what the sea is made of. A chest without its own entity is a block that breaks
+            // everything walking over it.
+            if (state.isAir || state.hasBlockEntity()) continue
+            val spot = BlockPos(x, base.y + (ry - ground), z)
+            // Room for the door and those before it: a slope or a tree born round a body would shove it over the threshold.
+            if (dx * dx + dz * dz <= CLEARING * CLEARING && spot.y - base.y in 0 until CLEARING_HEIGHT) continue
+            was += spot to spirit.getBlockState(spot)
+            spirit.setBlock(spot, state, CARVE_FLAGS)
         }
-
-        var lid = base.y + (top - ground)
-        val ceiling = lid + CLEAR_CAP
-        while (lid < ceiling) {
-            val spot = BlockPos(x, lid, z)
-            if (spirit.getBlockState(spot).isAir) break
-            put(spirit, spot, Blocks.AIR.defaultBlockState(), saved)
-            lid++
-        }
-    }
-
-    /** Places a block, remembering what was here before it. Identical blocks are not touched at all. */
-    private fun put(
-        spirit: ServerLevel,
-        spot: BlockPos,
-        state: BlockState,
-        saved: MutableMap<BlockPos, BlockState>,
-    ) {
-        val was = spirit.getBlockState(spot)
-        // Air above the white surface is already air — and that is most of the circle.
-        if (was == state) return
-        if (spot !in saved) saved[spot] = was
-        spirit.setBlock(spot, state, CARVE_FLAGS)
+        return was
     }
 
     /** The threshold: the volume one must step into for the door to fire. */
@@ -517,11 +515,12 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
 
     private companion object {
         const val COOLDOWN_SECONDS = 50
-        const val UPKEEP_PER_SECOND = 8
+        /** A Traveller regains six to nine a second: below that one would never have to leave. */
+        const val UPKEEP_PER_SECOND = 14
+        const val EBB_SECONDS = SpiritMarkPayload.EBB_TICKS / TICKS_PER_SECOND
 
         /** How long the door waits for whoever will step into it. */
         const val DOOR_TICKS = 10 * TICKS_PER_SECOND
-        const val TRAVEL_TICKS = 60 * TICKS_PER_SECOND
         /** How long a door back stands: the circle appears in ~1.5 s, the rest is for looking around. */
         const val EXIT_TICKS = 15 * TICKS_PER_SECOND
         const val LEAP_DOOR_TICKS = 3 * TICKS_PER_SECOND
@@ -536,6 +535,8 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
 
         /** A step forward: the door must stand in front of the Traveller, not on them. */
         const val STEP_OUT = 1.6
+        /** The door back stands further off: there is no ground to stop one on. */
+        const val EXIT_AHEAD = 3.0
         const val THRESHOLD_WIDTH = 1.3
         const val THRESHOLD_HEIGHT = 2.2
 
@@ -543,10 +544,12 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
         const val CARVE_RADIUS = 50
         /** How many columns per tick: the circle appears in ~26 ticks. */
         const val COLUMNS_PER_TICK = 300
-        /** How much ground below the surface: just enough that the edge does not read as paper. */
-        const val SKIN_BELOW = 3
-        /** How far the white ceiling is cut out above a dip in the relief. */
-        const val CLEAR_CAP = 16
+        /** How deep the island is at its rim, how much deeper at its middle, and how long its hanging teeth are. */
+        const val SKIN = 2
+        const val THICK = 9
+        const val TEETH = 9
+        const val CLEARING = 5
+        const val CLEARING_HEIGHT = 4
 
         /**
          * `UPDATE_CLIENTS or UPDATE_SKIP_ALL_SIDEEFFECTS` (2 + 816).
@@ -554,8 +557,8 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
          * The client sees the block while the world does not notice its "appearance" at all. Each
          * addend here closes its own failure, and the most expensive is `UPDATE_SKIP_ON_PLACE`
          * (512): without it `LevelChunk.setBlockState` calls `onPlace`, `LiquidBlock.onPlace`
-         * schedules a spread tick, and carried water flows into cells that are not in `saved` —
-         * i.e. stays in the white **forever**.
+         * schedules a spread tick, and carried water flows into cells nobody will take back —
+         * i.e. stays there **forever**.
          */
         const val CARVE_FLAGS = Block.UPDATE_CLIENTS or Block.UPDATE_SKIP_ALL_SIDEEFFECTS
     }
