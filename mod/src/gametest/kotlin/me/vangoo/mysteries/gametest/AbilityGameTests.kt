@@ -1,6 +1,7 @@
 package me.vangoo.mysteries.gametest
 
 import me.vangoo.domain.entities.Pathway
+import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.domain.valueobjects.Spirituality
 import me.vangoo.mysteries.MOD_ID
@@ -14,6 +15,8 @@ import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.beyonder.Ascension
 import me.vangoo.mysteries.beyonder.BeyonderStatus
 import me.vangoo.mysteries.pathways.ModPathways
+import me.vangoo.mysteries.pathways.door.Notebook
+import me.vangoo.mysteries.pathways.door.abilities.Record
 import net.fabricmc.fabric.api.gametest.v1.GameTest
 import net.minecraft.commands.arguments.EntityAnchorArgument
 import net.minecraft.core.BlockPos
@@ -60,6 +63,16 @@ class AbilityGameTests {
     @GameTest(maxTicks = MAX_TICKS, skyAccess = true, padding = PADDING) fun justiciar(h: GameTestHelper) = walk(h, "Justiciar")
     @GameTest(maxTicks = MAX_TICKS, skyAccess = true, padding = PADDING) fun fool(h: GameTestHelper) = walk(h, "Fool")
     @GameTest(maxTicks = MAX_TICKS, skyAccess = true, padding = PADDING) fun death(h: GameTestHelper) = walk(h, "Death")
+
+    @GameTest(maxTicks = PAGES_MAX_TICKS, skyAccess = true, padding = PADDING) fun scribeWhiteTower(h: GameTestHelper) = pages(h, "WhiteTower")
+    @GameTest(maxTicks = PAGES_MAX_TICKS, skyAccess = true, padding = PADDING) fun scribeSun(h: GameTestHelper) = pages(h, "Sun")
+    @GameTest(maxTicks = PAGES_MAX_TICKS, skyAccess = true, padding = PADDING) fun scribeDoor(h: GameTestHelper) = pages(h, "Door")
+    @GameTest(maxTicks = PAGES_MAX_TICKS, skyAccess = true, padding = PADDING) fun scribeError(h: GameTestHelper) = pages(h, "Error")
+    @GameTest(maxTicks = PAGES_MAX_TICKS, skyAccess = true, padding = PADDING) fun scribeVisionary(h: GameTestHelper) = pages(h, "Visionary")
+    @GameTest(maxTicks = PAGES_MAX_TICKS, skyAccess = true, padding = PADDING) fun scribeTyrant(h: GameTestHelper) = pages(h, "Tyrant")
+    @GameTest(maxTicks = PAGES_MAX_TICKS, skyAccess = true, padding = PADDING) fun scribeJusticiar(h: GameTestHelper) = pages(h, "Justiciar")
+    @GameTest(maxTicks = PAGES_MAX_TICKS, skyAccess = true, padding = PADDING) fun scribeFool(h: GameTestHelper) = pages(h, "Fool")
+    @GameTest(maxTicks = PAGES_MAX_TICKS, skyAccess = true, padding = PADDING) fun scribeDeath(h: GameTestHelper) = pages(h, "Death")
 
     /** The thirteen stubs: no powers, but a potion's worth of ascension and a roster each. */
     @GameTest(maxTicks = 20, skyAccess = true, padding = PADDING)
@@ -130,6 +143,74 @@ class AbilityGameTests {
                     if (ability is ToggleablePassiveAbility) break
                 }
             }
+        }
+    }
+
+    /**
+     * Every power of [name] off a page of a Scribe's notebook, in every mode: a copy runs with another identity and a weaker
+     * Sequence than the power was written for, and on a hand that is not of its pathway.
+     */
+    private fun pages(helper: GameTestHelper, name: String) {
+        Errors.install()
+        helper.floor()
+        val pathway = ModPathways.byName(name) ?: throw AssertionError("немає шляху $name")
+        val packages = (0..9).flatMap(pathway::abilitiesFor).map { it::class.java.packageName }.toSet() + "$PATHWAYS.door.abilities"
+        val since = Errors.mark()
+        val scene = Scene(helper, "scribe-" + name.lowercase().take(3))
+        val scribe = scene.caster
+        Ascension.bestow(scribe, ModPathways.byName("Door")!!, Sequence(6))
+        val beyonder = AbilityServices.beyonders.of(scribe.uuid)!!
+
+        val copies = (0..9).flatMap(pathway::abilitiesFor).filter(Record::isRecordable).distinctBy { it.identity }
+            .map { AbilityIdentity.of("door_recorded_${it.identity.id}") }
+        val turns = copies.flatMap { id ->
+            (Record.page(id) as Ability).modes(Sequence(6)).map { id to it.id }.ifEmpty { listOf(id to null) }
+        }
+        var worked = 0
+        val left = mutableListOf<String>()
+        turns.forEachIndexed { n, (id, mode) ->
+            helper.runAfterDelay(n * PAGE_TICKS + 1L) {
+                AbilityServices.scheduling.stopAll(scribe.uuid)
+                val page = Record.page(id) as Ability
+                beyonder.remove(id)
+                helper.expect(beyonder.grantOffPathway(page), "$id не вписати")
+                BeyonderStatus.roster(beyonder)
+                if (mode != null) helper.expect(AbilityServices.modes.select(scribe.uuid, page, Sequence(6), mode), "$id: немає режиму $mode")
+                scene.reset(if (n % 2 == 0) Gaze.CREATURE else Gaze.PLAYER, Items.AIR)
+                AbilityServices.cooldowns.forget(scribe.uuid)
+                beyonder.setSpirituality(Spirituality.full(beyonder.maxSpirituality))
+                AbilityRequests.cast(scribe, id)
+            }
+            helper.runAfterDelay(n * PAGE_TICKS + PAGE_TICKS - 1L) {
+                if (beyonder.abilityBy(id) == null) worked++
+                else {
+                    // A page that came back is right only if the power itself comes to nothing in the same spot.
+                    val returned = Record.isPage(beyonder.abilityBy(id)!!) && !AbilityServices.scheduling.isRunning(scribe.uuid, id)
+                    if (returned) {
+                        val source = ModPathways.ability(AbilityIdentity.of(Notebook.source(id.id)))!!
+                        val had = beyonder.abilityBy(source.identity) != null
+                        if (!had) beyonder.grantOffPathway(source)
+                        scene.reset(if (n % 2 == 0) Gaze.CREATURE else Gaze.PLAYER, Items.AIR)
+                        beyonder.setSpirituality(Spirituality.full(beyonder.maxSpirituality))
+                        if (mode != null) AbilityServices.modes.select(scribe.uuid, source as Ability, Sequence(6), mode)
+                        val report = AbilityRequests.cast(scribe, source.identity)
+                        if ((report as? CastReport.Performed)?.outcome is AbilityOutcome.Done) left += "${id.id}/$mode"
+                        if (!had) beyonder.remove(source.identity)
+                    }
+                }
+            }
+        }
+        val end = turns.size * PAGE_TICKS + 1L
+        helper.runAfterDelay(end) { Ascension.forget(scribe) }
+        helper.runAfterDelay(end + 5) {
+            println("SCRIBE $name: ${turns.size} pages, $worked burnt, not like the power: $left")
+            val ours = Errors.since(since).filter { it.belongsTo(packages) }
+            if (ours.isNotEmpty()) helper.fail("$name: ${ours.size} збоїв\n" + ours.joinToString("\n") { it.describe() })
+            helper.expect(worked > 0, "жодна сторінка не спрацювала")
+            // One may be the scene's luck: the power before it threw somebody about.
+            helper.expect(left.size <= 1, "сторінка відмовила там, де сама сила працює: $left")
+            scene.clear()
+            helper.succeed()
         }
     }
 
@@ -242,6 +323,8 @@ class AbilityGameTests {
         const val MAX_TICKS = 400
         const val PADDING = 64
         const val STEP_TICKS = 50
+        const val PAGE_TICKS = 18
+        const val PAGES_MAX_TICKS = 1600
         const val PATHWAYS = "me.vangoo.mysteries.pathways"
         val SEQUENCES = listOf(9, 8, 7, 6, 5)
 

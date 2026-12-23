@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec
 import com.mojang.serialization.JsonOps
 import me.vangoo.mysteries.GameRegistries
 import me.vangoo.mysteries.pathways.ModPathways
+import me.vangoo.mysteries.pathways.door.abilities.Record
 import net.minecraft.resources.RegistryOps
 import net.minecraft.resources.ResourceKey
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -115,6 +116,17 @@ internal class CreatureDataTest {
             mechanics(skill.self + skill.target).filterIsInstance<Summon>().forEach {
                 assertTrue(it.creature.id() in creatures, "$id кличе невідому ${it.creature.id()}")
             }
+        }
+    }
+
+    /** A technique that names a player's power leaves its pattern, so the power must be one a Scribe can write down. */
+    @Test
+    fun everyTechniqueNamesARecordablePower() {
+        val named = skills.mapNotNull { (id, skill) -> skill.power?.let { id to it } }
+        assertTrue(named.size >= 40, "прийомів із силою: ${named.size}")
+        named.forEach { (id, power) ->
+            val ability = ModPathways.ability(power)
+            assertTrue(ability != null && Record.isRecordable(ability), "$id: силу $power не записати")
         }
     }
 

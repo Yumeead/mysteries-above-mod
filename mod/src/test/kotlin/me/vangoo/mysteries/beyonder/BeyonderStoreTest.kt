@@ -52,9 +52,21 @@ class BeyonderStoreTest {
     }
 
     @Test
+    @DisplayName("Зошит повертається в тому ж порядку: найстаріша сторінка лишається найстарішою")
+    fun theNotebookKeepsItsOrder() {
+        val beyonder = Beyonder(UUID.randomUUID(), Sequence.of(6), ModPathways.byName("Door")!!)
+        val written = listOf("tyrant_wrath", "sun_singing", "fool_air_bullet", "door_blink").map { "door_recorded_$it" }
+        written.forEach { assertTrue(beyonder.grantOffPathway(Record.page(AbilityIdentity.of(it))!!), it) }
+
+        assertEquals(written, BeyonderStore.snapshot(beyonder).pages)
+    }
+
+    @Test
     @DisplayName("Не сторінка запису не відновлюється як сторінка")
     fun onlyPagesAreRebuilt() {
         assertNull(Record.page(AbilityIdentity.of("sun_singing")))
         assertNull(Record.page(AbilityIdentity.of("door_recorded_no_such_power")))
+        assertNull(Record.page(AbilityIdentity.of("door_recorded_door_record")))
+        assertNull(Record.page(AbilityIdentity.of("door_recorded_sun_physical_enhancement")))
     }
 }
