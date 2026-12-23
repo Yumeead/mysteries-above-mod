@@ -1,6 +1,7 @@
 package me.vangoo.mysteries.event
 
 import me.vangoo.domain.abilities.AbilitySpec
+import me.vangoo.domain.valueobjects.AbilityIdentity
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.Entity
@@ -118,10 +119,9 @@ class IncomingDamage(
  * [me.vangoo.mysteries.ability.AbilityExecutor] publishes it after the ability has run.
  * A mixin has nothing to do with it — the point is already ours.
  *
- * The event exists because two Door abilities subscribe to it: `DecryptPatterns` reads other
- * people's patterns within a radius, `Record` waits for the very power it records. The rule is
- * the same as for the rest of the bus: an event nothing is subscribed to is an interface to
- * emptiness.
+ * The event exists because the Door's `DecryptPatterns` subscribes to it and shows the Scribe the
+ * pattern of every power used nearby. The rule is the same as for the rest of the bus: an event
+ * nothing is subscribed to is an interface to emptiness.
  *
  * Published for [me.vangoo.mysteries.ability.AbilityOutcome.Done] and
  * [me.vangoo.mysteries.ability.AbilityOutcome.Awaiting]: a power that failed on a missing target
@@ -137,6 +137,12 @@ class AbilityCast(
 
     override fun toString(): String = "AbilityCast(${caster.name.string}, ${spec.identity})"
 }
+
+/**
+ * A creature of some Sequence has begun a technique that is a player's [power] in all but the hands: the wild Beyonder's
+ * half of [AbilityCast]. Only techniques whose data names the power (`power` in `creature_skill`) come here.
+ */
+class CreatureCast(val caster: LivingEntity, val power: AbilityIdentity, val sequence: Int) : GameEvent
 
 /**
  * A Justiciar's `PowerProhibition` was broken — published by the ability itself through

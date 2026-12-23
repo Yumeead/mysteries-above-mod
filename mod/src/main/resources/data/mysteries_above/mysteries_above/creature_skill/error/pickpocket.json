@@ -1,4 +1,5 @@
 {
+  "power": "error_material_theft",
   "target": [
     {
       "type": "steal_item",

@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.creature
 
+import me.vangoo.domain.valueobjects.AbilityIdentity
 import com.mojang.serialization.Codec
 import com.mojang.serialization.DataResult
 import com.mojang.serialization.codecs.RecordCodecBuilder
@@ -501,6 +502,7 @@ class Reaction(
  * @property aroundSelf the area is centred on the caster, not on the target
  * @property animation what a body with a model plays as the technique begins — the plugin's
  * `state{s=…}` line; a body without one, or without that animation, simply does not
+ * @property power the player's power this technique is: whoever reads patterns sees that one, and may write it down
  */
 class CreatureSkill(
     val windup: Int,
@@ -512,6 +514,7 @@ class CreatureSkill(
     val self: List<Mechanic>,
     val target: List<Mechanic>,
     val animation: String?,
+    val power: AbilityIdentity? = null,
 ) {
     companion object {
         val CODEC: Codec<CreatureSkill> = RecordCodecBuilder.create { row ->
@@ -525,8 +528,12 @@ class CreatureSkill(
                 Mechanic.CODEC.listOf().optionalFieldOf("self", emptyList()).forGetter(CreatureSkill::self),
                 Mechanic.CODEC.listOf().optionalFieldOf("target", emptyList()).forGetter(CreatureSkill::target),
                 Codec.STRING.optionalFieldOf("animation").forGetter { Optional.ofNullable(it.animation) },
-            ).apply(row) { windup, telegraph, beyonders, range, area, aroundSelf, self, target, animation ->
-                CreatureSkill(windup, telegraph.orElse(null), beyonders, range.orElse(null), area, aroundSelf, self, target, animation.orElse(null))
+                Codec.STRING.xmap(AbilityIdentity::of, AbilityIdentity::id).optionalFieldOf("power").forGetter { Optional.ofNullable(it.power) },
+            ).apply(row) { windup, telegraph, beyonders, range, area, aroundSelf, self, target, animation, power ->
+                CreatureSkill(
+                    windup, telegraph.orElse(null), beyonders, range.orElse(null), area, aroundSelf, self, target,
+                    animation.orElse(null), power.orElse(null),
+                )
             }
         }
     }

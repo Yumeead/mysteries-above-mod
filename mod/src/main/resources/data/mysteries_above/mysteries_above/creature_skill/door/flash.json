@@ -1,4 +1,5 @@
 {
+  "power": "door_flash",
   "beyonders_only": true,
   "target": [
     {

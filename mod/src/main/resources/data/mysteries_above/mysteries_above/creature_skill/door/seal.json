@@ -1,4 +1,5 @@
 {
+  "power": "door_opening",
   "beyonders_only": true,
   "target": [
     {

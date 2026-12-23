@@ -1,4 +1,5 @@
 {
+  "power": "door_burning",
   "target": [
     {
       "type": "damage",

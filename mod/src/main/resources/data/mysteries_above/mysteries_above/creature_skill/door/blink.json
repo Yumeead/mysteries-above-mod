@@ -1,4 +1,5 @@
 {
+  "power": "door_blink",
   "self": [
     {
       "type": "particles",
