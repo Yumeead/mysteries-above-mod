@@ -3,6 +3,8 @@ package me.vangoo.mysteries.client.render
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.mojang.blaze3d.vertex.PoseStack
+import com.mojang.blaze3d.vertex.VertexConsumer
 import net.minecraft.client.animation.AnimationChannel
 import net.minecraft.client.animation.AnimationDefinition
 import net.minecraft.client.animation.Keyframe
@@ -13,6 +15,7 @@ import net.minecraft.core.Direction
 import net.minecraft.resources.Identifier
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.util.Mth
+import org.joml.Vector3f
 
 /**
  * A Blockbench model read as it is: the plugin's four creature models, drawn by vanilla's own model
@@ -104,6 +107,25 @@ class BbModel private constructor(val root: ModelPart, val animations: Map<Strin
         }
     }
 
+    /**
+     * Writes its own polygons, exactly as vanilla's cube does. Sodium takes that method of vanilla's over and lays the texture
+     * by the box-UV rule it remembers from the constructor, so a model with a rectangle to every face came out in the wrong pixels.
+     */
+    private class Cube(x: Float, y: Float, z: Float, w: Float, h: Float, d: Float, textureWidth: Float, textureHeight: Float, faces: Set<Direction>) :
+        ModelPart.Cube(0, 0, x, y, z, w, h, d, 0f, 0f, 0f, false, textureWidth, textureHeight, faces) {
+
+        override fun compile(pose: PoseStack.Pose, buffer: VertexConsumer, light: Int, overlay: Int, color: Int) {
+            val to = Vector3f()
+            for (polygon in polygons) {
+                val (nx, ny, nz) = pose.transformNormal(polygon.normal(), to).let { Triple(it.x, it.y, it.z) }
+                for (vertex in polygon.vertices()) {
+                    pose.pose().transformPosition(vertex.worldX(), vertex.worldY(), vertex.worldZ(), to)
+                    buffer.addVertex(to.x, to.y, to.z, color, vertex.u(), vertex.v(), overlay, light, nx, ny, nz)
+                }
+            }
+        }
+    }
+
     private class Reader(val elements: Map<String, JsonObject>, val textureWidth: Float, val textureHeight: Float) {
 
         /** The bones and loose cubes under one outliner node, as named model parts. */
@@ -153,11 +175,10 @@ class BbModel private constructor(val root: ModelPart, val animations: Map<Strin
             val faces = element.getAsJsonObject("faces").entrySet()
                 .filter { (_, face) -> face.asJsonObject["texture"]?.isJsonNull == false }
                 .associate { (name, face) -> FACES.getValue(name) to face.asJsonObject.getAsJsonArray("uv").map { it.asFloat } }
-            val cube = ModelPart.Cube(
-                0, 0,
+            val cube = Cube(
                 pivot[0] - to[0], pivot[1] - to[1], from[2] - pivot[2],
                 to[0] - from[0], to[1] - from[1], to[2] - from[2],
-                0f, 0f, 0f, false, textureWidth, textureHeight, faces.keys,
+                textureWidth, textureHeight, faces.keys,
             )
             for (i in cube.polygons.indices) {
                 val polygon = cube.polygons[i]

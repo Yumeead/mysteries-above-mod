@@ -121,6 +121,8 @@ Complementary — біла пляма, `lightning()` блідне, повное�
   тумані, а саму `entityCutout` освітлює й кладе на неї тіні. Зразок — `SpiritSea`.
 - ⚠ Блокові матеріали (`cutoutMovingBlock` тощо) під паком **роняють гру**: «Missing elements in vertex», бо Iris розширює їхній формат.
   Без пака вони єдині збігаються зі стіною точно; під паком (`ShaderPacks.inUse`) брати `entityCutout`. Зразок — `Peepholes`.
+- ⚠ **Sodium малює ванільні `ModelPart.Cube` сам**, за box-UV із конструктора. Куб зі своєю розгорткою на грань мусить перевизначити `compile`
+  (`BbModel.Cube`), інакше модель виходить чорною й строкатою. До 23.12.2026 так виглядали всі істоти з Blockbench.
 - Перевірка — `-Piris`. Під паком ще не дивились: `Marks`, `Laws`, `Auras`, `Verdicts`, `Jurisdictions`, Повітряну кулю.
 
 ## Глузд
