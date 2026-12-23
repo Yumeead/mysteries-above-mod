@@ -1,360 +1,396 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
-import me.vangoo.domain.entities.Beyonder
+import me.vangoo.domain.PathwayBranding
 import me.vangoo.domain.valueobjects.AbilityIdentity
-import me.vangoo.domain.valueobjects.DivinationOdds
 import me.vangoo.domain.valueobjects.Sequence
+import me.vangoo.mysteries.ability.AbilityMode
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
+import me.vangoo.mysteries.ability.Disguise
+import me.vangoo.mysteries.ability.PendingCast
+import me.vangoo.mysteries.ability.SessionScope
+import me.vangoo.mysteries.ability.context.Scheduling
+import me.vangoo.mysteries.ability.context.Targeting
 import me.vangoo.mysteries.ability.session
-import me.vangoo.mysteries.ability.sustain
-import me.vangoo.mysteries.effect.ModParticles
+import me.vangoo.mysteries.effect.privateSound
+import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.MiniaturePayload
+import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.WorldEffectPayload.Ball
+import me.vangoo.mysteries.net.payload.WorldEffectPayload.Omen
+import me.vangoo.mysteries.net.payload.WorldEffectPayload.Star
+import me.vangoo.mysteries.pathways.fool.Faces
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.BlockPos
-import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
+import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
-import net.minecraft.sounds.SoundSource
-import net.minecraft.world.effect.MobEffectInstance
-import net.minecraft.world.effect.MobEffects
-import net.minecraft.world.item.ItemStack
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.Items
-import net.minecraft.world.level.block.Block
-import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.ClipContext
+import net.minecraft.world.level.levelgen.Heightmap
 import net.minecraft.world.phys.Vec3
-import kotlin.math.roundToInt
+import java.util.UUID
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
+import kotlin.math.tan
 
 /**
- * Door, Seq. 7 (Astrologer): **The Arts of Divination**.
+ * Door, Seq. 7 (Astrologer): **Astrology**.
  *
- * The plugin's largest ability on this pathway — 813 lines — and almost all of it was a **menu**:
- * `openChoiceMenu` picked the method, a second menu the pendulum's question, a third what to
- * dowse for, a fourth whom to spy on. There was not a single mechanic in it.
+ * Divination by the stars and by a crystal ball, made one. With a cluster of amethyst in the hand the dark gathers over
+ * the Astrologer's palms, stars light in it, and glass closes over it. What is asked is asked with the eyes.
  *
- * ## The tool in hand instead of a menu
- *
- * The way of divining is chosen by the item in the main hand — the same move `RitualMagic` made
- * with a real altar. This is not a way around the missing screens (phase 11): a diviner **must**
- * have a tool, so asking about it with a separate list would be asking twice.
- *
- * | tool | method |
+ * | what is asked | what is seen |
  * |---|---|
- * | spyglass | astrology — the stars foretell luck or misfortune |
- * | iron chain | the spiritual pendulum — a "yes" or "no" about what is in front of you |
- * | stick | dowsing — leads to the most valuable ore your Sequence can reach |
- * | amethyst cluster | the crystal ball — where one of the living is and what they are worth |
+ * | where someone is | a star for everyone the Astrologer has met ([Faces]) and who is in the world; looked at, it becomes the place they are in, and then stands in the Astrologer's own sky over them |
+ * | whether two are one | the likenesses of two bodies looked at in turn; they close into one, or part |
+ * | what was | the place of the last death or of the bed, the same way as a person |
  *
- * ## What is absent: dream scrying
+ * ## No coordinates
  *
- * The plugin's fifth method put the diviner into spectator mode over a chosen player. That is
- * exactly what `TravellersDoor` does at Seq. 5, only with two Sequences' head start — i.e. the
- * pathway would have two powers with the same verb, and would get the stronger one later. What
- * was genuinely valuable in it ("find out where someone is and how they are doing") stayed in
- * the crystal ball.
+ * The first revision answered in chat, with numbers. A star is only a direction ([wayTo]): low over the horizon — far,
+ * overhead — here. It is seen through cloud and leaves nothing to copy down.
+ *
+ * ## It can be refused
+ *
+ * Whoever hides from divination ([AntiDivination]) is a throw of the dice by the difference of Sequences: on a miss the ball
+ * fills with fog, or shows some other place as surely as the true one, with a star over it. Either way the hidden one feels it.
+ *
+ * ## The first likeness is kept
+ *
+ * Two bodies are not always in sight together, and a mask is put on later. A likeness that found no pair stays with the
+ * Astrologer for [KEEP_TICKS], and the next ball of that kind begins with it.
  */
 class DivinationArts : ActiveAbility(AbilityIdentity.of("door_divination_arts")) {
 
-    override val displayName: Component = Component.literal("Мистецтво ворожіння")
+    override val displayName: Component = Component.literal("Астрологія")
 
-    override val spiritualityCost: Int = 120
+    override val spiritualityCost: Int = 80
 
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
-    override val icon: ItemStack get() = ItemStack(Items.AMETHYST_CLUSTER)
+    override fun modes(sequence: Sequence): List<AbilityMode> = listOf(
+        AbilityMode(STAR, Component.literal("Зоря")),
+        AbilityMode(FACES, Component.literal("Два обличчя")),
+        AbilityMode(PAST, Component.literal("Минуле")),
+    )
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Спосіб ворожіння обирає інструмент у руці.\n" +
-            "▪ Астрологія (далекогляд): зірки віщують удачу або біду\n" +
-            "▪ Маятник (залізний ланцюг): «так» чи «ні» про те, що перед вами\n" +
-            "▪ Лоза (палиця): веде до ${rodQuarry(sequence)?.name ?: "руди"} в ${ROD_RADIUS} бл.\n" +
-            "▪ Куля (аметистова друза): де хтось із живих і чого він вартий\n" +
-            "▪ Відкат ${COOLDOWN_SECONDS} с",
+        "Кришталева куля з нічним небом. Потрібна аметистова друза в руці.\n" +
+            "▪ Зоря: у кулі горить зірка кожного, кого ви зустрічали. Затримайте на ній погляд, і побачите, де ця людина зараз, " +
+            "а зоря на ${STAR_TICKS / TICKS_PER_SECOND / 60} хв стане в небі над нею\n" +
+            "▪ Два обличчя: подивіться на одного, тоді на іншого. Зійдуться в кулі, отже це одна людина. " +
+            "Перше обличчя куля пам'ятає ${KEEP_TICKS / TICKS_PER_SECOND / 60} хв\n" +
+            "▪ Минуле: місце вашої останньої смерті або ваше ліжко\n" +
+            "▪ Далека зоря стоїть низько над обрієм, близька над головою; бачите її лише ви\n" +
+            "▪ Хто ховається від ворожіння, може показати туман або чуже місце\n" +
+            "▪ Відкат $COOLDOWN_SECONDS с",
     )
 
-    override fun cast(context: CastContext): AbilityOutcome =
-        when (context.caster.mainHandItem.item) {
-            Items.SPYGLASS -> astrology(context)
-            Items.IRON_CHAIN -> pendulum(context)
-            Items.STICK -> diviningRod(context)
-            Items.AMETHYST_CLUSTER -> crystalBall(context)
-            else -> AbilityOutcome.failed(
-                "Ворожать інструментом: далекогляд, залізний ланцюг, палиця або аметистова друза",
-            )
+    /** What a star in the ball stands for: how it looks there, and where that is now. */
+    private class Asked(val mark: Ball.Mark, val person: UUID?, val where: (MinecraftServer) -> Place?)
+
+    private class Place(val level: ServerLevel, val at: Vec3)
+
+    /** A body looked at: who it is, and which face it had on. */
+    private class Likeness(val body: UUID, val look: UUID, val viewer: Int, val at: Long)
+
+    private val kept = HashMap<UUID, Likeness>()
+
+    /** The ball that hangs now, by the Astrologer: a session cancelled by the next cast ends only after that cast. */
+    private val balls = HashMap<UUID, Any>()
+
+    /** Whose star is up, by the Astrologer: a new one takes the place of the old. */
+    private val stars = HashMap<UUID, Any>()
+
+    override fun cast(context: CastContext): AbilityOutcome {
+        val caster = context.caster
+        if (!caster.mainHandItem.`is`(Items.AMETHYST_CLUSTER)) return AbilityOutcome.failed("Потрібна аметистова друза в руці")
+        val mode = mode(context)
+        val asked = when (mode) {
+            FACES -> emptyList()
+            PAST -> past(caster)
+            else -> people(context)
+        }
+        if (mode != FACES && asked.isEmpty()) {
+            return AbilityOutcome.failed(if (mode == PAST) "У вас ще немає ні смерті, ні ліжка, до яких вела б зоря" else "Нікого з тих, кого ви зустрічали, зараз немає у світі")
         }
 
-    // ── Astrology ───────────────────────────────────────────────────────────────
+        val level = context.level
+        val at = hang(caster, if (mode == FACES) ASIDE_BELOW else BELOW)
+        val watching = PlayerLookup.around(level, at, AUDIENCE)
+        ModChannels.WORLD_EFFECT.sendTo(watching.filter { it !== caster }, Ball(caster.id, at, emptyList(), BALL_TICKS))
+        ModChannels.WORLD_EFFECT.sendTo(caster, Ball(caster.id, at, asked.map { it.mark }, BALL_TICKS))
+        sound(level, at, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 0.6f)
 
-    /**
-     * An honest coin: half for haste, half for weakness. The wager here is not in the effect's
-     * strength but in the fact that the Astrologer does not know what they will draw — and pays
-     * the full cast price for it.
-     */
-    private fun astrology(context: CastContext): AbilityOutcome {
-        val kind = context.level.random.nextBoolean()
-        val effect = if (kind) MobEffects.HASTE else MobEffects.WEAKNESS
-        context.caster.addEffect(MobEffectInstance(effect, OMEN_TICKS, 0))
-
-        val at = context.origin
-        context.level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 2.0, at.z, 30, 0.6, 0.4, 0.6, 0.02)
-        context.level.playSound(
-            null, at.x, at.y, at.z,
-            if (kind) SoundEvents.PLAYER_LEVELUP else SoundEvents.ELDER_GUARDIAN_CURSE,
-            SoundSource.PLAYERS, 0.8f, if (kind) 2.0f else 1.0f,
-        )
-
-        return AbilityOutcome.done(
-            if (kind) {
-                "✦ Зірки прихильні: квапливість на ${OMEN_TICKS / TICKS_PER_SECOND / 60} хв"
-            } else {
-                "✦ Зірки застерігають: слабкість на ${OMEN_TICKS / TICKS_PER_SECOND / 60} хв"
-            },
-        )
-    }
-
-    // ── The pendulum ────────────────────────────────────────────────────────────
-
-    /**
-     * The pendulum's question is not chosen — it is set by what the diviner is looking at.
-     *
-     * The plugin had six questions, and four of them asked about subsystems the mod does not
-     * have (a journal of a place's events, potion recipes, readiness for a ritual). Two remain,
-     * the ones the game can honestly check, and it is precisely the gaze that tells them apart:
-     * look at someone and you ask about them, look at nothing and you ask about the surroundings.
-     */
-    private fun pendulum(context: CastContext): AbilityOutcome {
-        chime(context)
-
-        val watched = context.targeting.playerLookingAt(PENDULUM_RANGE)
-        if (watched != null) {
-            val theirs = context.beyonders.of(watched.uuid)
-                ?: return AbilityOutcome.done("❓ Сильніший за вас? Ні, перед вами звичайна людина")
-            val mine = context.beyonder.sequenceLevel
-            return AbilityOutcome.done(
-                when {
-                    theirs.sequenceLevel < mine ->
-                        "❓ Сильніший за вас? Так, і помітно: маятник рветься з рук"
-                    theirs.sequenceLevel == mine -> "❓ Сильніший за вас? Ні, рівний"
-                    else -> "❓ Сильніший за вас? Ні, слабший"
-                },
-            )
-        }
-
-        val others = context.targeting.playersNear(PENDULUM_RANGE)
-            .count { context.beyonders.isBeyonder(it.uuid) }
-        return AbilityOutcome.done(
-            when (others) {
-                0 -> "❓ Є поблизу Потойбічні? Ні, навколо лише звичайні люди"
-                1 -> "❓ Є поблизу Потойбічні? Так, один"
-                else -> "❓ Є поблизу Потойбічні? Так, $others. Будьте обережні"
-            },
-        )
-    }
-
-    // ── Dowsing ─────────────────────────────────────────────────────────────────
-
-    /**
-     * The rod looks for **the most valuable thing the Sequence can reach** and leads to it for
-     * ten seconds.
-     *
-     * The plugin's nine-target menu is not needed here for the same reason the main one is not:
-     * a choice between "look for coal" and "look for diamonds" is not a choice. The rod leads to
-     * the better thing anyway, and what grows with the Sequence is the limits of what it can see.
-     */
-    private fun diviningRod(context: CastContext): AbilityOutcome {
-        val quarry = rodQuarry(context.sequence)
-            ?: return AbilityOutcome.failed("На вашому рівні лоза ще нічого не чує")
-
-        val found = nearest(context.level, context.caster.blockPosition(), context.sequence)
-            ?: return AbilityOutcome.failed("Нічого не знайдено в радіусі $ROD_RADIUS бл.")
-
-        val (tier, at) = found
-        val target = Vec3(at.x + 0.5, at.y + 0.5, at.z + 0.5)
-        val glyph = ModParticles.glyph(context.effects.pathwayColor)
-        val messaging = context.messaging
-
-        context.level.playSound(
-            null, context.origin.x, context.origin.y, context.origin.z,
-            SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.7f, 1.3f,
-        )
-
+        val ticket = context.cast
+        val hanging = Any()
+        balls[caster.uuid] = hanging
+        val (scheduling, targeting) = context.scheduling to context.targeting
+        val stand = caster.position()
         context.session {
-            sustain(periodTicks = ROD_PERIOD_TICKS, durationTicks = ROD_TICKS) { diviner ->
-                val level = diviner.level() as? ServerLevel ?: return@sustain
-                val from = diviner.eyePosition
-                val heading = target.subtract(from)
-                val distance = heading.length()
-                val step = heading.normalize()
-                for (i in 1..ROD_NEEDLE_GLYPHS) {
-                    val point = from.add(step.scale(i * ROD_NEEDLE_SPACING))
-                    level.sendParticles(glyph, point.x, point.y, point.z, 1, 0.0, 0.0, 0.0, 0.0)
+            try {
+                waitTicks(Ball.GLASS)
+                sound(level, at, SoundEvents.AMETHYST_CLUSTER_PLACE, 0.8f, 1.6f)
+                if (mode == FACES) compare(ticket, targeting, scheduling, stand) else ask(ticket, scheduling, asked, at, stand)
+            } finally {
+                // A ball cast over this one has already taken its place, and the crack would be the new one's.
+                if (balls.remove(caster.uuid, hanging)) ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, at, AUDIENCE), Omen(caster.id, Omen.Kind.CRACK))
+                sound(level, at, SoundEvents.GLASS_BREAK, 0.5f, 1.5f)
+            }
+        }
+        return AbilityOutcome.Awaiting()
+    }
+
+    /** Before the eyes, at arm's length and a little under the line of sight; against a wall, nearer. */
+    private fun hang(caster: ServerPlayer, below: Double): Vec3 {
+        val eye = caster.eyePosition.subtract(0.0, below, 0.0)
+        val ahead = horizontal(caster.lookAngle)
+        val hit = caster.level().clip(ClipContext(eye, eye.add(ahead.scale(REACH + Ball.RADIUS)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, caster))
+        return eye.add(ahead.scale((hit.location.distanceTo(eye) - Ball.RADIUS).coerceAtLeast(NEAREST)))
+    }
+
+    // ── A star ─────────────────────────────────────────────────────────────────
+
+    private fun people(context: CastContext): List<Asked> {
+        val server = context.level.server
+        return Faces.seenBy(context.caster).asSequence()
+            .filter { (face, _) -> server.playerList.getPlayer(face.id) != null }
+            .take(Ball.MAX_MARKS)
+            .map { (face, _) ->
+                val color = context.beyonders.of(face.id)?.let { PathwayBranding.liquidOf(it.pathway.name).packed } ?: ORDINARY
+                Asked(Ball.Mark(Ball.Mark.Kind.PERSON, color, Disguise.profileOf(face)), face.id) { srv ->
+                    srv.playerList.getPlayer(face.id)?.let { Place(it.level(), it.position()) }
                 }
-                messaging.actionBar(
-                    diviner,
-                    Component.literal("🔍 ${tier.name}: ${distance.roundToInt()} бл."),
-                )
-            }
+            }.toList()
+    }
+
+    private fun past(caster: ServerPlayer): List<Asked> = buildList {
+        caster.lastDeathLocation.ifPresent { spot ->
+            add(Asked(Ball.Mark(Ball.Mark.Kind.DEATH, DEATH), null) { srv -> srv.getLevel(spot.dimension())?.let { Place(it, Vec3.atBottomCenterOf(spot.pos())) } })
         }
-
-        return AbilityOutcome.done("Лоза веде до: ${quarry.name}")
-    }
-
-    /** The best this Sequence can sense at all; `null` — no tier is unlocked. */
-    private fun rodQuarry(sequence: Sequence): Quarry? =
-        QUARRIES.firstOrNull { sequence.level <= it.unlockSequence }
-
-    /**
-     * One pass over the cube instead of nine.
-     *
-     * The plugin scanned a radius of 50 **separately for each target material** — that is, up to
-     * a million block reads per material. Here there is one pass, and "more valuable" is decided
-     * by the tier number: the first occurrence with a lower number displaces what was found, an
-     * equal number only if it is closer.
-     *
-     * ponytail: a solid 41³ cube scan; if it ever becomes expensive, the hint is to walk chunk
-     * sections and skip those with no relevant block at all.
-     */
-    private fun nearest(level: ServerLevel, from: BlockPos, sequence: Sequence): Pair<Quarry, BlockPos>? {
-        val allowed = QUARRIES.filter { sequence.level <= it.unlockSequence }
-        if (allowed.isEmpty()) return null
-        val lookup = HashMap<Block, Quarry>()
-        allowed.forEach { quarry -> quarry.blocks.forEach { lookup[it] = quarry } }
-
-        var bestQuarry: Quarry? = null
-        var bestPos: BlockPos? = null
-        var bestDistance = Double.MAX_VALUE
-
-        val corner = from.offset(-ROD_RADIUS, -ROD_RADIUS, -ROD_RADIUS)
-        val opposite = from.offset(ROD_RADIUS, ROD_RADIUS, ROD_RADIUS)
-        for (pos in BlockPos.betweenClosed(corner, opposite)) {
-            val quarry = lookup[level.getBlockState(pos).block] ?: continue
-            val distance = from.distSqr(pos)
-            val best = bestQuarry
-            val better = best == null ||
-                quarry.rank < best.rank ||
-                (quarry.rank == best.rank && distance < bestDistance)
-            if (better) {
-                bestQuarry = quarry
-                bestPos = pos.immutable()
-                bestDistance = distance
-            }
+        caster.respawnConfig?.respawnData()?.let { bed ->
+            add(Asked(Ball.Mark(Ball.Mark.Kind.BED, BED), null) { srv -> srv.getLevel(bed.dimension())?.let { Place(it, Vec3.atBottomCenterOf(bed.pos())) } })
         }
-        return bestQuarry?.let { it to bestPos!! }
     }
 
-    // ── The crystal ball ────────────────────────────────────────────────────────
-
-    /**
-     * The ball shows **one of the living**, not a chosen one: it chooses, the diviner does not.
-     * That is precisely why it is separate from the pendulum — that one asks about what you are
-     * looking at.
-     *
-     * The resistance ([AntiDivination]) is rolled here and only here: the other methods look at
-     * nobody, so there is nobody to resist them.
-     */
-    private fun crystalBall(context: CastContext): AbilityOutcome {
-        val others = context.level.server.playerList.players.filter { it.uuid != context.caster.uuid }
-        if (others.isEmpty()) return AbilityOutcome.done(omen(context))
-
-        val seen = others[context.level.random.nextInt(others.size)]
-        val at = context.origin
-        context.level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1.5, at.z, 30, 0.5, 0.5, 0.5, 0.0)
-        context.level.playSound(
-            null, at.x, at.y, at.z,
-            SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 0.8f,
-        )
-
-        val odds = resistance(context, seen)
-        if (odds != null && context.level.random.nextDouble() >= odds.successProbability()) {
-            return AbilityOutcome.done(
-                "🔮 Бачення каламутне (шанс ${odds.formattedPercent()}): ${omen(context)}",
-            )
+    /** Waits for a star to be looked at long enough, and shows what it stands for. */
+    private suspend fun SessionScope.ask(ticket: PendingCast, scheduling: Scheduling, asked: List<Asked>, at: Vec3, stand: Vec3) {
+        var on = -1
+        var dwelt = 0
+        while (dwelt < Ball.DWELL) {
+            waitTicks(1)
+            val me = owner ?: return
+            if (ticksAlive > SEARCH_TICKS || me.position().distanceTo(stand) > LEASH) return
+            val gazed = Ball.gazed(at, me.eyePosition, me.lookAngle, asked.size, ticksAlive.toFloat())
+            dwelt = if (gazed >= 0 && gazed == on) dwelt + 1 else 0
+            if (gazed >= 0 && gazed != on) privateSound(me, at, SoundEvents.AMETHYST_BLOCK_CHIME, 0.5f, 1.2f + 0.08f * gazed)
+            on = gazed
         }
+        val me = owner ?: return
+        val chosen = asked[on]
+        ticket.complete()
+        ModChannels.WORLD_EFFECT.sendTo(me, Omen(me.id, Omen.Kind.CHOSEN, on))
+        privateSound(me, at, SoundEvents.AMETHYST_BLOCK_RESONATE, 1f, 1.2f)
 
-        return AbilityOutcome.done("🔮 ${reveal(context, seen)}")
+        val server = me.level().server
+        val refused = chosen.person?.let { refused(me, it, at) } ?: false
+        // A lie looks exactly like the truth: another place, and a star that leads there.
+        val lie = if (refused && me.random.nextFloat() >= FOG_SHARE) astray(me) else null
+        val place = if (refused) lie else chosen.where(server)
+        if (place == null || !land(place.level, BlockPos.containing(place.at))) return fog()
+
+        // Out in the wild a lie has no floor of its own until its land has loaded.
+        val seen = if (lie == null) place.at else place.level.let { land ->
+            val x = place.at.x.toInt()
+            val z = place.at.z.toInt()
+            Vec3(place.at.x, land.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z).toDouble(), place.at.z)
+        }
+        val watcher = owner ?: return
+        ModChannels.MINIATURE.sendTo(watcher, MiniaturePayload(at, Farsight.SIDE, Farsight.TALL, Farsight.around(place.level, BlockPos.containing(seen)), PLACE_TICKS, PLACE_SPAN))
+        waitTicks(PLACE_TICKS)
+
+        val diviner = owner ?: return
+        val goal: () -> Place? = if (lie == null) ({ chosen.where(server) }) else ({ Place(lie.level, seen) })
+        raise(scheduling, diviner, at, chosen.mark.color, goal)
+    }
+
+    private suspend fun SessionScope.fog() {
+        owner?.let { ModChannels.WORLD_EFFECT.sendTo(it, Omen(it.id, Omen.Kind.FOG)) }
+        waitTicks(FOG_TICKS)
     }
 
     /**
-     * `null` — the target does not resist at all, and there is nothing to roll.
-     *
-     * Two conditions, both from the plugin: the shield is on **and** the target has grown into it
-     * ([AntiDivination.UNLOCK_SEQUENCE]).
+     * Whether [person] slips out of the ball. Only for one who hides from divination; and whether they do or not, they feel
+     * it: an eye of darkness opens over them, on the side the Astrologer looks from.
      */
-    private fun resistance(context: CastContext, seen: ServerPlayer): DivinationOdds? {
-        val theirs: Beyonder = context.beyonders.of(seen.uuid) ?: return null
-        if (theirs.sequenceLevel > AntiDivination.UNLOCK_SEQUENCE) return null
-        if (!context.beyonders.isToggled(seen.uuid, AntiDivination.IDENTITY)) return null
-        return DivinationOdds(context.beyonder.sequenceLevel, theirs.sequenceLevel)
+    private fun SessionScope.refused(diviner: ServerPlayer, person: UUID, at: Vec3): Boolean {
+        val target = diviner.level().server.playerList.getPlayer(person) ?: return false
+        val odds = AntiDivination.odds(beyonder ?: return false, person) ?: return false
+        val away = if (target.level() === diviner.level()) horizontal(at.subtract(target.position())) else horizontal(target.lookAngle)
+        val eye = target.eyePosition.add(away.scale(EYE_AHEAD)).add(0.0, EYE_ABOVE, 0.0)
+        trick(target, WorldEffectPayload.Trick(WorldEffectPayload.Trick.Kind.EYE, eye, target.eyePosition.subtract(eye).normalize(), target.id, EYE_TICKS))
+        privateSound(target, eye, SoundEvents.SCULK_CLICKING, 1f, 0.5f)
+        return target.random.nextDouble() >= odds.successProbability()
     }
 
-    private fun reveal(context: CastContext, seen: ServerPlayer): String {
-        val where = seen.level().dimension().identifier().path
-        val vitals = "❤ ${seen.health.roundToInt()}/${seen.maxHealth.roundToInt()}"
-        val who = context.beyonders.of(seen.uuid)?.let {
-            ", ${it.pathway.name} ${it.sequenceLevel} (${it.pathway.sequenceName(it.sequenceLevel)})"
-        } ?: ", без ознак потойбічності"
-        return "${seen.name.string}: $where ${seen.blockX} ${seen.blockY} ${seen.blockZ}, $vitals$who"
+    /** Some other place, as far off as a person may well be. */
+    private fun astray(diviner: ServerPlayer): Place {
+        val angle = diviner.random.nextDouble() * 2 * PI
+        val far = ASTRAY_NEAR + diviner.random.nextDouble() * (ASTRAY_FAR - ASTRAY_NEAR)
+        return Place(diviner.level(), diviner.position().add(cos(angle) * far, 0.0, sin(angle) * far))
     }
 
-    /** The ball says nothing about people — then it speaks of the sky. A cheap truth instead of emptiness. */
-    private fun omen(context: CastContext): String {
-        val day = context.level.gameTime / DAY_TICKS
-        val sky = if (context.level.isRaining) "дощ" else "ясно"
-        return "у небі $sky, іде ${day + 1}-й день світу"
-    }
-
-    private fun chime(context: CastContext) {
-        val at = context.origin
-        context.level.playSound(
-            null, at.x, at.y, at.z,
-            SoundEvents.NOTE_BLOCK_BELL, SoundSource.PLAYERS, 0.4f, 1.5f,
-        )
-        context.level.sendParticles(
-            ModParticles.mote(context.effects.pathwayColor),
-            at.x, at.y + 1.4, at.z, 12, 0.3, 0.3, 0.3, 0.0,
-        )
+    /** Waits until the land round [at] is there to be looked at; `false` — it did not come in time. */
+    private suspend fun SessionScope.land(level: ServerLevel, at: BlockPos): Boolean {
+        repeat(PATIENCE / LAND_STEP) {
+            if (Farsight.ready(level, at)) return true
+            waitTicks(LAND_STEP)
+        }
+        return Farsight.ready(level, at)
     }
 
     /**
-     * What the rod can sense. [rank] is the worth (0 — the most valuable), [unlockSequence] the
-     * weakest Sequence this is already available to.
+     * The star leaves the ball for the Astrologer's own sky and follows [goal] for [STAR_TICKS]. It outlives the cast: it
+     * belongs to the sky, not to the ball, and only another star takes its place.
      */
-    private class Quarry(
-        val name: String,
-        val rank: Int,
-        val unlockSequence: Int,
-        vararg val blocks: Block,
-    )
+    private fun raise(scheduling: Scheduling, diviner: ServerPlayer, from: Vec3, color: Int, goal: () -> Place?) {
+        val id = diviner.uuid
+        val server = diviner.level().server
+        fun way(me: ServerPlayer): Vec3? = goal()?.takeIf { it.level === me.level() }?.let { wayTo(me.eyePosition, it.at) }
+        val first = way(diviner)
+        ModChannels.WORLD_EFFECT.sendTo(diviner, Star(first ?: Vec3(0.0, -1.0, 0.0), color, if (first == null) Star.Kind.SINK else Star.Kind.RISE, from))
+        privateSound(diviner, from, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.5f, 1.7f)
+        if (first == null) return
 
-    private companion object {
-        const val COOLDOWN_SECONDS = 60
-        const val OMEN_TICKS = 10 * 60 * TICKS_PER_SECOND
-        const val PENDULUM_RANGE = 30.0
-        const val ROD_RADIUS = 20
-        const val ROD_TICKS = 10 * TICKS_PER_SECOND
-        const val ROD_PERIOD_TICKS = 10
-        const val ROD_NEEDLE_GLYPHS = 5
-        const val ROD_NEEDLE_SPACING = 0.6
-        const val DAY_TICKS = 24_000L
+        val token = Any()
+        stars[id] = token
+        var last: Vec3 = first
+        lasting(scheduling, STAR_TICKS, STAR_STEP, end = {
+            if (stars.remove(id, token)) server.playerList.getPlayer(id)?.let { ModChannels.WORLD_EFFECT.sendTo(it, Star(last, color, Star.Kind.FALL)) }
+        }) {
+            val me = server.playerList.getPlayer(id)
+            val next = me?.let(::way)
+            if (stars[id] !== token || me == null || next == null) return@lasting false
+            last = next
+            ModChannels.WORLD_EFFECT.sendTo(me, Star(next, color, Star.Kind.STAND))
+            true
+        }
+    }
 
-        /**
-         * From the most valuable to the cheapest. The block lists are here by hand rather than by
-         * tag: vanilla 26.2 has tags for only three ores (`IRON_ORES`, `GOLD_ORES`,
-         * `COPPER_ORES`), so half the tiers would remain a list anyway, and a mixture of tags and
-         * lists reads worse than just a list.
-         */
-        val QUARRIES = listOf(
-            Quarry("Стародавні уламки", 0, 5, Blocks.ANCIENT_DEBRIS),
-            Quarry("Алмази", 1, 7, Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE),
-            Quarry("Смарагди", 2, 8, Blocks.EMERALD_ORE, Blocks.DEEPSLATE_EMERALD_ORE),
-            Quarry("Золото", 3, 9, Blocks.GOLD_ORE, Blocks.DEEPSLATE_GOLD_ORE, Blocks.NETHER_GOLD_ORE),
-            Quarry("Лазурит", 4, 9, Blocks.LAPIS_ORE, Blocks.DEEPSLATE_LAPIS_ORE),
-            Quarry("Редстоун", 5, 9, Blocks.REDSTONE_ORE, Blocks.DEEPSLATE_REDSTONE_ORE),
-            Quarry("Залізо", 6, 9, Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE),
-            Quarry("Мідь", 7, 9, Blocks.COPPER_ORE, Blocks.DEEPSLATE_COPPER_ORE),
-            Quarry("Вугілля", 8, 9, Blocks.COAL_ORE, Blocks.DEEPSLATE_COAL_ORE),
-        )
+    // ── Two faces ──────────────────────────────────────────────────────────────
+
+    private suspend fun SessionScope.compare(ticket: PendingCast, targeting: Targeting, scheduling: Scheduling, stand: Vec3) {
+        val me = owner ?: return
+        val old = kept[me.uuid]?.takeIf { it.viewer == me.id && scheduling.tick - it.at < KEEP_TICKS }
+        val first = if (old != null) {
+            tell(Omen.Kind.KEPT)
+            old
+        } else {
+            val body = study(targeting, stand) { true } ?: return
+            tell(Omen.Kind.FIRST, body.id)
+            likeness(body, me, scheduling.tick).also { kept[me.uuid] = it }
+        }
+        val other = study(targeting, stand) { likeness(it, me, 0).let { seen -> seen.body != first.body || seen.look != first.look } } ?: return
+        tell(Omen.Kind.SECOND, other.id)
+        ticket.complete()
+        kept.remove(me.uuid)
+        waitTicks(FALL_IN_TICKS)
+        val same = other.uuid == first.body
+        tell(if (same) Omen.Kind.SAME else Omen.Kind.OTHERS)
+        owner?.let { privateSound(it, it.eyePosition, if (same) SoundEvents.AMETHYST_BLOCK_RESONATE else SoundEvents.AMETHYST_CLUSTER_BREAK, 1f, if (same) 1.4f else 0.7f) }
+        waitTicks(VERDICT_TICKS)
+    }
+
+    private fun likeness(body: LivingEntity, viewer: ServerPlayer, now: Long) =
+        Likeness(body.uuid, Disguise.wornBy(body.uuid)?.id ?: body.uuid, viewer.id, now)
+
+    private fun SessionScope.tell(kind: Omen.Kind, value: Int = 0) {
+        owner?.let { ModChannels.WORLD_EFFECT.sendTo(it, Omen(it.id, kind, value)) }
+    }
+
+    /** Whom the Astrologer keeps their eyes on for [STUDY_TICKS], out of those that will do. */
+    private suspend fun SessionScope.study(targeting: Targeting, stand: Vec3, fits: (LivingEntity) -> Boolean): LivingEntity? {
+        var on: LivingEntity? = null
+        var held = 0
+        while (held < STUDY_TICKS) {
+            waitTicks(1)
+            val me = owner ?: return null
+            if (ticksAlive > SEARCH_TICKS || me.position().distanceTo(stand) > LEASH) return null
+            val seen = targeting.lookingAt(FACE_RANGE)?.takeIf { fits(it) && me.hasLineOfSight(it) }
+            held = if (seen != null && seen === on) held + 1 else 0
+            on = seen
+        }
+        return on
+    }
+
+    companion object {
+        const val STAR = "star"
+        const val FACES = "faces"
+        const val PAST = "past"
+
+        private const val COOLDOWN_SECONDS = 40
+        private const val AUDIENCE = 48.0
+
+        /** Where the ball hangs; for two faces, lower, so as not to stand between the eyes and whom they study. */
+        private const val REACH = 1.7
+        private const val NEAREST = 0.75
+        private const val BELOW = 0.12
+        private const val ASIDE_BELOW = 0.72
+
+        /** How far the Astrologer may step from where they stood, and how long the ball waits for an answer. */
+        private const val LEASH = 4.0
+        private const val SEARCH_TICKS = 15 * TICKS_PER_SECOND
+        /** The longest a ball can stand: the search, the land loading, the place, and a little over. */
+        private const val BALL_TICKS = 40 * TICKS_PER_SECOND
+
+        private const val PLACE_TICKS = 4 * TICKS_PER_SECOND
+        private const val PLACE_SPAN = 0.54f
+        private const val FOG_TICKS = 50
+        private const val FOG_SHARE = 0.4f
+        private const val PATIENCE = 200
+        private const val LAND_STEP = 4
+
+        private const val ASTRAY_NEAR = 150.0
+        private const val ASTRAY_FAR = 600.0
+
+        private const val EYE_AHEAD = 2.6
+        private const val EYE_ABOVE = 1.5
+        private const val EYE_TICKS = 36
+
+        const val STAR_TICKS = 3 * 60 * TICKS_PER_SECOND
+        private const val STAR_STEP = 10
+
+        private const val FACE_RANGE = 24.0
+        private const val STUDY_TICKS = 12
+        private const val FALL_IN_TICKS = 22
+        private const val VERDICT_TICKS = 40
+        private const val KEEP_TICKS = 10 * 60 * TICKS_PER_SECOND
+
+        /** A person with no pathway is a plain white star. */
+        private const val ORDINARY = 0xF4F6FF
+        private const val DEATH = 0xE2574C
+        private const val BED = 0xFFD27F
+
+        /** A star over someone this near stands almost overhead, and it never sinks below [LOWEST]. */
+        private const val STAR_HEIGHT = 64.0
+        private val LOWEST = Math.toRadians(14.0)
+
+        /** Which way a star over [at] stands for an [eye]: the farther, the lower, never under the hills. */
+        internal fun wayTo(eye: Vec3, at: Vec3): Vec3 {
+            val away = Vec3(at.x - eye.x, 0.0, at.z - eye.z)
+            val far = hypot(away.x, away.z)
+            if (far < 1.0) return Vec3(0.0, 1.0, 0.0)
+            val rise = atan2(STAR_HEIGHT, far).coerceAtLeast(LOWEST)
+            return away.normalize().add(0.0, tan(rise), 0.0).normalize()
+        }
     }
 }

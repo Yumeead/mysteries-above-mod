@@ -33,7 +33,7 @@ import net.minecraft.world.effect.MobEffects
  * |---|---|
  * | 9 | the thickness of a wall — `Відкриття дверей` |
  * | 8 | the distance to an escape — `Відволікання`, `Трюк зі зникненням`, `Дрібні фокуси`, `Спритні руки` |
- * | 7 | the distance to someone's knowledge — `Мистецтво ворожіння`, `Духовне бачення` |
+ * | 7 | the distance to someone's knowledge — `Астрологія`, `Духовне бачення` |
  * | 6 | the distance to someone's power — `Запис здібності`, `Розшифрування патернів` |
  * | 5 | distance itself — `Двері Мандрівника`, `Миттєвий крок` |
  *
@@ -41,11 +41,11 @@ import net.minecraft.world.effect.MobEffects
  *
  * ## What is deliberately absent
  *
- * The plugin solved **every** question of choice with a chest menu: `Мистецтво ворожіння`
+ * The plugin solved **every** question of choice with a chest menu: divination
  * opened five submenus, `Запис` a list of nearby players' heads, `Двері Мандрівника` asked for
  * coordinates in chat. There is not a single menu here — and not because there are no screens
- * yet (phase 11), but because each of the three cases has an answer **made of items**: the tool
- * in hand chooses the way of divining, the gaze chooses the target to record, and a lodestone
+ * yet (phase 11), but because each of the three cases has an answer **in the world**: a star
+ * in the ball is chosen with the eyes, the gaze chooses the target to record, and a lodestone
  * compass carries a coordinate the player has already earned. The same move `RitualMagic` made
  * with a real altar instead of `openChoiceMenu`.
  */
