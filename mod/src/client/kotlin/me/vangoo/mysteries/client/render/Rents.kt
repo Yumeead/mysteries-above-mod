@@ -12,6 +12,7 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntitySpawnReason
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.decoration.Mannequin
+import net.minecraft.world.item.component.ResolvableProfile
 import net.minecraft.world.phys.Vec3
 import kotlin.math.PI
 import kotlin.math.abs
@@ -170,11 +171,7 @@ object Rents {
     private fun look(level: ClientLevel, scar: Scars.Scar): EntityRenderState? {
         val body: Entity = if (scar.face != null) Mannequin.create(EntityTypes.MANNEQUIN, level) ?: return null
         else BuiltInRegistries.ENTITY_TYPE.byId(scar.body).create(level, EntitySpawnReason.LOAD) ?: return null
-        // It is in no world and has no number; asked for one it throws, and a head's items are chosen by it.
-        body.id = -1
-        body.setPos(scar.at)
-        body.setOldPosAndRot()
-        val state = Minecraft.getInstance().entityRenderDispatcher.extractEntity(body, 1f)
+        val state = figure(body, scar.at, scar.face)
         (state as? LivingEntityRenderState)?.let {
             it.bodyRot = Math.toDegrees(scar.yaw.toDouble()).toFloat() - 90f
             it.yRot = 0f
@@ -182,7 +179,17 @@ object Rents {
             it.walkAnimationPos = 2.4f
             it.walkAnimationSpeed = 0.9f
         }
-        if (state is AvatarRenderState) scar.face?.let { state.skin = PuppetSkins.of(it.partialProfile()) }
+        return state
+    }
+
+    /** How [body], made for its looks alone, looks at [at], with the skin of [face]. */
+    internal fun figure(body: Entity, at: Vec3, face: ResolvableProfile?): EntityRenderState {
+        // It is in no world and has no number; asked for one it throws, and a head's items are chosen by it.
+        body.id = -1
+        body.setPos(at)
+        body.setOldPosAndRot()
+        val state = Minecraft.getInstance().entityRenderDispatcher.extractEntity(body, 1f)
+        if (state is AvatarRenderState) face?.let { state.skin = PuppetSkins.of(it.partialProfile()) }
         return state
     }
 

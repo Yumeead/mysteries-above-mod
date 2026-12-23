@@ -11,6 +11,8 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
 import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.network.chat.Component
 import net.minecraft.util.LightCoordsUtil
+import net.minecraft.world.entity.EntityTypes
+import net.minecraft.world.entity.decoration.Mannequin
 import net.minecraft.world.phys.Vec3
 import kotlin.math.PI
 import kotlin.math.abs
@@ -56,8 +58,8 @@ object Crystal {
         fun since(at: Int, partial: Float): Float = if (at == NEVER) -1f else age - at + partial
     }
 
-    /** A body as it looked when it was studied, and where it stood. */
-    private class Likeness(val state: EntityRenderState, val from: Vec3)
+    /** A body as it looked when it was studied, and where it stood; [born] of a star, it grows out of it. */
+    private class Likeness(val state: EntityRenderState, val from: Vec3, val born: Boolean = false)
 
     private val shown = ArrayList<Shown>()
 
@@ -82,6 +84,7 @@ object Crystal {
             // Its first moments are over: it does not fall in again, it is there.
             Omen.Kind.KEPT -> ball.firstAt = now - FALL_TICKS
             Omen.Kind.SECOND -> { ball.second = catch(payload.value); ball.secondAt = now }
+            Omen.Kind.GUESS -> { ball.second = remembered(ball, payload.value); ball.secondAt = now }
             Omen.Kind.SAME, Omen.Kind.OTHERS -> { ball.verdictAt = now; ball.same = payload.kind == Omen.Kind.SAME }
             Omen.Kind.CRACK -> {
                 ball.crackAt = now
@@ -97,6 +100,15 @@ object Crystal {
         return Likeness(mc.entityRenderDispatcher.extractEntity(body, 1f), body.position())
     }
 
+    /** Whoever star [index] stands for, with their own face, whatever they wear now. */
+    private fun remembered(ball: Shown, index: Int): Likeness? {
+        val mc = Minecraft.getInstance()
+        val face = ball.payload.marks.getOrNull(index)?.face ?: return null
+        val body = Mannequin.create(EntityTypes.MANNEQUIN, mc.level ?: return null) ?: return null
+        val from = Ball.spot(ball.payload.at, mc.gameRenderer.mainCamera().position(), index, ball.payload.marks.size, ball.age.toFloat(), ball.payload.ring)
+        return Likeness(Rents.figure(body, from, face), from, born = true)
+    }
+
     fun tick() {
         if (shown.isEmpty()) return
         val mc = Minecraft.getInstance()
@@ -105,7 +117,8 @@ object Crystal {
         shown.removeAll { ball ->
             ball.age++
             val marks = ball.payload.marks
-            val on = if (ball.chosen < 0 && ball.age >= Ball.GLASS && marks.isNotEmpty()) Ball.gazed(ball.payload.at, eye, look, marks.size, ball.age.toFloat()) else -1
+            val lit = if (ball.payload.ring) ball.firstAt != NEVER && ball.secondAt == NEVER else ball.chosen < 0 && ball.age >= Ball.GLASS
+            val on = if (lit && marks.isNotEmpty()) Ball.gazed(ball.payload.at, eye, look, marks.size, ball.age.toFloat(), ball.payload.ring) else -1
             ball.dwelt = if (on >= 0 && on == ball.gazed) ball.dwelt + 1 else 0
             ball.gazed = on
             for (i in marks.indices) {
@@ -154,7 +167,7 @@ object Crystal {
         val inside = Panes(camera)
         marks(context, inside, facing, camera, ball, age, partial, 1 - burst)
         if (ball.chosenAt != NEVER && ball.fogAt == NEVER) motes(inside, facing, at, ball.since(ball.chosenAt, partial), ball.payload.marks[ball.chosen].color, 1 - burst)
-        likenesses(context, inside, facing, camera, ball, partial, 1 - burst)
+        likenesses(context, inside, facing, camera, ball, partial, (1 - burst) * (1 - fog))
         inside.submit(context)
 
         val front = Panes(camera)
@@ -290,16 +303,21 @@ object Crystal {
         val taken = ball.since(ball.chosenAt, partial)
         for (i in marks.indices) {
             val mark = marks[i]
-            val lit = smooth(span(age, Ball.GATHER + i * 0.7f, Ball.GLASS + i * 0.7f)) * seen
+            // In a ring, they light once there is a likeness to hold them against.
+            val since = if (!ball.payload.ring) age - Ball.GATHER else if (ball.firstAt == NEVER) -1f else ball.since(ball.firstAt, partial) - FALL_TICKS
+            val lit = smooth(span(since, i * 0.7f, Ball.GLASS - Ball.GATHER + i * 0.7f)) * seen
             // The rest go out one by one once one of them is chosen.
-            val left = if (ball.chosen >= 0 && i != ball.chosen) 1 - span(taken, (i % 5) * 1.5f, 6f + (i % 5) * 1.5f) else 1f
+            val left = if (ball.payload.ring) 1 - span(ball.since(ball.secondAt, partial), (i % 5) * 1f, 5f + (i % 5) * 1f)
+            else if (ball.chosen >= 0 && i != ball.chosen) 1 - span(taken, (i % 5) * 1.5f, 6f + (i % 5) * 1.5f) else 1f
             if (lit * left <= 0f) continue
             val near = ball.lastFocus[i] + (ball.focus[i] - ball.lastFocus[i]) * partial
-            var p = Ball.spot(ball.payload.at, camera, i, marks.size, age)
+            var p = Ball.spot(ball.payload.at, camera, i, marks.size, age, ball.payload.ring)
             val settle = if (i == ball.chosen) smooth(span(taken, CHOSEN_HOLD - 4f, CHOSEN_HOLD + 14f)) else 0f
             // Chosen, it goes to stand over the place it stood for.
             if (settle > 0f) p = p.lerp(ball.payload.at.add(0.0, 0.13, 0.0).add(facing.toward.scale(0.1)), settle.toDouble())
-            p = p.add(facing.toward.scale(near * 0.22))
+            // From the ring a face leans out before the glass, or its rim would cut it, and aside, off the likeness it is held against.
+            p = if (ball.payload.ring) p.add(p.subtract(ball.payload.at).scale(near * 0.3)).let { it.add(camera.subtract(it).normalize().scale(near * 0.4)) }
+            else p.add(facing.toward.scale(near * 0.22))
             val beat = 0.85f + 0.15f * sin(age * 0.12f + i * 1.9f)
             val gone = if (ball.fogAt != NEVER) 1 - span(ball.since(ball.fogAt, partial), 0f, 10f) else 1f
             star(out, facing, p, 0.0115 * (1 + 0.35 * near), mark.color, lit * left * gone * beat * (1 - 0.75f * near * (1 - settle)))
@@ -404,7 +422,9 @@ object Crystal {
         val close = smooth(span(verdict, 0f, 14f))
         val apart = if (ball.same) SIDE * (1 - close) else SIDE + 0.09 * close
         val first = kept
-        if (ball.firstAt != NEVER && first != null) likeness(context, facing, camera, ball, first, ball.since(ball.firstAt, partial), -apart, verdict, seen, 0)
+        // Alone it stands in the middle of the ring, and makes room when another comes.
+        val aside = smooth(span(ball.since(ball.secondAt, partial), 0f, 10f)) * apart
+        if (ball.firstAt != NEVER && first != null) likeness(context, facing, camera, ball, first, ball.since(ball.firstAt, partial), -aside, verdict, seen, 0)
         ball.second?.let { likeness(context, facing, camera, ball, it, ball.since(ball.secondAt, partial), apart, verdict, seen, 1) }
         if (verdict < 0f) return
         val at = ball.payload.at.add(facing.toward.scale(0.2))
@@ -436,7 +456,7 @@ object Crystal {
         val size = (TALL / tall).coerceAtMost(TALL)
         val home = ball.payload.at.add(facing.right.scale(x)).subtract(0.0, TALL / 2, 0.0)
         val at = who.from.lerp(home, fall.toDouble())
-        val scale = (1 + (size - 1) * fall).toFloat()
+        val scale = (if (who.born) size * (0.1 + 0.9 * fall) else 1 + (size - 1) * fall).toFloat()
         // Told apart they go cold and dim; found to be one they burn as one.
         val alpha = when {
             verdict < 0f -> 0.35f + 0.45f * fall

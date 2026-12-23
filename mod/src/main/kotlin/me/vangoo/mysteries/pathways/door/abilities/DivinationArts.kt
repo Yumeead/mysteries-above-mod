@@ -51,7 +51,7 @@ import kotlin.math.tan
  * | what is asked | what is seen |
  * |---|---|
  * | where someone is | a star for everyone the Astrologer has met ([Faces]) and who is in the world; looked at, it becomes the place they are in, and then stands in the Astrologer's own sky over them |
- * | whether two are one | the likenesses of two bodies looked at in turn; they close into one, or part |
+ * | whether two are one | the likeness of a body looked at, and then that of another, or of somebody met before, out of their star; they close into one, or part |
  * | what was | the place of the last death or of the bed, the same way as a person |
  *
  * ## No coordinates
@@ -66,8 +66,8 @@ import kotlin.math.tan
  *
  * ## The first likeness is kept
  *
- * Two bodies are not always in sight together, and a mask is put on later. A likeness that found no pair stays with the
- * Astrologer for [KEEP_TICKS], and the next ball of that kind begins with it.
+ * Two bodies are not always in sight together, and a mask is put on later. A likeness that found no pair, or was held against
+ * the wrong star, stays with the Astrologer for [KEEP_TICKS], and the next ball of that kind begins with it.
  */
 class DivinationArts : ActiveAbility(AbilityIdentity.of("door_divination_arts")) {
 
@@ -87,7 +87,8 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("door_divination_arts"))
         "Кришталева куля з нічним небом. Потрібна аметистова друза в руці.\n" +
             "▪ Зоря: у кулі горить зірка кожного, кого ви зустрічали. Затримайте на ній погляд, і побачите, де ця людина зараз, " +
             "а зоря на ${STAR_TICKS / TICKS_PER_SECOND / 60} хв стане в небі над нею\n" +
-            "▪ Два обличчя: подивіться на одного, тоді на іншого. Зійдуться в кулі, отже це одна людина. " +
+            "▪ Два обличчя: подивіться на когось, і довкола нього в кулі засвітяться зірки тих, кого ви зустрічали. Затримайте погляд " +
+            "на зірці або гляньте на іншу людину. Зійдуться, отже це одна людина, хоч би чию личину вона носила. " +
             "Перше обличчя куля пам'ятає ${KEEP_TICKS / TICKS_PER_SECOND / 60} хв\n" +
             "▪ Минуле: місце вашої останньої смерті або ваше ліжко\n" +
             "▪ Далека зоря стоїть низько над обрієм, близька над головою; бачите її лише ви\n" +
@@ -100,8 +101,8 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("door_divination_arts"))
 
     private class Place(val level: ServerLevel, val at: Vec3)
 
-    /** A body looked at: who it is, and which face it had on. */
-    private class Likeness(val body: UUID, val look: UUID, val viewer: Int, val at: Long)
+    /** A body looked at: who it is, and which face it had on. [tried]: a star has been held against it, and was not them. */
+    private class Likeness(val body: UUID, val look: UUID, val viewer: Int, val at: Long, var tried: Boolean = false)
 
     private val kept = HashMap<UUID, Likeness>()
 
@@ -116,7 +117,6 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("door_divination_arts"))
         if (!caster.mainHandItem.`is`(Items.AMETHYST_CLUSTER)) return AbilityOutcome.failed("Потрібна аметистова друза в руці")
         val mode = mode(context)
         val asked = when (mode) {
-            FACES -> emptyList()
             PAST -> past(caster)
             else -> people(context)
         }
@@ -128,7 +128,7 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("door_divination_arts"))
         val at = hang(caster, if (mode == FACES) ASIDE_BELOW else BELOW)
         val watching = PlayerLookup.around(level, at, AUDIENCE)
         ModChannels.WORLD_EFFECT.sendTo(watching.filter { it !== caster }, Ball(caster.id, at, emptyList(), BALL_TICKS))
-        ModChannels.WORLD_EFFECT.sendTo(caster, Ball(caster.id, at, asked.map { it.mark }, BALL_TICKS))
+        ModChannels.WORLD_EFFECT.sendTo(caster, Ball(caster.id, at, asked.map { it.mark }, BALL_TICKS, ring = mode == FACES))
         sound(level, at, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 0.6f)
 
         val ticket = context.cast
@@ -140,7 +140,7 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("door_divination_arts"))
             try {
                 waitTicks(Ball.GLASS)
                 sound(level, at, SoundEvents.AMETHYST_CLUSTER_PLACE, 0.8f, 1.6f)
-                if (mode == FACES) compare(ticket, targeting, scheduling, stand) else ask(ticket, scheduling, asked, at, stand)
+                if (mode == FACES) compare(ticket, targeting, scheduling, asked, at, stand) else ask(ticket, scheduling, asked, at, stand)
             } finally {
                 // A ball cast over this one has already taken its place, and the crack would be the new one's.
                 if (balls.remove(caster.uuid, hanging)) ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, at, AUDIENCE), Omen(caster.id, Omen.Kind.CRACK))
@@ -288,25 +288,52 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("door_divination_arts"))
 
     // ── Two faces ──────────────────────────────────────────────────────────────
 
-    private suspend fun SessionScope.compare(ticket: PendingCast, targeting: Targeting, scheduling: Scheduling, stand: Vec3) {
+    /**
+     * The first is always a body before the Astrologer's eyes. The second is another body, or somebody the Astrologer has met
+     * and remembers: a star in the ring round the first, with that person's own face behind it.
+     */
+    private suspend fun SessionScope.compare(
+        ticket: PendingCast, targeting: Targeting, scheduling: Scheduling, asked: List<Asked>, at: Vec3, stand: Vec3,
+    ) {
         val me = owner ?: return
-        val old = kept[me.uuid]?.takeIf { it.viewer == me.id && scheduling.tick - it.at < KEEP_TICKS }
-        val first = if (old != null) {
-            tell(Omen.Kind.KEPT)
-            old
-        } else {
-            val body = study(targeting, stand) { true } ?: return
-            tell(Omen.Kind.FIRST, body.id)
-            likeness(body, me, scheduling.tick).also { kept[me.uuid] = it }
+        var first = kept[me.uuid]?.takeIf { it.viewer == me.id && scheduling.tick - it.at < KEEP_TICKS }
+        if (first != null) tell(Omen.Kind.KEPT)
+        var second: UUID? = null
+        var guessed = false
+        while (second == null) {
+            val known = first
+            val seen = study(targeting, at, stand, if (known == null) 0 else asked.size) { body ->
+                known == null || likeness(body, me, 0).let { it.body != known.body || it.look != known.look }
+            } ?: return
+            val body = seen.body
+            when {
+                body == null -> {
+                    tell(Omen.Kind.GUESS, seen.star)
+                    second = asked[seen.star].person
+                    guessed = true
+                }
+                // One whose stars have been tried in vain gives way to whoever is looked at next.
+                known == null || known.tried -> {
+                    tell(Omen.Kind.FIRST, body.id)
+                    first = likeness(body, me, scheduling.tick).also { kept[me.uuid] = it }
+                }
+                else -> {
+                    tell(Omen.Kind.SECOND, body.id)
+                    second = body.uuid
+                }
+            }
         }
-        val other = study(targeting, stand) { likeness(it, me, 0).let { seen -> seen.body != first.body || seen.look != first.look } } ?: return
-        tell(Omen.Kind.SECOND, other.id)
+        val suspect = first?.body ?: return
         ticket.complete()
-        kept.remove(me.uuid)
         waitTicks(FALL_IN_TICKS)
-        val same = other.uuid == first.body
+        // A hiding covers a face as well as a place.
+        val diviner = owner ?: return
+        if (setOf(suspect, second).any { refused(diviner, it, at) }) return fog()
+        val same = second == suspect
+        // Not this one: the next ball may try another star without the suspect in sight.
+        if (!same && guessed) first.tried = true else kept.remove(diviner.uuid)
         tell(if (same) Omen.Kind.SAME else Omen.Kind.OTHERS)
-        owner?.let { privateSound(it, it.eyePosition, if (same) SoundEvents.AMETHYST_BLOCK_RESONATE else SoundEvents.AMETHYST_CLUSTER_BREAK, 1f, if (same) 1.4f else 0.7f) }
+        privateSound(diviner, diviner.eyePosition, if (same) SoundEvents.AMETHYST_BLOCK_RESONATE else SoundEvents.AMETHYST_CLUSTER_BREAK, 1f, if (same) 1.4f else 0.7f)
         waitTicks(VERDICT_TICKS)
     }
 
@@ -317,19 +344,27 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("door_divination_arts"))
         owner?.let { ModChannels.WORLD_EFFECT.sendTo(it, Omen(it.id, kind, value)) }
     }
 
-    /** Whom the Astrologer keeps their eyes on for [STUDY_TICKS], out of those that will do. */
-    private suspend fun SessionScope.study(targeting: Targeting, stand: Vec3, fits: (LivingEntity) -> Boolean): LivingEntity? {
-        var on: LivingEntity? = null
+    /** What the eyes were kept on: a [body], or else a [star] in the ball. */
+    private class Studied(val body: LivingEntity?, val star: Int)
+
+    /** Waits until the Astrologer keeps their eyes on a body that [fits], or on one of [stars] in the ball at [at]. */
+    private suspend fun SessionScope.study(targeting: Targeting, at: Vec3, stand: Vec3, stars: Int, fits: (LivingEntity) -> Boolean): Studied? {
+        var on: Any? = null
         var held = 0
-        while (held < STUDY_TICKS) {
+        while (true) {
             waitTicks(1)
             val me = owner ?: return null
-            if (ticksAlive > SEARCH_TICKS || me.position().distanceTo(stand) > LEASH) return null
-            val seen = targeting.lookingAt(FACE_RANGE)?.takeIf { fits(it) && me.hasLineOfSight(it) }
-            held = if (seen != null && seen === on) held + 1 else 0
+            if (ticksAlive > 2 * SEARCH_TICKS || me.position().distanceTo(stand) > LEASH) return null
+            val eye = me.eyePosition
+            val star = if (stars == 0) -1 else Ball.gazed(at, eye, me.lookAngle, stars, ticksAlive.toFloat(), ring = true)
+            // Eyes on the ball are not on whoever stands behind it.
+            val within = stars > 0 && at.subtract(eye).let { it.normalize().dot(me.lookAngle) > cos(atan2(Ball.RADIUS, it.length())) }
+            val seen: Any? = if (star >= 0) star else if (within) null else targeting.lookingAt(FACE_RANGE)?.takeIf { fits(it) && me.hasLineOfSight(it) }
+            held = if (seen != null && seen == on) held + 1 else 0
+            if (star >= 0 && seen != on) privateSound(me, at, SoundEvents.AMETHYST_BLOCK_CHIME, 0.5f, 1.2f + 0.08f * star)
             on = seen
+            if (held >= (if (star >= 0) Ball.DWELL else STUDY_TICKS)) return Studied(seen as? LivingEntity, star)
         }
-        return on
     }
 
     companion object {
