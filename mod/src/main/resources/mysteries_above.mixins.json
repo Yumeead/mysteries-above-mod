@@ -9,7 +9,8 @@
     "MobRestraintMixin",
     "BedlessSleepMixin",
     "BedlessPlayerSleepMixin",
-    "ServerGameEventMixin"
+    "ServerGameEventMixin",
+    "PlayerTeleportMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -11,10 +11,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Loud things in the world: a blast, a bolt of lightning, a horn.
+ * Loud things in the world: a blast, a bolt of lightning, a horn. And an enderman or a shulker passing through space.
  *
  * Vanilla announces them all through one method, for sculk. Its own listeners are bound to a block or an entity standing
- * near, and a Trickmaster would have to carry one about; the Fabric API has no event for any of the three.
+ * near, and a Trickmaster would have to carry one about; the Fabric API has no event for any of them.
  */
 @Mixin(ServerLevel.class)
 public abstract class ServerGameEventMixin {
@@ -25,6 +25,6 @@ public abstract class ServerGameEventMixin {
             require = 1
     )
     private void mysteries$onGameEvent(Holder<GameEvent> event, Vec3 at, GameEvent.Context context, CallbackInfo ci) {
-        GameEventBridge.onGameEvent((ServerLevel) (Object) this, event, at);
+        GameEventBridge.onGameEvent((ServerLevel) (Object) this, event, at, context.sourceEntity());
     }
 }

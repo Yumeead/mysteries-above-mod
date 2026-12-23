@@ -225,3 +225,13 @@ class SanityBreak(val beyonder: ServerPlayer) : GameEvent {
         isCancelled = true
     }
 }
+
+/**
+ * [body] passed through space from [left] in [from] to [arrived] in [to]: a power, a pearl, a chorus fruit, a portal, an
+ * enderman, a command. Already happened, or about to this very tick; nothing can be cancelled here.
+ */
+class Teleported(
+    val body: net.minecraft.world.entity.Entity,
+    val from: net.minecraft.server.level.ServerLevel, val left: net.minecraft.world.phys.Vec3,
+    val to: net.minecraft.server.level.ServerLevel, val arrived: net.minecraft.world.phys.Vec3,
+) : GameEvent
