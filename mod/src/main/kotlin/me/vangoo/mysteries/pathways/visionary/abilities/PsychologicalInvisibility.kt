@@ -82,7 +82,7 @@ class PsychologicalInvisibility : ActiveAbility(IDENTITY) {
         val casterId = caster.uuid
         val scheduling = context.scheduling
         val messaging = context.messaging
-        val hider = Hider(caster, scheduling)
+        val hider = Hider(caster, scheduling, context.ability.identity)
         hiders[casterId] = hider
         SelectiveVisibility.hideInBlindSpot(caster, context.sequence.level)
         for (viewer in caster.level().players()) if (viewer !== caster && viewer is ServerPlayer) hider.hideFrom(viewer)
@@ -123,7 +123,7 @@ class PsychologicalInvisibility : ActiveAbility(IDENTITY) {
         player.level().getEntities(player, player.boundingBox.inflate(BUMP)) { it is LivingEntity && it.isAlive && !it.isSpectator }.isNotEmpty()
 
     /** One Hypnotist out of sight: those whose clients do not have the body. */
-    private class Hider(val body: ServerPlayer, val scheduling: Scheduling) {
+    private class Hider(val body: ServerPlayer, val scheduling: Scheduling, val power: AbilityIdentity) {
         val watchers: MutableSet<ServerPlayer> = ConcurrentHashMap.newKeySet()
 
         fun hideFrom(viewer: ServerPlayer) {
@@ -132,7 +132,7 @@ class PsychologicalInvisibility : ActiveAbility(IDENTITY) {
         }
 
         fun reveal() {
-            scheduling.stop(body.uuid, IDENTITY)
+            scheduling.stop(body.uuid, power)
         }
 
         /** Back for each one still paired with the body: it slides into place out of a blurred double. */
