@@ -78,7 +78,8 @@ abstract class DoorAstrologer(private val part: Char) : FabricClientGameTest {
                 me.setItemInHand(InteractionHand.MAIN_HAND, ItemStack(Items.AMETHYST_CLUSTER))
                 people.forEachIndexed { i, (name, pathway) -> join(srv, name, pathway, Vec3(o.x - 3.5 + i * 2, o.y.toDouble(), o.z + 9.5)) }
             }
-            context.waitTicks(10)
+            // Faces are taken in once a second.
+            context.waitTicks(30)
             when (part) {
                 'b' -> stage.star()
                 'f' -> stage.faces()
@@ -252,8 +253,10 @@ abstract class DoorAstrologer(private val part: Char) : FabricClientGameTest {
             for ((name, _) in people) put(name, 60.5, -40.5, 0f)
             put("Klein", -1.6, 6.5, 180f)
             put("Audrey", 2.6, 6.5, 180f)
-            stand(0.5, 0.5, 0f, 4f, 20)
+            stand(0.5, 0.5, 0f, 4f, 30)
             fun face(name: String) = look(server.computeOnServer<Vec3, Throwable> { srv -> srv.playerList.getPlayer(idOf(name))!!.eyePosition })
+            var ahead = Vec3(0.0, 0.0, 1.0)
+            fun aim() { ahead = context.computeOnClient<Vec3, Throwable> { it.player!!.lookAngle.let { way -> Vec3(way.x, 0.0, way.z).normalize() } } }
             cast(BALL, "faces")
             context.waitTicks(20)
             frame("faces-ball")
@@ -265,6 +268,29 @@ abstract class DoorAstrologer(private val part: Char) : FabricClientGameTest {
             series("faces-others", 1, 6, 14, 22, 26, 32, 42, 56)
             context.waitTicks(40)
             wipe()
+            // Klein is masked before anyone looks: their own face comes out of their star.
+            server.on { srv, _ -> Disguise.wear(srv.playerList.getPlayer(idOf("Klein"))!!, Disguise.faceOf(srv.playerList.getPlayer(idOf("Audrey"))!!)) }
+            context.waitTicks(10)
+            var met = emptyList<UUID>()
+            fun ring(name: String) = eye().let { look(Ball.spot(it.add(ahead.scale(1.7)).add(0.0, -0.72, 0.0), it, met.indexOf(idOf(name)), met.size, 60f, ring = true)) }
+            for (name in listOf("Alger", "Klein")) {
+                stand(0.5, 0.5, 0f, 4f, 6)
+                face("Klein")
+                context.waitTicks(3)
+                aim()
+                cast(BALL, "faces")
+                met = server.computeOnServer<List<UUID>, Throwable> { srv -> Faces.seenBy(srv.playerList.players.first()).map { it.first.id } }
+                // The second ball begins with the suspect, whom nobody has to look at again.
+                context.waitTicks(if (name == "Alger") 50 else 26)
+                ring(name)
+                series("ring-$name", 4, 12)
+                context.waitTicks(9)
+                series("ring-$name-out", 1, 5, 9, 14, 24, 32, 40)
+                context.waitTicks(70)
+            }
+            server.on { srv, _ -> Disguise.remove(srv.playerList.getPlayer(idOf("Klein"))!!) }
+            context.waitTicks(10)
+            wipe()
             // The same body, and then the mask it puts on.
             face("Klein")
             cast(BALL, "faces")
@@ -273,6 +299,23 @@ abstract class DoorAstrologer(private val part: Char) : FabricClientGameTest {
             context.waitTicks(18)
             series("faces-same", 1, 8, 16, 22, 28, 34, 40, 50)
             server.on { srv, _ -> Disguise.remove(srv.playerList.getPlayer(idOf("Klein"))!!) }
+            wipe()
+            // One far above the Astrologer hides from divination: their star answers with fog.
+            server.on { srv, _ ->
+                val hidden = srv.playerList.getPlayer(idOf("Alger"))!!
+                Ascension.bestow(hidden, ModPathways.byName("Door")!!, Sequence(1))
+                val shield = AbilityServices.beyonders.of(hidden.uuid)!!.abilities.first { it.identity == AbilityIdentity.of("door_anti_divination") }
+                AbilityServices.passives.toggle(hidden, shield as ToggleablePassiveAbility)
+            }
+            stand(0.5, 0.5, 0f, 4f, 6)
+            face("Klein")
+            context.waitTicks(3)
+            aim()
+            cast(BALL, "faces")
+            context.waitTicks(50)
+            ring("Alger")
+            context.waitTicks(24)
+            series("ring-fog", 6, 14, 24, 34, 48)
             wipe()
         }
 

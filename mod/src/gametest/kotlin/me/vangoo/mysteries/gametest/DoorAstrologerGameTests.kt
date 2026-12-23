@@ -82,6 +82,47 @@ class DoorAstrologerGameTests {
         }
     }
 
+    /** A stranger is held against those met before: the wrong star keeps the suspect in the ball, and the next needs only a star. */
+    @GameTest(maxTicks = 260, skyAccess = true)
+    fun doorBallKnowsAMaskByAMemory(helper: GameTestHelper) {
+        val player = astrologer(helper)
+        val suspect = helper.player(4, 10, "door-suspect")
+        val friend = helper.player(6, 10, "door-friend")
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack(Items.AMETHYST_CLUSTER))
+        turn(player, suspect.eyePosition)
+        var met = emptyList<java.util.UUID>()
+        var at = Vec3.ZERO
+        fun ball() {
+            performed(helper, player, BALL, DivinationArts.FACES)
+            met = Faces.seenBy(player).map { it.first.id }.filter { helper.level.server.playerList.getPlayer(it) != null }.take(Ball.MAX_MARKS)
+            // Where the ball hangs: before the eyes and well under the line of sight.
+            at = player.eyePosition.add(0.0, -0.72, 0.0).add(player.lookAngle.multiply(1.0, 0.0, 1.0).normalize().scale(1.7))
+        }
+        fun star(who: ServerPlayer) = turn(player, Ball.spot(at, player.eyePosition, met.indexOf(who.uuid), met.size, 45f, ring = true))
+        helper.runAfterDelay(25) {
+            helper.assertTrue(Faces.seenBy(player).map { it.first.id }.containsAll(listOf(suspect.uuid, friend.uuid)), "зустрічних не запам'ятали")
+            // By the time they are suspected they are masked already.
+            Disguise.wear(suspect, Disguise.faceOf(player))
+            ball()
+        }
+        helper.runAfterDelay(60) {
+            helper.assertTrue(!settled(player, BALL), "куля відповіла з одного обличчя")
+            star(friend)
+        }
+        helper.runAfterDelay(90) { helper.assertTrue(settled(player, BALL), "зірка знайомого не вийшла назустріч подобизні") }
+        helper.runAfterDelay(165) {
+            suspect.snapTo(helper.at(4, 0))
+            turn(player, player.eyePosition.add(0.0, 0.0, 9.0))
+            ball()
+        }
+        helper.runAfterDelay(185) { star(suspect) }
+        helper.runAfterDelay(215) {
+            helper.assertTrue(settled(player, BALL), "куля забула підозрюваного після хибної здогадки")
+            Disguise.remove(suspect)
+            done(helper, player, suspect, friend)
+        }
+    }
+
     // ── Scars ────────────────────────────────────────────────────────────────────
 
     /** Both ends of a passage are kept, whoever went; of one who hides from divination, nothing is. */
