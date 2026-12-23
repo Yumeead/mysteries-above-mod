@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.ability.runtime
 
+import me.vangoo.mysteries.pathways.door.Patterns
 import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.ability.AbilityExecutor
 import me.vangoo.mysteries.beyonder.AbilityStatePump
@@ -245,6 +246,7 @@ object AbilityServices {
         GameEventBridge.reset()
         EvidenceLog.reset()
         Passages.reset()
+        Patterns.reset()
         RecentDamageLedger.reset()
         TheftRegistry.reset()
         Marionettes.reset()

@@ -45,7 +45,7 @@ import net.minecraft.world.effect.MobEffects
  * opened five submenus, `Запис` a list of nearby players' heads, `Двері Мандрівника` asked for
  * coordinates in chat. There is not a single menu here — and not because there are no screens
  * yet (phase 11), but because each of the three cases has an answer **in the world**: a star
- * in the ball is chosen with the eyes, the gaze chooses the target to record, and a lodestone
+ * in the ball is chosen with the eyes, a power is recorded off the pattern under the gaze, and a lodestone
  * compass carries a coordinate the player has already earned. The same move `RitualMagic` made
  * with a real altar instead of `openChoiceMenu`.
  */

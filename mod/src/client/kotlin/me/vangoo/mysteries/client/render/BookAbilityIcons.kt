@@ -2,6 +2,7 @@ package me.vangoo.mysteries.client.render
 
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState
+import me.vangoo.mysteries.pathways.door.Notebook
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.resources.Identifier
@@ -76,8 +77,13 @@ object BookAbilityIcons {
         "common_combat_proficiency" to modId("ability/whitetower_combat_proficiency"),
     )
 
+    /** The icon of a power whoever's it is: one shared by several pathways has the first one's. */
+    fun source(identity: String): Identifier? = textures[identity]
+        ?: listOf(foolOverrides, doorOverrides, sunOverrides, justiciarOverrides, deathOverrides, errorOverrides, whiteTowerOverrides)
+            .firstNotNullOfOrNull { it[identity] }
+
     fun texture(identity: String, pathway: String? = ClientAbilityState.roster?.pathwayId): Identifier? =
-        when (pathway) {
+        if (isPage(identity)) source(Notebook.source(identity)) else when (pathway) {
             "Fool" -> foolOverrides[identity]
             "Door" -> doorOverrides[identity]
             "Sun" -> sunOverrides[identity]
@@ -89,8 +95,19 @@ object BookAbilityIcons {
         } ?: textures[identity]
 
     fun drawTexture(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, size: Int, alpha: Float = 1f): Boolean {
-        val texture = texture(identity) ?: return false
+        val texture = texture(identity)
+        if (texture == null) {
+            if (!isPage(identity)) return false
+            graphics.fill(x, y, x + size, y + size, UiTheme.argb(0x0B2A33, alpha))
+            engrave(graphics, identity, x, y, 0x5FD3E4, size, alpha)
+            leaf(graphics, x, y, size, alpha)
+            return true
+        }
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, texture, x, y, size, size, UiTheme.argb(0xFFFFFF, alpha))
+        if (isPage(identity)) {
+            leaf(graphics, x, y, size, alpha)
+            return true
+        }
         // Keep the common bevel one GUI pixel wide at every display size.
         val light = UiTheme.argb(0xAAAAB4, alpha)
         val shade = UiTheme.argb(0x4B4C58, alpha)
@@ -99,6 +116,26 @@ object BookAbilityIcons {
         graphics.fill(x + 1, y + size - 1, x + size, y + size, shade)
         graphics.fill(x + size - 1, y + 1, x + size, y + size - 1, shade)
         return true
+    }
+
+    /** Whether this is a page of the Scribe's notebook: it shows the power written on it, on paper. */
+    fun isPage(identity: String): Boolean = identity.startsWith(Notebook.PAGE_PREFIX)
+
+    /** Paper round an icon, with its lower corner turned up. */
+    private fun leaf(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, alpha: Float) {
+        val paper = UiTheme.argb(0xE6DAB6, alpha)
+        val rim = UiTheme.argb(0xA88F5E, alpha)
+        graphics.fill(x, y, x + size, y + 2, paper)
+        graphics.fill(x, y + 2, x + 2, y + size, paper)
+        graphics.fill(x + size - 2, y + 2, x + size, y + size, paper)
+        graphics.fill(x + 2, y + size - 2, x + size - 2, y + size, paper)
+        graphics.outline(x, y, size, size, rim)
+        val corner = size / 3
+        for (row in 0 until corner) {
+            val from = x + size - 1 - row
+            graphics.fill(from, y + size - corner + row, x + size, y + size - corner + row + 1, if (row == corner - 1) rim else paper)
+            graphics.fill(from, y + size - corner + row, from + 1, y + size - corner + row + 1, rim)
+        }
     }
 
     val patterns = mapOf(
@@ -192,16 +229,20 @@ object BookAbilityIcons {
 
     fun symbol(identity: String): String = abilities[identity] ?: when {
         identity.startsWith("error_conceptual_") -> "dagger"
-        identity.startsWith("door_recorded_") -> "scroll"
+        isPage(identity) -> symbol(Notebook.source(identity))
         else -> "star"
     }
 
     fun draw(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, rgb: Int, size: Int = SIZE) {
         if (drawTexture(graphics, identity, x, y, size)) return
+        engrave(graphics, identity, x, y, rgb, size, 1f)
+    }
+
+    private fun engrave(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, rgb: Int, size: Int, alpha: Float) {
         val left = x + (size - 15) / 2
         val top = y + (size - 15) / 2
-        val ink = UiTheme.argb(rgb, 1f)
-        val highlight = UiTheme.argb(0xE6D4AB, 1f)
+        val ink = UiTheme.argb(rgb, alpha)
+        val highlight = UiTheme.argb(0xE6D4AB, alpha)
         patterns.getValue(symbol(identity)).forEachIndexed { dy, row ->
             row.forEachIndexed { dx, pixel ->
                 if (pixel != '.') graphics.fill(left + dx, top + dy, left + dx + 1, top + dy + 1, if (pixel == '+') highlight else ink)

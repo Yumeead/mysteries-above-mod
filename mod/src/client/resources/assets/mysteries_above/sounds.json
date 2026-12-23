@@ -57,6 +57,14 @@
     ],
     "subtitle": "subtitles.mysteries_above.mind_whisper"
   },
+  "quill": {
+    "sounds": [
+      { "name": "minecraft:ui/cartography_table/drawmap1", "volume": 0.8, "pitch": 1.25 },
+      { "name": "minecraft:ui/cartography_table/drawmap2", "volume": 0.8, "pitch": 1.25 },
+      { "name": "minecraft:ui/cartography_table/drawmap3", "volume": 0.8, "pitch": 1.25 }
+    ],
+    "subtitle": "subtitles.mysteries_above.quill"
+  },
   "dragon_step": {
     "sounds": [
       { "name": "minecraft:item/mace/smash_ground_heavy", "volume": 1.0, "pitch": 0.55 }

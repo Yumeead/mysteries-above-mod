@@ -56,6 +56,9 @@ object ModSounds {
     /** The Mental Dragon's forefeet coming down. */
     val DRAGON_STEP: SoundEvent = event("dragon_step")
 
+    /** The Scribe's quill running over paper: a pattern taken down. */
+    val QUILL: SoundEvent = event("quill")
+
     /** Forces the class to initialise before the registries close. */
     fun register() {
         declared.forEach { Registry.register(BuiltInRegistries.SOUND_EVENT, it.location(), it) }

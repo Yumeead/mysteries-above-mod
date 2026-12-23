@@ -243,6 +243,7 @@ class BookArtTest {
             }
         }
         assertTrue(missing.isEmpty(), missing.joinToString())
-        assertEquals("scroll", BookAbilityIcons.symbol("door_recorded_sun_blessing"))
+        // A page shows the power written on it.
+        assertEquals(BookAbilityIcons.symbol("sun_blessing"), BookAbilityIcons.symbol("door_recorded_sun_blessing"))
     }
 }

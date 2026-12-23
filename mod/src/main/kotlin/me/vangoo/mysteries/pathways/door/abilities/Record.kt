@@ -3,52 +3,56 @@ package me.vangoo.mysteries.pathways.door.abilities
 import me.vangoo.domain.abilities.AbilitySpec
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
-import me.vangoo.domain.valueobjects.SequenceBasedSuccessChance
-import me.vangoo.mysteries.ability.Ability
+import me.vangoo.mysteries.ability.AbilityContext
+import me.vangoo.mysteries.ability.AbilityMode
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
-import me.vangoo.mysteries.ability.context.Subscription
-import me.vangoo.mysteries.ability.context.on
+import me.vangoo.mysteries.ability.Restraints
+import me.vangoo.mysteries.ability.Ticking
+import me.vangoo.mysteries.ability.context.Fizzle
+import me.vangoo.mysteries.ability.runtime.AbilityModes
+import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.BeyonderStatus
 import me.vangoo.mysteries.effect.ModParticles
-import me.vangoo.mysteries.event.AbilityCast
+import me.vangoo.mysteries.effect.ModSounds
+import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.WorldEffectPayload.Page as Sheet
+import me.vangoo.mysteries.net.payload.WorldEffectPayload.Pattern
 import me.vangoo.mysteries.pathways.ModPathways
+import me.vangoo.mysteries.pathways.door.Notebook
+import me.vangoo.mysteries.pathways.door.Patterns
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import java.util.UUID
 
 /**
- * Door, Seq. 6 (Scribe): **Record Ability**.
+ * Door, Seq. 6 (Scribe): **Record**. "I came, I saw, I recorded."
  *
- * The Scribe takes aim at a Beyonder and waits. The moment that Beyonder uses a power, the Scribe
- * writes it down for themselves, **for one use**.
+ * A power used before the Scribe's eyes leaves its pattern in the air for three seconds ([DecryptPatterns]). Looking at the
+ * pattern, the Scribe takes it down on a sheet: the page goes into the notebook, and the power on it is theirs to use once.
+ * Nothing is aimed and nothing waited for: what is asked of the Scribe is to be there, and quick.
  *
- * ## Waiting instead of a menu, and why it is the same thing
+ * | ticks | writing | using a page |
+ * |---|---|---|
+ * | 0 → | the pattern peels off in strips that fly to the sheet | the page tears out of the air |
+ * | → | they lie down as lines; the words run past | it burns from its edges, the letters fly up |
+ * | → | the sheet is folded in two and put into the bosom | they make the pattern, and the power comes out of it |
  *
- * The plugin opened a list of nearby players' heads and only then waited ten seconds for someone
- * else's cast. The list is not needed here: the target has to be nearby anyway, and "nearby and in
- * the crosshair" is already a choice made by hand. The same move as in the White Tower's `Analysis`.
+ * A stronger owner's pattern may not hold: the letters run, and the sheet is only a stain. That costs as much as a page:
+ * the paper and the effort are spent. A pattern missed costs nothing.
  *
- * ## One record at a time
- *
- * The plugin kept up to twenty recorded powers, computed the limit from the Sequence and mastery
- * (22 lines) and had to have a deletion mode so the player could free up room. Here there is one
- * record: a new one displaces the previous. Gone are the limit, the mode and the question of
- * "what does persistence do with that list" — and the power stayed the same: someone else's
- * technique that you have to spend.
- *
- * ## The ticket is settled on the record, not on the cast
- *
- * The cast only **begins** the wait, so it returns [AbilityOutcome.Awaiting], and the spirituality
- * is spent when a power actually lands in the notebook. A target that never used anything costs
- * the Scribe nothing.
+ * How many pages there are and what a copy is worth is [Notebook]'s business.
  */
-class Record : ActiveAbility(AbilityIdentity.of("door_record")) {
+class Record : ActiveAbility(IDENTITY) {
 
     override val displayName: Component = Component.literal("Запис здібності")
 
@@ -59,151 +63,215 @@ class Record : ActiveAbility(AbilityIdentity.of("door_record")) {
     override val icon: ItemStack get() = ItemStack(Items.WRITABLE_BOOK)
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ви берете Потойбічного на приціл і чекаєте його сили.\n" +
-            "▪ Ціль: Потойбічний у ${RANGE.toInt()} бл.; чекання ${WATCH_TICKS / TICKS_PER_SECOND} с\n" +
-            "▪ Записана сила лишається до першого використання\n" +
-            "▪ Новий запис витісняє попередній\n" +
-            "▪ Чим вища Послідовність сили, тим імовірніший провал",
+        "Ви бачите чужу силу, записуєте її й раз застосовуєте як свою.\n" +
+            "▪ Гляньте на візерунок, доки він не розсипався: це ${Pattern.TICKS / TICKS_PER_SECOND} с\n" +
+            "▪ Силу Посл. 9-7 копія повторює майже вповні, силу Посл. 6-5 десь на 60%\n" +
+            "▪ У зошиті від 6 до 10 простих сторінок і від 2 до 4 складних; зайва витісняє найстарішу\n" +
+            "▪ Візерунок сильнішого за вас може розпливтися чорнилом",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
-        val target = context.targeting.lookingAt(RANGE)
-            ?: return AbilityOutcome.failed("Наведіть погляд на Потойбічного")
-        val donor = context.beyonders.of(target)
-            ?: return AbilityOutcome.failed("${target.name.string} не Потойбічний")
+        val scribe = context.caster
+        val pattern = Patterns.under(scribe) ?: return AbilityOutcome.failed("Перед вами немає візерунка чужої сили")
+        val page = Page(pattern.power)
+        if (context.beyonder.abilityBy(page.identity) != null) return AbilityOutcome.failed("Ця сила вже є у вашому зошиті")
+        Patterns.take(scribe, pattern)
 
-        val pending = context.cast
-        val scribe = context.beyonder
-        val messaging = context.messaging
-        val owner = context.caster.uuid
-        val donorId = donor.playerId
-        val donorSequence = donor.sequenceLevel
-        val mySequence = scribe.sequenceLevel
-
-        // The subscription must remove itself on the first hit, i.e. the handler needs a reference
-        // to it and it to the handler. Resolved with `lateinit`, as in `bodyAura`.
-        lateinit var watch: Subscription
-        watch = context.events.on<AbilityCast>(WATCH_TICKS) { event ->
-            if (event.caster.uuid != donorId) return@on
-            val spec = event.spec
-            if (!isRecordable(spec)) {
-                messaging.actionBar(owner, Component.literal("Ця сила надто абстрактна для запису"))
-                return@on
-            }
-            watch.cancel()
-
-            val chance = SequenceBasedSuccessChance(mySequence, donorSequence)
-            if (!chance.rollSuccess()) {
-                messaging.actionBar(
-                    owner,
-                    Component.literal("Запис зірвався (шанс ${chance.getFormattedChance()})"),
-                )
-                return@on
-            }
-
-            // Displace the previous record: there is one place in the notebook.
-            scribe.abilities.filterIsInstance<OneShot>().forEach { scribe.remove(it.identity) }
-            val recorded = OneShot(spec as ActiveAbility)
-            if (!scribe.grantOffPathway(recorded)) return@on
-
-            pending.complete()
-            messaging.actionBar(owner, Component.literal("✓ Записано: ${nameOf(spec)} (на один раз)"))
-            (event.caster.level().getPlayerByUUID(owner) as? ServerPlayer)?.let { scribeSelf ->
-                BeyonderStatus.pushRoster(scribeSelf)
-                scribeSelf.level().playSound(
-                    null, scribeSelf.x, scribeSelf.y, scribeSelf.z,
-                    SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.5f,
-                )
-            }
+        val written = Patterns.chance(scribe, pattern).rollSuccess()
+        val kind = if (written) Sheet.Kind.WRITE else Sheet.Kind.SMUDGE
+        // The pattern is the Scribe's own sight: the others see lines come to the paper out of nowhere.
+        ModChannels.WORLD_EFFECT.sendTo(scribe, Sheet(kind, scribe.id, pattern.power.identity.id, pattern.id))
+        ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(scribe), Sheet(kind, scribe.id, pattern.power.identity.id))
+        sound(scribe, ModSounds.QUILL)
+        val owner = scribe.uuid
+        if (written) {
+            makeRoom(context, page)
+            context.beyonder.grantOffPathway(page)
         }
+        context.scheduling.after(Sheet.FOLD) {
+            val self = AbilityServices.playerOf(owner) ?: return@after
+            if (written) sound(self, SoundEvents.BOOK_PAGE_TURN, pitch = 1.2f) else sound(self, SoundEvents.SLIME_BLOCK_BREAK, 0.4f, 0.7f)
+            // Only now is it in the notebook for the eye as well.
+            if (written) BeyonderStatus.pushRoster(self)
+        }
+        if (written) context.scheduling.after(Sheet.STOW) {
+            sound(AbilityServices.playerOf(owner) ?: return@after, SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.4f, 1.3f)
+        }
+        return AbilityOutcome.Done()
+    }
 
-        context.level.sendParticles(
-            ModParticles.mote(context.effects.pathwayColor),
-            target.x, target.y + target.bbHeight * 0.7, target.z,
-            12, 0.3, 0.3, 0.3, 0.0,
-        )
-        context.level.playSound(
-            null, context.origin.x, context.origin.y, context.origin.z,
-            SoundEvents.NOTE_BLOCK_PLING, SoundSource.PLAYERS, 1.0f, 2.0f,
-        )
-        return AbilityOutcome.Awaiting(
-            Component.literal("Чекаєте сили: ${target.name.string}"),
-        )
+    /** The notebook is full of pages of this kind: the oldest falls out of it. */
+    private fun makeRoom(context: CastContext, page: Page) {
+        val scribe = context.beyonder
+        val capacity = Notebook.capacity(page.high, scribe.sequence, scribe.mastery)
+        val pages = scribe.abilities.filterIsInstance<Page>().filter { it.high == page.high }
+        for (old in pages.take((pages.size - capacity + 1).coerceAtLeast(0))) {
+            scribe.remove(old.identity)
+            val at = context.origin
+            context.level.sendParticles(ModParticles.scrap(), at.x, at.y + 1.1, at.z, 6, 0.15, 0.1, 0.15, 0.02)
+        }
     }
 
     /**
-     * Only what is **done** can be recorded — that is, an active power, and not a reflexive one.
+     * Someone else's power on a sheet of paper: it works once and burns.
      *
-     * The ban on `Аналіз`, `Складене заклинання` and `Запис` itself comes from the plugin, and the
-     * reason for all three is one: they have no effect of their own but merely handle other
-     * people's powers. A recorded `Запис` would give an endless ladder, a recorded `Аналіз` a
-     * second one just like it.
-     */
-    private fun isRecordable(spec: AbilitySpec): Boolean =
-        spec is ActiveAbility && spec.identity.id !in FORBIDDEN
-
-    private fun nameOf(spec: AbilitySpec): String =
-        (spec as? Ability)?.displayName?.string ?: spec.identity.id
-
-    /**
-     * Someone else's power that disappears after its first use.
+     * A wrapper round the very power it records, not a copy of it. The identity is its own, so cooldowns, modes and sessions
+     * of the page never mix with those of the same power if the Scribe has it too. What the power is told of the world is
+     * [Copied]: a weaker Sequence, and the mode picked for the page.
      *
-     * A wrapper, not a copy: the cost, the cooldown, the description and the effect itself stay
-     * the donor's, and the notebook adds exactly one thing — it removes itself the moment it
-     * fires. The identity is its own, because otherwise `grantOffPathway` would see it as the same
-     * power the donor has.
+     * A page belongs to one notebook, so unlike any other ability it may keep a state: is it burning.
      */
-    private class OneShot(private val inner: ActiveAbility) :
-        ActiveAbility(AbilityIdentity.of("$PAGE_PREFIX${inner.identity.id}")) {
+    internal class Page(private val inner: ActiveAbility) : ActiveAbility(AbilityIdentity.of(Notebook.PAGE_PREFIX + inner.identity.id)) {
 
-        override val displayName: Component =
-            Component.literal("${inner.displayName.string} (запис)")
+        private val level = Notebook.levelOf(inner.identity)
+        val high: Boolean get() = Notebook.isHigh(level)
 
+        /** The sheet is torn out and has not burnt down yet. */
+        private var burning = false
+
+        /** The power has begun and is not over: it waits for something, or is kept up. Cast again, it is the same power's second word. */
+        private var open = false
+
+        /** It has worked: whatever is left of it is not worth saving. */
+        var spent = false
+            private set
+
+        private var turn = 0
+
+        private fun strength(own: Sequence) = Notebook.strength(own, level)
+
+        override val displayName: Component = Component.literal("${inner.displayName.string} (запис)")
         override val spiritualityCost: Int get() = inner.spiritualityCost
-
-        override fun cooldownSeconds(sequence: Sequence): Int = inner.cooldownSeconds(sequence)
-
-        override fun periodicCost(sequence: Sequence): Int = inner.periodicCost(sequence)
-
+        override fun cooldownSeconds(sequence: Sequence): Int = inner.cooldownSeconds(strength(sequence))
+        override fun periodicCost(sequence: Sequence): Int = inner.periodicCost(strength(sequence))
+        override fun modes(sequence: Sequence): List<AbilityMode> = inner.modes(strength(sequence))
+        override val castsWhileRestrained: Boolean get() = inner.castsWhileRestrained
         override val icon: ItemStack get() = ItemStack(Items.WRITTEN_BOOK)
 
         override fun description(sequence: Sequence): Component = Component.literal(
-            "Записана чужа сила. Зникне одразу після використання.\n" +
-                inner.description(sequence).string,
+            "Сторінка зошита: згорить, щойно ви застосуєте силу.\n" + inner.description(strength(sequence)).string,
         )
 
-        override fun cast(context: CastContext): AbilityOutcome {
-            val outcome = inner.cast(context)
-            // A failed cast does not spend the page: there is nothing to pay and nothing to erase.
-            if (outcome is AbilityOutcome.Failed) return outcome
-            context.beyonder.remove(identity)
-            BeyonderStatus.pushRoster(context.caster)
-            context.messaging.actionBar(
-                context.caster,
-                Component.literal("Сторінку витрачено: ${inner.displayName.string}"),
-            )
-            return outcome
+        override fun canCast(context: CastContext): Boolean = inner.canCast(copied(context))
+
+        override fun contestedTarget(context: CastContext): LivingEntity? = inner.contestedTarget(copied(context))
+
+        override fun switchMode(context: AbilityContext): Boolean =
+            open && inner.switchMode(Switched(context, strength(context.sequence), modesOf(context)))
+
+        private fun copied(context: CastContext): CastContext = Copied(context, strength(context.sequence), modesOf(context))
+
+        /** The mode picked for the page, told to the power as its own. */
+        private fun modesOf(context: AbilityContext) = AbilityModes().also { modes ->
+            context.modes.of(context.caster.uuid, this, context.sequence)?.let { modes.select(context.caster.uuid, inner, strength(context.sequence), it.id) }
         }
+
+        override fun cast(context: CastContext): AbilityOutcome {
+            if (burning) return AbilityOutcome.failed("Сторінка вже горить")
+            val caster = context.caster
+            if (open) return inner.cast(copied(context)).also { follow(context, it, again = true) }
+            burning = true
+            show(caster, Sheet.Kind.CAST)
+            sound(caster, SoundEvents.BOOK_PAGE_TURN, pitch = 0.7f)
+            context.scheduling.after(Sheet.RELEASE) {
+                burning = false
+                if (AbilityServices.playerOf(caster.uuid) !== caster || !caster.isAlive) return@after
+                val outcome = if (Restraints.isRestrained(caster) && !castsWhileRestrained) AbilityOutcome.failed("Вас тримають")
+                else inner.cast(copied(context))
+                if (outcome is AbilityOutcome.Failed) {
+                    // Nothing came out of it: the fire goes back, and the page with it.
+                    show(caster, Sheet.Kind.RETURN)
+                    context.messaging.hint(caster, outcome.message, Fizzle.SPARK)
+                    return@after
+                }
+                if (outcome is AbilityOutcome.Done && !context.cast.isComplete) context.cast.complete()
+                sound(caster, SoundEvents.FIRECHARGE_USE, 0.35f, 1.6f)
+                follow(context, outcome, again = false)
+                AbilityServices.statePump.pushNow(caster.uuid)
+            }
+            return AbilityOutcome.Awaiting()
+        }
+
+        /**
+         * When the page is gone: at once, if the power is done; else when what it waits for has happened, or it is no longer
+         * kept up. A power that came to nothing leaves the page as it was.
+         */
+        private fun follow(context: CastContext, outcome: AbilityOutcome, again: Boolean) {
+            if (outcome is AbilityOutcome.Failed) return
+            val owner = context.caster.uuid
+            val scheduling = context.scheduling
+            val kept = periodicCost(context.sequence) > 0
+            val mine = ++turn
+            if (outcome is AbilityOutcome.Done && (again || !kept || !scheduling.isRunning(owner, identity))) return burn(owner)
+            open = true
+            spent = outcome is AbilityOutcome.Done
+            lasting(scheduling, WAIT_TICKS, FOLLOW_PERIOD, end = { if (mine == turn) open = false }) { age ->
+                if (mine != turn) return@lasting false
+                val running = scheduling.isRunning(owner, identity)
+                spent = spent || context.cast.isComplete
+                if (spent && !(kept && running)) {
+                    burn(owner)
+                    return@lasting false
+                }
+                running || age < PATIENCE_TICKS
+            }
+        }
+
+        private fun burn(owner: UUID) {
+            turn++
+            open = false
+            spent = true
+            if (AbilityServices.beyonders.of(owner)?.remove(identity) != true) return
+            // The hand goes back to the pen.
+            if (AbilityServices.selection.of(owner) == identity) AbilityServices.selection.select(owner, IDENTITY)
+            BeyonderStatus.pushRoster(AbilityServices.playerOf(owner) ?: return)
+            AbilityServices.statePump.pushNow(owner)
+        }
+
+        private fun show(caster: ServerPlayer, kind: Sheet.Kind) =
+            ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(caster) + caster, Sheet(kind, caster.id, inner.identity.id))
     }
 
+    private class Switched(base: AbilityContext, override val sequence: Sequence, override val modes: AbilityModes) : AbilityContext by base
+
+    private class Copied(base: CastContext, override val sequence: Sequence, override val modes: AbilityModes) : CastContext by base
+
     companion object {
-        private const val RANGE = 15.0
-        private const val COOLDOWN_SECONDS = 60
-        private const val WATCH_TICKS = 10 * TICKS_PER_SECOND
-        private const val PAGE_PREFIX = "door_recorded_"
+        val IDENTITY: AbilityIdentity = AbilityIdentity.of("door_record")
 
-        fun isPage(spec: AbilitySpec): Boolean = spec is OneShot
+        private const val COOLDOWN_SECONDS = 20
+        private const val FOLLOW_PERIOD = 2
 
-        /** A saved page, written again around whatever power it recorded — the notebook outlives a restart. */
+        /** How long an open page waits for a power that is not kept up, and how long it is watched at all. */
+        private const val PATIENCE_TICKS = 60 * TICKS_PER_SECOND
+        private const val WAIT_TICKS = 3600 * TICKS_PER_SECOND
+
+        /** A page worth saving: one whose power has already come out of it is not. */
+        fun isPage(spec: AbilitySpec): Boolean = spec is Page && !spec.spent
+
+        /** A saved page, written again round whatever power it records: the notebook outlives a restart. */
         fun page(identity: AbilityIdentity): AbilitySpec? {
-            val recorded = identity.id.removePrefix(PAGE_PREFIX).takeIf { it != identity.id } ?: return null
-            return (ModPathways.ability(AbilityIdentity.of(recorded)) as? ActiveAbility)?.let(::OneShot)
+            val recorded = Notebook.source(identity.id).takeIf { it != identity.id } ?: return null
+            return ModPathways.ability(AbilityIdentity.of(recorded))?.takeIf(::isRecordable)?.let { Page(it as ActiveAbility) }
         }
+
+        /**
+         * Only what is **done** leaves a pattern: an active power, and one with an effect of its own. Those left out only
+         * handle other people's powers or one's own puppets; a copy is not copied again. Nor is there anything to write of a
+         * power that lives by being owned: the Spectator's memory gathers faces all along, and a page would come to it empty.
+         */
+        fun isRecordable(spec: AbilitySpec): Boolean =
+            spec is ActiveAbility && spec !is Page && spec !is Ticking && spec.identity.id !in FORBIDDEN
 
         private val FORBIDDEN = setOf(
             "door_record",
             "whitetower_analysis",
             "whitetower_spellcasting",
+            // It walks into a body of the caster's own, and keeps their powers, pages and all, until they come back.
+            "fool_marionette_possession",
         )
+
+        private fun sound(at: LivingEntity, sound: SoundEvent, volume: Float = 0.8f, pitch: Float = 1f) =
+            at.level().playSound(null, at.x, at.eyeY, at.z, sound, SoundSource.PLAYERS, volume, pitch)
     }
 }
