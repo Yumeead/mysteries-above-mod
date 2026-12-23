@@ -105,7 +105,7 @@ object Tricks : HudElement {
             Kind.GUST -> blow(level, payload)
             Kind.BANG -> burst(level, payload.at)
             Kind.HUSK, Kind.DAZZLE, Kind.PAPER, Kind.SNAP, Kind.FROST, Kind.SLICK, Kind.HAND, Kind.FOLD -> Unit
-            Kind.CURTAIN, Kind.RIP, Kind.FOG, Kind.SCATTER -> return
+            Kind.CURTAIN, Kind.RIP, Kind.FOG, Kind.SCATTER, Kind.SEALED, Kind.EYE -> return
         }
         val figure = Figure(payload, life(payload))
         if (payload.kind == Kind.HUSK) {

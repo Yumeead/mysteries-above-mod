@@ -77,6 +77,7 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Crystal::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Stars::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Rents::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Hidings::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Tricks::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Cloth::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(TrickFog::submit)
@@ -112,6 +113,7 @@ object WorldEffects : HudElement {
             is WorldEffectPayload.Trick -> when (payload.kind) {
                 WorldEffectPayload.Trick.Kind.CURTAIN, WorldEffectPayload.Trick.Kind.RIP -> Cloth.accept(payload)
                 WorldEffectPayload.Trick.Kind.FOG, WorldEffectPayload.Trick.Kind.SCATTER -> TrickFog.accept(payload)
+                WorldEffectPayload.Trick.Kind.SEALED, WorldEffectPayload.Trick.Kind.EYE -> Hidings.accept(payload)
                 else -> Tricks.accept(payload)
             }
             is WorldEffectPayload.Ball -> Crystal.accept(payload)
@@ -169,6 +171,7 @@ object WorldEffects : HudElement {
         Crystal.tick()
         Stars.tick()
         Rents.tick()
+        Hidings.tick()
         Tricks.tick()
         Cloth.tick()
         TrickFog.tick()
@@ -201,6 +204,7 @@ object WorldEffects : HudElement {
         Crystal.clear()
         Stars.clear()
         Rents.clear()
+        Hidings.clear()
         Tricks.clear()
         Cloth.clear()
         TrickFog.clear()

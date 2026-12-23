@@ -561,6 +561,12 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
 
             /** The stand-in [entity] at [at] was only clothes: it sinks to the ground and melts. */
             HUSK,
+
+            /** Five tiny dark doors shut one after another round the head of [entity]: it is hidden from divination. */
+            SEALED,
+
+            /** For the one divined alone: an eye of darkness opens at [at], looks along [to] and shuts. */
+            EYE,
         }
 
         companion object {

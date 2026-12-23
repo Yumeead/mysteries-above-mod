@@ -10,6 +10,7 @@ import me.vangoo.mysteries.event.MobTargeting
 import me.vangoo.mysteries.event.ProjectileLaunched
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.DangerPayload
+import me.vangoo.mysteries.pathways.door.abilities.AntiDivination
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
@@ -25,8 +26,8 @@ import net.minecraft.world.item.CrossbowItem
 import java.util.UUID
 
 /**
- * A sense of harm coming, shared by every pathway that has one: the Fool's Seer (Danger Intuition, Seq. 9) and the
- * Justiciar's Sheriff (Danger Intuition, Seq. 8).
+ * A sense of harm coming, shared by every pathway that has one: the Fool's Seer (Danger Intuition, Seq. 9), the
+ * Justiciar's Sheriff (Danger Intuition, Seq. 8) and the Door's Astrologer (Spiritual Intuition, Seq. 7).
  *
  * - **A projectile is foreseen the moment it leaves the string** ([ProjectileLaunched]): its whole flight is forecast
  *   with gravity ([ProjectileForecast]), and if it will pass by the owner the warning comes at once, with the time to
@@ -70,6 +71,7 @@ class DangerSense {
 
     /** The arrow by the crosshair: sent on every sighting, it stays as long as [ticks] say. */
     fun point(context: AbilityContext, source: Entity, ticks: Int, urgent: Boolean) {
+        if (hidden(context, source)) return
         ModChannels.DANGER.sendTo(context.caster, DangerPayload(source.id, source.boundingBox.center, ticks.coerceAtLeast(0), urgent))
     }
 
@@ -85,12 +87,19 @@ class DangerSense {
 
     /** Whether [source] has not been warned of lately; marks it warned now if so. */
     fun fresh(context: AbilityContext, source: Entity): Boolean {
+        if (hidden(context, source)) return false
         val warnings = lastWarnings.getOrPut(context.caster.uuid) { HashMap() }
         val now = context.scheduling.tick
         val last = warnings[source.uuid]
         if (last != null && now - last < WARNING_COOLDOWN_TICKS) return false
         warnings[source.uuid] = now
         return true
+    }
+
+    /** Whoever hides from divination is not felt either, nor what they shoot, until they have struck the owner. */
+    private fun hidden(context: AbilityContext, source: Entity): Boolean {
+        val foe = (source as? Projectile)?.owner ?: source
+        return foe is ServerPlayer && context.caster.lastHurtByMob !== foe && AntiDivination.hides(foe.uuid)
     }
 
     // ── A projectile on its way ─────────────────────────────────────────────────
