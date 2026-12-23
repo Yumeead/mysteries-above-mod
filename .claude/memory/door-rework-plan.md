@@ -1,6 +1,6 @@
 ---
 name: door-rework-plan
-description: "Door rework (Seq. 9-5 and the Spirit World): plan written and approved 22.12.2026; phases 0-3 done; all committed, phase 3 (Seq. 7) built 23.12.2026; phases 2 and 3 played on two clients 23.12.2026; the reworked Two Faces not yet"
+description: "Door rework (Seq. 9-5 and the Spirit World): plan written and approved 22.12.2026; phases 0-4 done; phase 4 (Seq. 6) built 23.12.2026; phases 2 and 3 played on two clients 23.12.2026; phase 4 too; the reworked Two Faces not confirmed"
 metadata:
   node_type: memory
   type: project
@@ -23,7 +23,9 @@ the same day ([[in-game-verification-with-two-clients]]): all of it works.
 Phase 2 (Seq. 8) was asked for and built the same evening on the same branch; the user played it once and had the flash and the grease changed; replayed with phase 3 on 23.12.2026, no complaints. 
 Phase 3 (Seq. 7, the ball, the star, the scars) was asked for and built on 23.12.2026, checked by frames, vanilla and Iris, and played on two clients the same day: "almost all good".
 The one objection was that Two Faces had nothing to hold an already masked person against; it now takes the second face from those the
-Astrologer has met (built the same day, not played yet). Phase 4 (Seq. 6) only when asked.
+Astrologer has met (built the same day, not played yet). Phase 4 (Seq. 6, patterns, pages, the notebook ring) was asked for and built on 23.12.2026, checked by frames, vanilla and Iris, and played on two clients the same day:
+"all super" but the closing of the sheet, which was rebuilt as bending paper (stiff halves turning edge-on were rejected).
+Phase 5 only when asked.
 Making the peephole a wheel mode instead of a crouch was offered and not taken up. What was decided on the way is in the plan's «Журнал».
 
 The user rejected the first Spirit World look (pixel squares, sharp-edged sheets) the same day: it must be rendered like the Mind World's
