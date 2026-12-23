@@ -1,11 +1,13 @@
 {
   "type": "mysteries_above:mind_world",
   "generator": {
-    "type": "minecraft:noise",
-    "settings": "mysteries_above:mind_world",
-    "biome_source": {
-      "type": "minecraft:fixed",
-      "biome": "mysteries_above:mind_world"
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "mysteries_above:mind_world",
+      "features": false,
+      "lakes": false,
+      "layers": [],
+      "structure_overrides": []
     }
   }
 }
