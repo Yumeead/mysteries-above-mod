@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.justiciar
 
+import me.vangoo.mysteries.pathways.door.Notebook
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.ability.runtime.AbilityServices
@@ -65,7 +66,8 @@ object Prohibitions {
      * under a Prohibition of teleportation. The cast is refused before it costs anything, and counts as a breach.
      */
     fun forbids(caster: ServerPlayer, ability: AbilityIdentity): Boolean {
-        return ability.id in TELEPORTING && bars(caster, ability)
+        // Off a Scribe's page it is the same power and the same breach.
+        return Notebook.source(ability.id) in TELEPORTING && bars(caster, ability)
     }
 
     /**
