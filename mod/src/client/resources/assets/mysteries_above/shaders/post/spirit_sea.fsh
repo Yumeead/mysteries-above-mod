@@ -17,7 +17,8 @@ in vec2 texCoord;
 layout(std140) uniform SpiritSkyConfig {
     mat4 Unproject;  // from the screen to a place relative to the eye
     vec4 Eye;        // xyz where the eye is, w seconds
-    vec4 Mist;       // x how the depth is kept: 0 there is none, 1 from 0 to 1, 2 from -1 to 1
+    vec4 Mist;       // x how the depth is kept: 0 there is none, 1 from 0 to 1, 2 from -1 to 1; y how long the eye has hung still, 0 to 1;
+                     // z how far the sea has let go of one, 0 to 1: its lights go out from the farthest to the nearest
 };
 
 out vec4 fragColor;
@@ -58,6 +59,7 @@ vec3 tint(int family, float h, float region) {
 }
 
 vec3 curtains(vec3 dir, float until) {
+    float reach = FAR * pow(0.03, Mist.z);
     float time = Eye.w;
     float level = sqrt(max(1.0 - dir.y * dir.y, 0.0));
     float growth = log(FAR / NEAR) / float(STEPS);
@@ -66,11 +68,11 @@ vec3 curtains(vec3 dir, float until) {
     vec3 sum = vec3(0.0);
     for (int i = 0; i < STEPS; i++) {
         float dist = NEAR * exp(growth * (float(i) + jitter));
-        if (dist > until) break;
+        if (dist > until || dist > reach) break;
         float stride = dist * growth;
         vec3 at = Eye.xyz + dir * dist;
         // Close by it is only air, far off the lights sink into one another and away.
-        float seen = stride * exp(-dist / 620.0) * smoothstep(4.0, 40.0, dist);
+        float seen = stride * exp(-dist / 620.0) * smoothstep(4.0, 40.0, dist) * (Mist.z > 0.0 ? 1.0 - smoothstep(0.4 * reach, reach, dist) : 1.0);
         for (int family = 0; family < 2; family++) {
             vec2 p = at.xz / REPEAT;
             if (family == 1) p = vec2(p.y + 0.61, -p.x - 0.37);
@@ -96,9 +98,11 @@ vec3 curtains(vec3 dir, float until) {
     return sum * GAIN;
 }
 
-// Not a post but a curtain of its own, too far to come any nearer: it wavers, and rays run up beside it.
+// Not a post but a curtain of its own, too far to come any nearer: it wavers, and rays run up beside it. To one who
+// stops it turns its broad side: it opens out and brightens.
 vec3 bearings(vec3 dir) {
     vec3 sum = vec3(0.0);
+    float turned = smoothstep(0.0, 1.0, Mist.y);
     for (int i = 0; i < 7; i++) {
         vec3 w = normalize(WAY[i]);
         float on = dot(dir, w);
@@ -109,8 +113,8 @@ vec3 bearings(vec3 dir) {
         x += (texture(Noise, vec2(y * 0.13 + n * 0.17, n * 0.31 + Eye.w * 0.002)).g - 0.5) * 0.10;
         float rays = texture(Noise, vec2(x * 0.9 + n * 0.2, y * 0.03 + Eye.w * 0.004 + n * 0.1)).b;
         float reach = (1.0 - smoothstep(0.10, 0.75, abs(y))) * smoothstep(0.2, 0.5, on);
-        float core = x / 0.018;
-        sum += HUE[i] * reach * (exp(-core * core) * 0.60 + exp(-abs(x) * 15.0) * (0.35 + 0.50 * rays));
+        float core = x / (0.018 + 0.016 * turned);
+        sum += HUE[i] * reach * (exp(-core * core) * (0.60 + 0.15 * turned) + exp(-abs(x) * (15.0 - 6.5 * turned)) * (0.35 + (0.50 + 0.30 * turned) * rays));
     }
     return sum;
 }
@@ -134,7 +138,8 @@ void main() {
         }
     }
     vec3 deep = mix(vec3(0.030, 0.022, 0.085), vec3(0.016, 0.030, 0.075), dir.y * 0.5 + 0.5);
-    vec3 sea = deep + soften(curtains(dir, FAR) + bearings(dir));
+    deep *= 1.0 - 0.6 * Mist.z;
+    vec3 sea = deep + soften(curtains(dir, FAR) + bearings(dir) * (1.0 - smoothstep(0.0, 0.55, Mist.z)));
     // The night is a few shades of one colour: without this they show as bands.
     sea += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
     // The picture for a shader pack: a pack sinks the dim end of what shines into black, so it is lifted beforehand.

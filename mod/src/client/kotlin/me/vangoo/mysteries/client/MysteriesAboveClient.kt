@@ -23,6 +23,7 @@ import me.vangoo.mysteries.client.render.SunEyesLayer
 import me.vangoo.mysteries.client.render.SpiritLightParticle
 import me.vangoo.mysteries.client.render.SpiritMoteParticle
 import me.vangoo.mysteries.client.render.MindMoteParticle
+import me.vangoo.mysteries.client.render.SpiritBodies
 import me.vangoo.mysteries.client.render.SpiritThreads
 import me.vangoo.mysteries.client.render.WorldEffects
 import me.vangoo.mysteries.client.hud.DangerArrows
@@ -80,6 +81,8 @@ object MysteriesAboveClient : ClientModInitializer {
 
         // A power that did not come, and the light of one that did: both are drawn here, by this client alone.
         ModChannels.HINT.receiveOnClient { payload, _ -> HintHud.accept(payload) }
+        ModChannels.SPIRIT_VILLAGE.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.SpiritVisions.accept(payload) }
+        ModChannels.SPIRIT_MARK.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.SpiritVisions.accept(payload) }
         ModChannels.DANGER.receiveOnClient { payload, _ -> DangerArrows.accept(payload) }
         ModChannels.DOSSIERS.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientDossiers.accept(payload) }
         ModChannels.RECOLLECTIONS.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientMemory.accept(payload) }
@@ -101,6 +104,7 @@ object MysteriesAboveClient : ClientModInitializer {
             DangerArrows.tick()
             WorldEffects.tick()
             me.vangoo.mysteries.client.render.DreamThread.tick()
+            me.vangoo.mysteries.client.render.SpiritVisions.tick()
         }
 
         // A mote's motion and fade are the client's: the server only sends "where and what colour".
@@ -138,6 +142,7 @@ object MysteriesAboveClient : ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.SIREN) { BbModelRenderer(it, "tyrant_siren_5", size = 1.6f) }
         EntityRendererRegistry.register(ModEntities.ANCIENT_WRAITH) { BbModelRenderer(it, "fool_ancient_wraith_5") }
         EntityRendererRegistry.register(ModEntities.THOUSAND_FACED_HUNTER) { BbModelRenderer(it, "fool_thousand_faced_hunter_6") }
+        EntityRendererRegistry.register(ModEntities.SPIRIT_DWELLER, ::SpiritBodies)
         // The suns of the Sun's Night Vision: one more layer on the vanilla player renderer, wide and slim alike.
         LivingEntityRenderLayerRegistrationCallback.EVENT.register { type, renderer, helper, _ ->
             // What a Visionary reads off a body: on everything built like a person, and on villagers.
@@ -166,6 +171,7 @@ object MysteriesAboveClient : ClientModInitializer {
             me.vangoo.mysteries.client.render.SkinEyes.clear()
             PuppetSkins.masks.clear()
             WorldEffects.clear()
+            me.vangoo.mysteries.client.render.SpiritVisions.clear()
         }
 
         SpiritualityHud.register()

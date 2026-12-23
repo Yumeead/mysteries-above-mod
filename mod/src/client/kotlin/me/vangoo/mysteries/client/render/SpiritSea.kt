@@ -12,6 +12,7 @@ import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.textures.FilterMode
 import com.mojang.blaze3d.textures.GpuTexture
 import com.mojang.blaze3d.textures.GpuTextureView
+import me.vangoo.mysteries.client.ClientOptions
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.world.SpiritWorld
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
@@ -86,11 +87,12 @@ object SpiritSea {
         val device = RenderSystem.getDevice()
         val ubo = buffer ?: device.createBuffer({ "Spirit sea config" }, GpuBuffer.USAGE_UNIFORM or GpuBuffer.USAGE_COPY_DST, SIZE.toLong()).also { buffer = it }
         val encoder = device.createCommandEncoder()
+        val partial = Minecraft.getInstance().deltaTracker.getGameTimeDeltaPartialTick(false)
         MemoryStack.stackPush().use { stack ->
             val data = Std140Builder.onStack(stack, SIZE)
                 .putMat4f(unproject)
-                .putVec4(eye.x.toFloat(), eye.y.toFloat(), eye.z.toFloat(), DreamLayer.seconds())
-                .putVec4(kept, 0f, 0f, 0f)
+                .putVec4(eye.x.toFloat(), eye.y.toFloat(), eye.z.toFloat(), seconds())
+                .putVec4(kept, SpiritVisions.stillness(partial), SpiritVisions.ebb(partial), 0f)
                 .get()
             encoder.writeToBuffer(ubo.slice(), data)
         }
@@ -129,6 +131,9 @@ object SpiritSea {
         sheet(RenderTypes.entityCutout(PICTURE), far, BLACK)
         sheet(RenderTypes.entityTranslucentEmissive(PICTURE), far * 0.98f, SHINE)
     }
+
+    /** The sea stands still for one whom moving things make ill. */
+    private fun seconds(): Float = if (ClientOptions.reducedMotion) 40f else DreamLayer.seconds()
 
     private object Picture : AbstractTexture() {
         fun fit(width: Int, height: Int) {

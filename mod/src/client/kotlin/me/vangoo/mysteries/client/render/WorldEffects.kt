@@ -73,6 +73,7 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(MindSigns::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(MindDragon::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(DreamLayer::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(SpiritVisions::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(DreamMiniature::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Crystal::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Stars::submit)

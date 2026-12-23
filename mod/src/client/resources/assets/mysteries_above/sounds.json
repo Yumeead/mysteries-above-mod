@@ -57,6 +57,25 @@
     ],
     "subtitle": "subtitles.mysteries_above.mind_whisper"
   },
+  "spirit_sea": {
+    "sounds": [
+      { "name": "minecraft:ambient/nether/warped_forest/ambience", "volume": 0.7, "pitch": 0.7, "stream": true }
+    ]
+  },
+  "spirit_gaze": {
+    "sounds": [
+      { "name": "minecraft:ambient/nether/crimson_forest/voom1", "volume": 1.0, "pitch": 0.6 },
+      { "name": "minecraft:ambient/nether/crimson_forest/voom2", "volume": 1.0, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.spirit_gaze"
+  },
+  "spirit_grasp": {
+    "sounds": [
+      { "name": "minecraft:ambient/nether/basalt_deltas/twist1", "volume": 1.0, "pitch": 0.7 },
+      { "name": "minecraft:ambient/nether/basalt_deltas/twist3", "volume": 1.0, "pitch": 0.7 }
+    ],
+    "subtitle": "subtitles.mysteries_above.spirit_grasp"
+  },
   "quill": {
     "sounds": [
       { "name": "minecraft:ui/cartography_table/drawmap1", "volume": 0.8, "pitch": 1.25 },
