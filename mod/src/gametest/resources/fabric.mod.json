@@ -37,6 +37,10 @@
       },
       {
         "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.DoorAstrologerGameTests"
+      },
+      {
+        "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.VisionarySpikeGameTests"
       },
       {
@@ -100,6 +104,22 @@
       {
         "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.DoorTricksVanishClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.DoorAstrologerWaryClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.DoorAstrologerScarsClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.DoorAstrologerFacesClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.DoorAstrologerStarClientGameTest"
       },
       {
         "adapter": "kotlin",
