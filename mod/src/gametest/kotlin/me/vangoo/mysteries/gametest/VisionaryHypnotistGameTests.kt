@@ -37,6 +37,7 @@ class VisionaryHypnotistGameTests {
         cast(caster, "visionary_psychic_cue")
         helper.runAfterDelay(80) {
             helper.assertTrue(villager.isSleeping, "житель не заснув")
+            helper.assertTrue(villager.y == helper.absolutePos(BlockPos(4, 1, 6)).y.toDouble(), "сплячий висить у повітрі: ${villager.y}")
             helper.assertTrue(Restraints.isRestrained(villager), "сплячий не скутий")
             villager.hurtServer(helper.level, helper.level.damageSources().playerAttack(caster), 1f)
         }

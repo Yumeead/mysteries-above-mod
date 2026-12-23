@@ -33,7 +33,7 @@ paths:
 | пакет `Mind` (`effect/Mind.kt`) | один на все: `LENS` → `MindLens`, `ECHO` → `Echoes`, прикмети, аура й наміри → `MindBody` (очі й брови — `BodyPaint`), решта → `MindSigns`, `MindDragon`, `DragonScales` |
 | `MindContest` | замах і захист цілі: `OPEN`, `MET` ×1,5, `PREPARED`, `ABOVE` на 2 Посл. |
 | `Psyche` | мітки на розумі (`FRENZY`, `AWE`, `CUE`) і `Sway`: клієнт сам веде свій ввід (`PsycheInput`) |
-| `Slumber` + `Bedless*Mixin` | сон без ліжка |
+| `Slumber` + `Bedless*Mixin` | сон без ліжка: місце сну — блок **під** тілом, інакше ваніль кладе на висоту матраца (0,69 бл.) |
 | `Alterations` | видозміна, термін у часі світу |
 | `Bubble` → `DreamLayer` | бульбашки снів |
 | `SpiritSky` + `post/spirit_sky.fsh` | Небо духовності: ніч, зорі й північне сяйво, прохід по відкритому небу після рельєфу |

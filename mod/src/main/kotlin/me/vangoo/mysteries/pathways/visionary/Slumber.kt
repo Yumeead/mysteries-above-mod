@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.visionary
 
+import net.minecraft.core.BlockPos
 import net.minecraft.world.entity.LivingEntity
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -21,10 +22,22 @@ object Slumber {
     @JvmStatic
     fun isBedless(id: UUID): Boolean = id in bodies
 
-    /** [body] lies down asleep where it stands. */
+    /** [body] lies down asleep on the ground where it stands. */
     fun fallAsleep(body: LivingEntity) {
         bodies += body.uuid
-        body.startSleeping(body.blockPosition())
+        body.startSleeping(ground(body))
+    }
+
+    /**
+     * The block [body] will lie on: the one that holds it up, or the first below it if it was in the air. Over a chasm
+     * there is none near, and it sleeps where it is. How high on that block it lies, `BedlessSleepMixin` says.
+     */
+    private fun ground(body: LivingEntity): BlockPos {
+        val level = body.level()
+        return generateSequence(body.onPos) { it.below() }.take(DROP).firstOrNull {
+            val state = level.getBlockState(it)
+            !state.fluidState.isEmpty || !state.getCollisionShape(level, it).isEmpty
+        } ?: body.blockPosition()
     }
 
     /** Wakes [body] if it still sleeps this sleep; a sleep in a real bed is left alone. */
@@ -32,4 +45,6 @@ object Slumber {
         if (!bodies.remove(body.uuid)) return
         if (body.isSleeping) body.stopSleeping()
     }
+
+    private const val DROP = 16
 }
