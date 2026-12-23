@@ -60,7 +60,7 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Strands::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(SpiritThreads::submit)
         // Bent air reads the frame's colour once the solid entities are in it; it is drawn with the translucent ones.
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || MindDragon.bending || Echoes.bending || Doors.bending || Peepholes.bending || Tricks.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || MindDragon.bending || Echoes.bending || Doors.bending || Peepholes.bending || Tricks.bending || Crystal.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
         LevelRenderEvents.COLLECT_SUBMITS.register(AirShots::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Pendulums::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Edicts::submit)
@@ -74,7 +74,9 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(MindDragon::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(DreamLayer::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(DreamMiniature::submit)
-        LevelRenderEvents.COLLECT_SUBMITS.register(DoorSpike::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Crystal::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Stars::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Rents::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Tricks::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Cloth::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(TrickFog::submit)
@@ -112,6 +114,10 @@ object WorldEffects : HudElement {
                 WorldEffectPayload.Trick.Kind.FOG, WorldEffectPayload.Trick.Kind.SCATTER -> TrickFog.accept(payload)
                 else -> Tricks.accept(payload)
             }
+            is WorldEffectPayload.Ball -> Crystal.accept(payload)
+            is WorldEffectPayload.Omen -> Crystal.accept(payload)
+            is WorldEffectPayload.Star -> Stars.accept(payload)
+            is WorldEffectPayload.Scars -> Rents.accept(payload)
             is WorldEffectPayload.Current -> Tricks.accept(payload)
             is WorldEffectPayload.Mind -> when (payload.kind) {
                 WorldEffectPayload.Mind.Kind.LENS -> MindLens.accept(payload)
@@ -160,7 +166,9 @@ object WorldEffects : HudElement {
         MindDragon.tick()
         DreamLayer.tick()
         DreamMiniature.tick()
-        DoorSpike.tick()
+        Crystal.tick()
+        Stars.tick()
+        Rents.tick()
         Tricks.tick()
         Cloth.tick()
         TrickFog.tick()
@@ -189,6 +197,10 @@ object WorldEffects : HudElement {
         MindBody.clear()
         MindDragon.clear()
         DragonScales.clear()
+        DreamMiniature.clear()
+        Crystal.clear()
+        Stars.clear()
+        Rents.clear()
         Tricks.clear()
         Cloth.clear()
         TrickFog.clear()

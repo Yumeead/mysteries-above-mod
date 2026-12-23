@@ -1,6 +1,5 @@
 package me.vangoo.mysteries.gametest
 
-import me.vangoo.mysteries.client.render.DoorSpike
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.world.SpiritWorld
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -98,25 +97,6 @@ abstract class DoorSpike_(private val parts: String) : FabricClientGameTest {
             server.runCommand("gamemode creative @a")
             }
 
-            if ('g' in parts) {
-            // (g) The star: by night, by day, behind a wall, against the clouds.
-            context.runOnClient<Throwable> { DoorSpike.star = Vec3(0.12, 0.42, 1.0) }
-            stand(-50.5, 0.0, 0.5, 0f, -18f, 15)
-            context.takeScreenshot("door-spike-g1-star-night")
-            server.runCommand("time set noon")
-            context.waitTicks(20)
-            context.takeScreenshot("door-spike-g2-star-day")
-            server.on { srv, _ -> for (x in -4..4) for (y in 0..7) srv.overworld().setBlockAndUpdate(o.offset(-51 + x, y, 6), Blocks.STONE.defaultBlockState()) }
-            context.waitTicks(20)
-            context.takeScreenshot("door-spike-g3-star-hidden")
-            server.on { _, me -> me.abilities.flying = true; me.onUpdateAbilities() }
-            stand(-50.5, 330.0, 20.5, 0f, 50f, 20)
-            context.runOnClient<Throwable> { DoorSpike.star = Vec3(0.0, -1.0, 0.9) }
-            context.waitTicks(15)
-            context.takeScreenshot("door-spike-g4-star-clouds")
-            context.runOnClient<Throwable> { DoorSpike.star = null }
-            }
-
             if ('b' in parts) {
             // (b) The Spirit World: no ground, the sea on every side, an island of real blocks to measure it by.
             server.runCommand("gamemode creative @a")
@@ -166,7 +146,7 @@ abstract class DoorSpike_(private val parts: String) : FabricClientGameTest {
         runOnServer<Throwable> { srv -> block(srv, srv.playerList.players.first()) }
 }
 
-class DoorSpikeRestClientGameTest : DoorSpike_("aeg")
+class DoorSpikeRestClientGameTest : DoorSpike_("ae")
 class DoorSpikeSeaClientGameTest : DoorSpike_("b")
 
 /** Spike (f), in a world of its own: run with `-Ponly=doorvillages`. */

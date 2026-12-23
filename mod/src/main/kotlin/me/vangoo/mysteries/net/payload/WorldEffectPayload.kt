@@ -6,11 +6,17 @@ import net.minecraft.core.BlockPos
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentSerialization
+import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.codec.StreamDecoder
 import net.minecraft.network.codec.StreamMemberEncoder
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.world.item.component.ResolvableProfile
 import net.minecraft.world.phys.Vec3
+import java.util.Optional
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Server → client: a shape of light the client builds itself.
@@ -62,8 +68,11 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         val end: DoorEnd = DoorEnd.GLOW,
     ) : WorldEffectPayload
 
-    /** Somebody has just gone through the door standing at [footing]: its leaves are dragged along and shudder. */
-    data class Jolt(val footing: Vec3) : WorldEffectPayload
+    /**
+     * Somebody has just gone through the door standing at [footing]: its leaves are dragged along and shudder. When it is
+     * [wary], nobody has: the door itself feels what waits beyond it, and its rim reddens and its leaves tremble until it shuts.
+     */
+    data class Jolt(val footing: Vec3, val wary: Boolean = false) : WorldEffectPayload
 
     /**
      * A door the size of a palm, its middle at [at] on a surface, opening along [into] (a unit vector). [kind] says
@@ -594,6 +603,118 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         }
     }
 
+    /**
+     * The Astrologer's crystal ball (Door, Seq. 7), hung at [at] before the eyes of [owner] for at most [ticks]. Everyone near
+     * sees the ball and the dust of stars in it; the [marks], stars that mean something, are sent to the owner alone.
+     */
+    data class Ball(val owner: Int, val at: Vec3, val marks: List<Mark>, val ticks: Int) : WorldEffectPayload {
+
+        /** One star: what it stands for, its colour, and whose [face] it turns into when looked at. */
+        class Mark(val kind: Kind, val color: Int, val face: ResolvableProfile? = null) {
+            enum class Kind { PERSON, DEATH, BED }
+        }
+
+        companion object {
+            const val MAX_MARKS = 12
+            const val RADIUS = 0.5
+
+            /** Ticks for the dark to gather, and then for the glass to close over it. */
+            const val GATHER = 8
+            const val GLASS = 14
+
+            /** How long a star is looked at before the ball takes it for the answer. */
+            const val DWELL = 20
+
+            private const val SPREAD = 0.32
+            private const val DRIFT = 0.004
+            private const val GOLDEN = 2.399963
+
+            /** How far off a star the eye may be and still be looking at it (cosine, about four and a half degrees). */
+            private const val NEAR = 0.9969
+
+            /**
+             * Where star [index] of [count] stands in the ball at [at] for an [eye] looking into it, at [age] ticks. Both sides
+             * ask it: the client draws the star there, the server finds which of them is being looked at.
+             */
+            fun spot(at: Vec3, eye: Vec3, index: Int, count: Int, age: Float): Vec3 {
+                val toward = eye.subtract(at).normalize()
+                val right = Vec3(toward.z, 0.0, -toward.x).let { if (it.lengthSqr() < 1e-6) Vec3(1.0, 0.0, 0.0) else it.normalize() }
+                val up = toward.cross(right)
+                val r = SPREAD * sqrt((index + 0.5) / count)
+                val a = index * GOLDEN + age * DRIFT
+                return at.add(right.scale(cos(a) * r)).add(up.scale(sin(a) * r)).add(toward.scale(0.12))
+            }
+
+            /** Which star an [eye] looking along [look] is on, or -1. */
+            fun gazed(at: Vec3, eye: Vec3, look: Vec3, count: Int, age: Float): Int {
+                var best = -1
+                var closest = NEAR
+                for (i in 0 until count) {
+                    val cos = spot(at, eye, i, count, age).subtract(eye).normalize().dot(look)
+                    if (cos > closest) { closest = cos; best = i }
+                }
+                return best
+            }
+        }
+    }
+
+    /** What happens in the ball of [owner]. [value] is a star's index or a body's id, whichever [kind] speaks of. */
+    data class Omen(val owner: Int, val kind: Kind, val value: Int = 0) : WorldEffectPayload {
+        enum class Kind {
+            /** Star [value] was looked at long enough: the rest go out. */
+            CHOSEN,
+
+            /** Nothing answers but fog. */
+            FOG,
+
+            /** The likeness of body [value] falls into the ball: the first of two, or the second. */
+            FIRST, SECOND,
+
+            /** The first likeness is still there from the last time. */
+            KEPT,
+
+            /** The two likenesses close into one person, or part. */
+            SAME, OTHERS,
+
+            /** The glass cracks and goes out. */
+            CRACK,
+        }
+    }
+
+    /**
+     * A star in one player's own sky, standing over what it was asked for: [way] is only a direction, for a place is never
+     * told in numbers. Sent anew as the target moves. It rises out of [from], the ball it was seen in.
+     */
+    data class Star(val way: Vec3, val color: Int, val kind: Kind, val from: Vec3 = Vec3.ZERO) : WorldEffectPayload {
+        enum class Kind {
+            RISE, STAND,
+
+            /** It comes off the sky and is gone. */
+            FALL,
+
+            /** It never rises: what it was asked for is in another world, and it sinks into the ground. */
+            SINK,
+        }
+    }
+
+    /** Scars where somebody passed through space, for the one who sees them ([scars] are added; none — all are forgotten). */
+    data class Scars(val scars: List<Scar>) : WorldEffectPayload {
+
+        /**
+         * One scar at [at] (on the floor), its plane square to [yaw], [age] ticks old. [arrival]: they came out here, and
+         * did not leave from here. Who passed is a [face], or else a [body] of some kind of creature (a registry id).
+         */
+        class Scar(
+            val at: Vec3, val yaw: Float, val color: Int, val age: Int, val arrival: Boolean,
+            val face: ResolvableProfile?, val body: Int,
+        )
+
+        companion object {
+            const val MAX_SCARS = 32
+            const val LIFE_TICKS = 6000
+        }
+    }
+
     companion object {
 
         const val NO_ANCHOR = -1
@@ -662,6 +783,45 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                         is Jolt -> {
                             buf.writeByte(JOLT)
                             Vec3.STREAM_CODEC.encode(buf, payload.footing)
+                            buf.writeBoolean(payload.wary)
+                        }
+                        is Ball -> {
+                            buf.writeByte(BALL)
+                            buf.writeVarInt(payload.owner)
+                            Vec3.STREAM_CODEC.encode(buf, payload.at)
+                            buf.writeVarInt(payload.ticks)
+                            buf.writeVarInt(payload.marks.size)
+                            for (mark in payload.marks) {
+                                buf.writeByte(mark.kind.ordinal)
+                                buf.writeInt(mark.color)
+                                FACE_CODEC.encode(buf, Optional.ofNullable(mark.face))
+                            }
+                        }
+                        is Omen -> {
+                            buf.writeByte(OMEN)
+                            buf.writeVarInt(payload.owner)
+                            buf.writeByte(payload.kind.ordinal)
+                            buf.writeVarInt(payload.value)
+                        }
+                        is Star -> {
+                            buf.writeByte(STAR)
+                            Vec3.STREAM_CODEC.encode(buf, payload.way)
+                            buf.writeInt(payload.color)
+                            buf.writeByte(payload.kind.ordinal)
+                            Vec3.STREAM_CODEC.encode(buf, payload.from)
+                        }
+                        is Scars -> {
+                            buf.writeByte(SCARS)
+                            buf.writeVarInt(payload.scars.size)
+                            for (scar in payload.scars) {
+                                Vec3.STREAM_CODEC.encode(buf, scar.at)
+                                buf.writeFloat(scar.yaw)
+                                buf.writeInt(scar.color)
+                                buf.writeVarInt(scar.age)
+                                buf.writeBoolean(scar.arrival)
+                                FACE_CODEC.encode(buf, Optional.ofNullable(scar.face))
+                                buf.writeVarInt(scar.body)
+                            }
                         }
                         is Peephole -> {
                             buf.writeByte(PEEPHOLE)
@@ -824,7 +984,7 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                                 buf.readInt(), buf.readInt(),
                                 DoorEnd.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідомий кінець коридору"))
                         }
-                        JOLT -> Jolt(Vec3.STREAM_CODEC.decode(buf))
+                        JOLT -> Jolt(Vec3.STREAM_CODEC.decode(buf), buf.readBoolean())
                         PEEPHOLE -> {
                             val at = Vec3.STREAM_CODEC.decode(buf)
                             val into = Vec3.STREAM_CODEC.decode(buf).let { if (it.lengthSqr() < 1e-6) Vec3(0.0, 0.0, 1.0) else it.normalize() }
@@ -933,6 +1093,39 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                             }
                             Current(entity, points, parents)
                         }
+                        BALL -> {
+                            val owner = buf.readVarInt()
+                            val at = Vec3.STREAM_CODEC.decode(buf)
+                            val ticks = buf.readVarInt().coerceIn(1, MAX_LAW_TICKS)
+                            val size = buf.readVarInt()
+                            if (size !in 0..Ball.MAX_MARKS) throw DecoderException("Забагато зір у кулі: $size")
+                            Ball(owner, at, List(size) {
+                                val kind = Ball.Mark.Kind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідома зоря")
+                                Ball.Mark(kind, buf.readInt(), FACE_CODEC.decode(buf).orElse(null))
+                            }, ticks)
+                        }
+                        OMEN -> {
+                            val owner = buf.readVarInt()
+                            val kind = Omen.Kind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідоме знамення")
+                            Omen(owner, kind, buf.readVarInt())
+                        }
+                        STAR -> {
+                            val way = Vec3.STREAM_CODEC.decode(buf).let { if (it.lengthSqr() < 1e-6) Vec3(0.0, 1.0, 0.0) else it.normalize() }
+                            val color = buf.readInt()
+                            val kind = Star.Kind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідома зоря")
+                            Star(way, color, kind, Vec3.STREAM_CODEC.decode(buf))
+                        }
+                        SCARS -> {
+                            val size = buf.readVarInt()
+                            if (size !in 0..Scars.MAX_SCARS) throw DecoderException("Забагато шрамів: $size")
+                            Scars(List(size) {
+                                Scars.Scar(
+                                    Vec3.STREAM_CODEC.decode(buf), buf.readFloat(), buf.readInt(),
+                                    buf.readVarInt().coerceIn(0, Scars.LIFE_TICKS), buf.readBoolean(),
+                                    FACE_CODEC.decode(buf).orElse(null), buf.readVarInt(),
+                                )
+                            })
+                        }
                         else -> throw DecoderException("Невідома форма світла: $tag")
                     }
                 },
@@ -963,6 +1156,12 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         private const val PEEPHOLE = 22
         private const val TRICK = 23
         private const val CURRENT = 24
+        private const val BALL = 25
+        private const val OMEN = 26
+        private const val STAR = 27
+        private const val SCARS = 28
+
+        private val FACE_CODEC = ByteBufCodecs.optional(ResolvableProfile.STREAM_CODEC)
 
         /** The widest a Sheriff's square may reach out from its centre. */
         const val MAX_JURISDICTION = 256

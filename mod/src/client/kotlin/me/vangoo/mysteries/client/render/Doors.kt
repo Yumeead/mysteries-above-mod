@@ -95,6 +95,10 @@ object Doors {
         val hold = payload.holdTicks
         /** The age at which somebody last went through. */
         var jolted = NEVER
+        /** The age at which it felt what is beyond it; from then on it is afraid. */
+        var waryAt = NEVER
+        /** How far it has reddened with it, 0 → 1. */
+        val fear get() = if (waryAt == NEVER) 0f else clamp((tick - waryAt) / FEAR_TICKS)
         /** What the dust is made of, found with the panels; `null` — there is nothing to raise it from. */
         var dust: Dust? = null
         var looked = false
@@ -141,6 +145,8 @@ object Doors {
             scar = if (t > 0 && kind.scar > 0) clamp(t / kind.scar) else 0f
             // Whoever goes through drags the leaves after them, and they swing back and forth till they are still.
             if (swing > 0f && jolted != NEVER) swing = (swing * (1 - JOLT * lean)).coerceIn(0.05f, 1.1f)
+            // Afraid, they shiver on their hinges: small and quick, never quite the same twice.
+            if (swing > 0f && fear > 0f) swing = (swing * (1 - TREMBLE * fear * (0.5f + 0.5f * sin(age * 2.3f)) * (0.6f + 0.4f * sin(age * 0.71f)))).coerceIn(0.05f, 1.1f)
         }
     }
 
@@ -181,7 +187,9 @@ object Doors {
     }
 
     fun accept(payload: WorldEffectPayload.Jolt) {
-        for (door in doors) if (door.footing.distanceToSqr(payload.footing) < 0.01) door.jolted = door.age.toFloat()
+        for (door in doors) if (door.footing.distanceToSqr(payload.footing) < 0.01) {
+            if (payload.wary) door.waryAt = door.age.toFloat() else door.jolted = door.age.toFloat()
+        }
     }
 
     /** Whether the air is bent round any door: the frame's colour must be copied for it. */
@@ -406,13 +414,15 @@ object Doors {
     private fun rim(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, door: Door) {
         if (door.width <= 0f) return
         val tip = if (door.drawn < 1f) door.tip else NO_TIP
+        val fear = door.fear
+        val palette = if (fear <= 0f) door.palette else IntArray(SHADES) { blend(door.palette[it], FEAR[it * FEAR.size / SHADES], fear) }
         for (side in 0..1) {
             for ((pixels, alpha) in arrayOf(RIM[side] to door.rimAlpha, HALO[side] to door.rimAlpha * HALO_ALPHA)) {
                 val count = pixels.size / 2
                 val last = minOf(count, (door.drawn * count + 0.999f).toInt())
                 // Struck by the iron, the crack goes out behind it.
                 val barred = if (door.kind == DoorKind.RUSTED) clamp(1 - (door.tick - door.kind.opened) / RUST_DIM) else 1f
-                if (barred > 0f) outline(pose, buffer, camera, door, pixels, (door.scar * count).toInt(), last, door.width, alpha * barred, door.palette, door.tick, tip)
+                if (barred > 0f) outline(pose, buffer, camera, door, pixels, (door.scar * count).toInt(), last, door.width, alpha * barred, palette, door.tick, tip)
             }
         }
     }
@@ -470,7 +480,7 @@ object Doors {
             val x1 = swungX(c, e1, cos) * w
             val o0 = swungOut(c, e0, sin) * w
             val o1 = swungOut(c, e1, sin) * w
-            glow(pose, buffer, argb(door.pane, alpha), door, camera, x0, 0f, o0, x1, 0f, o1, x1, top, o1, x0, top, o0)
+            glow(pose, buffer, argb(blend(door.pane, FEAR_PANE, door.fear), alpha), door, camera, x0, 0f, o0, x1, 0f, o1, x1, top, o1, x0, top, o0)
         }
     }
 
@@ -893,6 +903,11 @@ object Doors {
     /** Someone going through: how far the leaves are dragged to, how fast they shake, how soon they are still. */
     private const val JOLT = 0.34f
     private const val JOLT_SPEED = 1.15f
+    private const val TREMBLE = 0.2f
+    private const val FEAR_TICKS = 7f
+    /** What a door's rim turns to when death or an enemy is beyond it, from the threshold up. */
+    private val FEAR = intArrayOf(0x8E1420, 0xC4202A, 0xF03A34, 0xFF6A52)
+    private const val FEAR_PANE = 0xFF9484
     private const val JOLT_FADE = 5f
     /** The bent air: how far off the plane, and how many ticks its clock takes to come round. */
     private const val AIR_LIFT = 0.005f
