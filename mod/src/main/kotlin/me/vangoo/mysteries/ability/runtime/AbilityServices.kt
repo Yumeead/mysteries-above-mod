@@ -11,7 +11,9 @@ import net.minecraft.network.chat.Component
 import me.vangoo.mysteries.event.AbilityCast
 import me.vangoo.mysteries.event.Commotion
 import me.vangoo.mysteries.event.EvidenceLog
+import me.vangoo.mysteries.event.CreatureCast
 import me.vangoo.mysteries.ability.Potency
+import me.vangoo.mysteries.pathways.whitetower.Scenes
 import me.vangoo.mysteries.event.GameEvent
 import me.vangoo.mysteries.event.GameEventBridge
 import me.vangoo.mysteries.event.IncomingDamage
@@ -128,6 +130,7 @@ object AbilityServices {
         // Traces of what people do: the Cryptologist reads them, and a Beyonder's own work is
         // one of the kinds, so the record is fed from the same sink as the bus.
         EvidenceLog.install { scheduler.tick }
+        Scenes.install { scheduler.tick }
         Potency.install()
 
         // One mod tick: the scheduler first (sessions wake up), then the passives' tick.
@@ -136,6 +139,7 @@ object AbilityServices {
 
         ServerTickEvents.END_SERVER_TICK.register { s ->
             scheduler.advance()
+            Scenes.tick(s)
             passives.tick(scheduler.tick)
             // Spirituality regenerates once a second — the regeneration rates are stated in
             // exactly those units (`SpiritualityCalculator.REGEN_RATES` — points per second).
@@ -222,6 +226,8 @@ object AbilityServices {
      */
     private fun publish(event: GameEvent) {
         if (event is AbilityCast) EvidenceLog.record(event)
+        if (event is AbilityCast) Scenes.record(event)
+        if (event is CreatureCast) Scenes.record(event)
         if (event is Commotion) Diversions.record(event)
         if (event is Teleported) Passages.record(event)
         if (event is IncomingDamage) {
@@ -260,6 +266,7 @@ object AbilityServices {
     private fun reset() {
         GameEventBridge.reset()
         EvidenceLog.reset()
+        Scenes.reset()
         Passages.reset()
         Patterns.reset()
         RecentDamageLedger.reset()

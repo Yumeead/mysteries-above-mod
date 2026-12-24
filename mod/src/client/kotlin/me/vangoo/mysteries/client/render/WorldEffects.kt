@@ -85,6 +85,8 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Cloth::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(TrickFog::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(TowerSpike::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(SceneSpike::submit)
+        SceneSpike.install()
         HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, modId("tricks"), Tricks)
         HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, modId("steps"), Steps)
         MindLens.register()
@@ -158,6 +160,7 @@ object WorldEffects : HudElement {
         if (Minecraft.getInstance().isPaused) return
         beams.removeAll { beam -> ++beam.age >= beam.ticks + BEAM_FADE_TICKS }
         TowerSpike.tick()
+        SceneSpike.tick()
         Doors.tick()
         Peepholes.tick()
         Paper.tick()
@@ -195,6 +198,7 @@ object WorldEffects : HudElement {
     fun clear() {
         beams.clear()
         TowerSpike.clear()
+        SceneSpike.clear()
         Doors.clear()
         Peepholes.clear()
         Paper.clear()

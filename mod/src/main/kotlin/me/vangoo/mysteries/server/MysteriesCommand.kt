@@ -90,6 +90,12 @@ object MysteriesCommand {
                         Commands.argument("scale", IntegerArgumentType.integer(0, 100)).forPlayers(::sanity),
                     ),
                 )
+                // Phase 0 of the White Tower plan: the last minute round the caller, played by plaster casts. Again: it goes.
+                .then(Commands.literal("scene").requires(OPERATOR).executes { context ->
+                    val player = context.source.playerOrException
+                    me.vangoo.mysteries.net.ModChannels.SCENE.sendTo(player, me.vangoo.mysteries.pathways.whitetower.Scenes.payload(player.level(), player.position(), 14.0, 1200, player.uuid))
+                    1
+                })
                 .then(Commands.literal("forget").requires(OPERATOR).forPlayers(::forget))
                 .then(
                     Commands.literal("creature").requires(OPERATOR).then(

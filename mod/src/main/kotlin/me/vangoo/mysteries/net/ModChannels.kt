@@ -20,6 +20,7 @@ import me.vangoo.mysteries.net.payload.SpiritVillagePayload
 import me.vangoo.mysteries.net.payload.ThreadSightPayload
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import me.vangoo.mysteries.net.payload.MiniaturePayload
+import me.vangoo.mysteries.net.payload.ScenePayload
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
@@ -102,6 +103,13 @@ object ModChannels {
     /** A home seen in a dream, as a snow globe over the dreamer's head: Telepathy, to the reader alone. */
     val MINIATURE: ClientboundChannel<MiniaturePayload> =
         clientbound(MiniaturePayload.TYPE, MiniaturePayload.CODEC)
+
+
+
+
+    /** What happened at a place, for the Detective to walk through. */
+    val SCENE: ClientboundChannel<ScenePayload> =
+        clientbound(ScenePayload.TYPE, ScenePayload.CODEC)
 
     /** What one steers by in the Spirit World: the projection of a real village, once as one flies near it… */
     val SPIRIT_VILLAGE: ClientboundChannel<SpiritVillagePayload> =
