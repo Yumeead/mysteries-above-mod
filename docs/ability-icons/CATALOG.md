@@ -76,14 +76,14 @@
 | `door_decrypt_patterns` — Розшифрування патернів | Розділені уламки чужого магічного сліду складаються у зрозумілу геометричну фігуру. | Door | [DecryptPatterns](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/DecryptPatterns.kt) |
 | `door_divination_arts` — Астрологія | Кристалічний маятник над точкою пошуку; тонкий відблиск указує знайдений напрямок. | Door | [DivinationArts](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/DivinationArts.kt) |
 | `door_invisible_hand` — Спритні руки | Пальці без руки тримають золоту монету. | Door | [SleightOfHand](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/SleightOfHand.kt) |
-| `door_escape_trick` — Трюк зі зникненням | Постать відскакує назад, залишаючи попереду широку завісу диму. | Door | [EscapeTrick](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/EscapeTrick.kt) |
+| `door_escape_trick` — Трюк зі зникненням | Порожній одяг із циліндром, у якому вже нікого немає, розсипається клаптями знизу; маленька постать давно деінде. | Door | [EscapeTrick](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/EscapeTrick.kt) |
 | `door_flash` — Відволікання | Різкий багатопроменевий фотоспалах і маленький силует, що зникає за ним. | Door | [Distraction](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/Distraction.kt) |
 | `door_opening` — Відкриття дверей | Товстий зріз мурованої стіни з прорізаним світлим проходом крізь її товщину. | Door | [DoorOpening](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/DoorOpening.kt) |
 | `door_physical_enhancement` — Фізичні посилення | Динамічний торс, крізь який проходять зміщені просторові площини; посилена рухливість. | Door | [Door](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/Door.kt) |
 | `door_record` — Запис здібності | Відкрита чиста сторінка приймає відбиток чужого магічного ефекту; без тексту. | Door | [Record](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/Record.kt) |
 | `door_spiritual_intuition` — Духовна інтуїція | Тонкий сигнал наближається до скроні раніше, ніж темне вістря доходить до постаті. | Door | [SpiritualIntuition](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/SpiritualIntuition.kt) |
 | `door_spiritual_vision` — Духовне бачення | Око зі світлим прозорим перерізом живого торса; видно його життєву ауру. | Door | [SpiritualVision](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/SpiritualVision.kt) |
-| `door_travellers_door` — Двері Мандрівника | Один відкритий дверний отвір, за яким простягається безмежна біла рівнина Світу Духів. | Door | [TravellersDoor](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/TravellersDoor.kt) |
+| `door_travellers_door` — Двері Мандрівника | Один відкритий дверний отвір, за яким закручується море барв Світу Духів довкола білого ока. | Door | [TravellersDoor](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/TravellersDoor.kt) |
 
 ## error
 
