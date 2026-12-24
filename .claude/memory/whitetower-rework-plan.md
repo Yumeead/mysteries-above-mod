@@ -1,6 +1,6 @@
 ---
 name: whitetower-rework-plan
-description: "White Tower rework (Seq. 9-5, plus the shared ritual system): plan approved 24.12.2026 (all of §11), phase 0 (spikes) committed, phase 1 (Reading, Library, treatises) built 24.12.2026; neither played yet; the user cares most about Seq. 5, where one builds a spell of one's own"
+description: "White Tower rework (Seq. 9-5, plus the shared ritual system): plan approved 24.12.2026 (all of §11), phase 0 (spikes) committed, phase 1 (Reading, Library, treatises) committed, phase 2 (rites for five pathways, charms) committed 24.12.2026; none played yet; the user cares most about Seq. 5, where one builds a spell of one's own"
 metadata:
   type: project
 ---
@@ -9,7 +9,8 @@ Plan: `docs/pathways/whitetower-rework-plan.md`, with a design of its own for My
 24.12.2026 from the wiki pages the user put in `docs/pathways/`, in the form of [[door-rework-plan]] and [[visionary-rework-plan]].
 
 Phase 0 was built 24.12.2026 on `spike/whitetower-phase0` and committed there (not pushed). Phase 1 was built the same day on the same branch, at the
-user's request, and waits for them to play it. The journal is in §9. Phase 5 waits for the user to play the
+user's request, and committed with their consent (not pushed). Phase 2, the rites, was built the same evening and committed at their request (not pushed); it waits
+for them to play it. The journal is in §9. Phase 5 waits for the user to play the
 workshop slice; phases 1 and 2 do not.
 
 The same day the user had Reading redone: a fact held by the gaze becomes a deed (frighten, order a drop, brace for a power, take apart, move an
