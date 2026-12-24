@@ -268,9 +268,11 @@ object Scenes {
         }.filterValues { it.isNotEmpty() }
 
     /** The last [back] ticks round [center], as the client is told them, without [asker]: a cast of oneself stands in one's own eyes. */
-    fun payload(level: ServerLevel, center: Vec3, radius: Double, back: Long, asker: UUID? = null): ScenePayload {
-        val now = clock()
-        val from = now - back
+    fun payload(level: ServerLevel, center: Vec3, radius: Double, back: Long, asker: UUID? = null): ScenePayload =
+        payload(level, center, radius, clock() - back, clock(), asker).first
+
+    /** The same for the time between [from] and [now]; beside it, whose way each of its actors is. */
+    fun payload(level: ServerLevel, center: Vec3, radius: Double, from: Long, now: Long, asker: UUID?): Pair<ScenePayload, List<UUID>> {
         val seen = passing(level, center, radius, from, now).filterKeys { it.id != asker }
             // A client reads no more than this many; in a crowd those stay who were here longest.
             .entries.sortedByDescending { it.value.size }.take(ScenePayload.MAX_ACTORS).associate { it.key to it.value }
@@ -289,10 +291,10 @@ object Scenes {
             }
             ScenePayload.Actor(track.type, Optional.ofNullable(track.face), track.things.toList(), IntArray(frames.size) { (frames[it].tick - from).toInt() }, at, rest)
         }
-        val told = near(level, center, radius).filter { it.tick >= from }.takeLast(256).map { m ->
+        val told = near(level, center, radius).filter { it.tick in from..now }.takeLast(256).map { m ->
             ScenePayload.Moment(m.kind.ordinal, (m.tick - from).toInt(), m.at, places[m.actor] ?: -1, places[m.victim] ?: -1, m.block?.let(Block::getId) ?: 0, m.item)
         }
-        return ScenePayload(center, radius.toFloat(), back.toInt(), actors, told)
+        return ScenePayload(center, radius.toFloat(), (now - from).toInt(), actors, told) to seen.keys.map { it.id }
     }
 
     fun reset() {
