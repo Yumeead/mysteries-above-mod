@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.whitetower
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import me.vangoo.mysteries.creature.Creatures
 import me.vangoo.mysteries.event.AbilityCast
 import me.vangoo.mysteries.event.CreatureCast
@@ -144,6 +145,7 @@ object Scenes {
 
     fun install(tick: () -> Long) {
         clock = tick
+        ServerTickEvents.END_SERVER_TICK.register(::tick)
         ServerEntityEvents.ENTITY_LOAD.register { entity, _ -> if (entity is LivingEntity && entity !is ServerPlayer && worthWatching(entity)) watched += entity }
         ServerEntityEvents.ENTITY_UNLOAD.register { entity, _ -> watched.remove(entity) }
         ServerLivingEntityEvents.AFTER_DAMAGE.register { victim, source, _, taken, _ -> if (taken > 0f) blow(Kind.HURT, victim, source.entity) }

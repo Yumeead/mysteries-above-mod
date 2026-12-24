@@ -1,5 +1,12 @@
 package me.vangoo.mysteries.pathways.whitetower
 
+import me.vangoo.mysteries.pathways.whitetower.arts.Arts
+import me.vangoo.mysteries.event.MobTargeting
+import me.vangoo.mysteries.event.GameEvent
+import me.vangoo.mysteries.event.CreatureCast
+import me.vangoo.mysteries.event.AbilityCast
+import me.vangoo.mysteries.ability.runtime.AbilityServices
+import me.vangoo.mysteries.ability.runtime.WorldHooks
 import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.entities.PathwayGroup
 import me.vangoo.domain.valueobjects.AbilityIdentity
@@ -23,7 +30,7 @@ import net.minecraft.network.chat.Component
  * **Filled for Seq. 9–5.** The plugin never went higher at all — not one of its twenty-two
  * pathways has a roster for Seq. 4–0. Writing those is a new game, not a port.
  */
-object WhiteTower {
+object WhiteTower : WorldHooks {
 
     const val NAME: String = "WhiteTower"
 
@@ -33,11 +40,25 @@ object WhiteTower {
         "Mysticism Magister", "Polymath", "Detective", "Student", "Reader",
     )
 
-    fun install() {
+    override fun install() {
+        Scenes.install { AbilityServices.scheduler.tick }
+        Arts.install()
         Library.install()
         Keepsakes.install()
         Unread.install()
         Insight.install()
+    }
+
+    override fun onEvent(event: GameEvent) {
+        if (event is AbilityCast) Scenes.record(event)
+        if (event is CreatureCast) Scenes.record(event)
+        // A frightened beast does not take whom it runs from for its prey.
+        if (event is MobTargeting) Insight.onTargeting(event)
+    }
+
+    override fun reset() {
+        Scenes.reset()
+        Arts.reset()
     }
 
     fun create(): Pathway = Pathway(

@@ -1,11 +1,5 @@
 package me.vangoo.mysteries.ability.runtime
 
-import me.vangoo.mysteries.item.Charms
-import me.vangoo.mysteries.pathways.common.rite.Ceremonies
-import me.vangoo.mysteries.pathways.common.rite.Hauntings
-import me.vangoo.mysteries.pathways.common.rite.RiteGifts
-import me.vangoo.mysteries.pathways.common.rite.Souls
-import me.vangoo.mysteries.pathways.door.Patterns
 import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.ability.AbilityExecutor
 import me.vangoo.mysteries.beyonder.AbilityStatePump
@@ -14,27 +8,11 @@ import me.vangoo.mysteries.beyonder.BeyonderStore
 import me.vangoo.mysteries.beyonder.TheftRegistry
 import net.minecraft.network.chat.Component
 import me.vangoo.mysteries.event.AbilityCast
-import me.vangoo.mysteries.event.Commotion
 import me.vangoo.mysteries.event.EvidenceLog
-import me.vangoo.mysteries.event.CreatureCast
 import me.vangoo.mysteries.ability.Potency
-import me.vangoo.mysteries.pathways.whitetower.Scenes
-import me.vangoo.mysteries.pathways.whitetower.arts.Arts
 import me.vangoo.mysteries.event.GameEvent
 import me.vangoo.mysteries.event.GameEventBridge
-import me.vangoo.mysteries.event.IncomingDamage
-import me.vangoo.mysteries.event.MobTargeting
-import me.vangoo.mysteries.event.Teleported
-import me.vangoo.mysteries.pathways.door.Passages
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.pathways.common.SoulWard
-import me.vangoo.mysteries.pathways.death.Death
-import me.vangoo.mysteries.pathways.death.Retinue
-import me.vangoo.mysteries.pathways.whitetower.Insight
-import me.vangoo.mysteries.pathways.fool.Marionettes
-import me.vangoo.mysteries.pathways.fool.PaperWeaponHits
-import me.vangoo.mysteries.pathways.fool.RecentDamageLedger
-import me.vangoo.mysteries.pathways.door.Diversions
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import me.vangoo.mysteries.schedule.TickScheduler
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
@@ -126,6 +104,17 @@ object AbilityServices {
         readAuxiliary = { id -> beyonders.of(id)?.let { it.sanityLoss to it.mastery } },
     )
 
+    private val hooks = ArrayList<WorldHooks>()
+
+    /**
+     * Joins a pathway's own hooks to the life of the server: installed now, told of every event, cleared when it stops.
+     * The services know no pathway by name; who joins and in what order is said by the entrypoint.
+     */
+    fun attach(part: WorldHooks) {
+        part.install()
+        hooks += part
+    }
+
     fun bootstrap() {
         ServerLifecycleEvents.SERVER_STARTING.register { server = it }
         ServerLifecycleEvents.SERVER_STOPPING.register { windDown() }
@@ -137,11 +126,7 @@ object AbilityServices {
         // Traces of what people do: the Cryptologist reads them, and a Beyonder's own work is
         // one of the kinds, so the record is fed from the same sink as the bus.
         EvidenceLog.install { scheduler.tick }
-        Scenes.install { scheduler.tick }
         Potency.install()
-        Arts.install()
-        RiteGifts.install()
-        Souls.install()
 
         // One mod tick: the scheduler first (sessions wake up), then the passives' tick.
         // The order is exactly this so that a passive sees the world after the sessions changed it.
@@ -149,7 +134,6 @@ object AbilityServices {
 
         ServerTickEvents.END_SERVER_TICK.register { s ->
             scheduler.advance()
-            Scenes.tick(s)
             passives.tick(scheduler.tick)
             // Spirituality regenerates once a second — the regeneration rates are stated in
             // exactly those units (`SpiritualityCalculator.REGEN_RATES` — points per second).
@@ -236,21 +220,7 @@ object AbilityServices {
      */
     private fun publish(event: GameEvent) {
         if (event is AbilityCast) EvidenceLog.record(event)
-        if (event is AbilityCast) Scenes.record(event)
-        if (event is CreatureCast) Scenes.record(event)
-        if (event is Commotion) Diversions.record(event)
-        if (event is Teleported) Passages.record(event)
-        if (event is IncomingDamage) {
-            RecentDamageLedger.record(event)
-            PaperWeaponHits.onDamage(event)
-        }
-        // A servant has no will: whatever it tries to pick other than its ordered victim is refused.
-        if (event is MobTargeting) Retinue.onTargeting(event)
-        // Nor does a frightened beast take whom it runs from for its prey.
-        if (event is MobTargeting) Insight.onTargeting(event)
-        // The rites of every pathway leave these behind: a day of luck, a bank of mist.
-        RiteGifts.onEvent(event)
-        Charms.onEvent(event)
+        hooks.forEach { it.onEvent(event) }
         events.publish(event)
     }
 
@@ -281,19 +251,8 @@ object AbilityServices {
     private fun reset() {
         GameEventBridge.reset()
         EvidenceLog.reset()
-        Scenes.reset()
-        Arts.reset()
-        Ceremonies.reset()
-        Hauntings.reset()
-        Souls.reset()
-        Charms.reset()
-        Passages.reset()
-        Patterns.reset()
-        RecentDamageLedger.reset()
         TheftRegistry.reset()
-        Marionettes.reset()
-        Death.reset()
-        SoulWard.reset()
+        hooks.forEach(WorldHooks::reset)
         events.clear()
         scheduling.shutdown()
         scheduler.cancelAll()

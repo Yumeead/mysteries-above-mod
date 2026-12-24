@@ -53,6 +53,9 @@ context.session {                       // key: player + this ability
 - `IncomingDamage`: число править `LivingEntityDamageMixin` у `HEAD` `hurtServer`, скасовує готовий `ALLOW_DAMAGE` Fabric.
 - `AbilityCast` публікує `AbilityExecutor` після касту, що не повернув `Failed`. Прийом істоти з полем `power` — `CreatureCast`.
 - Є ще `ProjectileLaunched`, `ProhibitionViolated`; весь список — `mysteries/event`.
+- **Що шлях тримає у світі поза здібностями** (гачки Fabric, події для всіх, стан сервера) — в одному `WorldHooks` на об'єкті шляху
+  (`install`, `onEvent`, `reset`); спільне для шляхів — `CommonHooks`. Під'єднує `AbilityServices.attach` у `MysteriesAboveMod`, порядок
+  там важить (чат, вхід гравця). У самі `AbilityServices` імен шляхів не вписувати.
 - `AbilityServices`: поля, що посилаються одне на одне, мають явні типи, інакше рекурсія виведення.
 - ⚠ Тривалі сили кінчаються на `SERVER_STOPPING` (`AbilityServices.windDown`), а не на `SERVER_STOPPED`: у закритому світі `getBlockState` чекає чанк вічно, і сервер не виходить.
 

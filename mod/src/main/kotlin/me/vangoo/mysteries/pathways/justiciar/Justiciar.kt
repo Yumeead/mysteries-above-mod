@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.justiciar
 
+import me.vangoo.mysteries.ability.runtime.WorldHooks
 import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.entities.PathwayGroup
 import me.vangoo.domain.valueobjects.AbilityIdentity
@@ -31,7 +32,7 @@ import net.minecraft.world.effect.MobEffects
  * class outright, and so does this one — a Beyonder follows exactly one pathway, so the shared
  * identity never collides with itself.
  */
-object Justiciar {
+object Justiciar : WorldHooks {
 
     const val NAME: String = "Justiciar"
 
@@ -81,4 +82,10 @@ object Justiciar {
             ),
         ),
     )
+
+    override fun install() {
+        // A Prohibition of teleportation stops a pearl or a chorus fruit before it is used.
+        Prohibitions.install()
+        Dossiers.install()
+    }
 }

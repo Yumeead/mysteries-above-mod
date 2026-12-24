@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.visionary
 
+import me.vangoo.mysteries.ability.runtime.WorldHooks
 import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.entities.PathwayGroup
 import me.vangoo.domain.valueobjects.AbilityIdentity
@@ -57,7 +58,7 @@ import net.minecraft.world.effect.MobEffects
  * shortcut) — Seq. 6 already has a public invisibility in `PsychologicalInvisibility`, and a second
  * one would have been the same power twice.
  */
-object Visionary {
+object Visionary : WorldHooks {
 
     const val NAME: String = "Visionary"
 
@@ -68,7 +69,7 @@ object Visionary {
     )
 
     /** What outlives a cast: the marks a mind carries, thoughts said in chat during Telepathy, the world noticing a hider, the Mind World's own rules, what a Dreamwalker changed in a dream, and the Memory Telepathy fills. */
-    fun install() {
+    override fun install() {
         Psyche.install()
         Cues.install()
         Alterations.install()

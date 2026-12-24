@@ -1,5 +1,8 @@
 package me.vangoo.mysteries.pathways.death
 
+import me.vangoo.mysteries.event.MobTargeting
+import me.vangoo.mysteries.event.GameEvent
+import me.vangoo.mysteries.ability.runtime.WorldHooks
 import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.entities.PathwayGroup
 import me.vangoo.domain.valueobjects.AbilityIdentity
@@ -37,7 +40,7 @@ import net.minecraft.world.effect.MobEffects
  * [DeathTraces] is kept by every death rather than by a medium's passive, and [Retinue] is kept by
  * the world's own entity saving rather than by `retinue.json`.
  */
-object Death {
+object Death : WorldHooks {
 
     const val NAME: String = Retinue.DEATH
 
@@ -122,7 +125,7 @@ object Death {
     )
 
     /** The pathway's world-level hooks. A Fabric event cannot be unregistered, so they hang once. */
-    fun install() {
+    override fun install() {
         DeathTraces.install({ AbilityServices.scheduler.tick }) { entity ->
             Spirits.isSpirit(entity) || Retinue.isServant(entity) || Spirits.EPHEMERAL in entity.entityTags() ||
                 (entity as? MarionetteEntity)?.vesselOf != null
@@ -134,7 +137,12 @@ object Death {
         InternalUnderworld.install()
     }
 
-    fun reset() {
+    /** A servant has no will: whatever it tries to pick other than its ordered victim is refused. */
+    override fun onEvent(event: GameEvent) {
+        if (event is MobTargeting) Retinue.onTargeting(event)
+    }
+
+    override fun reset() {
         DeathTraces.reset()
         Retinue.reset()
     }

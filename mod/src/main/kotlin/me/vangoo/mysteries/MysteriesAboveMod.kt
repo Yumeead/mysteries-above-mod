@@ -1,13 +1,20 @@
 package me.vangoo.mysteries
 
+import me.vangoo.mysteries.pathways.whitetower.WhiteTower
+import me.vangoo.mysteries.pathways.visionary.Visionary
+import me.vangoo.mysteries.pathways.sun.Sun
+import me.vangoo.mysteries.pathways.justiciar.Justiciar
+import me.vangoo.mysteries.pathways.fool.Fool
+import me.vangoo.mysteries.pathways.error.Error
+import me.vangoo.mysteries.pathways.door.Door
+import me.vangoo.mysteries.pathways.death.Death
+import me.vangoo.mysteries.pathways.common.CommonHooks
+import me.vangoo.mysteries.ability.Restraints
 import me.vangoo.mysteries.ability.Disguise
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.creature.Creatures
-import me.vangoo.mysteries.pathways.error.abilities.ConceptualTheft
 import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.beyonder.BeyonderStore
-import me.vangoo.mysteries.pathways.fool.abilities.PaperDolls
-import me.vangoo.mysteries.pathways.sun.Oaths
 import me.vangoo.mysteries.effect.Eyes
 import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.effect.ModSounds
@@ -18,11 +25,6 @@ import me.vangoo.mysteries.item.ModComponents
 import me.vangoo.mysteries.item.ModItems
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.pathways.ModPathways
-import me.vangoo.mysteries.pathways.death.Death
-import me.vangoo.mysteries.pathways.fool.Faces
-import me.vangoo.mysteries.pathways.fool.abilities.Dreams
-import me.vangoo.mysteries.pathways.fool.Marionettes
-import me.vangoo.mysteries.pathways.fool.PaperThrowTrigger
 import me.vangoo.mysteries.server.MysteriesCommand
 import me.vangoo.mysteries.world.Otherworlds
 import me.vangoo.mysteries.world.SpiritWorld
@@ -65,26 +67,15 @@ object MysteriesAboveMod : ModInitializer {
         Creatures.registerData()
         Creatures.install()
 
-        // Error's stolen dream refuses its owner a bed. A Fabric event cannot be unregistered,
-        // so the hook is hung once here and the theft registry decides whether it bites.
-        ConceptualTheft.install()
-
-        // Fool's "hold paper, right-click, throw" has no cast and no menu — same reasoning
-        // as ConceptualTheft above, only the registry it defers to is the Beyonder's own list.
-        PaperThrowTrigger.install()
-        PaperDolls.register()
-
-        // Fool's threads: orders and possession are not casts, so they have their own channel and
-        // their own clock rather than a place in the ability pipeline.
-        Marionettes.install()
+        // Each pathway joins with everything it keeps in the world. The order is that of the hooks, and it matters: chat goes
+        // to a bound soul, then to a worn puppet, then to a borrowed face, and only then to a telepath.
+        AbilityServices.attach(CommonHooks)
+        AbilityServices.attach(Error)
+        AbilityServices.attach(Fool)
 
         // A borrowed face is a lie told to each client separately, so a player who joins while
         // the mask is up has to be told it too — the one gap the vanilla join sequence leaves.
         Disguise.install()
-        // Who has seen whose face: the Faceless's gallery and the spirit pendulum's list of people.
-        Faces.install()
-        // A Seer's dream: where to wake lies on the player, so a quit mid-dream wakes them on the next join.
-        Dreams.install()
 
         // The worlds beyond are data in themselves, but a player who left the game inside one would
         // stay there forever: the session that could bring them back goes out together with
@@ -92,21 +83,14 @@ object MysteriesAboveMod : ModInitializer {
         Otherworlds.install()
         SpiritWorld.install()
 
-        // Death's world-level memory: every death leaves a trace, every servant is a saved mob,
-        // the Underworld gives back whoever it holds — none of that waits for a cast.
-        Death.install()
+        AbilityServices.attach(Death)
+        AbilityServices.attach(Sun)
+        AbilityServices.attach(Justiciar)
+        Restraints.install()
+        AbilityServices.attach(Door)
+        AbilityServices.attach(Visionary)
+        AbilityServices.attach(WhiteTower)
 
-        // Sun's Oaths are debts the world holds: paid by hand, broken on the wall clock.
-        Oaths.install()
-        // A Judge's Prohibition of teleportation stops a pearl or a chorus fruit before it is used.
-        me.vangoo.mysteries.pathways.justiciar.Prohibitions.install()
-        me.vangoo.mysteries.pathways.justiciar.Dossiers.install()
-        me.vangoo.mysteries.ability.Restraints.install()
-        // A peephole shows a room; it is not a way for a hand to reach into it.
-        me.vangoo.mysteries.pathways.door.abilities.Peepholes.install()
-        // A Visionary's marks on a mind are synced to that mind's own client, so the attachment is made during init.
-        me.vangoo.mysteries.pathways.visionary.Visionary.install()
-        me.vangoo.mysteries.pathways.whitetower.WhiteTower.install()
         // The suns in a Seeker's eyes are synced to every client, so both sides must know the attachment.
         Eyes.install()
 

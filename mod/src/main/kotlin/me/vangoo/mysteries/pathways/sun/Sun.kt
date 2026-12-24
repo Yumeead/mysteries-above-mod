@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.sun
 
+import me.vangoo.mysteries.ability.runtime.WorldHooks
 import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.entities.PathwayGroup
 import me.vangoo.domain.valueobjects.AbilityIdentity
@@ -35,7 +36,7 @@ import net.minecraft.world.effect.MobEffects
  *
  * **Filled for Seq. 9–5** — as much as the plugin filled.
  */
-object Sun {
+object Sun : WorldHooks {
 
     const val NAME: String = "Sun"
 
@@ -81,4 +82,7 @@ object Sun {
             5 to listOf(HolyWave()),
         ),
     )
+
+    /** Oaths are debts the world holds: paid by hand, broken on the wall clock. */
+    override fun install() = Oaths.install()
 }

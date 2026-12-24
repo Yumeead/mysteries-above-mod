@@ -1,5 +1,10 @@
 package me.vangoo.mysteries.pathways.door
 
+import me.vangoo.mysteries.pathways.door.abilities.Peepholes
+import me.vangoo.mysteries.event.Teleported
+import me.vangoo.mysteries.event.GameEvent
+import me.vangoo.mysteries.event.Commotion
+import me.vangoo.mysteries.ability.runtime.WorldHooks
 import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.entities.PathwayGroup
 import me.vangoo.domain.valueobjects.AbilityIdentity
@@ -49,7 +54,7 @@ import net.minecraft.world.effect.MobEffects
  * compass carries a coordinate the player has already earned. The same move `RitualMagic` made
  * with a real altar instead of `openChoiceMenu`.
  */
-object Door {
+object Door : WorldHooks {
 
     const val NAME: String = "Door"
 
@@ -81,4 +86,19 @@ object Door {
             5 to listOf(TravellersDoor(), Blink(), SleightOfHand(far = true)),
         ),
     )
+
+    override fun install() {
+        // A peephole shows a room; it is not a way for a hand to reach into it.
+        Peepholes.install()
+    }
+
+    override fun onEvent(event: GameEvent) {
+        if (event is Commotion) Diversions.record(event)
+        if (event is Teleported) Passages.record(event)
+    }
+
+    override fun reset() {
+        Passages.reset()
+        Patterns.reset()
+    }
 }
