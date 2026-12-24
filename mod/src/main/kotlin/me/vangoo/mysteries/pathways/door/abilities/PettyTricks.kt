@@ -8,6 +8,7 @@ import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.Restraints
+import me.vangoo.mysteries.ability.context.Scheduling
 import me.vangoo.mysteries.ability.grantAttribute
 import me.vangoo.mysteries.ability.modifierId
 import me.vangoo.mysteries.ability.revokeAttribute
@@ -120,14 +121,19 @@ class PettyTricks : ActiveAbility(AbilityIdentity.of("door_burning")) {
             else -> return AbilityOutcome.failed("Немає що підпалити")
         }
         val at = target?.boundingBox?.center ?: hit!!.location
-        trick(level, Trick(Trick.Kind.SNAP, context.eye, at, context.caster.id))
-        sound(level, context.origin, SoundEvents.FLINTANDSTEEL_USE, 0.8f, 1.6f)
-        later(context.scheduling, Trick.SPARK_TICKS) {
+        snap(context.scheduling, level, context.caster, at, catches)
+        return AbilityOutcome.Done()
+    }
+
+    /** The fingers of [caster] snap, and a spark hops over to [at], where [catches] happens. */
+    internal fun snap(scheduling: Scheduling, level: ServerLevel, caster: LivingEntity, at: Vec3, catches: () -> Unit) {
+        trick(level, Trick(Trick.Kind.SNAP, caster.eyePosition, at, caster.id))
+        sound(level, caster.position(), SoundEvents.FLINTANDSTEEL_USE, 0.8f, 1.6f)
+        later(scheduling, Trick.SPARK_TICKS) {
             catches()
             level.sendParticles(ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, 8, 0.12, 0.12, 0.12, 0.01)
             level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.4f, 1.6f)
         }
-        return AbilityOutcome.Done()
     }
 
     /** What a flame does to the block at [hit]; `null` — it does not take there. */
@@ -152,19 +158,28 @@ class PettyTricks : ActiveAbility(AbilityIdentity.of("door_burning")) {
         val target = context.targeting.lookingAt(COLD_REACH)
         val hit = level.clip(ClipContext(eye, eye.add(context.look.scale(COLD_REACH)), ClipContext.Block.OUTLINE, ClipContext.Fluid.WATER, context.caster))
         val at = target?.boundingBox?.center ?: hit.location
-        trick(level, Trick(Trick.Kind.FROST, eye, at, context.caster.id, if (target == null && hit.type == HitResult.Type.BLOCK) hit.direction.ordinal + 2 else 1))
-        sound(level, context.origin, SoundEvents.PLAYER_HURT_FREEZE, 0.6f, 1.4f)
-        later(context.scheduling, ceil(eye.distanceTo(at) / Trick.FROST_SPEED).toInt()) {
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_PLACE, SoundSource.PLAYERS, 0.9f, 1.5f)
-            level.sendParticles(ParticleTypes.SNOWFLAKE, at.x, at.y, at.z, 10, 0.25, 0.25, 0.25, 0.01)
-            if (target != null) {
-                target.clearFire()
-                if (target.canFreeze()) target.ticksFrozen = maxOf(target.ticksFrozen, target.ticksRequiredToFreeze + CHILL_TICKS)
-            } else if (hit.type == HitResult.Type.BLOCK) {
-                freeze(level, hit)
-            }
+        val rimed = if (target == null && hit.type == HitResult.Type.BLOCK) hit.direction else null
+        chain(context.scheduling, level, context.caster, at, rimed) {
+            if (target != null) chill(target) else if (rimed != null) freeze(level, hit)
         }
         return AbilityOutcome.Done()
+    }
+
+    /** A chain of ice grows from the hand of [caster] to [at], a wall's face [rimed] if it ends on one; [lands] when it gets there. */
+    internal fun chain(scheduling: Scheduling, level: ServerLevel, caster: LivingEntity, at: Vec3, rimed: Direction? = null, lands: () -> Unit) {
+        val eye = caster.eyePosition
+        trick(level, Trick(Trick.Kind.FROST, eye, at, caster.id, if (rimed != null) rimed.ordinal + 2 else 1))
+        sound(level, caster.position(), SoundEvents.PLAYER_HURT_FREEZE, 0.6f, 1.4f)
+        later(scheduling, ceil(eye.distanceTo(at) / Trick.FROST_SPEED).toInt()) {
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_PLACE, SoundSource.PLAYERS, 0.9f, 1.5f)
+            level.sendParticles(ParticleTypes.SNOWFLAKE, at.x, at.y, at.z, 10, 0.25, 0.25, 0.25, 0.01)
+            lands()
+        }
+    }
+
+    internal fun chill(body: LivingEntity) {
+        body.clearFire()
+        if (body.canFreeze()) body.ticksFrozen = maxOf(body.ticksFrozen, body.ticksRequiredToFreeze + CHILL_TICKS)
     }
 
     private fun freeze(level: ServerLevel, hit: BlockHitResult) {
@@ -204,44 +219,52 @@ class PettyTricks : ActiveAbility(AbilityIdentity.of("door_burning")) {
         val eye = context.eye
         val target = context.targeting.lookingAt(TOUCH)
         val hit = level.clip(ClipContext(eye, eye.add(context.look.scale(TOUCH)), ClipContext.Block.OUTLINE, ClipContext.Fluid.WATER, context.caster))
-        val points = ArrayList<Vec3>()
-        val parents = ArrayList<Int>()
-        val bitten = LinkedHashSet<LivingEntity>()
-        val roots = ArrayList<BlockPos>()
-        if (target != null) {
-            points += target.boundingBox.center
-            parents += -1
-            bitten += target
-            roots += touching(level, target)
-        } else if (hit.type == HitResult.Type.BLOCK && conducts(level.getBlockState(hit.blockPos))) {
-            points += hit.location
-            parents += -1
-            roots += hit.blockPos
-        } else {
-            return AbilityOutcome.failed("Торкніться істоти, води або металу")
+        val (at, roots) = when {
+            target != null -> target.boundingBox.center to touching(level, target)
+            hit.type == HitResult.Type.BLOCK && conducts(level.getBlockState(hit.blockPos)) -> hit.location to listOf(hit.blockPos)
+            else -> return AbilityOutcome.failed("Торкніться істоти, води або металу")
         }
+        discharge(level, context.caster, at, roots, target, damage(context.sequence).toFloat()) { true }
+        return AbilityOutcome.Done()
+    }
 
+    /**
+     * The hand of [caster] lets go of a discharge at [at]: it bites [struck], runs on from [roots] along whatever conducts,
+     * and bites everyone touching the same thing whom it [bites] at all.
+     */
+    internal fun discharge(
+        level: ServerLevel, caster: LivingEntity, at: Vec3, roots: List<BlockPos>, struck: LivingEntity?, damage: Float,
+        bites: (LivingEntity) -> Boolean,
+    ) {
+        val eye = caster.eyePosition
+        val points = arrayListOf(at)
+        val parents = arrayListOf(-1)
+        val bitten = LinkedHashSet<LivingEntity>(listOfNotNull(struck))
         val run = spread(level, roots, points, parents)
-        level.getEntitiesOfClass(LivingEntity::class.java, AABB.ofSize(points[0], SPREAD * 2.0, SPREAD * 2.0, SPREAD * 2.0)) {
-            it !== context.caster && it.isAlive && it !in bitten && touching(level, it).any(run::contains)
+        level.getEntitiesOfClass(LivingEntity::class.java, AABB.ofSize(at, SPREAD * 2.0, SPREAD * 2.0, SPREAD * 2.0)) {
+            it !== caster && it.isAlive && it !in bitten && bites(it) && touching(level, it).any(run::contains)
         }.forEach { bitten += it }
 
-        ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, eye, 64.0), WorldEffectPayload.Current(context.caster.id, points, parents))
+        ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, eye, 64.0), WorldEffectPayload.Current(caster.id, points, parents))
         level.playSound(null, eye.x, eye.y, eye.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.5f, 2f)
         for (body in bitten) {
             val metal = EquipmentSlot.entries.any { slot -> body.getItemBySlot(slot).get(DataComponents.EQUIPPABLE)?.equipSound() in METAL_ARMOUR }
-            val dealt = damage(context.sequence) * if (metal) ARMOUR_DRAWS else 1f
-            body.hurtServer(level, level.damageSources().indirectMagic(context.caster, context.caster), dealt)
+            body.hurtServer(level, level.damageSources().indirectMagic(caster, caster), damage * if (metal) ARMOUR_DRAWS else 1f)
             // The muscles act on their own: both arms jerk, whatever they held up drops.
             body.stopUsingItem()
             body.swing(InteractionHand.MAIN_HAND, true)
             body.swing(InteractionHand.OFF_HAND, true)
         }
-        return AbilityOutcome.Done()
+    }
+
+    /** Whether something that conducts runs from [one] body to [other], near enough for a discharge. */
+    internal fun joined(level: ServerLevel, one: Entity, other: Entity): Boolean {
+        val far = touching(level, other)
+        return far.isNotEmpty() && spread(level, touching(level, one), ArrayList(), ArrayList()).let { run -> far.any(run::contains) }
     }
 
     /** The conducting blocks [body] stands on, in or against. */
-    private fun touching(level: ServerLevel, body: Entity): List<BlockPos> =
+    internal fun touching(level: ServerLevel, body: Entity): List<BlockPos> =
         BlockPos.betweenClosedStream(body.boundingBox.inflate(0.1)).filter { conducts(level.getBlockState(it)) }.map { it.immutable() }.toList()
 
     /** Runs from [roots] along everything that conducts, writing down the way it goes over their surfaces. */
@@ -285,15 +308,21 @@ class PettyTricks : ActiveAbility(AbilityIdentity.of("door_burning")) {
     // ── Gust ─────────────────────────────────────────────────────────────────────
 
     private fun gust(context: CastContext): AbilityOutcome {
-        val level = context.level
-        val from = context.eye
-        val way = context.look
-        trick(level, Trick(Trick.Kind.GUST, from, way, context.caster.id))
-        sound(level, context.origin, SoundEvents.BREEZE_SHOOT, 0.9f, 0.8f)
+        blow(context.level, context.caster, context.look) { true }
+        return AbilityOutcome.Done()
+    }
+
+    /** A wind out of the sleeve of [caster] along [way]; of the living it takes only those it [takes]. */
+    internal fun blow(level: ServerLevel, caster: LivingEntity, way: Vec3, takes: (LivingEntity) -> Boolean) {
+        val from = caster.eyePosition
+        trick(level, Trick(Trick.Kind.GUST, from, way, caster.id))
+        sound(level, caster.position(), SoundEvents.BREEZE_SHOOT, 0.9f, 0.8f)
         Veils.scatter(level, from, way, GUST_REACH)
 
         val box = AABB(from, from.add(way.scale(GUST_REACH))).inflate(3.0)
-        level.getEntitiesOfClass(Entity::class.java, box) { it !== context.caster && blown(from, way, it.boundingBox.center) }.forEach { body ->
+        level.getEntitiesOfClass(Entity::class.java, box) {
+            it !== caster && (it !is LivingEntity || takes(it)) && blown(from, way, it.boundingBox.center)
+        }.forEach { body ->
             val near = 1 - from.distanceTo(body.boundingBox.center) / GUST_REACH
             if (body is Projectile) {
                 // It loses its flight and drops where it was met.
@@ -313,7 +342,6 @@ class PettyTricks : ActiveAbility(AbilityIdentity.of("door_burning")) {
                 level.sendParticles(BlockParticleOption(ParticleTypes.BLOCK, state), pos.x + 0.5, pos.y + 1.05, pos.z + 0.5, 0, way.x, way.y + 0.25, way.z, 0.5)
             }
         }
-        return AbilityOutcome.Done()
     }
 
     private fun blown(from: Vec3, way: Vec3, at: Vec3): Boolean {
@@ -327,7 +355,8 @@ class PettyTricks : ActiveAbility(AbilityIdentity.of("door_burning")) {
     private fun slip(context: CastContext): AbilityOutcome {
         val target = context.targeting.lookingAt(SLIP_REACH) ?: return AbilityOutcome.failed("Немає цілі")
         if (!target.onGround()) return AbilityOutcome.failed("Під ногами в цілі порожньо")
-        return spill(context, target.position())
+        spill(context.scheduling, context.level, context.caster, target.position())
+        return AbilityOutcome.Done()
     }
 
     private fun fall(level: ServerLevel, body: LivingEntity) {
@@ -339,18 +368,18 @@ class PettyTricks : ActiveAbility(AbilityIdentity.of("door_burning")) {
     private fun puddle(context: CastContext): AbilityOutcome {
         val hit = context.caster.pick(SLIP_REACH, 1f, false) as? BlockHitResult
         if (hit == null || hit.type != HitResult.Type.BLOCK || hit.direction != Direction.UP) return AbilityOutcome.failed("Дивіться на землю")
-        return spill(context, hit.location)
+        spill(context.scheduling, context.level, context.caster, hit.location)
+        return AbilityOutcome.Done()
     }
 
-    /** Grease on the ground round [at]: everyone slides on it, and a step taken there ends on one's back. */
-    private fun spill(context: CastContext, at: Vec3): AbilityOutcome {
-        val level = context.level
+    /** Grease on the ground round [at]: everyone slides on it, and a step taken there ends on one's back. Not [owner], who spilt it. */
+    internal fun spill(scheduling: Scheduling, level: ServerLevel, owner: LivingEntity, at: Vec3) {
         trick(level, Trick(Trick.Kind.SLICK, at, ticks = PUDDLE_TICKS))
         sound(level, at, SoundEvents.HONEY_BLOCK_SLIDE, 0.9f, 1.5f)
         val sliding = HashSet<LivingEntity>()
         val stood = HashMap<UUID, Vec3>()
         val steadyUntil = HashMap<UUID, Int>()
-        lasting(context.scheduling, PUDDLE_TICKS, period = 2, end = { sliding.forEach { it.revokeAttribute(Attributes.FRICTION_MODIFIER, SLIPPERY) } }) { age ->
+        lasting(scheduling, PUDDLE_TICKS, period = 2, end = { sliding.forEach { it.revokeAttribute(Attributes.FRICTION_MODIFIER, SLIPPERY) } }) { age ->
             val reach = Trick.SLICK_RADIUS * (age.toDouble() / Trick.SLICK_SPREAD).coerceAtMost(1.0)
             val on = level.getEntitiesOfClass(LivingEntity::class.java, AABB.ofSize(at, reach * 2, 1.6, reach * 2)) {
                 it.isAlive && it.position().distanceToSqr(at.x, it.y, at.z) <= reach * reach
@@ -365,13 +394,12 @@ class PettyTricks : ActiveAbility(AbilityIdentity.of("door_burning")) {
                 }
                 val before = stood.put(body.uuid, body.position())
                 // Whoever spilt it knows where it is. The rest get a moment after each fall to pick their way out.
-                if (body === context.caster || age < steadyUntil.getOrDefault(body.uuid, 0) || !stepping(body, before)) continue
+                if (body === owner || age < steadyUntil.getOrDefault(body.uuid, 0) || !stepping(body, before)) continue
                 steadyUntil[body.uuid] = age + DOWN_TICKS + STEADY_TICKS
                 fall(level, body)
             }
             true
         }
-        return AbilityOutcome.Done()
     }
 
     /**

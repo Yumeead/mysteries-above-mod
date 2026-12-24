@@ -6,7 +6,10 @@ import me.vangoo.mysteries.ability.AbilityMode
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
+import me.vangoo.mysteries.ability.context.Events
+import me.vangoo.mysteries.ability.context.Scheduling
 import me.vangoo.mysteries.ability.context.on
+import me.vangoo.mysteries.effect.flare
 import me.vangoo.mysteries.event.MobTargeting
 import me.vangoo.mysteries.net.payload.WorldEffectPayload.Trick
 import me.vangoo.mysteries.pathways.door.Diversions
@@ -27,6 +30,7 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType
 import net.minecraft.world.entity.monster.Enemy
 import net.minecraft.world.entity.projectile.Projectile
 import net.minecraft.world.level.ClipContext
+import net.minecraft.world.level.block.LightBlock
 import net.minecraft.world.level.gameevent.GameEvent
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.HitResult
@@ -86,20 +90,22 @@ class Distraction : ActiveAbility(AbilityIdentity.of(Diversions.DISTRACTION)) {
 
     // ── Flash ────────────────────────────────────────────────────────────────────
 
-    private fun flash(context: CastContext) {
-        val level = context.level
-        val caster = context.caster
-        trick(level, Trick(Trick.Kind.PAPER, context.eye, entity = caster.id))
-        sound(level, context.origin, SoundEvents.FLINTANDSTEEL_USE, 0.5f, 1.8f)
-        later(context.scheduling, Trick.FLARE_TICKS) {
+    private fun flash(context: CastContext) = flash(context.scheduling, context.events, context.level, context.caster) { true }
+
+    /** A scrap of flash paper in the hand of [caster]: it blinds whoever was looking, of those it [blinds] at all. */
+    internal fun flash(scheduling: Scheduling, events: Events, level: ServerLevel, caster: LivingEntity, blinds: (LivingEntity) -> Boolean) {
+        trick(level, Trick(Trick.Kind.PAPER, caster.eyePosition, entity = caster.id))
+        sound(level, caster.position(), SoundEvents.FLINTANDSTEEL_USE, 0.5f, 1.8f)
+        later(scheduling, Trick.FLARE_TICKS) {
+            if (caster.isRemoved) return@later
             // The hand is where the light is: just ahead of the eyes, not in them.
             val light = caster.eyePosition.add(caster.lookAngle.scale(0.6))
-            context.effects.flare(level, BlockPos.containing(light), FLARE_LIGHT_TICKS)
+            flare(scheduling, level, BlockPos.containing(light), FLARE_LIGHT_TICKS, FLARE_LIGHT)
             level.playSound(null, light.x, light.y, light.z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1.2f, 1.7f)
             val caught = level.getEntitiesOfClass(LivingEntity::class.java, AABB.ofSize(light, FLASH_RADIUS * 2, FLASH_RADIUS * 2, FLASH_RADIUS * 2)) {
-                it !== caster && it.isAlive && saw(it, caster, light)
+                it !== caster && it.isAlive && blinds(it) && saw(it, caster, light)
             }
-            dazzled(context, caught.filterIsInstance<Mob>())
+            dazzled(events, caught.filterIsInstance<Mob>())
             caught.filterIsInstance<ServerPlayer>().forEach {
                 trick(it, Trick(Trick.Kind.DAZZLE, light, ticks = DAZZLE_TICKS))
             }
@@ -107,7 +113,7 @@ class Distraction : ActiveAbility(AbilityIdentity.of(Diversions.DISTRACTION)) {
     }
 
     /** Whether the light got into [body]'s eyes: near, open to it, and turned that way. Ducking hides them. */
-    private fun saw(body: LivingEntity, caster: LivingEntity, light: Vec3): Boolean {
+    internal fun saw(body: LivingEntity, caster: LivingEntity, light: Vec3 = caster.eyePosition): Boolean {
         val way = light.subtract(body.eyePosition)
         return way.length() <= FLASH_RADIUS && !body.isCrouching &&
             body.getViewVector(1f).dot(way.normalize()) > FIELD_OF_VIEW && body.hasLineOfSight(caster)
@@ -119,19 +125,23 @@ class Distraction : ActiveAbility(AbilityIdentity.of(Diversions.DISTRACTION)) {
         val level = context.level
         val hit = context.caster.pick(BANG_REACH, 1f, false)
         val at = hit.location.subtract(context.look.scale(0.4))
-        trick(level, Trick(Trick.Kind.BANG, at))
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 4f, 0.9f)
-        // Sculk and wardens hear it as they would a blast.
-        level.gameEvent(GameEvent.EXPLODE, at, GameEvent.Context.of(context.caster))
-        shakeDust(level, at)
-
+        blast(level, context.caster, at)
         val curious = level.getEntitiesOfClass(Mob::class.java, AABB.ofSize(at, HEARD * 2, HEARD * 2, HEARD * 2)) { it is Enemy && it.isAlive }
-        dazzled(context, curious)
+        dazzled(context.events, curious)
         curious.forEach { mob ->
             mob.lookControl.setLookAt(at.x, at.y, at.z)
             mob.navigation.moveTo(at.x, at.y, at.z, 1.1)
         }
-        level.players().filter { it !== context.caster && it.position().distanceTo(at) <= DEAFENED }
+    }
+
+    /** The blast itself, with nothing in it: noise, dust, and ringing ears for whoever stands by. */
+    internal fun blast(level: ServerLevel, caster: LivingEntity, at: Vec3) {
+        trick(level, Trick(Trick.Kind.BANG, at))
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 4f, 0.9f)
+        // Sculk and wardens hear it as they would a blast.
+        level.gameEvent(GameEvent.EXPLODE, at, GameEvent.Context.of(caster))
+        shakeDust(level, at)
+        level.players().filter { it !== caster && it.position().distanceTo(at) <= DEAFENED }
             .forEach { trick(it, Trick(Trick.Kind.DEAF, at, ticks = DEAF_TICKS)) }
     }
 
@@ -217,11 +227,11 @@ class Distraction : ActiveAbility(AbilityIdentity.of(Diversions.DISTRACTION)) {
     }
 
     /** [mobs] forget whom they were after and cannot pick anyone for [DAZZLE_TICKS]. */
-    private fun dazzled(context: CastContext, mobs: List<Mob>) {
+    private fun dazzled(events: Events, mobs: List<Mob>) {
         if (mobs.isEmpty()) return
         val blind: Set<UUID> = mobs.mapTo(HashSet()) { it.uuid }
         mobs.forEach(::forget)
-        context.events.on<MobTargeting>(DAZZLE_TICKS) { if (it.mob.uuid in blind) it.deny() }
+        events.on<MobTargeting>(DAZZLE_TICKS) { if (it.mob.uuid in blind) it.deny() }
     }
 
     private fun forget(mob: Mob) {
@@ -237,11 +247,12 @@ class Distraction : ActiveAbility(AbilityIdentity.of(Diversions.DISTRACTION)) {
         const val FOG = "fog"
 
         private const val COOLDOWN_SECONDS = 10
-        private const val FLASH_RADIUS = 12.0
+        internal const val FLASH_RADIUS = 12.0
         /** The cosine of how far off centre a light still blinds: sixty degrees. */
         private const val FIELD_OF_VIEW = 0.5
         private const val DAZZLE_TICKS = 4 * TICKS_PER_SECOND
         private const val FLARE_LIGHT_TICKS = 5
+        private const val FLARE_LIGHT = LightBlock.MAX_LEVEL
         private const val BANG_REACH = 15.0
         private const val HEARD = 24.0
         private const val DEAFENED = 8.0

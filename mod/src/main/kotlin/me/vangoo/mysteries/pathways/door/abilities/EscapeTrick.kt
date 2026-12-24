@@ -1,33 +1,40 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
+import com.mojang.authlib.GameProfile
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
-import me.vangoo.mysteries.ability.SelectiveVisibility
+import me.vangoo.mysteries.ability.context.Events
+import me.vangoo.mysteries.ability.context.Scheduling
 import me.vangoo.mysteries.ability.context.on
 import me.vangoo.mysteries.effect.ModParticles
+import me.vangoo.mysteries.entity.HumanEntity
 import me.vangoo.mysteries.event.IncomingDamage
 import me.vangoo.mysteries.event.MobTargeting
 import me.vangoo.mysteries.net.payload.WorldEffectPayload.Trick
 import me.vangoo.mysteries.pathways.death.Spirits
 import me.vangoo.mysteries.pathways.door.Diversions
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
+import net.minecraft.tags.DamageTypeTags
+import net.minecraft.util.ProblemReporter
+import net.minecraft.world.entity.EntitySpawnReason
+import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Mob
-import net.minecraft.world.entity.PositionMoveRotation
-import net.minecraft.world.entity.Relative
 import net.minecraft.world.entity.decoration.Mannequin
 import net.minecraft.world.item.component.ResolvableProfile
+import net.minecraft.world.level.storage.TagValueInput
+import net.minecraft.world.level.storage.TagValueOutput
 import net.minecraft.world.phys.Vec3
 
 /**
@@ -78,51 +85,52 @@ class EscapeTrick : ActiveAbility(AbilityIdentity.of("door_escape_trick")) {
         trick(caster, Trick(Trick.Kind.FOLD, landing, entity = caster.id, ticks = FOLD_TICKS))
         // The sight folds shut first, and only then the body is elsewhere.
         later(context.scheduling, FOLD_TICKS / 2) {
-            if (caster.isAlive && !caster.isRemoved && caster.level() === level) swap(context, level, caster, landing)
+            if (caster.isAlive && !caster.isRemoved && caster.level() === level) swap(context.scheduling, context.events, level, caster, landing)
         }
         return AbilityOutcome.Done()
     }
 
-    private fun swap(context: CastContext, level: ServerLevel, caster: ServerPlayer, landing: Vec3) {
+    /** [caster] is at [landing], and somebody with the same face still stands where they were. */
+    internal fun swap(scheduling: Scheduling, events: Events, level: ServerLevel, caster: LivingEntity, landing: Vec3) {
         val from = caster.position()
         val decoy = decoy(level, caster)
-        // Their clients would draw the body sliding from one place to the other. It is not there to be seen until it has.
-        val watching = PlayerLookup.tracking(caster).filter { it !== caster }
-        watching.forEach { SelectiveVisibility.hide(caster, it) }
-        caster.connection.teleport(PositionMoveRotation(landing, Vec3.ZERO, 0f, 0f), Relative.ROTATION)
-        caster.resetFallDistance()
+        vault(scheduling, caster, landing)
         sound(level, from, SoundEvents.BOOK_PAGE_TURN, 0.5f, 0.7f)
-        later(context.scheduling, UNSEEN_TICKS) {
-            if (!caster.isRemoved) watching.filter { !it.isRemoved && it.level() === caster.level() }.forEach { SelectiveVisibility.show(caster, it) }
-        }
-        standIn(context, level, caster, decoy)
+        if (decoy != null) standIn(scheduling, events, level, caster, decoy)
     }
 
     /** What the body left behind does until it falls: finishes the step, draws the blows, gives itself away. */
-    private fun standIn(context: CastContext, level: ServerLevel, caster: ServerPlayer, decoy: Mannequin) {
+    private fun standIn(scheduling: Scheduling, events: Events, level: ServerLevel, caster: LivingEntity, decoy: LivingEntity) {
         val stride = caster.knownMovement.multiply(1.0, 0.0, 1.0).let { if (it.length() > MAX_STRIDE) it.normalize().scale(MAX_STRIDE) else it }
         level.getEntitiesOfClass(Mob::class.java, decoy.boundingBox.inflate(FOLLOWED)) { it.target === caster }.forEach { it.target = decoy }
-        context.events.on<MobTargeting>(DECOY_TICKS) { if (!decoy.isRemoved && it.target === caster) it.deny() }
-        context.events.on<IncomingDamage>(DECOY_TICKS + 1) { event ->
+        events.on<MobTargeting>(DECOY_TICKS) { if (!decoy.isRemoved && it.target === caster) it.deny() }
+        events.on<IncomingDamage>(DECOY_TICKS + 1) { event ->
             if (event.victim !== decoy) return@on
             event.cancel()
-            if (!decoy.isRemoved) scatter(level, decoy)
+            // Fire that was on the body stays on its likeness: burning is no blow, and gives nobody away.
+            if (!decoy.isRemoved && !event.source.`is`(DamageTypeTags.IS_FIRE)) scatter(level, decoy)
         }
-        lasting(context.scheduling, DECOY_TICKS, period = 1, end = { if (!decoy.isRemoved) collapse(level, decoy) }) { age ->
+        lasting(scheduling, DECOY_TICKS, period = 1, end = { if (!decoy.isRemoved) collapse(level, decoy) }) { age ->
             if (age <= STRIDE_TICKS) decoy.setDeltaMovement(stride.x, decoy.deltaMovement.y, stride.z)
             !decoy.isRemoved
         }
     }
 
-    private fun decoy(level: ServerLevel, caster: ServerPlayer): Mannequin {
+    private fun decoy(level: ServerLevel, caster: LivingEntity): LivingEntity? {
+        // A person's face goes by their id: vanilla's own skin for it if they are no player.
+        val profile = when (caster) {
+            is ServerPlayer -> caster.gameProfile
+            is HumanEntity -> GameProfile(caster.uuid, "")
+            else -> return likeness(level, caster)
+        }
         val decoy = Mannequin(EntityTypes.MANNEQUIN, level)
         decoy.snapTo(caster.x, caster.y, caster.z, caster.yRot, caster.xRot)
         decoy.setYBodyRot(caster.yBodyRot)
         decoy.setYHeadRot(caster.yHeadRot)
-        decoy.setComponent(DataComponents.PROFILE, ResolvableProfile.createResolved(caster.gameProfile))
+        decoy.setComponent(DataComponents.PROFILE, ResolvableProfile.createResolved(profile))
         decoy.setHideDescription(true)
         decoy.customName = caster.displayName
-        decoy.isCustomNameVisible = true
+        decoy.isCustomNameVisible = caster is ServerPlayer || caster.isCustomNameVisible
         decoy.mainArm = caster.mainArm
         decoy.pose = caster.pose
         EquipmentSlot.entries.forEach { slot -> decoy.setItemSlot(slot, caster.getItemBySlot(slot).copy()) }
@@ -131,15 +139,30 @@ class EscapeTrick : ActiveAbility(AbilityIdentity.of("door_escape_trick")) {
         return decoy
     }
 
+    /** A beast's stand-in is the same beast down to its scars, but with nobody in it: no will, and none of what the creature engine knows of it. */
+    private fun likeness(level: ServerLevel, caster: LivingEntity): LivingEntity? {
+        val out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, caster.registryAccess())
+        if (!caster.save(out)) return null
+        val tag = out.buildResult().also { it.remove("UUID"); it.remove("Tags"); it.remove(ATTACHMENTS) }
+        val input = TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag)
+        val copy = EntityType.loadEntityRecursive(input, level, EntitySpawnReason.LOAD) { it } as? Mob ?: return null
+        copy.isNoAi = true
+        copy.setYBodyRot(caster.yBodyRot)
+        copy.setYHeadRot(caster.yHeadRot)
+        level.addFreshEntity(copy)
+        copy.addTag(Spirits.EPHEMERAL)
+        return copy
+    }
+
     /** Its time is up: there was nobody in the clothes. */
-    private fun collapse(level: ServerLevel, decoy: Mannequin) {
+    private fun collapse(level: ServerLevel, decoy: LivingEntity) {
         trick(level, Trick(Trick.Kind.HUSK, decoy.position(), entity = decoy.id))
         sound(level, decoy.position(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.8f, 0.6f)
         decoy.discard()
     }
 
     /** It was struck: black scraps, and nobody there. */
-    private fun scatter(level: ServerLevel, decoy: Mannequin) {
+    private fun scatter(level: ServerLevel, decoy: LivingEntity) {
         val middle = decoy.position().add(0.0, decoy.bbHeight * 0.55, 0.0)
         level.sendParticles(ModParticles.scrap(BLACK), middle.x, middle.y, middle.z, 46, 0.22, 0.5, 0.22, 0.09)
         level.sendParticles(ModParticles.scrap(LINING), middle.x, middle.y, middle.z, 10, 0.22, 0.5, 0.22, 0.09)
@@ -157,12 +180,13 @@ class EscapeTrick : ActiveAbility(AbilityIdentity.of("door_escape_trick")) {
         private const val CLEARANCE = 0.6
         private const val CLOSEST = 1.5
         private const val FOLD_TICKS = 5
-        private const val UNSEEN_TICKS = 4
         /** Long enough to outlast the white of a flash ([Trick.WHITE_TICKS]): whoever was blinded must still find somebody there. */
         const val DECOY_TICKS = 70
         private const val STRIDE_TICKS = 10
         private const val MAX_STRIDE = 0.28
         private const val FOLLOWED = 32.0
+        /** Where Fabric keeps what mods attach to an entity. */
+        private const val ATTACHMENTS = "fabric:attachments"
         private val BLACK = RgbColor.of(22, 20, 28)
         private val LINING = RgbColor.of(86, 62, 120)
     }
