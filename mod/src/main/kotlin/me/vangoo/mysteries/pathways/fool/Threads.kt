@@ -1,12 +1,16 @@
 package me.vangoo.mysteries.pathways.fool
 
+import me.vangoo.domain.PathwayBranding
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.FoolShape
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3
 
 /*
@@ -36,6 +40,19 @@ internal fun thread(
 }
 
 /**
+ * Stepping into a puppet or out of one is a string pulled: a thread from the body that stays to
+ * the body that walks, jerked taut, with the click of it. Everyone near sees this one.
+ *
+ * A [driver] stepping in has no puppet on their own client to tie it to — a beast is taken off it,
+ * and they stand in its place anyway — so theirs runs to their own body.
+ */
+internal fun pull(level: ServerLevel, from: LivingEntity, to: LivingEntity, driver: ServerPlayer? = null) {
+    thread(level, from, to, FOOL_COLOR, PULL_TICKS, pull = true, except = driver)
+    driver?.let { ModChannels.WORLD_EFFECT.sendTo(it, FoolShape.Thread(from.id, it.id, FOOL_COLOR.packed, PULL_TICKS, true)) }
+    level.playSound(null, to.x, to.y + 1.0, to.z, SoundEvents.TRIPWIRE_CLICK_ON, SoundSource.PLAYERS, 0.9f, 0.6f)
+}
+
+/**
  * A ball of threads winding itself at [at] for [ticks] and closing when it is wound: a power
  * gathering itself out of a fallen puppet. One packet; the client winds it.
  *
@@ -54,3 +71,6 @@ private const val SPOOL_AUDIENCE = 48.0
 
 /** As far as a thread a pixel thick could be told from the air around it. */
 private const val AUDIENCE = 40.0
+
+private val FOOL_COLOR = PathwayBranding.liquidOf(Fool.NAME)
+private const val PULL_TICKS = 12

@@ -9,6 +9,7 @@ import me.vangoo.mysteries.entity.HumanEntity
 import me.vangoo.mysteries.item.ModItems
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.pathways.fool.Marionettes
+import me.vangoo.mysteries.pathways.fool.PuppetErrands
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
@@ -219,7 +220,7 @@ object Creatures {
         if (other === caster || !other.isAlive) return false
         if (other is Player && (other.isCreative || other.isSpectator)) return false
         // A puppet's techniques are its Marionettist's: they spare the hand that holds the threads.
-        Marionettes.ownerOf(caster)?.let { owner -> return Marionettes.isFoe(caster, owner, other) }
+        Marionettes.ownerOf(caster)?.let { owner -> return PuppetErrands.isFoe(caster, owner, other) }
         if ((caster as? Mob)?.target === other) return true
         val mind = mindOf(caster) ?: return other is Player
         if (mind.threat.of(other.uuid) > 0.0) return true

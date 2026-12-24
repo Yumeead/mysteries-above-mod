@@ -6,6 +6,8 @@ import me.vangoo.mysteries.entity.MarionetteEntity
 import me.vangoo.mysteries.net.payload.MarionetteOrderPayload
 import me.vangoo.mysteries.net.payload.MarionetteOrderPayload.Action
 import me.vangoo.mysteries.pathways.fool.Marionettes
+import me.vangoo.mysteries.pathways.fool.MarionettistHands
+import me.vangoo.mysteries.pathways.fool.PuppetErrands
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext
@@ -57,7 +59,7 @@ class ThreadsClientGameTest : FabricClientGameTest {
                 level.getEntitiesOfClass(Mob::class.java, player.boundingBox.inflate(10.0)) { it.type == EntityTypes.PIG || it.type == EntityTypes.HUSK }
                     .sortedBy { it.type != EntityTypes.PIG }
                     .forEach { Marionettes.seize(player, it) }
-                Marionettes.pushState(player)
+                MarionettistHands.pushState(player)
                 check(Marionettes.of(player.uuid).size == 2) { "Маріонеток не дві" }
             }
             context.waitTicks(5)
@@ -103,7 +105,7 @@ class ThreadsClientGameTest : FabricClientGameTest {
             context.waitTicks(3)
             server.on { _, player ->
                 val pig = puppet(player, EntityTypes.PIG)
-                check(Marionettes.orderOf(pig) is MarionetteEntity.Order.Follow) { "«Слідувати» з колеса не дійшло: ${Marionettes.orderOf(pig)}" }
+                check(PuppetErrands.orderOf(pig) is MarionetteEntity.Order.Follow) { "«Слідувати» з колеса не дійшло: ${PuppetErrands.orderOf(pig)}" }
             }
 
             // Stay, then press the lever: the pig walks up to it and flips it.
@@ -127,7 +129,7 @@ class ThreadsClientGameTest : FabricClientGameTest {
                 val husk = puppet(player, EntityTypes.HUSK)
                 val sheep = sheep(player)
                 check(sheep.isEmpty() || sheep.first().lastHurtByMob === husk) {
-                    "Лушпак не підтримав удар: ${Marionettes.orderOf(husk)}, ціль ${(husk as Mob).target?.name?.string}"
+                    "Лушпак не підтримав удар: ${PuppetErrands.orderOf(husk)}, ціль ${(husk as Mob).target?.name?.string}"
                 }
             }
 
@@ -157,7 +159,7 @@ class ThreadsClientGameTest : FabricClientGameTest {
         block: (ServerPlayer) -> BlockPos? = { null },
         say: String = "",
     ) = server.on { _, player ->
-        Marionettes.handle(player, MarionetteOrderPayload(action, puppet = puppet(player, type).uuid, block = block(player), say = say))
+        MarionettistHands.handle(player, MarionetteOrderPayload(action, puppet = puppet(player, type).uuid, block = block(player), say = say))
     }
 
     private fun puppet(player: ServerPlayer, type: net.minecraft.world.entity.EntityType<*>): LivingEntity =

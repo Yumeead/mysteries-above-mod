@@ -17,6 +17,7 @@ import me.vangoo.mysteries.ability.stopSession
 import me.vangoo.mysteries.event.IncomingDamage
 import me.vangoo.mysteries.pathways.common.SoulWard
 import me.vangoo.mysteries.pathways.fool.Marionettes
+import me.vangoo.mysteries.pathways.fool.MarionettistHands
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.game.ClientboundSoundPacket
@@ -183,7 +184,7 @@ class MarionetteControl : ActiveAbility(AbilityIdentity.of("fool_marionettist_co
                     is Mob -> Marionettes.seize(caster2, victim)
                     else -> return@session
                 }
-                Marionettes.pushState(caster2)
+                MarionettistHands.pushState(caster2)
             } finally {
                 watch.cancel()
                 Marionettes.unweave(targetId)
