@@ -8,6 +8,8 @@ import me.vangoo.mysteries.event.ProhibitionViolated
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.ProhibitionSign
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.pathways.door.abilities.RUST_BRIEF_TICKS
+import me.vangoo.mysteries.pathways.door.abilities.RUST_TICKS
 import me.vangoo.mysteries.pathways.door.abilities.rustedDoor
 import net.fabricmc.fabric.api.event.player.UseItemCallback
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
@@ -73,13 +75,14 @@ object Prohibitions {
     /**
      * Whether the law stands in the way of [caster] being carried off by [ability] right now — asked by a power that
      * moves the body only in one of its uses. A breach like any other. The Door sees the law for what it is: a heavy
-     * rusted door comes down across its own (Door plan §3.4, the novel's own words).
+     * rusted door comes down across its own (Door plan §3.4, the novel's own words), and [brief]ly before a Traveller, who
+     * has somewhere to go all the same.
      */
-    fun bars(caster: ServerPlayer, ability: AbilityIdentity): Boolean {
+    fun bars(caster: LivingEntity, ability: AbilityIdentity, brief: Boolean = false): Boolean {
         val law = over(caster, ProhibitionSign.TELEPORTATION) ?: return false
         if (law.enforcer == caster.uuid) return false
         breach(law, caster, "спробував телепортуватися")
-        if (ability.id.startsWith("door_")) rustedDoor(AbilityServices.scheduling, caster)
+        if (ability.id.startsWith("door_")) rustedDoor(AbilityServices.scheduling, caster, if (brief) RUST_BRIEF_TICKS else RUST_TICKS)
         return true
     }
 
@@ -111,18 +114,23 @@ object Prohibitions {
     }
 
     /** Whether the power [ability] carries a body from one place to another at all, by law or not. */
-    fun carries(ability: String): Boolean = ability == "door_opening" || ability in TELEPORTING
+    fun carries(ability: String): Boolean = ability in ASKS_ITSELF || ability in TELEPORTING
 
     /**
      * The powers that carry a body from one place to another. Substitution is not here: the novel has the Judge
      * forbid stand-ins only from Seq. 4.
      */
     private val TELEPORTING = setOf(
-        // `door_opening` asks [bars] itself: a lock or a peephole carries nobody anywhere.
-        "door_blink", "door_travellers_door", "door_escape_trick",
+        "door_blink", "door_escape_trick",
         "fool_flame_jump",
         "visionary_dream_traversal",
     )
+
+    /**
+     * These ask [bars] themselves: a lock or a peephole carries nobody anywhere, and a Traveller whose way is barred
+     * hides on the edge between worlds instead.
+     */
+    private val ASKS_ITSELF = setOf("door_opening", "door_travellers_door")
 
     private const val AUDIENCE = 48.0
 }

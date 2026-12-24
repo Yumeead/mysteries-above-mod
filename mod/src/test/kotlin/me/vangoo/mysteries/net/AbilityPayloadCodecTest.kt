@@ -233,6 +233,8 @@ class AbilityPayloadCodecTest {
         assertEquals(door, roundTrip(door, WorldEffectPayload.CODEC))
         assertEquals(passage, roundTrip(passage, WorldEffectPayload.CODEC))
         DoorEnd.entries.forEach { end -> assertEquals(door.copy(end = end), roundTrip(door.copy(end = end), WorldEffectPayload.CODEC)) }
+        assertEquals(door.copy(scale = 2.25f), roundTrip(door.copy(scale = 2.25f), WorldEffectPayload.CODEC))
+        assertEquals(door, roundTrip(door.copy(scale = Float.NaN), WorldEffectPayload.CODEC))
         val jolt = WorldEffectPayload.Jolt(Vec3(3.5, 64.0, -2.0))
         assertEquals(jolt, roundTrip(jolt, WorldEffectPayload.CODEC))
         WorldEffectPayload.Peephole.Kind.entries.forEach { kind ->

@@ -27,7 +27,7 @@ import java.util.UUID
  * A scar is sent once, when it comes into sight: it fades by its own age on the Astrologer's client, and nobody else is
  * told of it.
  */
-class SpiritualVision : ToggleablePassiveAbility(AbilityIdentity.of("door_spiritual_vision")), Ticking {
+class SpiritualVision : ToggleablePassiveAbility(IDENTITY), Ticking {
 
     override val tickPeriodTicks: Int = TICKS_PER_SECOND / 2
 
@@ -79,8 +79,9 @@ class SpiritualVision : ToggleablePassiveAbility(AbilityIdentity.of("door_spirit
         ModChannels.WORLD_EFFECT.sendTo(caster, Scars(fresh.map(Passages::scar)))
     }
 
-    private companion object {
-        const val COST_PER_SECOND = 2
-        const val RANGE = 48.0
+    companion object {
+        val IDENTITY: AbilityIdentity = AbilityIdentity.of("door_spiritual_vision")
+        private const val COST_PER_SECOND = 2
+        private const val RANGE = 48.0
     }
 }

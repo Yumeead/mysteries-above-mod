@@ -115,7 +115,7 @@ object Echoes {
     private var current: Int? = null
 
     @JvmStatic
-    fun tint(original: Int): Int = current ?: original
+    fun tint(original: Int, state: LivingEntityRenderState): Int = current ?: Steps.glass(state) ?: original
 
     fun accept(payload: Mind) {
         if (payload.kind == Mind.Kind.MEMORY) return remember(payload)

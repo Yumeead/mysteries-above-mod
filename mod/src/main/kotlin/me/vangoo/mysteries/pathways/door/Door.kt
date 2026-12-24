@@ -35,7 +35,7 @@ import net.minecraft.world.effect.MobEffects
  * | 8 | the distance to an escape — `Відволікання`, `Трюк зі зникненням`, `Дрібні фокуси`, `Спритні руки` |
  * | 7 | the distance to someone's knowledge — `Астрологія`, `Духовне бачення` |
  * | 6 | the distance to someone's power — `Запис здібності`, `Розшифрування патернів` |
- * | 5 | distance itself — `Двері Мандрівника`, `Миттєвий крок` |
+ * | 5 | distance itself — `Двері Мандрівника`, `Миттєвий крок`, `Невидима рука` |
  *
  * **Filled for Seq. 9–5** — as much as the plugin filled.
  *
@@ -78,7 +78,7 @@ object Door {
                     MobEffects.SPEED,
                 ),
             ),
-            5 to listOf(TravellersDoor(), Blink()),
+            5 to listOf(TravellersDoor(), Blink(), SleightOfHand(far = true)),
         ),
     )
 }

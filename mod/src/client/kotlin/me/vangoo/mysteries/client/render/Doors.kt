@@ -92,7 +92,8 @@ object Doors {
 
         val kind = payload.kind
         val end = payload.end
-        val hold = payload.holdTicks
+        var hold = payload.holdTicks
+            private set
         /** The age at which somebody last went through. */
         var jolted = NEVER
         /** The age at which it felt what is beyond it; from then on it is afraid. */
@@ -103,13 +104,24 @@ object Doors {
         var dust: Dust? = null
         var looked = false
         val depth = payload.depth
+        private val scale = payload.scale
         val rim = RgbColor(payload.color and 0xFFFFFF)
         val palette = rim.shades(SHADES, SHADE_SPREAD).map { it.packed }.toIntArray()
         val tip = rim.shade(TIP_SHADE).packed
         val pane = rim.shade(PANE_SHADE).packed
         val far = payload.far and 0xFFFFFF
-        val life = kind.life(hold)
+        val life get() = kind.life(hold)
         var age = 0
+
+        /** A larger door is a plain one seen from an eye brought that many times nearer, and drawn that many times larger. */
+        fun eye(camera: Vec3): Vec3 = if (scale == 1f) camera else footing.add(camera.subtract(footing).scale(1.0 / scale))
+        fun larger(pose: PoseStack.Pose): PoseStack.Pose = if (scale == 1f) pose else pose.copy().also { it.scale(scale, scale, scale) }
+
+        /** It stands [ticks] more; one that has begun to shut, or has not opened yet, does so all the same. */
+        fun shut(ticks: Int) {
+            if (age <= kind.opened + hold) hold = (age - kind.opened).coerceAtLeast(0) + ticks
+        }
+
         /** The wall's face cut into the leaves' pieces — read from the world on the first frame. */
         var panels: List<Panel>? = null
 
@@ -192,6 +204,13 @@ object Doors {
         }
     }
 
+    fun accept(payload: WorldEffectPayload.Shut) {
+        for (door in doors) if (door.footing.distanceToSqr(payload.footing) < 0.01) door.shut(payload.ticks)
+    }
+
+    /** How far a door standing at [at] is open, 0 → 1; a scar gives way to the door opened on it. */
+    fun openAt(at: Vec3): Float = doors.filter { it.footing.distanceToSqr(at) < 0.01 }.maxOfOrNull { clamp(it.swing) } ?: 0f
+
     /** Whether the air is bent round any door: the frame's colour must be copied for it. */
     val bending: Boolean get() = doors.any { it.kind != DoorKind.RUSTED }
 
@@ -234,39 +253,39 @@ object Doors {
         val poses = context.poseStack()
         collector.submitCustomGeometry(poses, LIGHT) { pose, buffer ->
             for (door in standing) {
-                rim(pose, buffer, camera, door)
-                if (door.kind.leaves == DoorKind.Leaves.PLAIN) paneLeaves(pose, buffer, camera, door)
+                rim(door.larger(pose), buffer, door.eye(camera), door)
+                if (door.kind.leaves == DoorKind.Leaves.PLAIN) paneLeaves(door.larger(pose), buffer, door.eye(camera), door)
             }
             for (tunnel in tunnels) tunnel(pose, buffer, camera, tunnel, partial)
         }
         if (!plain && Refraction.ready) {
             collector.submitCustomGeometry(poses, Refraction.TYPE) { pose, buffer ->
-                for (door in standing) mouth(pose, buffer, camera, door)
+                for (door in standing) mouth(door.larger(pose), buffer, door.eye(camera), door)
             }
         }
         val dusty = standing.filter { it.dust != null }
         if (dusty.isNotEmpty()) {
             collector.submitCustomGeometry(poses, RenderTypes.entityCutout(dusty.first().dust!!.sprite.atlasLocation())) { pose, buffer ->
-                for (door in dusty) dust(pose, buffer, camera, door)
+                for (door in dusty) dust(door.larger(pose), buffer, door.eye(camera), door)
             }
         }
         val rusted = standing.filter { it.kind == DoorKind.RUSTED }
         if (rusted.isNotEmpty()) {
             collector.submitCustomGeometry(poses, RenderTypes.entityCutout(RUST)) { pose, buffer ->
-                for (door in rusted) rusted(pose, buffer, camera, door, LightCoordsUtil.getLightCoords(level, BlockPos.containing(door.footing.add(0.0, 1.0, 0.0))))
+                for (door in rusted) rusted(door.larger(pose), buffer, door.eye(camera), door, LightCoordsUtil.getLightCoords(level, BlockPos.containing(door.footing.add(0.0, 1.0, 0.0))))
             }
         }
         val walled = standing.filter { it.swing > 0f && !it.panels.isNullOrEmpty() }
         if (walled.isNotEmpty()) {
             // ponytail: one atlas for every leaf — the blocks' own; a modded block on another atlas is drawn with the wrong one.
             collector.submitCustomGeometry(poses, RenderTypes.entityCutout(walled.first().panels!!.first().atlas)) { pose, buffer ->
-                for (door in walled) wallLeaves(pose, buffer, camera, door)
+                for (door in walled) wallLeaves(door.larger(pose), buffer, door.eye(camera), door)
             }
         }
         val deep = standing.filter { it.depth > 0f && it.swing > 0f }
         if (deep.isNotEmpty()) {
             collector.submitCustomGeometry(poses, if (plain) RenderTypes.textBackground() else RIFT) { pose, buffer ->
-                for (door in deep) if (plain) corridorPlain(pose, buffer, camera, door) else corridor(pose, buffer, camera, door)
+                for (door in deep) if (plain) corridorPlain(door.larger(pose), buffer, door.eye(camera), door) else corridor(door.larger(pose), buffer, door.eye(camera), door)
             }
         }
     }

@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
+import net.minecraft.core.particles.BlockParticleOption
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
@@ -110,7 +111,7 @@ object Tricks : HudElement {
     private var deaf = 0
     private var deafFor = 0
 
-    val bending: Boolean get() = figures.any { it.shown.kind == Kind.BANG || it.shown.kind == Kind.HAND || it.shown.kind == Kind.GUST }
+    val bending: Boolean get() = figures.any { it.shown.kind == Kind.BANG || it.shown.kind == Kind.HAND || it.shown.kind == Kind.REACH || it.shown.kind == Kind.GUST }
 
     fun accept(payload: Trick) {
         val client = Minecraft.getInstance()
@@ -128,8 +129,9 @@ object Tricks : HudElement {
             }
             Kind.GUST -> blow(level, payload)
             Kind.BANG -> burst(level, payload.at)
+            Kind.REACH -> brush(level, payload)
             Kind.HUSK, Kind.DAZZLE, Kind.PAPER, Kind.SNAP, Kind.FROST, Kind.SLICK, Kind.HAND, Kind.FOLD -> Unit
-            Kind.CURTAIN, Kind.RIP, Kind.FOG, Kind.SCATTER, Kind.SEALED, Kind.EYE -> return
+            Kind.CURTAIN, Kind.RIP, Kind.FOG, Kind.SCATTER, Kind.SEALED, Kind.EYE, Kind.GLASS -> return
         }
         val figure = Figure(payload, life(payload))
         if (payload.kind == Kind.HUSK) {
@@ -152,7 +154,7 @@ object Tricks : HudElement {
         Kind.FROST -> (shown.at.distanceTo(shown.to) / Trick.FROST_SPEED).toInt() + if (shown.ticks > 1) RIME_TICKS else CHAIN_TICKS
         Kind.GUST -> 14
         Kind.SLICK -> shown.ticks + SLICK_DRY
-        Kind.HAND, Kind.FOLD -> shown.ticks
+        Kind.HAND, Kind.FOLD, Kind.REACH -> shown.ticks
         Kind.HUSK -> HUSK_TICKS
         else -> 1
     }
@@ -283,7 +285,8 @@ object Tricks : HudElement {
                     }
                 }
                 Kind.GUST -> gust(strokes, bends, shown, t, camera, figure.seed)
-                Kind.HAND -> hand(level, strokes, solids, bends, shown, t, partial)
+                Kind.HAND -> hand(level, strokes, solids, bends, shown, t, partial, camera)
+                Kind.REACH -> reach(level, strokes, solids, bends, shown, t, partial)
                 Kind.HUSK -> figure.look?.let { husk(context, level, it, shown.at, camera, t) }
                 else -> Unit
             }
@@ -298,6 +301,8 @@ object Tricks : HudElement {
             }
         }
     }
+
+    private const val REACH_PIECES = 9
 
     private class Bend(val at: Vec3, val radius: Double, val kind: Refraction.Kind, val strength: Float, val front: Float, val tall: Double = 1.0, val rim: Int = 0xFFFFFF)
 
@@ -465,7 +470,7 @@ object Tricks : HudElement {
      * Five dents in the air close on the thing, and leave five prints on it as they pull. The dents have no rim: a rim on
      * each made soap bubbles of them. A faint streak down each finger is what shows them against an even sky or grass.
      */
-    private fun hand(level: ClientLevel, strokes: Strokes, solids: Solids, bends: MutableList<Bend>, shown: Trick, t: Float, partial: Float) {
+    private fun hand(level: ClientLevel, strokes: Strokes, solids: Solids, bends: MutableList<Bend>, shown: Trick, t: Float, partial: Float, camera: Vec3) {
         val thing = level.getEntity(shown.entity)
         val at = thing?.getPosition(partial)?.add(0.0, thing.bbHeight * 0.5, 0.0) ?: shown.at
         val size = (thing?.let { maxOf(it.bbWidth, it.bbHeight) * 0.5 } ?: 0.22).coerceIn(0.22, 1.1)
@@ -473,7 +478,8 @@ object Tricks : HudElement {
         val across = pull.cross(Vec3(0.0, 1.0, 0.0)).let { if (it.lengthSqr() < 1e-6) Vec3(1.0, 0.0, 0.0) else it.normalize() }
         val up = across.cross(pull)
         val closed = ease(t / 4f)
-        val fade = 1 - ease((t - shown.ticks + 5) / 5f)
+        // Whoever it brings a big thing to, or to a big thing, would have the fingers across their whole sight: they let go as it comes near.
+        val fade = (1 - ease((t - shown.ticks + 5) / 5f)) * ease(((at.distanceTo(camera) / size - 2.4) / 3).toFloat())
         // The palm is on the side the pull comes from; four fingers go over the top and the thumb under.
         val palm = at.add(pull.scale(size * 1.15))
         bends += Bend(palm, size * 0.75, Refraction.Kind.LENS, 0.8f * closed * fade, 1f, rim = 0)
@@ -491,6 +497,54 @@ object Tricks : HudElement {
                 strokes.cold(last, point, argbOf(0xE9E4F6, 0.34f * closed * fade), solids.light(point), size * (0.30 - joint * 0.05))
                 last = point
                 if (joint == 3 && closed > 0.95f) solids.dot(at.add(point.subtract(at).normalize().scale(size * 1.04)), PIXEL * 1.2, argbOf(0xDCD2F0, 0.75f * fade))
+            }
+        }
+    }
+
+    /**
+     * A Traveller's hand on its way out to what it will take: a knot of bent air with four fingers trailing off it, along the
+     * straight line from their own hand. Only air again, so a faint streak says where it goes.
+     */
+    private fun reach(level: ClientLevel, strokes: Strokes, solids: Solids, bends: MutableList<Bend>, shown: Trick, t: Float, partial: Float) {
+        val owner = level.getEntity(shown.entity) ?: return
+        val from = fingers(owner, partial)
+        val way = shown.at.subtract(from)
+        val long = way.length()
+        if (long < 2) return
+        val dir = way.scale(1 / long)
+        val across = dir.cross(Vec3(0.0, 1.0, 0.0)).let { if (it.lengthSqr() < 1e-6) Vec3(1.0, 0.0, 0.0) else it.normalize() }
+        val head = long * easeOut(t / 4f)
+        val tail = long * ease((t - 2f) / (shown.ticks - 2f))
+        val fade = 1 - ease((t - 4f) / (shown.ticks - 4f))
+        val palm = from.add(dir.scale(head))
+        bends += Bend(palm, 0.42, Refraction.Kind.LENS, 0.85f * fade, 1f, rim = 0)
+        for (finger in 0..3) {
+            val aside = across.scale((finger - 1.5) * 0.13)
+            var last = from.add(dir.scale(tail)).add(aside.scale(0.3))
+            for (i in 1..REACH_PIECES) {
+                val k = i / REACH_PIECES.toDouble()
+                // Not a beam: each finger wavers on its own.
+                val sway = across.scale(sin(k * 5 + finger * 1.7 + t * 0.4) * 0.07).add(0.0, sin(k * 4 + finger * 2.3) * 0.09, 0.0)
+                val point = from.add(dir.scale(tail + (head - tail) * k)).add(aside.scale(0.3 + 0.7 * k)).add(sway.scale(1 - k * 0.6))
+                strokes.cold(last, point, argbOf(0xE9E4F6, (0.05f + 0.3f * k.toFloat()) * fade), solids.light(point), 0.02 + 0.035 * k)
+                last = point
+            }
+        }
+    }
+
+    /** The hand brushes the ground it passes over: whatever lies there is stirred along the way it went. */
+    private fun brush(level: ClientLevel, shown: Trick) {
+        val from = level.getEntity(shown.entity)?.position()?.add(0.0, 1.2, 0.0) ?: return
+        val way = shown.at.subtract(from)
+        val push = way.normalize().scale(0.12)
+        for (step in 2..way.length().toInt()) {
+            val over = from.add(way.normalize().scale(step.toDouble()))
+            val under = (0..2).map { BlockPos.containing(over).below(it) }.firstOrNull { !level.getBlockState(it).getCollisionShape(level, it).isEmpty } ?: continue
+            repeat(2) {
+                level.addParticle(
+                    BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(under)),
+                    over.x + (Random.nextDouble() - 0.5) * 0.7, under.y + 1.05, over.z + (Random.nextDouble() - 0.5) * 0.7, push.x, 0.06, push.z,
+                )
             }
         }
     }

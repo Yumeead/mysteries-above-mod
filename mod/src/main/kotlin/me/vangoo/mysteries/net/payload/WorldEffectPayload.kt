@@ -67,6 +67,8 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         val color: Int,
         val far: Int,
         val end: DoorEnd = DoorEnd.GLOW,
+        /** How many times larger than a person's: a giant's door is a giant one. */
+        val scale: Float = 1f,
     ) : WorldEffectPayload
 
     /**
@@ -74,6 +76,35 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
      * [wary], nobody has: the door itself feels what waits beyond it, and its rim reddens and its leaves tremble until it shuts.
      */
     data class Jolt(val footing: Vec3, val wary: Boolean = false) : WorldEffectPayload
+
+    /** The door standing at [footing] stands [ticks] more and shuts, whatever it was told when it opened. */
+    data class Shut(val footing: Vec3, val ticks: Int) : WorldEffectPayload
+
+    /**
+     * A Traveller's instant step (Door, Seq. 5): [entity] sets off from [from] in [delay] ticks and is at [to] in [flight]
+     * more ([Passage.travelled]). What it leaves on the way are afterimages. One who steps behind somebody comes out facing
+     * them: their own sight is carried round by [turn] and [tilt] degrees while they go.
+     */
+    data class Step(
+        val entity: Int, val from: Vec3, val to: Vec3, val color: Int, val delay: Int, val flight: Int,
+        val turn: Float = 0f, val tilt: Float = 0f,
+    ) : WorldEffectPayload {
+        companion object {
+            /** A step shorter than this folds no passage: a leaf and the afterimages are all there is of it. */
+            const val SHORT = 6.0
+
+            /** Afterimages of a step, and the ticks the last of them takes to go out. */
+            const val IMAGES = 3
+            const val IMAGE_TICKS = 20
+        }
+    }
+
+    /** For the Traveller alone, right after a step: [left] of their [MAX] steps are left, the next is back in [ticks]. */
+    data class Charges(val left: Int, val ticks: Int) : WorldEffectPayload {
+        companion object {
+            const val MAX = 3
+        }
+    }
 
     /**
      * A door the size of a palm, its middle at [at] on a surface, opening along [into] (a unit vector). [kind] says
@@ -568,6 +599,12 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
 
             /** For the one divined alone: an eye of darkness opens at [at], looks along [to] and shuts. */
             EYE,
+
+            /** The unseen hand of [entity] runs out through the air to [at]: a Traveller's reaches far. */
+            REACH,
+
+            /** [entity] has slipped into the edge between worlds: for [ticks] it is a reflection behind glass; one tick, and it is back. */
+            GLASS,
         }
 
         companion object {
@@ -805,6 +842,7 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         const val MAX_SOURCE_WIDTH = 32f
         const val MAX_LENGTH = 256.0
         const val MAX_DEPTH = 8f
+        private const val MAX_DOOR_SCALE = 4f
         const val MAX_PASSAGE = 64.0
 
         val TYPE: CustomPacketPayload.Type<WorldEffectPayload> = CustomPacketPayload.Type(modId("world_effect"))
@@ -839,6 +877,7 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                             buf.writeInt(payload.color)
                             buf.writeInt(payload.far)
                             buf.writeByte(payload.end.ordinal)
+                            buf.writeFloat(payload.scale)
                         }
                         is Trick -> {
                             buf.writeByte(TRICK)
@@ -856,6 +895,27 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                                 Vec3.STREAM_CODEC.encode(buf, point)
                                 buf.writeVarInt(payload.parents[i] + 1)
                             }
+                        }
+                        is Shut -> {
+                            buf.writeByte(SHUT)
+                            Vec3.STREAM_CODEC.encode(buf, payload.footing)
+                            buf.writeVarInt(payload.ticks)
+                        }
+                        is Step -> {
+                            buf.writeByte(STEP)
+                            buf.writeVarInt(payload.entity)
+                            Vec3.STREAM_CODEC.encode(buf, payload.from)
+                            Vec3.STREAM_CODEC.encode(buf, payload.to)
+                            buf.writeInt(payload.color)
+                            buf.writeVarInt(payload.delay)
+                            buf.writeVarInt(payload.flight)
+                            buf.writeFloat(payload.turn)
+                            buf.writeFloat(payload.tilt)
+                        }
+                        is Charges -> {
+                            buf.writeByte(CHARGES)
+                            buf.writeByte(payload.left)
+                            buf.writeVarInt(payload.ticks)
                         }
                         is Jolt -> {
                             buf.writeByte(JOLT)
@@ -1074,9 +1134,17 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                             val kind = DoorKind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідомі двері")
                             Door(footing, facing, kind, buf.readVarInt().coerceIn(0, MAX_TICKS), buf.readFloat().coerceIn(0f, MAX_DEPTH),
                                 buf.readInt(), buf.readInt(),
-                                DoorEnd.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідомий кінець коридору"))
+                                DoorEnd.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідомий кінець коридору"),
+                                buf.readFloat().let { if (it.isFinite()) it.coerceIn(1f, MAX_DOOR_SCALE) else 1f })
                         }
                         JOLT -> Jolt(Vec3.STREAM_CODEC.decode(buf), buf.readBoolean())
+                        SHUT -> Shut(Vec3.STREAM_CODEC.decode(buf), buf.readVarInt().coerceIn(0, MAX_TICKS))
+                        STEP -> Step(
+                            buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), Vec3.STREAM_CODEC.decode(buf), buf.readInt(),
+                            buf.readVarInt().coerceIn(0, MAX_TICKS), buf.readVarInt().coerceIn(1, MAX_TICKS),
+                            buf.readFloat().coerceIn(-180f, 180f), buf.readFloat().coerceIn(-180f, 180f),
+                        )
+                        CHARGES -> Charges(buf.readByte().toInt().coerceIn(0, Charges.MAX), buf.readVarInt().coerceAtLeast(0))
                         PEEPHOLE -> {
                             val at = Vec3.STREAM_CODEC.decode(buf)
                             val into = Vec3.STREAM_CODEC.decode(buf).let { if (it.lengthSqr() < 1e-6) Vec3(0.0, 0.0, 1.0) else it.normalize() }
@@ -1260,6 +1328,9 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         private const val SCARS = 28
         private const val PATTERN = 29
         private const val PAGE = 30
+        private const val SHUT = 31
+        private const val STEP = 32
+        private const val CHARGES = 33
 
         /** The longest name of a power. */
         private const val MAX_POWER = 64

@@ -91,7 +91,8 @@ object Rents {
             if (far > SEEN) continue
             val old = (rent.age + partial) / Scars.LIFE_TICKS
             // One's own way through ends where one stands: from inside, a scar is only a curtain before the eyes.
-            val open = smooth(span(rent.shown + partial, 0f, OPEN_TICKS)) * fade * span(Math.hypot(rent.scar.at.x - camera.x, rent.scar.at.z - camera.z).toFloat(), 0.9f, 2.4f)
+            val open = smooth(span(rent.shown + partial, 0f, OPEN_TICKS)) * fade * span(Math.hypot(rent.scar.at.x - camera.x, rent.scar.at.z - camera.z).toFloat(), 0.9f, 2.4f) *
+                (1 - Doors.openAt(rent.scar.at))
             rent(out, rent, old, open * (1 - span(far.toFloat(), (SEEN - 10).toFloat(), SEEN.toFloat())), camera, partial)
             likeness(context, level, camera, rent, (0.42f - 0.24f * old) * open * (1 - span(far.toFloat(), 9f, 17f)))
         }

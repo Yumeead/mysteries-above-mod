@@ -3,21 +3,27 @@ package me.vangoo.mysteries.pathways.door.abilities
 import me.vangoo.domain.PathwayBranding
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.ability.context.Scheduling
+import me.vangoo.mysteries.effect.douse
 import me.vangoo.mysteries.effect.flare
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.DoorEnd
 import me.vangoo.mysteries.net.payload.DoorKind
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import me.vangoo.mysteries.pathways.door.Door
+import me.vangoo.mysteries.schedule.TaskHandle
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.BlockPos
 import net.minecraft.core.particles.BlockParticleOption
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.server.level.ServerLevel
-import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.PositionMoveRotation
+import net.minecraft.world.entity.Relative
+import net.minecraft.server.level.ServerPlayer
+import me.vangoo.mysteries.ability.SelectiveVisibility
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.Vec3
 import kotlin.math.atan2
@@ -62,27 +68,50 @@ internal fun doorway(
     far: RgbColor = color.shade(FAR_SHADE),
     /** What is to be seen at that end. */
     end: DoorEnd = DoorEnd.GLOW,
-) {
+    /** How many times larger than a person's it is ([doorFor]). */
+    scale: Float = 1f,
+): Standing {
     require(holdTicks >= 0) { "Двері не можуть стояти від'ємний час: $holdTicks" }
     val into = horizontal(facing)
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(level, footing, AUDIENCE),
-        WorldEffectPayload.Door(footing, atan2(into.z, into.x).toFloat(), kind, holdTicks, depth, color.packed, far.packed, end),
+        WorldEffectPayload.Door(footing, atan2(into.z, into.x).toFloat(), kind, holdTicks, depth, color.packed, far.packed, end, scale),
     )
 
     val shut = kind.shut(holdTicks)
     // A door that only blinks past lights nothing worth a block.
-    if (shut >= LIT_FROM) {
-        flare(scheduling, level, BlockPos.containing(footing.add(into.scale(-0.5)).add(0.0, 1.0, 0.0)), shut, DOOR_LIGHT)
-    }
-    if (kind.cut == 0) return
+    val lit = if (shut < LIT_FROM) null
+    else flare(scheduling, level, BlockPos.containing(footing.add(into.scale(-0.5)).add(0.0, 1.0, 0.0)), shut, DOOR_LIGHT)
+    if (kind.cut == 0) return Standing(scheduling, level, footing, kind, lit, null)
 
     // Three notes while it opens, rising: they mark that the line has set off, not every step of it.
     for ((i, tick) in (0 until kind.opened step CHIME_EVERY).withIndex()) {
         later(scheduling, tick) { sound(level, footing, SoundEvents.AMETHYST_BLOCK_CHIME, 0.45f, OPEN_PITCH + i * OPEN_PITCH_STEP) }
     }
-    later(scheduling, shut) { sound(level, footing, SoundEvents.STONE_BUTTON_CLICK_OFF, 0.7f, CLOSE_PITCH) }
+    return Standing(scheduling, level, footing, kind, lit, scheduling.after(shut) { clickShut(level, footing) })
 }
+
+/** A door that stands, for whoever has to shut it before its time or hold it a little past it. */
+internal class Standing(
+    private val scheduling: Scheduling,
+    private val level: ServerLevel,
+    val footing: Vec3,
+    private val kind: DoorKind,
+    private val lit: BlockPos?,
+    private var click: TaskHandle?,
+) {
+    /** It stands [ticks] more, and shuts. */
+    fun shut(ticks: Int) {
+        ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, footing, AUDIENCE), WorldEffectPayload.Shut(footing, ticks))
+        click?.cancel()
+        click = scheduling.after(ticks + kind.close) {
+            clickShut(level, footing)
+            lit?.let { douse(level, it) }
+        }
+    }
+}
+
+private fun clickShut(level: ServerLevel, footing: Vec3) = sound(level, footing, SoundEvents.STONE_BUTTON_CLICK_OFF, 0.7f, CLOSE_PITCH)
 
 /**
  * The passage a blink folds through space from [from] to [to]: it builds itself out over [delay]
@@ -102,9 +131,10 @@ internal fun jolt(level: ServerLevel, footing: Vec3) =
 /**
  * A Prohibition of teleportation as the Door meets it: [caster]'s own door only begins to run, and a heavy rusted leaf
  * comes down across it. It lets nobody through and hurts nobody; it is the refusal itself, and everyone near sees it.
+ * It bars the way for [stands] ticks.
  */
-internal fun rustedDoor(scheduling: Scheduling, caster: ServerPlayer) {
-    val level = caster.level()
+internal fun rustedDoor(scheduling: Scheduling, caster: LivingEntity, stands: Int = RUST_TICKS) {
+    val level = caster.level() as? ServerLevel ?: return
     val ahead = horizontal(caster.lookAngle)
     // At arm's length, or against the wall if that is nearer: it must not fall inside one.
     val chest = caster.position().add(0.0, 1.0, 0.0)
@@ -114,7 +144,7 @@ internal fun rustedDoor(scheduling: Scheduling, caster: ServerPlayer) {
     val color = PathwayBranding.liquidOf(Door.NAME)
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(level, footing, AUDIENCE),
-        WorldEffectPayload.Door(footing, atan2(ahead.z, ahead.x).toFloat(), DoorKind.RUSTED, RUST_TICKS, 0f, color.packed, color.packed),
+        WorldEffectPayload.Door(footing, atan2(ahead.z, ahead.x).toFloat(), DoorKind.RUSTED, stands, 0f, color.packed, color.packed),
     )
     sound(level, footing, SoundEvents.AMETHYST_BLOCK_CHIME, 0.45f, OPEN_PITCH)
     later(scheduling, DoorKind.RUSTED.opened) {
@@ -123,7 +153,7 @@ internal fun rustedDoor(scheduling: Scheduling, caster: ServerPlayer) {
         val ground = level.getBlockState(BlockPos.containing(footing.subtract(0.0, 0.1, 0.0)))
         if (!ground.isAir) level.sendParticles(BlockParticleOption(ParticleTypes.BLOCK, ground), footing.x, footing.y + 0.05, footing.z, 26, 0.45, 0.02, 0.45, 0.12)
     }
-    later(scheduling, DoorKind.RUSTED.opened + RUST_TICKS) { sound(level, footing, SoundEvents.GRAVEL_BREAK, 0.6f, 0.6f) }
+    later(scheduling, DoorKind.RUSTED.opened + stands) { sound(level, footing, SoundEvents.GRAVEL_BREAK, 0.6f, 0.6f) }
 }
 
 /** A door the size of a palm giving way in a lock or a shackle, for everyone near to see. */
@@ -132,6 +162,24 @@ internal fun latch(level: ServerLevel, at: Vec3, into: Vec3, color: RgbColor) =
         PlayerLookup.around(level, at, AUDIENCE),
         WorldEffectPayload.Peephole(at, into, WorldEffectPayload.Peephole.Kind.LATCH, LATCH_TICKS, color.packed),
     )
+
+/** How large a door [body] needs: an arch is two blocks tall, and nobody goes through one knee-high to them. */
+internal fun doorFor(body: LivingEntity): Float = (body.bbHeight / FITS_A_DOOR).coerceAtLeast(1f)
+
+/**
+ * [body] is at [landing] at once. Clients would draw it sliding there through everything on the way, so nobody else sees
+ * it until it has arrived.
+ */
+internal fun vault(scheduling: Scheduling, body: LivingEntity, landing: Vec3) {
+    val watching = PlayerLookup.tracking(body).filter { it !== body }
+    watching.forEach { SelectiveVisibility.hide(body, it) }
+    if (body is ServerPlayer) body.connection.teleport(PositionMoveRotation(landing, Vec3.ZERO, 0f, 0f), Relative.ROTATION)
+    else body.teleportTo(landing.x, landing.y, landing.z)
+    body.resetFallDistance()
+    later(scheduling, UNSEEN_TICKS) {
+        if (!body.isRemoved) watching.filter { !it.isRemoved && it.level() === body.level() }.forEach { SelectiveVisibility.show(body, it) }
+    }
+}
 
 /** The horizontal component of a direction; the degenerate case faces north. */
 internal fun horizontal(direction: Vec3): Vec3 = Vec3(direction.x, 0.0, direction.z).let {
@@ -154,6 +202,9 @@ private const val LIT_FROM = 20
 /** The corridor's end glows a lighter tone of the rim unless told where it leads. */
 private const val FAR_SHADE = 0.45
 private const val CHIME_EVERY = 3
+/** The tallest body that goes through a plain arch without ducking. */
+private const val FITS_A_DOOR = 2f
+private const val UNSEEN_TICKS = 4
 private const val OPEN_PITCH = 1.15f
 private const val OPEN_PITCH_STEP = 0.06f
 private const val CLOSE_PITCH = 0.7f
@@ -162,6 +213,9 @@ private const val CLOSE_PITCH = 0.7f
 private const val RUST_REACH = 2.2
 private const val RUST_CLEARANCE = 0.3
 private const val RUST_CLOSEST = 0.7
-private const val RUST_TICKS = 44
+internal const val RUST_TICKS = 44
+
+/** In front of a Traveller it crumbles sooner: behind it there is a reflection to be seen. */
+internal const val RUST_BRIEF_TICKS = 10
 /** How long the little door in a lock stands open. */
 private const val LATCH_TICKS = 8

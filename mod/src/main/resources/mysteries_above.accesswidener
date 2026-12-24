@@ -47,3 +47,7 @@ accessible	method	net/minecraft/world/entity/decoration/Mannequin	setHideDescrip
 # The Spirit World (world/SpiritBearings) — a village's projection is the village's own houses, read off their templates
 # before a single chunk of it exists. Vanilla only ever hands out a template's blocks of one kind.
 accessible	field	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate	palettes	Ljava/util/List;
+
+# Door, Seq. 5 (Traveller) — an arrow caught in flight drops into the hand as the very item it was shot from, potion and all.
+# The arrow makes that item itself, for whoever picks it up off the ground; the method is protected.
+accessible	method	net/minecraft/world/entity/projectile/arrow/AbstractArrow	getPickupItem	()Lnet/minecraft/world/item/ItemStack;

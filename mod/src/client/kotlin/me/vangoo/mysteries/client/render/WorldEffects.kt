@@ -81,9 +81,11 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Rents::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Hidings::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Tricks::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Steps::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Cloth::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(TrickFog::submit)
         HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, modId("tricks"), Tricks)
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, modId("steps"), Steps)
         MindLens.register()
     }
 
@@ -95,6 +97,9 @@ object WorldEffects : HudElement {
             is WorldEffectPayload.Door -> Doors.accept(payload)
             is WorldEffectPayload.Passage -> Doors.accept(payload)
             is WorldEffectPayload.Jolt -> Doors.accept(payload)
+            is WorldEffectPayload.Shut -> Doors.accept(payload)
+            is WorldEffectPayload.Step -> Steps.accept(payload)
+            is WorldEffectPayload.Charges -> Steps.accept(payload)
             is WorldEffectPayload.Peephole -> Peepholes.accept(payload)
             is WorldEffectPayload.Sheet -> Paper.accept(payload)
             is WorldEffectPayload.Effigy -> Paper.accept(payload)
@@ -115,6 +120,7 @@ object WorldEffects : HudElement {
             is WorldEffectPayload.Trick -> when (payload.kind) {
                 WorldEffectPayload.Trick.Kind.CURTAIN, WorldEffectPayload.Trick.Kind.RIP -> Cloth.accept(payload)
                 WorldEffectPayload.Trick.Kind.FOG, WorldEffectPayload.Trick.Kind.SCATTER -> TrickFog.accept(payload)
+                WorldEffectPayload.Trick.Kind.GLASS -> Steps.accept(payload)
                 WorldEffectPayload.Trick.Kind.SEALED, WorldEffectPayload.Trick.Kind.EYE -> Hidings.accept(payload)
                 else -> Tricks.accept(payload)
             }
@@ -178,6 +184,7 @@ object WorldEffects : HudElement {
         Rents.tick()
         Hidings.tick()
         Tricks.tick()
+        Steps.tick()
         Cloth.tick()
         TrickFog.tick()
         me.vangoo.mysteries.client.hud.DreamVision.tick()
@@ -212,6 +219,7 @@ object WorldEffects : HudElement {
         Rents.clear()
         Hidings.clear()
         Tricks.clear()
+        Steps.clear()
         Cloth.clear()
         TrickFog.clear()
         me.vangoo.mysteries.client.hud.DreamVision.clear()
