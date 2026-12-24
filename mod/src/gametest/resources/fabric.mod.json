@@ -9,6 +9,10 @@
     "fabric-gametest": [
       {
         "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TowerSpikeGameTests"
+      },
+      {
+        "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.CreatureGameTests"
       },
       {
@@ -77,6 +81,18 @@
       }
     ],
     "fabric-client-gametest": [
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TowerWorkshopClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TowerSceneClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TowerSpikeClientGameTest"
+      },
       {
         "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.IconsClientGameTest"
