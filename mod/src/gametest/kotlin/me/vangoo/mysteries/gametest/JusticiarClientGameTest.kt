@@ -8,7 +8,7 @@ import me.vangoo.mysteries.client.render.Lashes
 import me.vangoo.mysteries.client.render.WorldEffects
 import me.vangoo.mysteries.effect.EyeGlow
 import me.vangoo.mysteries.effect.Eyes
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.JusticiarShape
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext
@@ -110,7 +110,7 @@ class JusticiarClientGameTest : FabricClientGameTest {
                 // From behind, the target straight ahead is hidden by one's own back: turn so the blow is seen side-on.
                 if (view == CameraType.THIRD_PERSON_BACK) server.runCommand("tp @a ~ ~ ~ ~50 ~")
                 context.waitTick()
-                for (shot in 0 until WorldEffectPayload.Lash.Shape.WHIP.life) {
+                for (shot in 0 until JusticiarShape.Lash.Shape.WHIP.life) {
                     context.runOnClient<Throwable> { WorldEffects.held = true }
                     context.takeScreenshot("justiciar-whip-${view.name.lowercase()}-$shot")
                     context.runOnClient<Throwable> { WorldEffects.held = false }
@@ -140,7 +140,7 @@ class JusticiarClientGameTest : FabricClientGameTest {
             context.waitTicks(4)
             server.runCommand("tp @a ~ ~ ~ ~60 ~")
             context.waitTicks(2)
-            heldSeries(context, "justiciar-piercing", WorldEffectPayload.Lash.Shape.NEEDLE.life)
+            heldSeries(context, "justiciar-piercing", JusticiarShape.Lash.Shape.NEEDLE.life)
             context.runOnClient<Throwable> { it.options.setCameraType(CameraType.FIRST_PERSON) }
 
             // The bonds: three chains out of the ground, coiling and snapping tight one after another, red-hot, then
@@ -190,7 +190,7 @@ class JusticiarClientGameTest : FabricClientGameTest {
                 WorldEffects.held = true
             }
             context.waitTicks(3)
-            heldSeries(context, "justiciar-lashing-arc", WorldEffectPayload.Lash.Shape.BOLT.life)
+            heldSeries(context, "justiciar-lashing-arc", JusticiarShape.Lash.Shape.BOLT.life)
             server.runCommand("kill @e[type=husk]")
         }
     }
@@ -234,12 +234,12 @@ class JusticiarClientGameTest : FabricClientGameTest {
         context.runOnClient<Throwable> { val seen = it.player!!.getAttached(Eyes.GLOW); check(seen == glow) { "Очі гравця на клієнті: $seen, а мали б $glow" } }
 
     /** Draws [shape] from the player to the [target]th husk the client knows, as if the server had just sent it. */
-    private fun lash(context: ClientGameTestContext, shape: WorldEffectPayload.Lash.Shape, target: Int) =
+    private fun lash(context: ClientGameTestContext, shape: JusticiarShape.Lash.Shape, target: Int) =
         context.runOnClient<Throwable> { client ->
             val player = client.player!!
             val husks: List<Entity> = client.level!!.entitiesForRendering().filter { it.type == EntityTypes.HUSK }.toList()
             val to = husks.getOrNull(target) ?: error("На клієнті немає шашки №$target")
-            Lashes.accept(WorldEffectPayload.Lash(player.id, to.id, shape, 0xEBC38E))
+            Lashes.accept(JusticiarShape.Lash(player.id, to.id, shape, 0xEBC38E))
         }
 
     /** The request a key press sends, with a full tank and no cooldown in the way. */

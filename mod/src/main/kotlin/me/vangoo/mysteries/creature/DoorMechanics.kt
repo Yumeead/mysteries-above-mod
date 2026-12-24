@@ -13,9 +13,9 @@ import me.vangoo.mysteries.event.CreatureCast
 import me.vangoo.mysteries.event.Teleported
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.DoorKind
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Page
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Passage
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Step
+import me.vangoo.mysteries.net.payload.NotebookShape.Page
+import me.vangoo.mysteries.net.payload.DoorShape.Passage
+import me.vangoo.mysteries.net.payload.DoorShape.Step
 import me.vangoo.mysteries.pathways.door.Door
 import me.vangoo.mysteries.pathways.door.Passages
 import me.vangoo.mysteries.pathways.door.abilities.Distraction

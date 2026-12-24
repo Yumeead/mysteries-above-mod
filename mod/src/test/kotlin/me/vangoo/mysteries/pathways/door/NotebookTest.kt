@@ -5,7 +5,7 @@ import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Mastery
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.GameRegistries
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Pattern
+import me.vangoo.mysteries.net.payload.NotebookShape.Pattern
 import net.minecraft.world.phys.Vec3
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

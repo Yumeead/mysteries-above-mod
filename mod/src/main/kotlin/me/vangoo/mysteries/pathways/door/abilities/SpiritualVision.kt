@@ -8,7 +8,7 @@ import me.vangoo.mysteries.ability.ToggleablePassiveAbility
 import me.vangoo.mysteries.ability.context.Fizzle
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Scars
+import me.vangoo.mysteries.net.payload.DoorShape.Scars
 import me.vangoo.mysteries.pathways.door.Passages
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.network.chat.Component

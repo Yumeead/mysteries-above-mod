@@ -15,7 +15,7 @@ import me.vangoo.mysteries.effect.EyeGlow
 import me.vangoo.mysteries.effect.Eyes
 import me.vangoo.mysteries.effect.flash
 import me.vangoo.mysteries.effect.ward
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.JusticiarShape
 import me.vangoo.mysteries.pathways.justiciar.lash
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
@@ -88,7 +88,7 @@ class PsychicPiercing : ActiveAbility(AbilityIdentity.of("justiciar_psychic_pier
 
     private fun pierce(caster: ServerPlayer, target: LivingEntity, color: RgbColor, targetPathway: String?) {
         val level = caster.level()
-        lash(level, caster, target, WorldEffectPayload.Lash.Shape.NEEDLE, color)
+        lash(level, caster, target, JusticiarShape.Lash.Shape.NEEDLE, color)
         flash(level, target.eyePosition, FLASH_RADIUS, FLASH_STRENGTH, color)
         level.playSound(
             null, target.x, target.y, target.z,

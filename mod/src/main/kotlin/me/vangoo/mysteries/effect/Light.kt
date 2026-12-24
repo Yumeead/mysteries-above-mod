@@ -3,7 +3,7 @@ package me.vangoo.mysteries.effect
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.ability.context.Scheduling
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.CommonShape
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
@@ -63,7 +63,7 @@ fun beam(
     val length = from.distanceTo(to)
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(level, middle, length / 2 + BEAM_AUDIENCE),
-        WorldEffectPayload.Beam(from, to, color.packed, durationTicks, width, sourceWidth),
+        CommonShape.Beam(from, to, color.packed, durationTicks, width, sourceWidth),
     )
 
     if (length < 1e-3) return
@@ -86,7 +86,7 @@ const val BEAM_FADE_TICKS = 10
 fun flash(level: ServerLevel, at: Vec3, radius: Double, strength: Float, color: RgbColor) {
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(level, at, radius),
-        WorldEffectPayload.Flash(at, color.packed, radius.toFloat(), strength.coerceIn(0f, 1f)),
+        CommonShape.Flash(at, color.packed, radius.toFloat(), strength.coerceIn(0f, 1f)),
     )
 }
 

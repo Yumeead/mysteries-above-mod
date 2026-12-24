@@ -3,7 +3,7 @@ package me.vangoo.mysteries.client.render
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import me.vangoo.mysteries.modId
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.JusticiarShape
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.rendertype.RenderTypes
@@ -24,7 +24,7 @@ import kotlin.math.sin
  *
  * The swing is a wave down the whip. The grip turns from over the shoulder to the target first and every
  * link follows a little later than the one before, so the whip unrolls rather than rotating as a stick; the
- * tip overshoots a little and is straight on the target exactly at [WorldEffectPayload.Lash.WHIP_CRACK_TICKS],
+ * tip overshoots a little and is straight on the target exactly at [JusticiarShape.Lash.WHIP_CRACK_TICKS],
  * where the server lands the blow. Then it goes slack, droops and is drawn back into the hand, fading.
  *
  * The links carry the pathway's current: a few of them crackle with a jagged pixel of light each tick, all of
@@ -38,7 +38,7 @@ internal object Whips {
 
     private val whips = mutableListOf<Whip>()
 
-    fun accept(payload: WorldEffectPayload.Lash) {
+    fun accept(payload: JusticiarShape.Lash) {
         whips += Whip(payload.from, payload.to, payload.color and 0xFFFFFF)
     }
 
@@ -236,8 +236,8 @@ internal object Whips {
     private val STAR_RAYS = listOf(Vec3(1.0, 0.0, 0.0), Vec3(0.0, 1.0, 0.0), Vec3(0.0, 0.0, 1.0), Vec3(0.7, 0.7, 0.0), Vec3(0.0, 0.7, -0.7))
     private const val WHITE = 0xFFFFFF
 
-    private const val CRACK = WorldEffectPayload.Lash.WHIP_CRACK_TICKS
-    private val LIFE = WorldEffectPayload.Lash.Shape.WHIP.life
+    private const val CRACK = JusticiarShape.Lash.WHIP_CRACK_TICKS
+    private val LIFE = JusticiarShape.Lash.Shape.WHIP.life
 
     /** A segment's length and width in blocks: the texture is 32 pixels a block, cells 16 × 8. */
     private const val SEGMENT = 0.5

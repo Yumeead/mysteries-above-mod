@@ -6,7 +6,7 @@ import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.modId
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Jurisdiction
+import me.vangoo.mysteries.net.payload.JusticiarShape.Jurisdiction
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel

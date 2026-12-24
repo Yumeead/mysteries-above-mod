@@ -10,7 +10,7 @@ import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.effect.EyeGlow
 import me.vangoo.mysteries.effect.Eyes
 import me.vangoo.mysteries.effect.ward
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Edict
+import me.vangoo.mysteries.net.payload.JusticiarShape.Edict
 import me.vangoo.mysteries.pathways.justiciar.gavel
 import me.vangoo.mysteries.pathways.justiciar.seal
 import net.minecraft.network.chat.Component

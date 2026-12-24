@@ -11,7 +11,7 @@ import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.effect.mindEcho
 import me.vangoo.mysteries.effect.mindLens
 import me.vangoo.mysteries.effect.mindRipple
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.CameraType

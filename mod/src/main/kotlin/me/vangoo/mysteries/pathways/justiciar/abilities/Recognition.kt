@@ -8,7 +8,7 @@ import me.vangoo.mysteries.ability.ToggleablePassiveAbility
 import me.vangoo.mysteries.effect.privateGlow
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Scrutiny
+import me.vangoo.mysteries.net.payload.JusticiarShape.Scrutiny
 import me.vangoo.mysteries.pathways.justiciar.Dossiers
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer

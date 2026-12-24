@@ -2,7 +2,7 @@ package me.vangoo.mysteries.client.render
 
 import com.mojang.blaze3d.vertex.PoseStack
 import me.vangoo.mysteries.client.render.BodyPaint.Look
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey
 import net.minecraft.client.Minecraft
 import net.minecraft.client.model.EntityModel

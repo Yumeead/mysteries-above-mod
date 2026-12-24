@@ -17,8 +17,8 @@ import me.vangoo.mysteries.ability.grantAttribute
 import me.vangoo.mysteries.ability.modifierId
 import me.vangoo.mysteries.ability.revokeAttribute
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Trick
+import me.vangoo.mysteries.net.payload.TrickShape
+import me.vangoo.mysteries.net.payload.TrickShape.Trick
 import me.vangoo.mysteries.pathways.door.Veils
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
@@ -249,7 +249,7 @@ class PettyTricks : ActiveAbility(AbilityIdentity.of("door_burning")) {
             it !== caster && it.isAlive && it !in bitten && bites(it) && touching(level, it).any(run::contains)
         }.forEach { bitten += it }
 
-        ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, eye, 64.0), WorldEffectPayload.Current(caster.id, points, parents))
+        ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, eye, 64.0), TrickShape.Current(caster.id, points, parents))
         level.playSound(null, eye.x, eye.y, eye.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.5f, 2f)
         for (body in bitten) {
             val metal = EquipmentSlot.entries.any { slot -> body.getItemBySlot(slot).get(DataComponents.EQUIPPABLE)?.equipSound() in METAL_ARMOUR }
@@ -280,7 +280,7 @@ class PettyTricks : ActiveAbility(AbilityIdentity.of("door_burning")) {
             val (pos, parent) = queue.removeFirst()
             val at = surface(level, pos)
             var here = parent
-            if (at != null && points.size < WorldEffectPayload.Current.MAX_POINTS) {
+            if (at != null && points.size < TrickShape.Current.MAX_POINTS) {
                 here = points.size
                 points += at
                 parents += parent

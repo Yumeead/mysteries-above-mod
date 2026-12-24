@@ -6,7 +6,7 @@ import me.vangoo.mysteries.ability.AbilityContext
 import me.vangoo.mysteries.ability.Ticking
 import me.vangoo.mysteries.ability.ToggleablePassiveAbility
 import me.vangoo.mysteries.ability.context.Fizzle
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Face.Kind
+import me.vangoo.mysteries.net.payload.FoolShape.Face.Kind
 import me.vangoo.mysteries.pathways.fool.face
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.network.chat.Component

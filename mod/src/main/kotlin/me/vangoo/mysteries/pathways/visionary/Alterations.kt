@@ -9,7 +9,7 @@ import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.effect.mindLens
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.modId
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents

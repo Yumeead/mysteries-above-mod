@@ -20,8 +20,8 @@ import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.effect.privateText
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.MiniaturePayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import me.vangoo.mysteries.pathways.visionary.Visionary
 import me.vangoo.mysteries.ability.context.Beyonders
 import me.vangoo.mysteries.pathways.visionary.Recollections
@@ -228,7 +228,7 @@ class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
             cursor.set(home.pos.x - GLOBE_REACH + x, home.pos.y - 1 + y, home.pos.z - GLOBE_REACH + z)
             states[i++] = net.minecraft.world.level.block.Block.getId(level.getBlockState(cursor))
         }
-        dreamBubble(reader, at, GLOBE_RADIUS, ticks, WorldEffectPayload.Bubble.WAKE)
+        dreamBubble(reader, at, GLOBE_RADIUS, ticks, VisionaryShape.Bubble.WAKE)
         ModChannels.MINIATURE.sendTo(reader, MiniaturePayload(at, side, GLOBE_HEIGHT, states, ticks))
     }
 

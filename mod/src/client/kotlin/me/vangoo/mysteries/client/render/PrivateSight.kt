@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.client.render
 
+import me.vangoo.mysteries.net.payload.CommonShape
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
@@ -31,12 +32,12 @@ object PrivateSight {
     private val glowing = HashMap<Int, Int>()
     private var clock = 0
 
-    fun accept(payload: WorldEffectPayload.Words) {
+    fun accept(payload: CommonShape.Words) {
         val font = Minecraft.getInstance().font
         words += Words(payload.at, payload.anchor, font.split(payload.text, LINE_WIDTH), payload.color and 0xFFFFFF, payload.ticks)
     }
 
-    fun accept(payload: WorldEffectPayload.Glow) {
+    fun accept(payload: CommonShape.Glow) {
         val until = clock + payload.ticks
         payload.entities.forEach { id -> glowing.merge(id, until, ::maxOf) }
     }

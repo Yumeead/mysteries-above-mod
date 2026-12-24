@@ -1,7 +1,7 @@
 package me.vangoo.mysteries.client.render
 
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Lash.Shape
+import me.vangoo.mysteries.net.payload.JusticiarShape
+import me.vangoo.mysteries.net.payload.JusticiarShape.Lash.Shape
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import com.mojang.blaze3d.vertex.PoseStack
@@ -53,7 +53,7 @@ object Lashes {
     private val lashes = mutableListOf<Live>()
     private val ghosts = mutableListOf<Ghost>()
 
-    fun accept(payload: WorldEffectPayload.Lash) {
+    fun accept(payload: JusticiarShape.Lash) {
         if (payload.shape == Shape.WHIP) return Whips.accept(payload)
         if (payload.shape == Shape.DASH || payload.shape == Shape.FLOG) return Verdicts.accept(payload)
         if (payload.shape == Shape.MARK) return Marks.accept(payload)
@@ -118,7 +118,7 @@ object Lashes {
 
     /** A bolt out of each eye into the head: out in a tick, crackling, then dimming. */
     private fun needle(strokes: Strokes, lash: Live, age: Float, from: Entity, to: Entity, partial: Float, camera: Vec3) {
-        val reach = (age / WorldEffectPayload.Lash.REACH_TICKS).coerceIn(0f, 1f)
+        val reach = (age / JusticiarShape.Lash.REACH_TICKS).coerceIn(0f, 1f)
         val strength = fade(age, lash.shape.life)
         val head = to.getEyePosition(partial)
         for ((i, eye) in eyes(from, partial).withIndex()) {

@@ -3,7 +3,7 @@ package me.vangoo.mysteries.pathways.visionary
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.Disguise
 import me.vangoo.mysteries.ability.context.Beyonders
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import net.minecraft.tags.ItemTags
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity

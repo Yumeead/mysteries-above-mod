@@ -7,7 +7,7 @@ import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.event.ProhibitionViolated
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.ProhibitionSign
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.JusticiarShape
 import me.vangoo.mysteries.pathways.door.abilities.RUST_BRIEF_TICKS
 import me.vangoo.mysteries.pathways.door.abilities.RUST_TICKS
 import me.vangoo.mysteries.pathways.door.abilities.rustedDoor
@@ -91,7 +91,7 @@ object Prohibitions {
         val level = law.level
         ModChannels.WORLD_EFFECT.sendTo(
             PlayerLookup.around(level, offender.position(), AUDIENCE),
-            WorldEffectPayload.Prohibition(law.centre, law.radius.toFloat(), law.sign, WorldEffectPayload.Prohibition.BREACH_TICKS, law.color.packed, offender.id),
+            JusticiarShape.Prohibition(law.centre, law.radius.toFloat(), law.sign, JusticiarShape.Prohibition.BREACH_TICKS, law.color.packed, offender.id),
         )
         level.playSound(null, offender.x, offender.y, offender.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35f, 1.6f)
         if (offender is ServerPlayer && offender.uuid != law.enforcer) {

@@ -18,7 +18,7 @@ import me.vangoo.mysteries.effect.mindLoom
 import me.vangoo.mysteries.effect.mindSignature
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.event.MobTargeting
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import me.vangoo.mysteries.pathways.visionary.Guard
 import me.vangoo.mysteries.pathways.visionary.Psyche
 import me.vangoo.mysteries.pathways.visionary.gap

@@ -11,9 +11,9 @@ import me.vangoo.mysteries.ability.session
 import me.vangoo.mysteries.event.Teleported
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.DoorKind
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Charges
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Step
+import me.vangoo.mysteries.net.payload.DoorShape
+import me.vangoo.mysteries.net.payload.DoorShape.Charges
+import me.vangoo.mysteries.net.payload.DoorShape.Step
 import me.vangoo.mysteries.pathways.door.Passages
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
@@ -148,8 +148,8 @@ class Blink : ActiveAbility(AbilityIdentity.of("door_blink")) {
                     val traveller = owner ?: return@session
                     // Open loop: each tick's step along the curve, whatever the server last heard of
                     // where the client is — a late packet must not turn into a lurch.
-                    val behind = WorldEffectPayload.Passage.travelled((tick - 1).toFloat() / flight)
-                    val next = WorldEffectPayload.Passage.travelled(tick.toFloat() / flight)
+                    val behind = DoorShape.Passage.travelled((tick - 1).toFloat() / flight)
+                    val next = DoorShape.Passage.travelled(tick.toFloat() / flight)
                     traveller.deltaMovement = landing.at.subtract(start).scale((next - behind).toDouble())
                     traveller.hurtMarked = true
                     traveller.resetFallDistance()

@@ -2,9 +2,8 @@ package me.vangoo.mysteries.client.render
 
 import me.vangoo.domain.PathwayBranding
 import me.vangoo.mysteries.effect.ModParticles
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind.Echo
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind.Echo
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel

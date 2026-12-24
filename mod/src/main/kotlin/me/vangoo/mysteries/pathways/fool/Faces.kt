@@ -9,7 +9,7 @@ import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.FoolShape
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType
@@ -126,7 +126,7 @@ object Faces {
     private fun sketch(viewer: ServerPlayer, seen: ServerPlayer) {
         val beyonder = AbilityServices.beyonders.of(viewer.uuid) ?: return
         if (beyonder.abilityBy(SHAPESHIFTING) == null) return
-        ModChannels.WORLD_EFFECT.sendTo(viewer, WorldEffectPayload.Face(WorldEffectPayload.Face.Kind.SKETCH, seen.id, viewer.id))
+        ModChannels.WORLD_EFFECT.sendTo(viewer, FoolShape.Face(FoolShape.Face.Kind.SKETCH, seen.id, viewer.id))
         privateSound(viewer, viewer.position(), SoundEvents.BOOK_PAGE_TURN, 0.5f, 1.5f)
     }
 

@@ -11,8 +11,8 @@ import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.beyonder.Ascension
 import me.vangoo.mysteries.creature.Creatures
 import me.vangoo.mysteries.modId
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Page
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Pattern
+import me.vangoo.mysteries.net.payload.NotebookShape.Page
+import me.vangoo.mysteries.net.payload.NotebookShape.Pattern
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.door.abilities.Record
 import net.fabricmc.fabric.api.gametest.v1.GameTest

@@ -12,7 +12,7 @@ import me.vangoo.mysteries.ability.Ticking
 import me.vangoo.mysteries.ability.ToggleablePassiveAbility
 import me.vangoo.mysteries.ability.context.Fizzle
 import me.vangoo.mysteries.ability.runtime.AbilityServices
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Trick
+import me.vangoo.mysteries.net.payload.TrickShape.Trick
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents

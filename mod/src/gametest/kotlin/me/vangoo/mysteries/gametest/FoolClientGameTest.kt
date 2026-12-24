@@ -7,7 +7,7 @@ import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.entity.HumanEntity
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.FoolShape
 import me.vangoo.mysteries.pathways.fool.Marionettes
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -124,7 +124,7 @@ class FoolClientGameTest : FabricClientGameTest {
             server.on { _, player ->
                 player.teleportTo(player.level(), player.x, player.y, player.z, emptySet(), 0f, 0f, false)
                 val at = player.position().add(0.0, 0.6, 3.0)
-                ModChannels.WORLD_EFFECT.sendTo(player, WorldEffectPayload.Spool(at, PathwayBranding.liquidOf("Fool").packed, SPOOL_TICKS))
+                ModChannels.WORLD_EFFECT.sendTo(player, FoolShape.Spool(at, PathwayBranding.liquidOf("Fool").packed, SPOOL_TICKS))
             }
             context.waitTicks(SPOOL_TICKS / 2)
             context.takeScreenshot("fool-spool")
@@ -147,13 +147,13 @@ class FoolClientGameTest : FabricClientGameTest {
             server.on { srv, player ->
                 val citizen = srv.overworld().getEntitiesOfClass(HumanEntity::class.java, player.boundingBox.inflate(8.0)).first()
                 citizen.isNoAi = true
-                ModChannels.WORLD_EFFECT.sendTo(player, WorldEffectPayload.Face(WorldEffectPayload.Face.Kind.TAKE, citizen.id, player.id))
+                ModChannels.WORLD_EFFECT.sendTo(player, FoolShape.Face(FoolShape.Face.Kind.TAKE, citizen.id, player.id))
             }
             context.waitTicks(4)
             context.takeScreenshot("fool-face-take")
             context.waitTicks(20)
             server.on { _, player ->
-                ModChannels.WORLD_EFFECT.sendTo(player, WorldEffectPayload.Face(WorldEffectPayload.Face.Kind.DROP, player.id, player.id))
+                ModChannels.WORLD_EFFECT.sendTo(player, FoolShape.Face(FoolShape.Face.Kind.DROP, player.id, player.id))
             }
             context.waitTicks(11)
             context.takeScreenshot("fool-face-drop")

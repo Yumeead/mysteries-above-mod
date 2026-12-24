@@ -5,7 +5,7 @@ import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.ability.SessionScope
 import me.vangoo.mysteries.ability.context.Scheduling
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Peephole
+import me.vangoo.mysteries.net.payload.DoorShape.Peephole
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback

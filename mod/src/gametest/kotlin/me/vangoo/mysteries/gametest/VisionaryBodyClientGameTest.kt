@@ -8,7 +8,7 @@ import me.vangoo.mysteries.effect.mindEcho
 import me.vangoo.mysteries.effect.mindHalo
 import me.vangoo.mysteries.effect.mindIntent
 import me.vangoo.mysteries.effect.mindTells
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.network.Connection

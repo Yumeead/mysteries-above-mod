@@ -2,8 +2,8 @@ package me.vangoo.mysteries.client.render
 
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.AirShot.End
+import me.vangoo.mysteries.net.payload.FoolShape
+import me.vangoo.mysteries.net.payload.FoolShape.AirShot.End
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.rendertype.RenderTypes
@@ -28,7 +28,7 @@ import kotlin.math.sin
  */
 object AirShots {
 
-    private class Shot(val shot: WorldEffectPayload.AirShot) {
+    private class Shot(val shot: FoolShape.AirShot) {
         var age = 0
         val span: Vec3 = shot.to.subtract(shot.from)
         val length = span.length()
@@ -51,7 +51,7 @@ object AirShots {
     /** Whether anything is in the air: the frame's colour is copied only then. */
     val active: Boolean get() = shots.isNotEmpty()
 
-    fun accept(payload: WorldEffectPayload.AirShot) {
+    fun accept(payload: FoolShape.AirShot) {
         shots += Shot(payload)
     }
 

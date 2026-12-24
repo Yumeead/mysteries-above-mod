@@ -14,11 +14,11 @@ import me.vangoo.mysteries.beyonder.Ascension
 import me.vangoo.mysteries.client.render.Rents
 import me.vangoo.mysteries.client.render.WorldEffects
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Ball
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Omen
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Scars
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Star
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Trick
+import me.vangoo.mysteries.net.payload.StarShape.Ball
+import me.vangoo.mysteries.net.payload.StarShape.Omen
+import me.vangoo.mysteries.net.payload.DoorShape.Scars
+import me.vangoo.mysteries.net.payload.StarShape.Star
+import me.vangoo.mysteries.net.payload.TrickShape.Trick
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.fool.Faces
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest

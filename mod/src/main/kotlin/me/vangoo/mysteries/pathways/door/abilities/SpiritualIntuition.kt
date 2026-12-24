@@ -9,7 +9,7 @@ import me.vangoo.mysteries.ability.Ticking
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.DoorShape
 import me.vangoo.mysteries.pathways.common.DangerSense
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
@@ -109,6 +109,6 @@ internal enum class Threat {
 
 /** The door standing at [footing] feels what is beyond it: [owner] alone sees it redden and tremble. */
 internal fun wary(owner: ServerPlayer, footing: Vec3) {
-    ModChannels.WORLD_EFFECT.sendTo(owner, WorldEffectPayload.Jolt(footing, wary = true))
+    ModChannels.WORLD_EFFECT.sendTo(owner, DoorShape.Jolt(footing, wary = true))
     privateSound(owner, footing.add(0.0, 1.0, 0.0), SoundEvents.NOTE_BLOCK_BELL.value(), 0.8f, 0.5f)
 }

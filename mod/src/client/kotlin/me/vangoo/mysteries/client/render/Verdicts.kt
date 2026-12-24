@@ -3,9 +3,9 @@ package me.vangoo.mysteries.client.render
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import me.vangoo.mysteries.net.payload.EdictKind
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Edict
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Lash.Shape
+import me.vangoo.mysteries.net.payload.JusticiarShape
+import me.vangoo.mysteries.net.payload.JusticiarShape.Edict
+import me.vangoo.mysteries.net.payload.JusticiarShape.Lash.Shape
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
@@ -62,17 +62,17 @@ internal object Verdicts {
     /** Whether any bent air is to be drawn this frame: the frame's colour must be copied for it. */
     val bending: Boolean get() = standing.any { it.kind == EdictKind.EXILE } || lines.isNotEmpty() || ripples.isNotEmpty()
 
-    fun accept(payload: WorldEffectPayload.Edict) {
+    fun accept(payload: JusticiarShape.Edict) {
         val entity = Minecraft.getInstance().level?.getEntity(payload.entity) ?: return
         standing += Standing(payload.kind, payload.entity, payload.color and 0xFFFFFF, payload.ticks, entity.position())
     }
 
     /** The walls closed round this body give way sooner. */
-    fun loosen(payload: WorldEffectPayload.Edict) {
+    fun loosen(payload: JusticiarShape.Edict) {
         for (edict in standing) if (edict.kind == EdictKind.IMPRISON && edict.entity == payload.entity) edict.ticks = minOf(edict.ticks, edict.age + payload.ticks)
     }
 
-    fun accept(payload: WorldEffectPayload.Lash) {
+    fun accept(payload: JusticiarShape.Lash) {
         lines += Line(payload.shape, payload.from, payload.to, payload.color and 0xFFFFFF)
     }
 

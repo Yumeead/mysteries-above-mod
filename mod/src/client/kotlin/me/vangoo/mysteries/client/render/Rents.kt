@@ -1,6 +1,6 @@
 package me.vangoo.mysteries.client.render
 
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Scars
+import me.vangoo.mysteries.net.payload.DoorShape.Scars
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel

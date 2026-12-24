@@ -11,7 +11,7 @@ import me.vangoo.mysteries.ability.ToggleablePassiveAbility
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.beyonder.Ascension
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Ball
+import me.vangoo.mysteries.net.payload.StarShape.Ball
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.common.DangerSense
 import me.vangoo.mysteries.pathways.door.Passages

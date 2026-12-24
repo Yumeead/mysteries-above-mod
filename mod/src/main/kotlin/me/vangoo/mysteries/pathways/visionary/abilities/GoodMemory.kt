@@ -14,7 +14,7 @@ import me.vangoo.mysteries.effect.mindKeep
 import me.vangoo.mysteries.effect.mindRecall
 import me.vangoo.mysteries.effect.privateGlow
 import me.vangoo.mysteries.effect.privateSound
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import me.vangoo.mysteries.pathways.visionary.Recollections
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.network.chat.Component

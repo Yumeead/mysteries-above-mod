@@ -10,7 +10,7 @@ import me.vangoo.mysteries.ability.context.on
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.event.AbilityCast
 import me.vangoo.mysteries.event.CreatureCast
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.NotebookShape
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.door.Patterns
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
@@ -31,7 +31,7 @@ class DecryptPatterns : PermanentPassiveAbility(AbilityIdentity.of("door_decrypt
     override fun description(sequence: Sequence): Component = Component.literal(
         "Чужа сила лишає над своїм власником візерунок, і ви його бачите.\n" +
             "▪ Застосована у вас на очах, не далі ${Patterns.RANGE.toInt()} бл.\n" +
-            "▪ Візерунок тримається ${WorldEffectPayload.Pattern.TICKS / TICKS_PER_SECOND} с\n" +
+            "▪ Візерунок тримається ${NotebookShape.Pattern.TICKS / TICKS_PER_SECOND} с\n" +
             "▪ Що сильніший за вас його власник, то непевніші лінії",
     )
 

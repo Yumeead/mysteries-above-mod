@@ -24,7 +24,7 @@ import me.vangoo.mysteries.net.payload.AbilityRosterPayload
 import me.vangoo.mysteries.net.payload.MarionetteStatePayload
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents
 import me.vangoo.mysteries.net.payload.ThreadSightPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.FoolShape
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import com.mojang.serialization.Codec
 import me.vangoo.mysteries.modId
@@ -1201,7 +1201,7 @@ object Marionettes {
      */
     private fun pull(level: ServerLevel, from: LivingEntity, to: LivingEntity, driver: ServerPlayer? = null) {
         thread(level, from, to, FOOL_COLOR, PULL_TICKS, pull = true, except = driver)
-        driver?.let { ModChannels.WORLD_EFFECT.sendTo(it, WorldEffectPayload.Thread(from.id, it.id, FOOL_COLOR.packed, PULL_TICKS, true)) }
+        driver?.let { ModChannels.WORLD_EFFECT.sendTo(it, FoolShape.Thread(from.id, it.id, FOOL_COLOR.packed, PULL_TICKS, true)) }
         level.playSound(null, to.x, to.y + 1.0, to.z, SoundEvents.TRIPWIRE_CLICK_ON, SoundSource.PLAYERS, 0.9f, 0.6f)
     }
 

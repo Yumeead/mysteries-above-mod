@@ -3,8 +3,8 @@ package me.vangoo.mysteries.client.render
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.net.payload.EdictKind
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Edict
+import me.vangoo.mysteries.net.payload.JusticiarShape
+import me.vangoo.mysteries.net.payload.JusticiarShape.Edict
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 
@@ -27,7 +27,7 @@ object Edicts {
 
     private val auras = mutableListOf<Aura>()
 
-    fun accept(payload: WorldEffectPayload.Edict) {
+    fun accept(payload: JusticiarShape.Edict) {
         when (payload.kind) {
             EdictKind.BONDS, EdictKind.CROWN -> return Bonds.accept(payload)
             EdictKind.EXILE, EdictKind.IMPRISON, EdictKind.CONFINE -> return Verdicts.accept(payload)

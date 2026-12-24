@@ -9,8 +9,9 @@ import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.textures.FilterMode
 import me.vangoo.mysteries.client.ClientOptions
 import me.vangoo.mysteries.modId
+import me.vangoo.mysteries.net.payload.VisionaryShape
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind.Lens
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind.Lens
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
@@ -82,7 +83,7 @@ object MindLens {
     @JvmStatic
     var forceHud = false
 
-    fun accept(payload: WorldEffectPayload.Mind) {
+    fun accept(payload: VisionaryShape.Mind) {
         val lens = Lens.entries.getOrNull(payload.detail) ?: return
         active = Active(lens, payload.to, payload.ticks)
     }

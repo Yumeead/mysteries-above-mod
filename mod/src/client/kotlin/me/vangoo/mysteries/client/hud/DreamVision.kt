@@ -2,7 +2,7 @@ package me.vangoo.mysteries.client.hud
 
 import me.vangoo.mysteries.client.render.UiTheme
 import me.vangoo.mysteries.modId
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.FoolShape
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
@@ -27,7 +27,7 @@ object DreamVision : HudElement {
         HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, modId("dream_vision"), this)
     }
 
-    fun accept(payload: WorldEffectPayload.Vision) {
+    fun accept(payload: FoolShape.Vision) {
         left = payload.ticks
         total = payload.ticks
         haze = payload.haze

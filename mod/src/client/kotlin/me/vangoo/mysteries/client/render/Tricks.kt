@@ -5,9 +5,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.math.Axis
 import me.vangoo.mysteries.client.ClientOptions
 import me.vangoo.mysteries.effect.ModParticles
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Trick
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Trick.Kind
+import me.vangoo.mysteries.net.payload.TrickShape
+import me.vangoo.mysteries.net.payload.TrickShape.Trick
+import me.vangoo.mysteries.net.payload.TrickShape.Trick.Kind
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey
@@ -62,7 +62,7 @@ object Tricks : HudElement {
         var cells: Any? = null
     }
 
-    private class Discharge(val shown: WorldEffectPayload.Current) {
+    private class Discharge(val shown: TrickShape.Current) {
         var age = 0
         val depth = IntArray(shown.points.size).also { depth ->
             shown.parents.forEachIndexed { i, parent -> depth[i] = if (parent < 0) 0 else depth[parent] + 1 }
@@ -142,7 +142,7 @@ object Tricks : HudElement {
         figures += figure
     }
 
-    fun accept(payload: WorldEffectPayload.Current) {
+    fun accept(payload: TrickShape.Current) {
         discharges += Discharge(payload)
     }
 

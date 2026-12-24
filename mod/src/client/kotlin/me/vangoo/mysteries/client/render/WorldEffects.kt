@@ -6,6 +6,14 @@ import me.vangoo.mysteries.client.render.arts.Workshop
 import me.vangoo.mysteries.effect.BEAM_FADE_TICKS
 import me.vangoo.mysteries.effect.BEAM_REACH_TICKS
 import me.vangoo.mysteries.modId
+import me.vangoo.mysteries.net.payload.CommonShape
+import me.vangoo.mysteries.net.payload.FoolShape
+import me.vangoo.mysteries.net.payload.JusticiarShape
+import me.vangoo.mysteries.net.payload.VisionaryShape
+import me.vangoo.mysteries.net.payload.DoorShape
+import me.vangoo.mysteries.net.payload.TrickShape
+import me.vangoo.mysteries.net.payload.StarShape
+import me.vangoo.mysteries.net.payload.NotebookShape
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
@@ -101,53 +109,53 @@ object WorldEffects : HudElement {
 
     fun accept(payload: WorldEffectPayload) {
         when (payload) {
-            is WorldEffectPayload.Beam ->
+            is CommonShape.Beam ->
                 beams += Beam(payload.from, payload.to, payload.color and 0xFFFFFF, payload.width, payload.sourceWidth, payload.ticks)
-            is WorldEffectPayload.Flash -> weigh(payload)
-            is WorldEffectPayload.Door -> Doors.accept(payload)
-            is WorldEffectPayload.Passage -> Doors.accept(payload)
-            is WorldEffectPayload.Jolt -> Doors.accept(payload)
-            is WorldEffectPayload.Shut -> Doors.accept(payload)
-            is WorldEffectPayload.Step -> Steps.accept(payload)
-            is WorldEffectPayload.Charges -> Steps.accept(payload)
-            is WorldEffectPayload.Peephole -> Peepholes.accept(payload)
-            is WorldEffectPayload.Sheet -> Paper.accept(payload)
-            is WorldEffectPayload.Effigy -> Paper.accept(payload)
-            is WorldEffectPayload.Words -> PrivateSight.accept(payload)
-            is WorldEffectPayload.Glow -> PrivateSight.accept(payload)
-            is WorldEffectPayload.Thread -> Strands.accept(payload)
-            is WorldEffectPayload.Spool -> Strands.accept(payload)
-            is WorldEffectPayload.Face -> Paper.accept(payload)
-            is WorldEffectPayload.AirShot -> AirShots.accept(payload)
-            is WorldEffectPayload.Pendulum -> Pendulums.accept(payload)
-            is WorldEffectPayload.Edict -> Edicts.accept(payload)
-            is WorldEffectPayload.Lash -> Lashes.accept(payload)
-            is WorldEffectPayload.Prohibition -> Laws.accept(payload)
-            is WorldEffectPayload.Jurisdiction -> Jurisdictions.accept(payload)
-            is WorldEffectPayload.Scrutiny -> Recognitions.accept(payload)
-            is WorldEffectPayload.Vision -> me.vangoo.mysteries.client.hud.DreamVision.accept(payload)
-            is WorldEffectPayload.Bubble -> DreamLayer.accept(payload)
-            is WorldEffectPayload.Trick -> when (payload.kind) {
-                WorldEffectPayload.Trick.Kind.CURTAIN, WorldEffectPayload.Trick.Kind.RIP -> Cloth.accept(payload)
-                WorldEffectPayload.Trick.Kind.FOG, WorldEffectPayload.Trick.Kind.SCATTER -> TrickFog.accept(payload)
-                WorldEffectPayload.Trick.Kind.GLASS -> Steps.accept(payload)
-                WorldEffectPayload.Trick.Kind.SEALED, WorldEffectPayload.Trick.Kind.EYE -> Hidings.accept(payload)
+            is CommonShape.Flash -> weigh(payload)
+            is DoorShape.Door -> Doors.accept(payload)
+            is DoorShape.Passage -> Doors.accept(payload)
+            is DoorShape.Jolt -> Doors.accept(payload)
+            is DoorShape.Shut -> Doors.accept(payload)
+            is DoorShape.Step -> Steps.accept(payload)
+            is DoorShape.Charges -> Steps.accept(payload)
+            is DoorShape.Peephole -> Peepholes.accept(payload)
+            is FoolShape.Sheet -> Paper.accept(payload)
+            is FoolShape.Effigy -> Paper.accept(payload)
+            is CommonShape.Words -> PrivateSight.accept(payload)
+            is CommonShape.Glow -> PrivateSight.accept(payload)
+            is FoolShape.Thread -> Strands.accept(payload)
+            is FoolShape.Spool -> Strands.accept(payload)
+            is FoolShape.Face -> Paper.accept(payload)
+            is FoolShape.AirShot -> AirShots.accept(payload)
+            is FoolShape.Pendulum -> Pendulums.accept(payload)
+            is JusticiarShape.Edict -> Edicts.accept(payload)
+            is JusticiarShape.Lash -> Lashes.accept(payload)
+            is JusticiarShape.Prohibition -> Laws.accept(payload)
+            is JusticiarShape.Jurisdiction -> Jurisdictions.accept(payload)
+            is JusticiarShape.Scrutiny -> Recognitions.accept(payload)
+            is FoolShape.Vision -> me.vangoo.mysteries.client.hud.DreamVision.accept(payload)
+            is VisionaryShape.Bubble -> DreamLayer.accept(payload)
+            is TrickShape.Trick -> when (payload.kind) {
+                TrickShape.Trick.Kind.CURTAIN, TrickShape.Trick.Kind.RIP -> Cloth.accept(payload)
+                TrickShape.Trick.Kind.FOG, TrickShape.Trick.Kind.SCATTER -> TrickFog.accept(payload)
+                TrickShape.Trick.Kind.GLASS -> Steps.accept(payload)
+                TrickShape.Trick.Kind.SEALED, TrickShape.Trick.Kind.EYE -> Hidings.accept(payload)
                 else -> Tricks.accept(payload)
             }
-            is WorldEffectPayload.Ball -> Crystal.accept(payload)
-            is WorldEffectPayload.Omen -> Crystal.accept(payload)
-            is WorldEffectPayload.Star -> Stars.accept(payload)
-            is WorldEffectPayload.Pattern -> Writings.accept(payload)
-            is WorldEffectPayload.Page -> Writings.accept(payload)
-            is WorldEffectPayload.Scars -> Rents.accept(payload)
-            is WorldEffectPayload.Current -> Tricks.accept(payload)
-            is WorldEffectPayload.Mind -> when (payload.kind) {
-                WorldEffectPayload.Mind.Kind.LENS -> MindLens.accept(payload)
-                WorldEffectPayload.Mind.Kind.ECHO, WorldEffectPayload.Mind.Kind.MEMORY -> Echoes.accept(payload)
-                WorldEffectPayload.Mind.Kind.ZOOM -> Zoom.accept(payload)
-                WorldEffectPayload.Mind.Kind.LOOM -> MindDragon.accept(payload)
-                WorldEffectPayload.Mind.Kind.SCALES -> DragonScales.accept(payload)
-                WorldEffectPayload.Mind.Kind.TELLS, WorldEffectPayload.Mind.Kind.INTENT, WorldEffectPayload.Mind.Kind.HALO -> MindBody.accept(payload)
+            is StarShape.Ball -> Crystal.accept(payload)
+            is StarShape.Omen -> Crystal.accept(payload)
+            is StarShape.Star -> Stars.accept(payload)
+            is NotebookShape.Pattern -> Writings.accept(payload)
+            is NotebookShape.Page -> Writings.accept(payload)
+            is DoorShape.Scars -> Rents.accept(payload)
+            is TrickShape.Current -> Tricks.accept(payload)
+            is VisionaryShape.Mind -> when (payload.kind) {
+                VisionaryShape.Mind.Kind.LENS -> MindLens.accept(payload)
+                VisionaryShape.Mind.Kind.ECHO, VisionaryShape.Mind.Kind.MEMORY -> Echoes.accept(payload)
+                VisionaryShape.Mind.Kind.ZOOM -> Zoom.accept(payload)
+                VisionaryShape.Mind.Kind.LOOM -> MindDragon.accept(payload)
+                VisionaryShape.Mind.Kind.SCALES -> DragonScales.accept(payload)
+                VisionaryShape.Mind.Kind.TELLS, VisionaryShape.Mind.Kind.INTENT, VisionaryShape.Mind.Kind.HALO -> MindBody.accept(payload)
                 else -> MindSigns.accept(payload)
             }
         }
@@ -298,7 +306,7 @@ object WorldEffects : HudElement {
         return x * x * (3 - 2 * x)
     }
 
-    private fun weigh(payload: WorldEffectPayload.Flash) {
+    private fun weigh(payload: CommonShape.Flash) {
         val client = Minecraft.getInstance()
         val player = client.player ?: return
         val level = client.level ?: return

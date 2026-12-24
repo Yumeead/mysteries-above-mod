@@ -1,6 +1,6 @@
 package me.vangoo.mysteries.client.render
 
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Trick
+import me.vangoo.mysteries.net.payload.TrickShape.Trick
 import me.vangoo.mysteries.pathways.common.AntiDivination
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft

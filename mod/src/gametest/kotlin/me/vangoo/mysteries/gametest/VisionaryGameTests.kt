@@ -3,7 +3,7 @@ package me.vangoo.mysteries.gametest
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.Ascension
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind.Tell
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind.Tell
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.visionary.tellsOf
 import me.vangoo.mysteries.pathways.visionary.abilities.GoodMemory

@@ -2,7 +2,7 @@ package me.vangoo.mysteries.client.render
 
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Bubble
+import me.vangoo.mysteries.net.payload.VisionaryShape.Bubble
 import me.vangoo.mysteries.world.MindWorld
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft

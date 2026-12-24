@@ -16,7 +16,16 @@ import me.vangoo.mysteries.net.payload.DoorEnd
 import me.vangoo.mysteries.net.payload.DoorKind
 import me.vangoo.mysteries.net.payload.EdictKind
 import me.vangoo.mysteries.net.payload.ProhibitionSign
+import me.vangoo.mysteries.net.payload.CommonShape
+import me.vangoo.mysteries.net.payload.FoolShape
+import me.vangoo.mysteries.net.payload.JusticiarShape
+import me.vangoo.mysteries.net.payload.DoorShape
+import me.vangoo.mysteries.net.payload.TrickShape
+import me.vangoo.mysteries.net.payload.NotebookShape
+import me.vangoo.mysteries.net.payload.StarShape
+import me.vangoo.mysteries.net.payload.VisionaryShape
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.Vec3
 import net.minecraft.core.RegistryAccess
 import net.minecraft.network.RegistryFriendlyByteBuf
@@ -217,8 +226,8 @@ class AbilityPayloadCodecTest {
     @Test
     @DisplayName("Обидві форми світла проїжджають кожна своєю")
     fun worldEffectsRoundTrip() {
-        val beam = WorldEffectPayload.Beam(Vec3(1.5, 96.0, -3.25), Vec3(1.5, 64.0, -3.25), 0xFFD27A, 8, 1f, 12f)
-        val flash = WorldEffectPayload.Flash(Vec3(0.0, 70.0, 0.0), 0xFFFFFF, 24f, 0.8f)
+        val beam = CommonShape.Beam(Vec3(1.5, 96.0, -3.25), Vec3(1.5, 64.0, -3.25), 0xFFD27A, 8, 1f, 12f)
+        val flash = CommonShape.Flash(Vec3(0.0, 70.0, 0.0), 0xFFFFFF, 24f, 0.8f)
 
         assertEquals(beam, roundTrip(beam, WorldEffectPayload.CODEC))
         assertEquals(flash, roundTrip(flash, WorldEffectPayload.CODEC))
@@ -227,84 +236,117 @@ class AbilityPayloadCodecTest {
     @Test
     @DisplayName("Двері й прохід проїжджають, а глибина й строк — у межах")
     fun doorsRoundTripAndAreClamped() {
-        val door = WorldEffectPayload.Door(Vec3(3.5, 64.0, -2.0), 1.5f, DoorKind.WALL, 100, 3.75f, 0x6AE6F7, 0xD8F7FC)
-        val passage = WorldEffectPayload.Passage(Vec3(0.0, 65.0, 0.0), Vec3(0.0, 65.0, 15.0), 0xB0F0FA, 3, 4)
+        val door = DoorShape.Door(Vec3(3.5, 64.0, -2.0), 1.5f, DoorKind.WALL, 100, 3.75f, 0x6AE6F7, 0xD8F7FC)
+        val passage = DoorShape.Passage(Vec3(0.0, 65.0, 0.0), Vec3(0.0, 65.0, 15.0), 0xB0F0FA, 3, 4)
 
         assertEquals(door, roundTrip(door, WorldEffectPayload.CODEC))
         assertEquals(passage, roundTrip(passage, WorldEffectPayload.CODEC))
         DoorEnd.entries.forEach { end -> assertEquals(door.copy(end = end), roundTrip(door.copy(end = end), WorldEffectPayload.CODEC)) }
         assertEquals(door.copy(scale = 2.25f), roundTrip(door.copy(scale = 2.25f), WorldEffectPayload.CODEC))
         assertEquals(door, roundTrip(door.copy(scale = Float.NaN), WorldEffectPayload.CODEC))
-        val jolt = WorldEffectPayload.Jolt(Vec3(3.5, 64.0, -2.0))
+        val jolt = DoorShape.Jolt(Vec3(3.5, 64.0, -2.0))
         assertEquals(jolt, roundTrip(jolt, WorldEffectPayload.CODEC))
-        WorldEffectPayload.Peephole.Kind.entries.forEach { kind ->
-            val hole = WorldEffectPayload.Peephole(Vec3(3.5, 65.5, -2.0), Vec3(0.0, 0.0, 1.0), kind, 200, 0x6AE6F7)
+        DoorShape.Peephole.Kind.entries.forEach { kind ->
+            val hole = DoorShape.Peephole(Vec3(3.5, 65.5, -2.0), Vec3(0.0, 0.0, 1.0), kind, 200, 0x6AE6F7)
             assertEquals(hole, roundTrip(hole, WorldEffectPayload.CODEC))
         }
 
-        val wild = roundTrip(door.copy(holdTicks = 10_000, depth = 1e9f), WorldEffectPayload.CODEC) as WorldEffectPayload.Door
+        val wild = roundTrip(door.copy(holdTicks = 10_000, depth = 1e9f), WorldEffectPayload.CODEC) as DoorShape.Door
         assertEquals(WorldEffectPayload.MAX_TICKS, wild.holdTicks)
-        assertEquals(WorldEffectPayload.MAX_DEPTH, wild.depth)
-        val long = roundTrip(passage.copy(to = Vec3(0.0, 65.0, 1e6)), WorldEffectPayload.CODEC) as WorldEffectPayload.Passage
+        assertEquals(DoorShape.MAX_DEPTH, wild.depth)
+        val long = roundTrip(passage.copy(to = Vec3(0.0, 65.0, 1e6)), WorldEffectPayload.CODEC) as DoorShape.Passage
         assertEquals(WorldEffectPayload.MAX_PASSAGE, long.from.distanceTo(long.to), 1e-6)
     }
 
     @Test
     @DisplayName("Фокуси й розряд проїжджають, а гілка розряду не може вести вперед")
     fun tricksRoundTrip() {
-        WorldEffectPayload.Trick.Kind.entries.forEach { kind ->
-            val trick = WorldEffectPayload.Trick(kind, Vec3(3.5, 64.0, -2.0), Vec3(0.0, 0.0, 1.0), 17, 160)
+        TrickShape.Trick.Kind.entries.forEach { kind ->
+            val trick = TrickShape.Trick(kind, Vec3(3.5, 64.0, -2.0), Vec3(0.0, 0.0, 1.0), 17, 160)
             assertEquals(trick, roundTrip(trick, WorldEffectPayload.CODEC))
         }
         val points = listOf(Vec3(0.0, 64.0, 0.0), Vec3(1.0, 64.0, 0.0), Vec3(2.0, 64.0, 0.0))
-        val current = WorldEffectPayload.Current(17, points, listOf(-1, 0, 1))
+        val current = TrickShape.Current(17, points, listOf(-1, 0, 1))
         assertEquals(current, roundTrip(current, WorldEffectPayload.CODEC))
-        val looped = roundTrip(current.copy(parents = listOf(2, 1, 1)), WorldEffectPayload.CODEC) as WorldEffectPayload.Current
+        val looped = roundTrip(current.copy(parents = listOf(2, 1, 1)), WorldEffectPayload.CODEC) as TrickShape.Current
         assertTrue(looped.parents.withIndex().all { (i, parent) -> parent < i })
     }
 
     @Test
     @DisplayName("Папір, нитки, клубок, обличчя, слова й обриси проїжджають; слова без прив'язки лишаються без неї")
     fun paperAndPrivateSightRoundTrip() {
-        val sheet = WorldEffectPayload.Sheet(Vec3(0.0, 65.6, 0.0), Vec3(4.0, 65.0, 9.0), 4, true)
-        val body = WorldEffectPayload.Effigy(42, Vec3(1.5, 64.0, -7.5), 135f)
-        val loose = WorldEffectPayload.Words(Vec3(0.5, 66.0, 0.5), WorldEffectPayload.NO_ANCHOR, Component.literal("Так"), 0xECECF4, 60)
+        val sheet = FoolShape.Sheet(Vec3(0.0, 65.6, 0.0), Vec3(4.0, 65.0, 9.0), 4, true)
+        val body = FoolShape.Effigy(42, Vec3(1.5, 64.0, -7.5), 135f)
+        val loose = CommonShape.Words(Vec3(0.5, 66.0, 0.5), WorldEffectPayload.NO_ANCHOR, Component.literal("Так"), 0xECECF4, 60)
         val riding = loose.copy(anchor = 0)
-        val glow = WorldEffectPayload.Glow(listOf(3, 17, 256), 40)
-        val thread = WorldEffectPayload.Thread(3, 17, 0xA0A0FF, 12, true)
-        val spool = WorldEffectPayload.Spool(Vec3(1.5, 64.6, -7.5), 0x8040C0, 600)
-        val faces = WorldEffectPayload.Face.Kind.entries.map { WorldEffectPayload.Face(it, 3, 17) }
+        val glow = CommonShape.Glow(listOf(3, 17, 256), 40)
+        val thread = FoolShape.Thread(3, 17, 0xA0A0FF, 12, true)
+        val spool = FoolShape.Spool(Vec3(1.5, 64.6, -7.5), 0x8040C0, 600)
+        val faces = FoolShape.Face.Kind.entries.map { FoolShape.Face(it, 3, 17) }
 
         (listOf(sheet, body, loose, riding, glow, thread, spool) + faces).forEach { assertEquals(it, roundTrip(it, WorldEffectPayload.CODEC)) }
-        assertEquals(4, WorldEffectPayload.Sheet.flight(9.6))
-        assertEquals(1, WorldEffectPayload.Sheet.flight(0.0))
+        assertEquals(4, FoolShape.Sheet.flight(9.6))
+        assertEquals(1, FoolShape.Sheet.flight(0.0))
     }
 
     @Test
     @DisplayName("Едикти й лінії Justiciar проїжджають кожною формою")
     fun justiciarShapesRoundTrip() {
-        val edicts = EdictKind.entries.map { WorldEffectPayload.Edict(it, 7, 0xEBC38E, 120) }
-        val laws = ProhibitionSign.entries.map { WorldEffectPayload.Prohibition(Vec3(1.0, 64.0, -3.5), 20f, it, 900, 0xEBC38E) } +
-            WorldEffectPayload.Prohibition(Vec3(1.0, 64.0, -3.5), 20f, ProhibitionSign.FLIGHT, 24, 0xEBC38E, breach = 42)
-        val lashes = WorldEffectPayload.Lash.Shape.entries.map { WorldEffectPayload.Lash(3, 17, it, 0xEBC38E) }
+        val edicts = EdictKind.entries.map { JusticiarShape.Edict(it, 7, 0xEBC38E, 120) }
+        val laws = ProhibitionSign.entries.map { JusticiarShape.Prohibition(Vec3(1.0, 64.0, -3.5), 20f, it, 900, 0xEBC38E) } +
+            JusticiarShape.Prohibition(Vec3(1.0, 64.0, -3.5), 20f, ProhibitionSign.FLIGHT, 24, 0xEBC38E, breach = 42)
+        val lashes = JusticiarShape.Lash.Shape.entries.map { JusticiarShape.Lash(3, 17, it, 0xEBC38E) }
 
         (edicts + laws + lashes).forEach { assertEquals(it, roundTrip(it, WorldEffectPayload.CODEC)) }
         // A law may stand for a minute (the Prohibition, 45 s): longer than a light, and no longer than that.
-        val long = roundTrip(edicts.first().copy(ticks = 10_000), WorldEffectPayload.CODEC) as WorldEffectPayload.Edict
+        val long = roundTrip(edicts.first().copy(ticks = 10_000), WorldEffectPayload.CODEC) as JusticiarShape.Edict
         assertEquals(WorldEffectPayload.MAX_LAW_TICKS, long.ticks)
+    }
+
+    /** Every group numbers its shapes from zero: one that read another's number would come back as something else. */
+    @Test
+    @DisplayName("Решта форм кожної групи проходить мережею")
+    fun theRestOfEveryGroupRoundTrips() {
+        val at = Vec3(1.5, 64.0, -2.5)
+        val to = Vec3(4.5, 65.0, -2.5)
+        val shapes = listOf(
+            FoolShape.AirShot(at, to, 3, true, FoolShape.AirShot.End.BODY),
+            FoolShape.Pendulum(7, 90f, 0.5f, FoolShape.Pendulum.Swing.FOG, 40),
+            FoolShape.Vision(80, 0.5f),
+            JusticiarShape.Jurisdiction(3, JusticiarShape.Jurisdiction.Kind.REVEAL, BlockPos(1, 64, -3), 16, at, 0xFFD700),
+            JusticiarShape.Scrutiny(7, JusticiarShape.Scrutiny.Stage.KNOWN, 20, 0xFFD700),
+            VisionaryShape.Mind(VisionaryShape.Mind.Kind.HALO, 7, 9, 60, 0x112233, 4),
+            VisionaryShape.Bubble(at, 3f, 40, VisionaryShape.Bubble.FAR),
+            DoorShape.Shut(at, 5),
+            DoorShape.Step(7, at, to, 0x4080FF, 2, 6, 90f, -10f),
+            DoorShape.Charges(2, 60),
+            StarShape.Omen(7, StarShape.Omen.Kind.GUESS, 3),
+            StarShape.Star(Vec3(0.0, 1.0, 0.0), 0x4080FF, StarShape.Star.Kind.FALL, at),
+            NotebookShape.Pattern(3, 7, "door_blink", 0.5f),
+            NotebookShape.Page(NotebookShape.Page.Kind.CAST, 7, "door_blink", 3),
+        )
+        shapes.forEach { assertEquals(it, roundTrip(it, WorldEffectPayload.CODEC)) }
+
+        // These two carry faces and are not data classes: what is compared is what came through.
+        val ball = StarShape.Ball(7, at, listOf(StarShape.Ball.Mark(StarShape.Ball.Mark.Kind.DEATH, 0xFF0000)), 100, true)
+        val seen = roundTrip(ball, WorldEffectPayload.CODEC) as StarShape.Ball
+        assertEquals(StarShape.Ball.Mark.Kind.DEATH to 0xFF0000, seen.marks.single().let { it.kind to it.color })
+        val scars = DoorShape.Scars(listOf(DoorShape.Scars.Scar(at, 90f, 0x4080FF, 20, true, null, 12)))
+        val read = roundTrip(scars, WorldEffectPayload.CODEC) as DoorShape.Scars
+        assertEquals(at to 12, read.scars.single().let { it.at to it.body })
     }
 
     @Test
     @DisplayName("Промінь з краю світу клієнт обрізає від джерела — місце, куди він падає, лишається")
     fun anOverlongBeamIsClamped() {
-        val beam = WorldEffectPayload.Beam(Vec3(0.0, 1e6, 0.0), Vec3.ZERO, 0xFFFFFF, 10_000, 99f)
+        val beam = CommonShape.Beam(Vec3(0.0, 1e6, 0.0), Vec3.ZERO, 0xFFFFFF, 10_000, 99f)
 
-        val decoded = roundTrip(beam, WorldEffectPayload.CODEC) as WorldEffectPayload.Beam
+        val decoded = roundTrip(beam, WorldEffectPayload.CODEC) as CommonShape.Beam
 
         assertEquals(Vec3.ZERO, decoded.to)
         assertEquals(WorldEffectPayload.MAX_LENGTH, decoded.from.y, 1e-6)
         assertEquals(WorldEffectPayload.MAX_TICKS, decoded.ticks)
-        assertEquals(WorldEffectPayload.MAX_WIDTH, decoded.width)
+        assertEquals(CommonShape.MAX_WIDTH, decoded.width)
     }
 
     private fun <T : Any> roundTrip(payload: T, codec: StreamCodec<RegistryFriendlyByteBuf, T>): T {

@@ -2,6 +2,7 @@ package me.vangoo.mysteries.effect
 
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.CommonShape
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
@@ -36,7 +37,7 @@ fun privateText(
     // A vanilla client has no such channel: the list form asks before it sends.
     ModChannels.WORLD_EFFECT.sendTo(
         listOf(viewer),
-        WorldEffectPayload.Words(at, anchor?.id ?: WorldEffectPayload.NO_ANCHOR, text, color.packed, durationTicks),
+        CommonShape.Words(at, anchor?.id ?: WorldEffectPayload.NO_ANCHOR, text, color.packed, durationTicks),
     )
 }
 
@@ -47,7 +48,7 @@ fun privateGlow(viewer: ServerPlayer, entities: Collection<Entity>, durationTick
     // A vanilla client has no such channel: the list form asks before it sends.
     ModChannels.WORLD_EFFECT.sendTo(
         listOf(viewer),
-        WorldEffectPayload.Glow(entities.take(WorldEffectPayload.MAX_GLOW).map { it.id }, durationTicks),
+        CommonShape.Glow(entities.take(CommonShape.MAX_GLOW).map { it.id }, durationTicks),
     )
 }
 

@@ -9,7 +9,7 @@ import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.session
 import me.vangoo.mysteries.ability.sustain
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Jurisdiction
+import me.vangoo.mysteries.net.payload.JusticiarShape.Jurisdiction
 import me.vangoo.mysteries.pathways.justiciar.Zone
 import me.vangoo.mysteries.pathways.justiciar.gavel
 import net.minecraft.core.particles.BlockParticleOption

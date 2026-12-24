@@ -2,8 +2,8 @@ package me.vangoo.mysteries.client.render
 
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Pendulum.Swing
+import me.vangoo.mysteries.net.payload.FoolShape
+import me.vangoo.mysteries.net.payload.FoolShape.Pendulum.Swing
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.CameraType
 import net.minecraft.client.Minecraft
@@ -33,7 +33,7 @@ object Pendulums {
     private val chains = HashMap<Int, Chain>()
     private var clock = 0
 
-    fun accept(payload: WorldEffectPayload.Pendulum) {
+    fun accept(payload: FoolShape.Pendulum) {
         val chain = chains[payload.holder]
         if (chain == null || payload.swing == Swing.SNAP && chain.swing != Swing.SNAP) {
             chains[payload.holder] = Chain(payload.yaw, payload.strength, payload.swing, payload.ticks, clock)

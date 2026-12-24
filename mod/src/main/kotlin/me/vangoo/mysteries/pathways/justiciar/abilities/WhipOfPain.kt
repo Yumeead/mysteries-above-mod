@@ -6,7 +6,7 @@ import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.effect.privateText
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.JusticiarShape
 import me.vangoo.mysteries.pathways.justiciar.lash
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
@@ -49,12 +49,12 @@ class WhipOfPain : ActiveAbility(AbilityIdentity.of("justiciar_whip_of_pain")) {
         val level = context.level
         val color = context.effects.pathwayColor
 
-        lash(level, caster, target, WorldEffectPayload.Lash.Shape.WHIP, color)
+        lash(level, caster, target, JusticiarShape.Lash.Shape.WHIP, color)
         caster.swing(InteractionHand.MAIN_HAND, true)
         level.playSound(null, caster.x, caster.y, caster.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.7f, 0.6f)
 
         // The crack: the whip is taut on this tick, and so is the blow.
-        context.scheduling.after(WorldEffectPayload.Lash.WHIP_CRACK_TICKS) {
+        context.scheduling.after(JusticiarShape.Lash.WHIP_CRACK_TICKS) {
             if (!target.isAlive) return@after
             level.playSound(
                 null, target.x, target.y, target.z,

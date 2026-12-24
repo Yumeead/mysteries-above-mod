@@ -11,7 +11,7 @@ import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.beyonder.Ascension
 import me.vangoo.mysteries.client.render.Tricks
 import me.vangoo.mysteries.client.render.WorldEffects
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.TrickShape
 import me.vangoo.mysteries.pathways.ModPathways
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -249,7 +249,7 @@ abstract class DoorTricks(private val parts: String) : FabricClientGameTest {
                 other(1.0, 6.5, 90f)
                 val faller = server.computeOnServer<Int, Throwable> { srv -> srv.playerList.getPlayer(trickster)!!.id }
                 context.runOnClient<Throwable> {
-                    Tricks.accept(WorldEffectPayload.Trick(WorldEffectPayload.Trick.Kind.FALL, Vec3.ZERO, entity = faller, ticks = 20))
+                    Tricks.accept(TrickShape.Trick(TrickShape.Trick.Kind.FALL, Vec3.ZERO, entity = faller, ticks = 20))
                 }
                 series("player-slip", 2, 4, 6, 8, 11, 15, 18, 20, 22, 24, 26, 28)
                 // One's own fall, and one's own hand.

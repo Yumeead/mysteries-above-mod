@@ -19,7 +19,7 @@ import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.effect.mindEcho
 import me.vangoo.mysteries.effect.mindIntent
 import me.vangoo.mysteries.effect.privateSound
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import me.vangoo.mysteries.pathways.visionary.hostileTo
 import me.vangoo.mysteries.pathways.visionary.isArmed
 import me.vangoo.mysteries.pathways.visionary.movingAway

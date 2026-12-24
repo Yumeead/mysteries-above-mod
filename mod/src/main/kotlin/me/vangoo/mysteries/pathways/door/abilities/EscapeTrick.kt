@@ -18,7 +18,7 @@ import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.entity.HumanEntity
 import me.vangoo.mysteries.event.IncomingDamage
 import me.vangoo.mysteries.event.MobTargeting
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Trick
+import me.vangoo.mysteries.net.payload.TrickShape.Trick
 import me.vangoo.mysteries.pathways.death.Spirits
 import me.vangoo.mysteries.pathways.door.Diversions
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND

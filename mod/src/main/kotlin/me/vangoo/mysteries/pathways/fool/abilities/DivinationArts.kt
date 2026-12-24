@@ -17,8 +17,8 @@ import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.effect.privateText
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Pendulum.Swing
+import me.vangoo.mysteries.net.payload.FoolShape
+import me.vangoo.mysteries.net.payload.FoolShape.Pendulum.Swing
 import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.mysteries.pathways.death.Spirits
 import me.vangoo.mysteries.pathways.fool.Faces
@@ -323,7 +323,7 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("fool_divination_arts"))
     private fun swing(holder: ServerPlayer, kind: Swing, yaw: Float, strength: Float, ticks: Int) {
         ModChannels.WORLD_EFFECT.sendTo(
             PlayerLookup.around(holder.level(), holder.position(), AUDIENCE),
-            WorldEffectPayload.Pendulum(holder.id, yaw, strength, kind, ticks),
+            FoolShape.Pendulum(holder.id, yaw, strength, kind, ticks),
         )
     }
 
@@ -383,7 +383,7 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("fool_divination_arts"))
             val near = (if (lie) goal.add(LIE_SHIFT * cos(angle), 0.0, LIE_SHIFT * sin(angle)) else goal)
                 .add(far * cos(angle), DREAM_RISE, far * sin(angle))
             Dreams.enter(sleeper, near, goal)
-            ModChannels.WORLD_EFFECT.sendTo(sleeper, WorldEffectPayload.Vision(DREAM_TICKS, if (clarity == Clarity.FOGGY) FOG_HAZE else DREAM_HAZE))
+            ModChannels.WORLD_EFFECT.sendTo(sleeper, FoolShape.Vision(DREAM_TICKS, if (clarity == Clarity.FOGGY) FOG_HAZE else DREAM_HAZE))
             try {
                 kotlinx.coroutines.delay(DREAM_TICKS.toLong() * 50)
             } finally {

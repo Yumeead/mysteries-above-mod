@@ -13,7 +13,7 @@ import me.vangoo.mysteries.event.GameEvent
 import me.vangoo.mysteries.event.MobTargeting
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.RitePayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Trick
+import me.vangoo.mysteries.net.payload.TrickShape.Trick
 import me.vangoo.mysteries.pathways.door.Veil
 import me.vangoo.mysteries.pathways.door.Veils
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup

@@ -7,7 +7,7 @@ import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.context.on
 import me.vangoo.mysteries.event.IncomingDamage
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.JusticiarShape
 import me.vangoo.mysteries.pathways.justiciar.clang
 import me.vangoo.mysteries.pathways.justiciar.lash
 import net.minecraft.network.chat.Component
@@ -48,7 +48,7 @@ class PsychicLashing : ActiveAbility(AbilityIdentity.of("justiciar_psychic_lashi
 
         val level = context.level
         val color = context.effects.pathwayColor
-        lash(level, caster, caster, WorldEffectPayload.Lash.Shape.COAT, color)
+        lash(level, caster, caster, JusticiarShape.Lash.Shape.COAT, color)
         level.playSound(null, caster.x, caster.y, caster.z, SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 0.4f, 1.8f)
 
         context.events.on<IncomingDamage>(CHARGE_TICKS) { damage ->
@@ -57,14 +57,14 @@ class PsychicLashing : ActiveAbility(AbilityIdentity.of("justiciar_psychic_lashi
             val target = damage.victim
             damage.amount += SPIRIT_DAMAGE
             target.addEffect(MobEffectInstance(MobEffects.SLOWNESS, 10, 2))
-            lash(level, caster, target, WorldEffectPayload.Lash.Shape.BOLT, color)
+            lash(level, caster, target, JusticiarShape.Lash.Shape.BOLT, color)
             clang(level, target.position(), 1.6f)
         }
         return AbilityOutcome.Done()
     }
 
     private companion object {
-        val CHARGE_TICKS = WorldEffectPayload.Lash.Shape.COAT.life
+        val CHARGE_TICKS = JusticiarShape.Lash.Shape.COAT.life
         const val SPIRIT_DAMAGE = 5.0f
         const val COOLDOWN_SECONDS = 20
     }

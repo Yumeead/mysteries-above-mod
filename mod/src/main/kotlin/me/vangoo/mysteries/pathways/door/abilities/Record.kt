@@ -19,8 +19,8 @@ import me.vangoo.mysteries.beyonder.BeyonderStatus
 import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Page as Sheet
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Pattern
+import me.vangoo.mysteries.net.payload.NotebookShape.Page as Sheet
+import me.vangoo.mysteries.net.payload.NotebookShape.Pattern
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.pathways.door.Patterns

@@ -10,7 +10,7 @@ import me.vangoo.mysteries.effect.flare
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.DoorEnd
 import me.vangoo.mysteries.net.payload.DoorKind
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.DoorShape
 import me.vangoo.mysteries.pathways.door.Door
 import me.vangoo.mysteries.schedule.TaskHandle
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
@@ -37,7 +37,7 @@ import kotlin.math.atan2
  *
  * ## One packet, built by the client
  *
- * The door is a single [WorldEffectPayload.Door], and each client builds it frame by frame as a
+ * The door is a single [DoorShape.Door], and each client builds it frame by frame as a
  * function of its age (`client/render/Doors`): a crack runs round the arch, the leaves swing open
  * on the jambs and stop dead, a corridor recedes behind them deeper than the wall is thick, and
  * once they shut a hairline scar goes out pixel by pixel. Its phases are [DoorKind]'s, shared, so
@@ -75,7 +75,7 @@ internal fun doorway(
     val into = horizontal(facing)
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(level, footing, AUDIENCE),
-        WorldEffectPayload.Door(footing, atan2(into.z, into.x).toFloat(), kind, holdTicks, depth, color.packed, far.packed, end, scale),
+        DoorShape.Door(footing, atan2(into.z, into.x).toFloat(), kind, holdTicks, depth, color.packed, far.packed, end, scale),
     )
 
     val shut = kind.shut(holdTicks)
@@ -102,7 +102,7 @@ internal class Standing(
 ) {
     /** It stands [ticks] more, and shuts. */
     fun shut(ticks: Int) {
-        ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, footing, AUDIENCE), WorldEffectPayload.Shut(footing, ticks))
+        ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, footing, AUDIENCE), DoorShape.Shut(footing, ticks))
         click?.cancel()
         click = scheduling.after(ticks + kind.close) {
             clickShut(level, footing)
@@ -120,13 +120,13 @@ private fun clickShut(level: ServerLevel, footing: Vec3) = sound(level, footing,
 internal fun passage(level: ServerLevel, from: Vec3, to: Vec3, color: RgbColor, delay: Int, flight: Int) {
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(level, from.add(to).scale(0.5), from.distanceTo(to) / 2 + AUDIENCE),
-        WorldEffectPayload.Passage(from, to, color.packed, delay, flight),
+        DoorShape.Passage(from, to, color.packed, delay, flight),
     )
 }
 
 /** Somebody goes through the door standing at [footing]: everyone sees its leaves dragged along and shuddering. */
 internal fun jolt(level: ServerLevel, footing: Vec3) =
-    ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, footing, AUDIENCE), WorldEffectPayload.Jolt(footing))
+    ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, footing, AUDIENCE), DoorShape.Jolt(footing))
 
 /**
  * A Prohibition of teleportation as the Door meets it: [caster]'s own door only begins to run, and a heavy rusted leaf
@@ -144,7 +144,7 @@ internal fun rustedDoor(scheduling: Scheduling, caster: LivingEntity, stands: In
     val color = PathwayBranding.liquidOf(Door.NAME)
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(level, footing, AUDIENCE),
-        WorldEffectPayload.Door(footing, atan2(ahead.z, ahead.x).toFloat(), DoorKind.RUSTED, stands, 0f, color.packed, color.packed),
+        DoorShape.Door(footing, atan2(ahead.z, ahead.x).toFloat(), DoorKind.RUSTED, stands, 0f, color.packed, color.packed),
     )
     sound(level, footing, SoundEvents.AMETHYST_BLOCK_CHIME, 0.45f, OPEN_PITCH)
     later(scheduling, DoorKind.RUSTED.opened) {
@@ -160,7 +160,7 @@ internal fun rustedDoor(scheduling: Scheduling, caster: LivingEntity, stands: In
 internal fun latch(level: ServerLevel, at: Vec3, into: Vec3, color: RgbColor) =
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(level, at, AUDIENCE),
-        WorldEffectPayload.Peephole(at, into, WorldEffectPayload.Peephole.Kind.LATCH, LATCH_TICKS, color.packed),
+        DoorShape.Peephole(at, into, DoorShape.Peephole.Kind.LATCH, LATCH_TICKS, color.packed),
     )
 
 /** How large a door [body] needs: an arch is two blocks tall, and nobody goes through one knee-high to them. */

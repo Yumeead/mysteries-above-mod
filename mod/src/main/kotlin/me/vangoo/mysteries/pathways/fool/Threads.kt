@@ -2,7 +2,7 @@ package me.vangoo.mysteries.pathways.fool
 
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.FoolShape
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
@@ -31,7 +31,7 @@ internal fun thread(
     val middle = from.position().add(to.position()).scale(0.5)
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(level, middle, from.distanceTo(to) / 2 + AUDIENCE).filter { it !== except },
-        WorldEffectPayload.Thread(from.id, to.id, color.packed, ticks, pull),
+        FoolShape.Thread(from.id, to.id, color.packed, ticks, pull),
     )
 }
 
@@ -45,7 +45,7 @@ internal fun thread(
 internal fun spool(level: ServerLevel, at: Vec3, color: RgbColor, ticks: Int) {
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(level, at, SPOOL_AUDIENCE),
-        WorldEffectPayload.Spool(at, color.packed, ticks),
+        FoolShape.Spool(at, color.packed, ticks),
     )
 }
 

@@ -2,7 +2,7 @@ package me.vangoo.mysteries.effect
 
 import me.vangoo.mysteries.ability.context.Scheduling
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.TrickShape
 import me.vangoo.mysteries.schedule.TaskHandle
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.server.level.ServerLevel
@@ -16,11 +16,11 @@ import net.minecraft.world.phys.Vec3
  */
 
 /** Shows a sleight to everyone near enough to make it out. */
-internal fun trick(level: ServerLevel, shown: WorldEffectPayload.Trick) =
+internal fun trick(level: ServerLevel, shown: TrickShape.Trick) =
     ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, shown.at, AUDIENCE), shown)
 
 /** Shows it to [viewer] alone: it happens in their own eyes or ears. */
-internal fun trick(viewer: ServerPlayer, shown: WorldEffectPayload.Trick) =
+internal fun trick(viewer: ServerPlayer, shown: TrickShape.Trick) =
     ModChannels.WORLD_EFFECT.sendTo(listOf(viewer), shown)
 
 /**
