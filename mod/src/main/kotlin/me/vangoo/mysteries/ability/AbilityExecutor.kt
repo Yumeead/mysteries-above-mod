@@ -63,7 +63,7 @@ class AbilityExecutor(
         if (Restraints.isRestrained(caster) && !ability.castsWhileRestrained) return report(caster, CastReport.Restrained)
 
         // A Judge's law over where the caster stands: a power it forbids does not happen, and costs nothing.
-        if (me.vangoo.mysteries.pathways.justiciar.Prohibitions.forbids(caster, ability.identity)) return report(caster, CastReport.Forbidden)
+        if (me.vangoo.mysteries.pathways.common.Prohibitions.forbids(caster, ability.identity)) return report(caster, CastReport.Forbidden)
 
         // The first call of something stolen starts its real term. Unconditional on purpose: the
         // gate lives inside the record, so nothing here knows what a reserve term is.

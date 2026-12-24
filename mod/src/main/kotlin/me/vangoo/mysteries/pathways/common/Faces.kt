@@ -1,4 +1,4 @@
-package me.vangoo.mysteries.pathways.fool
+package me.vangoo.mysteries.pathways.common
 
 import com.mojang.authlib.properties.Property
 import com.mojang.serialization.Codec

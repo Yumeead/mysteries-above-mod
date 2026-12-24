@@ -6,7 +6,7 @@ import me.vangoo.mysteries.ability.Disguise
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.RecollectionsPayload
-import me.vangoo.mysteries.pathways.fool.Faces
+import me.vangoo.mysteries.pathways.common.Faces
 import me.vangoo.mysteries.pathways.visionary.Whereabouts.Fear
 import me.vangoo.mysteries.pathways.visionary.Whereabouts.Place
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry

@@ -84,8 +84,6 @@ object Justiciar : WorldHooks {
     )
 
     override fun install() {
-        // A Prohibition of teleportation stops a pearl or a chorus fruit before it is used.
-        Prohibitions.install()
         Dossiers.install()
     }
 

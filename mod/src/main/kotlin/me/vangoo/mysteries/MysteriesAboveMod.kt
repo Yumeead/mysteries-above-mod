@@ -18,6 +18,7 @@ import me.vangoo.mysteries.beyonder.BeyonderStore
 import me.vangoo.mysteries.effect.Eyes
 import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.effect.ModSounds
+import me.vangoo.mysteries.entity.Ephemeral
 import me.vangoo.mysteries.entity.ModEntities
 import me.vangoo.mysteries.item.Ingredients
 import me.vangoo.mysteries.item.Loot
@@ -66,6 +67,7 @@ object MysteriesAboveMod : ModInitializer {
         // load hooks must strip a servant's or a puppet's will after the mind is rebuilt, not before.
         Creatures.registerData()
         Creatures.install()
+        Ephemeral.install()
 
         // Each pathway joins with everything it keeps in the world. The order is that of the hooks, and it matters: chat goes
         // to a bound soul, then to a worn puppet, then to a borrowed face, and only then to a telepath.

@@ -1,16 +1,15 @@
-package me.vangoo.mysteries.pathways.justiciar
+package me.vangoo.mysteries.pathways.common
 
-import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.ability.runtime.AbilityServices
+import me.vangoo.mysteries.effect.RUST_BRIEF_TICKS
+import me.vangoo.mysteries.effect.RUST_TICKS
+import me.vangoo.mysteries.effect.rustedDoor
 import me.vangoo.mysteries.event.ProhibitionViolated
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.ProhibitionSign
 import me.vangoo.mysteries.net.payload.JusticiarShape
-import me.vangoo.mysteries.pathways.door.abilities.RUST_BRIEF_TICKS
-import me.vangoo.mysteries.pathways.door.abilities.RUST_TICKS
-import me.vangoo.mysteries.pathways.door.abilities.rustedDoor
 import net.fabricmc.fabric.api.event.player.UseItemCallback
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.server.level.ServerLevel
@@ -41,6 +40,8 @@ object Prohibitions {
         val enforcer: UUID,
         val color: RgbColor,
         val until: Long,
+        /** What the law does to whoever breaks it, besides falling on them. */
+        val punish: (Law, LivingEntity) -> Unit = { _, _ -> },
     ) {
         fun covers(entity: Entity): Boolean =
             entity.level() === level && entity.position().distanceToSqr(centre) <= radius * radius
@@ -97,8 +98,7 @@ object Prohibitions {
         if (offender is ServerPlayer && offender.uuid != law.enforcer) {
             AbilityServices.events.publish(ProhibitionViolated(law.enforcer, offender.uuid, deed))
         }
-        // A Paladin's law punishes its breakers by itself.
-        if (offender is LivingEntity && offender.uuid != law.enforcer) Punishments.onBreach(law, offender)
+        if (offender is LivingEntity && offender.uuid != law.enforcer) law.punish(law, offender)
     }
 
     /** An ender pearl or a chorus fruit under a Prohibition of teleportation will not be used. */

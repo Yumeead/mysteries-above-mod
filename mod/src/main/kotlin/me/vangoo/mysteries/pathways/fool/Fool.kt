@@ -74,8 +74,6 @@ object Fool : WorldHooks {
         // Orders and possession are not casts, so they have their own channel and their own clock rather than a place in
         // the ability pipeline.
         Marionettes.install()
-        // Who has seen whose face: the Faceless's gallery and the spirit pendulum's list of people.
-        Faces.install()
         // Where to wake lies on the player, so a quit mid-dream wakes them on the next join.
         Dreams.install()
     }

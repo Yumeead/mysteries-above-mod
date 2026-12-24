@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.death
 
+import me.vangoo.mysteries.entity.Ephemeral
 import me.vangoo.mysteries.event.MobTargeting
 import me.vangoo.mysteries.event.GameEvent
 import me.vangoo.mysteries.ability.runtime.WorldHooks
@@ -127,10 +128,9 @@ object Death : WorldHooks {
     /** The pathway's world-level hooks. A Fabric event cannot be unregistered, so they hang once. */
     override fun install() {
         DeathTraces.install({ AbilityServices.scheduler.tick }) { entity ->
-            Spirits.isSpirit(entity) || Retinue.isServant(entity) || Spirits.EPHEMERAL in entity.entityTags() ||
+            Spirits.isSpirit(entity) || Retinue.isServant(entity) || Ephemeral.TAG in entity.entityTags() ||
                 (entity as? MarionetteEntity)?.vesselOf != null
         }
-        Spirits.install()
         Retinue.install()
         Underworld.install()
         LanguageOfTheDead.install()

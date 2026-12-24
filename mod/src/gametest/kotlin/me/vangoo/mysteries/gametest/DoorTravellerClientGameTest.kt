@@ -12,7 +12,7 @@ import me.vangoo.mysteries.beyonder.Ascension
 import me.vangoo.mysteries.client.render.WorldEffects
 import me.vangoo.mysteries.net.payload.ProhibitionSign
 import me.vangoo.mysteries.pathways.ModPathways
-import me.vangoo.mysteries.pathways.justiciar.Prohibitions
+import me.vangoo.mysteries.pathways.common.Prohibitions
 import me.vangoo.mysteries.world.SpiritWorld
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext

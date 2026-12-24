@@ -1,6 +1,7 @@
 ---
 paths:
   - "mod/src/**/mysteries/pathways/fool/**"
+  - "mod/src/**/mysteries/pathways/common/Faces*"
   - "mod/src/**/mysteries/entity/Marionette*"
   - "mod/src/**/mysteries/client/render/Marionette*"
   - "mod/src/**/mysteries/client/render/Paper*"

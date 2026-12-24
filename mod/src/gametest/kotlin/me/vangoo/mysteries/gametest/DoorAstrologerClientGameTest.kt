@@ -20,7 +20,7 @@ import me.vangoo.mysteries.net.payload.DoorShape.Scars
 import me.vangoo.mysteries.net.payload.StarShape.Star
 import me.vangoo.mysteries.net.payload.TrickShape.Trick
 import me.vangoo.mysteries.pathways.ModPathways
-import me.vangoo.mysteries.pathways.fool.Faces
+import me.vangoo.mysteries.pathways.common.Faces
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext

@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.fool.abilities
 
+import me.vangoo.mysteries.entity.Ephemeral
 import com.mojang.serialization.Codec
 import com.mojang.serialization.codecs.RecordCodecBuilder
 import me.vangoo.domain.valueobjects.AbilityIdentity
@@ -20,8 +21,7 @@ import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.FoolShape
 import me.vangoo.mysteries.net.payload.FoolShape.Pendulum.Swing
 import me.vangoo.mysteries.pathways.common.AntiDivination
-import me.vangoo.mysteries.pathways.death.Spirits
-import me.vangoo.mysteries.pathways.fool.Faces
+import me.vangoo.mysteries.pathways.common.Faces
 import me.vangoo.mysteries.pathways.fool.Marionettes
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
@@ -153,7 +153,7 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("fool_divination_arts"))
             nugget.setDeltaMovement(0.0, COIN_TOSS, 0.0)
             level.addFreshEntity(nugget)
             // A coin of the spirit world, not a nugget to keep: it does not come back from disk.
-            nugget.addTag(Spirits.EPHEMERAL)
+            nugget.addTag(Ephemeral.TAG)
             level.playSound(null, toss.x, toss.y, toss.z, SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 0.6f, 2.0f)
             scheduling.after(COIN_FALL_TICKS) {
                 val landed = nugget.position()

@@ -1,8 +1,8 @@
 package me.vangoo.mysteries.effect
 
+import me.vangoo.mysteries.entity.Ephemeral
 import com.mojang.math.Transformation
 import me.vangoo.mysteries.ability.context.Scheduling
-import me.vangoo.mysteries.pathways.death.Spirits
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.NbtOps
 import net.minecraft.network.chat.Component
@@ -22,7 +22,7 @@ import org.joml.Vector3f
  *
  * A vanilla text display, built from a tag the way `/summon` builds it (its setters are private),
  * exactly as `creature/SpeechBubbles` builds a creature's line. No background: the words belong to
- * the light they hang in, not to a sign. It is [Spirits.EPHEMERAL], so a line left half-said when
+ * the light they hang in, not to a sign. It is [Ephemeral.TAG], so a line left half-said when
  * the chunk unloaded never comes back from disk.
  *
  * With [fadeInTicks] the words also come up out of nothing instead of appearing at once.
@@ -59,7 +59,7 @@ fun worldText(
         it
     } as? Display.TextDisplay ?: return null
     level.addFreshEntity(display)
-    display.addTag(Spirits.EPHEMERAL)
+    display.addTag(Ephemeral.TAG)
 
     // The fade steps down the text's own alpha; below a tenth the font would read it as opaque again.
     val fade = minOf(FADE_TICKS, durationTicks)

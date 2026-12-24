@@ -10,7 +10,7 @@ import me.vangoo.mysteries.event.Teleported
 import me.vangoo.mysteries.net.payload.DoorShape.Scars
 import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.mysteries.pathways.door.abilities.horizontal
-import me.vangoo.mysteries.pathways.justiciar.Prohibitions
+import me.vangoo.mysteries.pathways.common.Prohibitions
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries

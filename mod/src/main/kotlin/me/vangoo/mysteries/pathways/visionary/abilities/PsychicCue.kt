@@ -21,7 +21,7 @@ import me.vangoo.mysteries.effect.mindWatch
 import me.vangoo.mysteries.effect.mindWhisper
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
-import me.vangoo.mysteries.pathways.fool.Faces
+import me.vangoo.mysteries.pathways.common.Faces
 import me.vangoo.mysteries.pathways.justiciar.Dossiers
 import me.vangoo.mysteries.pathways.visionary.Cues
 import me.vangoo.mysteries.pathways.visionary.Psyche

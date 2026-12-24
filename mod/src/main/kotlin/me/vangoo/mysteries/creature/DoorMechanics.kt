@@ -30,7 +30,7 @@ import me.vangoo.mysteries.effect.lasting
 import me.vangoo.mysteries.effect.later
 import me.vangoo.mysteries.effect.sound
 import me.vangoo.mysteries.pathways.door.abilities.vault
-import me.vangoo.mysteries.pathways.justiciar.Prohibitions
+import me.vangoo.mysteries.pathways.common.Prohibitions
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction

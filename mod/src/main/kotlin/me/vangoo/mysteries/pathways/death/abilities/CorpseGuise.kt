@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.death.abilities
 
+import me.vangoo.mysteries.entity.Ephemeral
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.CorpseCollectorLore
 import me.vangoo.domain.valueobjects.Sequence
@@ -16,7 +17,6 @@ import me.vangoo.mysteries.ability.stopSession
 import me.vangoo.mysteries.ability.sustain
 import me.vangoo.mysteries.event.IncomingDamage
 import me.vangoo.mysteries.event.MobTargeting
-import me.vangoo.mysteries.pathways.death.Spirits
 import me.vangoo.mysteries.pathways.death.isUndead
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
@@ -90,7 +90,7 @@ class CorpseGuise : ActiveAbility(AbilityIdentity.of("death_corpse_guise")) {
         shell.setPersistenceRequired()
         shell.setCanPickUpLoot(false)
         level.addFreshEntity(shell)
-        shell.addTag(Spirits.EPHEMERAL)
+        shell.addTag(Ephemeral.TAG)
 
         val guise = context.events.on<IncomingDamage> { damage ->
             when {

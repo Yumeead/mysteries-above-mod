@@ -27,7 +27,7 @@ import me.vangoo.mysteries.net.payload.DoorKind
 import me.vangoo.mysteries.net.payload.SpiritMarkPayload
 import me.vangoo.mysteries.net.payload.TrickShape.Trick
 import me.vangoo.mysteries.pathways.door.Passages
-import me.vangoo.mysteries.pathways.justiciar.Prohibitions
+import me.vangoo.mysteries.pathways.common.Prohibitions
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import me.vangoo.mysteries.schedule.TaskHandle
 import me.vangoo.mysteries.world.Otherworlds

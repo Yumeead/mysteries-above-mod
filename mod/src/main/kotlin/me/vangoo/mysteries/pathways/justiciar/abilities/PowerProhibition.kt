@@ -11,7 +11,8 @@ import me.vangoo.mysteries.effect.worldText
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.ProhibitionSign
 import me.vangoo.mysteries.net.payload.JusticiarShape
-import me.vangoo.mysteries.pathways.justiciar.Prohibitions
+import me.vangoo.mysteries.pathways.common.Prohibitions
+import me.vangoo.mysteries.pathways.justiciar.Punishments
 import me.vangoo.mysteries.pathways.justiciar.gavel
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.network.chat.Component
@@ -97,7 +98,8 @@ class PowerProhibition : ActiveAbility(AbilityIdentity.of("justiciar_power_prohi
             JusticiarShape.Prohibition(centre, radius.toFloat(), law.sign, duration, color.packed),
         )
 
-        val standing = Prohibitions.Law(level, centre, radius, law.sign, caster.uuid, color, level.server.tickCount.toLong() + duration)
+        // A Paladin's law punishes its breakers by itself.
+        val standing = Prohibitions.Law(level, centre, radius, law.sign, caster.uuid, color, level.server.tickCount.toLong() + duration, Punishments::onBreach)
         // The law holds once it has spread to its edge.
         val since = mutableMapOf<Int, Int>()
         val start = level.server.tickCount

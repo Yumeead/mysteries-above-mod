@@ -24,7 +24,7 @@ import me.vangoo.mysteries.net.payload.TrickShape
 import me.vangoo.mysteries.net.payload.StarShape.Ball
 import me.vangoo.mysteries.net.payload.StarShape.Omen
 import me.vangoo.mysteries.net.payload.StarShape.Star
-import me.vangoo.mysteries.pathways.fool.Faces
+import me.vangoo.mysteries.pathways.common.Faces
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.BlockPos

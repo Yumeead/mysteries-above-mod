@@ -8,12 +8,16 @@ import me.vangoo.mysteries.pathways.common.rite.Hauntings
 import me.vangoo.mysteries.pathways.common.rite.RiteGifts
 import me.vangoo.mysteries.pathways.common.rite.Souls
 
-/** What the pathways share in the world: the rites with what they leave behind, and the ward on a soul. */
+/** What the pathways share in the world: the rites with what they leave behind, the ward on a soul, faces seen and laws standing. */
 object CommonHooks : WorldHooks {
 
     override fun install() {
         RiteGifts.install()
         Souls.install()
+        // Who has seen whose face: the Faceless's gallery, the pendulum's list, the Sheriff's dossiers.
+        Faces.install()
+        // A Prohibition of teleportation stops a pearl or a chorus fruit before it is used.
+        Prohibitions.install()
     }
 
     /** The rites of every pathway leave these behind: a day of luck, a bank of mist. */

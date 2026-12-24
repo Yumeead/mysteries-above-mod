@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.justiciar
 
+import me.vangoo.mysteries.pathways.common.Prohibitions
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.ability.context.on

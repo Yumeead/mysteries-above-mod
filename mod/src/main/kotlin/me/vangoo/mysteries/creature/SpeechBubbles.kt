@@ -1,8 +1,8 @@
 package me.vangoo.mysteries.creature
 
+import me.vangoo.mysteries.entity.Ephemeral
 import com.mojang.math.Transformation
 import me.vangoo.mysteries.ability.runtime.AbilityServices
-import me.vangoo.mysteries.pathways.death.Spirits
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.NbtOps
 import net.minecraft.network.chat.Component
@@ -24,7 +24,7 @@ import org.joml.Vector3f
  * is how a street sounds — and riding them, it walks where they walk without a tick of upkeep.
  *
  * The display's setters are private, so it is built the way a `/summon` builds it: from a tag. It
- * is [Spirits.EPHEMERAL] — a line half-said when the chunk unloaded never comes back from disk.
+ * is [Ephemeral.TAG] — a line half-said when the chunk unloaded never comes back from disk.
  */
 object SpeechBubbles {
 
@@ -52,7 +52,7 @@ object SpeechBubbles {
             it
         } ?: return
         level.addFreshEntity(bubble)
-        bubble.addTag(Spirits.EPHEMERAL)
+        bubble.addTag(Ephemeral.TAG)
         bubble.startRiding(speaker, true, false)
         AbilityServices.scheduler.after(LINGER_TICKS) { bubble.discard() }
     }

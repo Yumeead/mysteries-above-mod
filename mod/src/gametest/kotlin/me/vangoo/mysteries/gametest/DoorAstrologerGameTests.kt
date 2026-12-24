@@ -17,7 +17,7 @@ import me.vangoo.mysteries.pathways.common.DangerSense
 import me.vangoo.mysteries.pathways.door.Passages
 import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.mysteries.pathways.door.abilities.DivinationArts
-import me.vangoo.mysteries.pathways.fool.Faces
+import me.vangoo.mysteries.pathways.common.Faces
 import net.fabricmc.fabric.api.gametest.v1.GameTest
 import net.minecraft.commands.arguments.EntityAnchorArgument
 import net.minecraft.core.BlockPos
