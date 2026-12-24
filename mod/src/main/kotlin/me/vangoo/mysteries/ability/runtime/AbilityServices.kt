@@ -1,6 +1,10 @@
 package me.vangoo.mysteries.ability.runtime
 
 import me.vangoo.mysteries.item.Charms
+import me.vangoo.mysteries.pathways.common.rite.Ceremonies
+import me.vangoo.mysteries.pathways.common.rite.Hauntings
+import me.vangoo.mysteries.pathways.common.rite.RiteGifts
+import me.vangoo.mysteries.pathways.common.rite.Souls
 import me.vangoo.mysteries.pathways.door.Patterns
 import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.ability.AbilityExecutor
@@ -136,6 +140,8 @@ object AbilityServices {
         Scenes.install { scheduler.tick }
         Potency.install()
         Arts.install()
+        RiteGifts.install()
+        Souls.install()
 
         // One mod tick: the scheduler first (sessions wake up), then the passives' tick.
         // The order is exactly this so that a passive sees the world after the sessions changed it.
@@ -242,6 +248,8 @@ object AbilityServices {
         if (event is MobTargeting) Retinue.onTargeting(event)
         // Nor does a frightened beast take whom it runs from for its prey.
         if (event is MobTargeting) Insight.onTargeting(event)
+        // The rites of every pathway leave these behind: a day of luck, a bank of mist.
+        RiteGifts.onEvent(event)
         Charms.onEvent(event)
         events.publish(event)
     }
@@ -275,6 +283,9 @@ object AbilityServices {
         EvidenceLog.reset()
         Scenes.reset()
         Arts.reset()
+        Ceremonies.reset()
+        Hauntings.reset()
+        Souls.reset()
         Charms.reset()
         Passages.reset()
         Patterns.reset()

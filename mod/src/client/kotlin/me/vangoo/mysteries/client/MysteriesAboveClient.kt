@@ -97,6 +97,8 @@ object MysteriesAboveClient : ClientModInitializer {
         }
         ModChannels.WORKSHOP.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.arts.Workshop.accept(payload) }
         ModChannels.ART.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.arts.Shots.accept(payload) }
+        ModChannels.RITE.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.Rites.accept(payload) }
+        me.vangoo.mysteries.client.render.LastSights.install()
         ModChannels.SCENE.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.SceneSpike.accept(payload) }
         ModChannels.MEMORY_MAP.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientMemory.acceptMap(payload) }
         ModChannels.FACE_GALLERY.receiveOnClient { payload, context -> context.client().gui.setScreen(FaceGalleryScreen(payload)) }

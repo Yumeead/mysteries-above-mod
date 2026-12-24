@@ -45,7 +45,7 @@ object WhiteTower {
         group = PathwayGroup.GodAlmighty,
         sequenceNames = SEQUENCE_NAMES,
         roster = mapOf(
-            9 to listOf(RitualMagic(), Reading(), EnhancedMind()),
+            9 to listOf(RitualMagic(AbilityIdentity.of("whitetower_ritual_magic"), tower = true), Reading(), EnhancedMind()),
             8 to listOf(Deduction()),
             7 to listOf(
                 CombatProficiency(),

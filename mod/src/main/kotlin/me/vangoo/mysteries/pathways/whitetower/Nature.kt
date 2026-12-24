@@ -1,7 +1,6 @@
 package me.vangoo.mysteries.pathways.whitetower
 
-import me.vangoo.domain.rituals.RitualCatalog
-import me.vangoo.domain.rituals.RitualType
+import me.vangoo.domain.rituals.RiteBook
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.creature.Creatures
@@ -14,6 +13,7 @@ import me.vangoo.mysteries.net.payload.TowerPayload.Fact
 import me.vangoo.mysteries.net.payload.TowerPayload.Fact.Grip
 import me.vangoo.mysteries.net.payload.TowerPayload.Fact.Kind
 import me.vangoo.mysteries.pathways.common.Altar
+import me.vangoo.mysteries.pathways.common.RitualMagic
 import me.vangoo.mysteries.pathways.door.Notebook
 import me.vangoo.mysteries.pathways.door.abilities.AntiDivination
 import me.vangoo.mysteries.pathways.whitetower.Library.Degree
@@ -49,6 +49,7 @@ import net.minecraft.world.item.crafting.RecipeType
 import net.minecraft.world.item.crafting.display.SlotDisplayContext
 import net.minecraft.world.item.enchantment.Enchantment
 import net.minecraft.world.item.enchantment.Enchantments
+import net.minecraft.world.phys.Vec3
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.InfestedBlock
 import net.minecraft.world.level.block.state.BlockState
@@ -261,25 +262,18 @@ object Nature {
         return ItemStack(item)
     }
 
-    /**
-     * The rite [at] is nearest to, and what it lacks; `null`: these candles are only candles.
-     *
-     * ponytail: asks today's catalogue of rites; phase 2 of the plan rebuilds the rites and this with them.
-     */
-    fun altar(level: ServerLevel, at: BlockPos, sequence: Int): Answer? {
-        val candles = Altar.candles(level, at)
-        if (candles == 0) return null
-        val offered = Altar.offerings(level, at).groupingBy { it.item.item }.fold(0) { n, it -> n + it.item.count }
-        val (rite, lacks) = RitualCatalog.availableFor(sequence).filter { it.type != RitualType.BESTOWMENT }.map { rite ->
-            rite to buildList {
-                if (rite.candlesRequired > candles) add(ItemStack(Items.CANDLE, rite.candlesRequired - candles))
-                for ((id, count) in rite.ingredients) {
-                    val item = BuiltInRegistries.ITEM.getOptional(Identifier.tryParse(id.lowercase())).orElse(null) ?: continue
-                    if ((offered[item] ?: 0) < count) add(ItemStack(item, count - (offered[item] ?: 0)))
-                }
-            }
-        }.minWithOrNull(compareBy({ (_, lacks) -> lacks.size }, { (rite, _) -> -rite.candlesRequired * 10 - rite.ingredients.size })) ?: return null
-        return Answer(listOf(Fact(Kind.RUNE, text = Component.literal(rite.displayName))) + lacks.map { Fact(Kind.LACK, it) })
+    /** The rite [at] is nearest to in the eyes of whoever stands [from] there, and what it lacks; `null`: no candle is there. */
+    fun altar(level: ServerLevel, at: BlockPos, from: Vec3, sequence: Int): Answer? {
+        val survey = Altar.survey(level, at)
+        if (survey.wicks.isEmpty()) return null
+        val lack = RiteBook.nearest(survey.reading(from), sequence, tower = true) ?: return null
+        val items = (lack.candles.map { it to 1 } + lack.items).mapNotNull { (id, count) ->
+            BuiltInRegistries.ITEM.getOptional(Identifier.withDefaultNamespace(id)).orElse(null)?.let { ItemStack(it, count) }
+        }
+        return Answer(
+            listOf(Fact(Kind.RUNE, text = Component.literal(RitualMagic.name(lack.rite)))) + items.map { Fact(Kind.LACK, it) } +
+                lack.needs.map { Fact(Kind.RUNE, text = Component.literal(RitualMagic.wanted(it)), bad = true) },
+        )
     }
 
     /** More would not stand in one row before the eyes. */

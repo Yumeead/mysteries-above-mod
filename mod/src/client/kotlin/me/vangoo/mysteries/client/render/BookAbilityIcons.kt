@@ -73,7 +73,7 @@ object BookAbilityIcons {
     )
 
     val whiteTowerOverrides = mapOf(
-        "common_ritual_magic" to modId("ability/whitetower_ritual_magic"),
+        "whitetower_ritual_magic" to modId("ability/whitetower_ritual_magic"),
         "common_combat_proficiency" to modId("ability/whitetower_combat_proficiency"),
     )
 
@@ -201,7 +201,7 @@ object BookAbilityIcons {
         "drop" to "sun_holy_water fool_aquatic_breath tyrant_restorative_water",
         "shield" to "sun_resistance_to_horror death_cadaveric_resilience death_gloomy_presence door_anti_divination error_mental_fortitude tyrant_illusory_scales visionary_dragon_scale",
         "scroll" to "sun_contract sun_holy_oath sun_notarization death_spirit_pact door_record",
-        "seal" to "common_ritual_magic door_ritual_magic sun_blessing",
+        "seal" to "common_ritual_magic door_ritual_magic whitetower_ritual_magic sun_blessing",
         "book" to "death_spirit_world_knowledge death_undead_knowledge whitetower_analysis whitetower_crime_reconstruction whitetower_deduction whitetower_reading whitetower_spellcasting",
         "mirror" to "whitetower_mirror_curse",
         "mind" to "error_decryption error_thought_misdirection visionary_alteration visionary_appeasement visionary_battle_hypnotism visionary_good_memory visionary_guidance visionary_psychic_cue visionary_telepathy whitetower_enhanced_mind door_decrypt_patterns",

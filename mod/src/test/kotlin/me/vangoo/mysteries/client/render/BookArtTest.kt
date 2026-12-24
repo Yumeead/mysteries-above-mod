@@ -82,7 +82,7 @@ class BookArtTest {
         assertEquals(icons.size, icons.toSet().size)
         assertEquals(BookAbilityIcons.sunOverrides["common_ritual_magic"], BookAbilityIcons.texture("common_ritual_magic", "Sun"))
         assertEquals(BookAbilityIcons.foolOverrides["common_ritual_magic"], BookAbilityIcons.texture("common_ritual_magic", "Fool"))
-        assertEquals(BookAbilityIcons.whiteTowerOverrides["common_ritual_magic"], BookAbilityIcons.texture("common_ritual_magic", "WhiteTower"))
+        assertEquals(BookAbilityIcons.whiteTowerOverrides["whitetower_ritual_magic"], BookAbilityIcons.texture("whitetower_ritual_magic", "WhiteTower"))
         assertNull(BookAbilityIcons.texture("common_ritual_magic", null))
     }
 
@@ -119,7 +119,8 @@ class BookArtTest {
         assertEquals(20, identities.size)
         assertEquals(icons.size, icons.toSet().size)
         assertEquals(BookAbilityIcons.deathOverrides["common_ritual_magic"], BookAbilityIcons.texture("common_ritual_magic", "Death"))
-        val ritualVariants = listOf("Death", "Fool", "Sun", "WhiteTower").map { BookAbilityIcons.texture("common_ritual_magic", it) }
+        val ritualVariants = listOf("Death", "Fool", "Sun").map { BookAbilityIcons.texture("common_ritual_magic", it) } +
+            BookAbilityIcons.texture("whitetower_ritual_magic", "WhiteTower")
         assertEquals(4, ritualVariants.toSet().size)
         for (pathway in listOf("Justiciar", "Door", "Error", null)) {
             assertNull(BookAbilityIcons.texture("common_ritual_magic", pathway))

@@ -63,6 +63,8 @@ object SanityAmbience {
 
     private fun chainFor(scale: SanityLoss): Identifier? = when {
         // Death's grey sight outranks the shaking mind: it is chosen, the other merely suffered.
+        // The world of the dead has no colour either.
+        me.vangoo.mysteries.client.render.LastSights.isShown -> DEATH_SIGHT
         GREY_SIGHT.any(ClientAbilityState::isSustaining) -> DEATH_SIGHT
         scale.isCritical() || scale.isExtreme() -> BROKEN
         scale.isSevere() -> STRAINED

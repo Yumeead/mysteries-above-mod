@@ -194,7 +194,7 @@ class Reading : ActiveAbility(IDENTITY) {
         val state = context.level.getBlockState(at)
         (context.level.getBlockEntity(at) as? LecternBlockEntity)?.book?.takeIf { it.has(ModComponents.TREATISE) }
             ?.let { return thing(context, it, Vec3.atCenterOf(at).add(0.0, 1.1, 0.0)) }
-        val answer = (if (state.block is AbstractCandleBlock) Nature.altar(context.level, at, context.sequence.level) else null) ?: Nature.of(state, at, context.level)
+        val answer = (if (state.block is AbstractCandleBlock) Nature.altar(context.level, at, context.origin, context.sequence.level) else null) ?: Nature.of(state, at, context.level)
         // It is drawn out of the face looked at, into the room there, and up: its row must not sink into the floor.
         val out = if (hit.direction == Direction.DOWN) hit.direction.unitVec3.scale(1.1) else hit.direction.unitVec3.scale(if (hit.direction == Direction.UP) 1.15 else 1.0).add(0.0, if (hit.direction == Direction.UP) 0.0 else 0.5, 0.0)
         return Target("block/" + BuiltInRegistries.BLOCK.getKey(state.block), answer, Vec3.atCenterOf(at).add(out), block = Block.getId(state))

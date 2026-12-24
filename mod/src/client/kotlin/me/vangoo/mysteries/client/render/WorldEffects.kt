@@ -87,6 +87,7 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Cloth::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(TrickFog::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Readings::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Rites::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(TowerSpike::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(SceneSpike::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Workshop::submit)
@@ -166,6 +167,7 @@ object WorldEffects : HudElement {
         if (Minecraft.getInstance().isPaused) return
         beams.removeAll { beam -> ++beam.age >= beam.ticks + BEAM_FADE_TICKS }
         Readings.tick()
+        Rites.tick()
         TowerSpike.tick()
         SceneSpike.tick()
         Workshop.tick()
@@ -207,6 +209,7 @@ object WorldEffects : HudElement {
     fun clear() {
         beams.clear()
         Readings.clear()
+        Rites.clear()
         TowerSpike.clear()
         SceneSpike.clear()
         Workshop.clear()
