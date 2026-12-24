@@ -1,0 +1,21 @@
+{
+  "power": "door_burning",
+  "range": 11,
+  "windup": 12,
+  "telegraph": {
+    "particle": {
+      "type": "minecraft:snowflake"
+    },
+    "count": 10,
+    "spread": 0.5,
+    "rise": 0.1,
+    "y": 0.1,
+    "speed": 0.01
+  },
+  "self": [
+    {
+      "type": "ice_chain",
+      "damage": 6
+    }
+  ]
+}

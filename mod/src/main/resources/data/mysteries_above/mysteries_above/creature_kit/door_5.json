@@ -1,31 +1,52 @@
 {
   "skills": [
     {
+      "skill": "mysteries_above:door/opening",
+      "cooldown": 100
+    },
+    {
       "skill": "mysteries_above:door/blink",
-      "cooldown": 200
+      "cooldown": 180
+    },
+    {
+      "skill": "mysteries_above:door/page",
+      "cooldown": 160
+    },
+    {
+      "skill": "mysteries_above:door/flash",
+      "cooldown": 180
+    },
+    {
+      "skill": "mysteries_above:door/frost",
+      "cooldown": 140
     },
     {
       "skill": "mysteries_above:door/shock",
       "cooldown": 120
     },
     {
-      "skill": "mysteries_above:door/flash",
-      "cooldown": 160
-    },
-    {
-      "skill": "mysteries_above:door/burning",
-      "cooldown": 180
-    },
-    {
-      "skill": "mysteries_above:door/seal",
-      "cooldown": 220
+      "skill": "mysteries_above:door/slick",
+      "cooldown": 260
     }
   ],
   "reactions": [
     {
+      "when": "near",
+      "skill": "mysteries_above:door/gust",
+      "cooldown": 220,
+      "distance": 3.5
+    },
+    {
       "when": "hurt",
-      "skill": "mysteries_above:door/escape_trick",
-      "cooldown": 300
+      "skill": "mysteries_above:door/travellers_door",
+      "cooldown": 1200,
+      "below": 0.35
+    },
+    {
+      "when": "pulse",
+      "skill": "mysteries_above:door/invisible_hand",
+      "cooldown": 160,
+      "every": 1
     }
   ],
   "gcd": 80,

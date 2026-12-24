@@ -10,7 +10,6 @@ import me.vangoo.mysteries.ability.Ability
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.TheftRegistry
 import me.vangoo.mysteries.schedule.TaskHandle
-import net.minecraft.core.BlockPos
 import net.minecraft.core.Holder
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceKey
@@ -66,7 +65,7 @@ class Repertoire(level: ServerLevel, val kit: CreatureKit) {
         val pick = planner.pickNext(now) { id ->
             val skill = skills[id]
             skill != null && distance <= (skill.range ?: kit.range) && (sees || skill.aroundSelf) &&
-                (!skill.beyondersOnly || Creatures.sequenceOf(target) != null)
+                (!skill.beyondersOnly || Creatures.sequenceOf(target) != null) && skill.fits(caster, target)
         } ?: return null
         return skills.getValue(pick)
     }
@@ -78,6 +77,9 @@ fun CreatureSkill.release(caster: LivingEntity, target: LivingEntity?, impact: V
     self.forEach { it.apply(cast, caster) }
     subjects(caster, target, impact).forEach { subject -> this.target.forEach { it.apply(cast, subject) } }
 }
+
+/** Whether every part of the technique makes sense against [target] just now; one that does not is passed over, and costs nothing. */
+fun CreatureSkill.fits(caster: LivingEntity, target: LivingEntity?): Boolean = (self + this.target).all { it.fits(caster, target) }
 
 private fun CreatureSkill.subjects(caster: LivingEntity, target: LivingEntity?, impact: Vec3): List<LivingEntity> {
     if (this.target.isEmpty()) return emptyList()
@@ -100,15 +102,18 @@ private const val DODGE = 2.5
 
 /**
  * One thing a technique does to one living [subject]. The vocabulary is the plugin's MythicMobs
- * mechanics that its packs actually used, plus its own custom ones (`scatter`, `blinkbehind`,
+ * mechanics that its packs actually used, plus its own custom ones (`scatter`,
  * `drainsanity`, `sealabilities`, `stealability`, `stealitem`) — which here call the mod's real
- * services instead of a bridge.
+ * services instead of a bridge. The Door's own are in `DoorMechanics.kt`.
  */
 sealed interface Mechanic {
 
     val type: String
 
     fun apply(cast: SkillCast, subject: LivingEntity)
+
+    /** Whether there is any sense in it now: a door wants a wall, a flash wants eyes turned to it. */
+    fun fits(caster: LivingEntity, target: LivingEntity?): Boolean = true
 
     companion object {
         private val TYPES: Map<String, MapCodec<out Mechanic>> = linkedMapOf(
@@ -130,6 +135,17 @@ sealed interface Mechanic {
             "steal_power" to StealPower.CODEC,
             "steal_item" to StealItem.CODEC,
             "chance" to Chance.CODEC,
+            "through_wall" to ThroughWall.CODEC,
+            "flash_paper" to FlashPaper.CODEC,
+            "vanish" to Vanish.CODEC,
+            "snap" to Snap.CODEC,
+            "ice_chain" to IceChain.CODEC,
+            "discharge" to Discharge.CODEC,
+            "gust" to Gust.CODEC,
+            "slick" to Slick.CODEC,
+            "page" to PageOf.CODEC,
+            "through_door" to ThroughDoor.CODEC,
+            "catch_arrow" to CatchArrow.CODEC,
         )
 
         private val KEY: Codec<String> = Codec.STRING.validate {
@@ -391,25 +407,6 @@ class Scatter(val radius: Double) : Mechanic {
     }
 }
 
-/** The caster steps out of nowhere behind its target, facing its back. */
-class BlinkBehind(val distance: Double) : Mechanic {
-    override val type get() = "blink_behind"
-
-    override fun apply(cast: SkillCast, subject: LivingEntity) {
-        val look = subject.lookAngle.multiply(1.0, 0.0, 1.0)
-        val back = if (look.lengthSqr() < 1.0E-4) Vec3(1.0, 0.0, 0.0) else look.normalize()
-        val behind = subject.position().subtract(back.scale(distance))
-        val spot = SafeSpots.standable(cast.level, BlockPos.containing(behind)) ?: return
-        val caster = cast.caster
-        caster.teleportTo(spot.x, spot.y, spot.z)
-        caster.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, subject.eyePosition)
-    }
-
-    companion object {
-        val CODEC: MapCodec<BlinkBehind> = Codec.DOUBLE.optionalFieldOf("distance", 2.0).xmap(::BlinkBehind, BlinkBehind::distance)
-    }
-}
-
 /** A Beyonder's grip on their sanity slips. Ordinary people have none to lose. */
 class DrainSanity(val amount: Int) : Mechanic {
     override val type get() = "drain_sanity"
@@ -521,7 +518,7 @@ class Chance(val chance: Float, val then: List<Mechanic>) : Mechanic {
  * For the mechanics that hold mechanics of their own. Lazy because their codecs are built while
  * [Mechanic.CODEC] itself is still being built — its type table names them.
  */
-private fun nested(): Codec<List<Mechanic>> = Codec.lazyInitialized { Mechanic.CODEC }.listOf()
+internal fun nested(): Codec<List<Mechanic>> = Codec.lazyInitialized { Mechanic.CODEC }.listOf()
 
 /** The horizontal unit vector from [from] to [to]; straight east when they stand on one spot. */
 internal fun flatDirection(from: Vec3, to: Vec3): Vec3 {

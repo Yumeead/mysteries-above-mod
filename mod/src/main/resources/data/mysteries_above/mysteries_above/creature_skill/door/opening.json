@@ -1,0 +1,11 @@
+{
+  "power": "door_opening",
+  "range": 24,
+  "around_self": true,
+  "self": [
+    {
+      "type": "through_wall",
+      "thickness": 3
+    }
+  ]
+}

@@ -78,6 +78,7 @@ internal class CreatureDataTest {
             listOf(mechanic) + when (mechanic) {
                 is Projectile -> mechanics(mechanic.hit)
                 is Chance -> mechanics(mechanic.then)
+                is BlinkBehind -> mechanics(mechanic.then)
                 else -> emptyList()
             }
         }
@@ -116,6 +117,17 @@ internal class CreatureDataTest {
             mechanics(skill.self + skill.target).filterIsInstance<Summon>().forEach {
                 assertTrue(it.creature.id() in creatures, "$id кличе невідому ${it.creature.id()}")
             }
+        }
+    }
+
+    /** What a wild Scribe reads off a page is somebody's power: it has a pattern, and it is not a page again. */
+    @Test
+    fun everyPageHoldsATechniqueWithAPower() {
+        val pages = skills.values.flatMap { mechanics(it.self + it.target) }.filterIsInstance<PageOf>()
+        assertTrue(pages.isNotEmpty(), "у дикого Писаря немає сторінок")
+        pages.flatMap { it.skills }.forEach { key ->
+            val skill = skills[key.id()]
+            assertTrue(skill?.power != null, "сторінка з прийомом без сили: ${key.id()}")
         }
     }
 

@@ -11,6 +11,9 @@
     "damage": 7,
     "speed": 0.25
   },
+  "mind": {
+    "combat": "own"
+  },
   "kit": "mysteries_above:door_9",
   "pathway": "Door",
   "sequence": 9,

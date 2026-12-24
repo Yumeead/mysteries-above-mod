@@ -237,7 +237,7 @@ class Mind(
     private fun ready(reaction: Reaction): Boolean = now >= (readyAt[reaction] ?: Long.MIN_VALUE)
 
     private fun fire(reaction: Reaction, target: LivingEntity?) {
-        val skill = Creatures.skill(level, reaction.skill) ?: return
+        val skill = Creatures.skill(level, reaction.skill)?.takeIf { it.fits(mob, target) } ?: return
         readyAt[reaction] = now + reaction.cooldown
         perform(skill)
         release(skill, target, target?.position() ?: mob.position())
@@ -396,7 +396,7 @@ class Mind(
         val tick = now
         val target = mob.target
         kit?.reactions?.forEach { reaction ->
-            if (reaction.trigger == Reaction.Trigger.PULSE && target != null && tick % reaction.every == 0L) fire(reaction, target)
+            if (reaction.trigger == Reaction.Trigger.PULSE && target != null && tick % reaction.every == 0L && ready(reaction)) fire(reaction, target)
         }
         if (tick % BAR_EVERY == 0L) bossTick()
         keepOutOfTheSun()
