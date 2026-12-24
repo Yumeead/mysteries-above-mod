@@ -184,7 +184,7 @@ object Rents {
     }
 
     /** How [body], made for its looks alone, looks at [at], with the skin of [face]. */
-    internal fun figure(body: Entity, at: Vec3, face: ResolvableProfile?): EntityRenderState {
+    fun figure(body: Entity, at: Vec3, face: ResolvableProfile?): EntityRenderState {
         // It is in no world and has no number; asked for one it throws, and a head's items are chosen by it.
         body.id = -1
         body.setPos(at)

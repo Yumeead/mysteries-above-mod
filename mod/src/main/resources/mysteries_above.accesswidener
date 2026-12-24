@@ -51,3 +51,9 @@ accessible	field	net/minecraft/world/level/levelgen/structure/templatesystem/Str
 # Door, Seq. 5 (Traveller) — an arrow caught in flight drops into the hand as the very item it was shot from, potion and all.
 # The arrow makes that item itself, for whoever picks it up off the ground; the method is protected.
 accessible	method	net/minecraft/world/entity/projectile/arrow/AbstractArrow	getPickupItem	()Lnet/minecraft/world/item/ItemStack;
+
+# White Tower, Seq. 7 (Detective) — a body in plaster (client/render/Casts) keeps the shape a texture cuts out of a model, a
+# helmet's face above all, so the texture a render type was made for has to be asked of it. Vanilla never needs to.
+accessible	field	net/minecraft/client/renderer/rendertype/RenderType	state	Lnet/minecraft/client/renderer/rendertype/RenderSetup;
+accessible	field	net/minecraft/client/renderer/rendertype/RenderSetup	textures	Ljava/util/Map;
+accessible	class	net/minecraft/client/renderer/rendertype/RenderSetup$TextureBinding
