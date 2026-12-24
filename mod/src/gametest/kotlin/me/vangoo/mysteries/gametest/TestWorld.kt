@@ -55,9 +55,15 @@ internal fun GameTestHelper.player(x: Int, z: Int, name: String = "test-survivor
         it.setGameMode(GameType.SURVIVAL)
         val spot = at(x, z)
         it.snapTo(spot.x, spot.y, spot.z)
+        // The game keeps only the chunks of the test's own plot alive. What stands past its edge would tick or not by where the plot fell.
+        val chunk = it.chunkPosition()
+        for (cx in chunk.x() - 1..chunk.x() + 1) for (cz in chunk.z() - 1..chunk.z() + 1) {
+            level.setChunkForced(cx, cz, true)
+            level.getChunk(cx, cz)
+        }
     }
 }
 
 /** `-Ponly=<word>`: a client test whose class name lacks the word steps aside. */
 internal fun net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest.skipped(): Boolean =
-    System.getProperty("mysteries.gametest.only")?.split(",")?.none { it in javaClass.simpleName.lowercase() } ?: false
+    System.getProperty("mysteries.gametest.only")?.split(",")?.none { it.replace("_", "") in javaClass.simpleName.lowercase() } ?: false
