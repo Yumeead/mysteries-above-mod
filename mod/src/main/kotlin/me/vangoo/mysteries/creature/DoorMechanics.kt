@@ -26,9 +26,9 @@ import me.vangoo.mysteries.pathways.door.abilities.doorFor
 import me.vangoo.mysteries.pathways.door.abilities.doorway
 import me.vangoo.mysteries.pathways.door.abilities.horizontal
 import me.vangoo.mysteries.pathways.door.abilities.jolt
-import me.vangoo.mysteries.pathways.door.abilities.lasting
-import me.vangoo.mysteries.pathways.door.abilities.later
-import me.vangoo.mysteries.pathways.door.abilities.sound
+import me.vangoo.mysteries.effect.lasting
+import me.vangoo.mysteries.effect.later
+import me.vangoo.mysteries.effect.sound
 import me.vangoo.mysteries.pathways.door.abilities.vault
 import me.vangoo.mysteries.pathways.justiciar.Prohibitions
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup

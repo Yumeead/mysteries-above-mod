@@ -19,7 +19,7 @@ import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import me.vangoo.mysteries.net.payload.WorldEffectPayload.Pendulum.Swing
-import me.vangoo.mysteries.pathways.door.abilities.AntiDivination
+import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.mysteries.pathways.death.Spirits
 import me.vangoo.mysteries.pathways.fool.Faces
 import me.vangoo.mysteries.pathways.fool.Marionettes

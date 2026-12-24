@@ -12,7 +12,7 @@ import me.vangoo.mysteries.item.TreatiseData
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.TowerPayload
-import me.vangoo.mysteries.pathways.door.Notebook
+import me.vangoo.mysteries.pathways.common.Notebook
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents

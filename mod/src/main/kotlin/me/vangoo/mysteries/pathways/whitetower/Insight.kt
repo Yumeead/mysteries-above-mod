@@ -12,7 +12,7 @@ import me.vangoo.mysteries.ability.context.Fizzle
 import me.vangoo.mysteries.net.payload.TowerPayload
 import me.vangoo.mysteries.net.payload.TowerPayload.Fact
 import me.vangoo.mysteries.net.payload.TowerPayload.Fact.Kind
-import me.vangoo.mysteries.pathways.door.Notebook
+import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.pathways.whitetower.abilities.Reading
 import me.vangoo.mysteries.schedule.TaskHandle
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry

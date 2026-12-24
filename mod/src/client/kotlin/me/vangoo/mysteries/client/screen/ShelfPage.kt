@@ -236,7 +236,7 @@ internal class ShelfPage(private val font: Font) {
 
         private fun describe(power: String): Component {
             val id = AbilityIdentity.of(power)
-            return (ModPathways.ability(id) as? Ability)?.description(Sequence(me.vangoo.mysteries.pathways.door.Notebook.levelOf(id))) ?: Component.empty()
+            return (ModPathways.ability(id) as? Ability)?.description(Sequence(me.vangoo.mysteries.pathways.common.Notebook.levelOf(id))) ?: Component.empty()
         }
 
         private const val THIN = 6

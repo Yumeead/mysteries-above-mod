@@ -17,7 +17,7 @@ import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.beyonder.Ascension
 import me.vangoo.mysteries.pathways.ModPathways
-import me.vangoo.mysteries.pathways.door.Notebook
+import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.pathways.door.abilities.Record
 import me.vangoo.mysteries.pathways.whitetower.Scenes
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents

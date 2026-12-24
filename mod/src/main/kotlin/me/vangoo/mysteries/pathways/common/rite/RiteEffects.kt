@@ -17,7 +17,7 @@ import me.vangoo.mysteries.net.payload.ScenePayload
 import me.vangoo.mysteries.net.payload.TowerPayload
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.common.Altar
-import me.vangoo.mysteries.pathways.door.abilities.AntiDivination
+import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.mysteries.pathways.whitetower.Library
 import me.vangoo.mysteries.pathways.whitetower.Scenes
 import net.minecraft.server.level.ServerLevel
@@ -193,7 +193,7 @@ internal object RiteEffects {
         val shelf = Library.of(caster)
         val (near, far) = ModPathways.all.partition { RiteDomain.ofPathway(it.name) == domain }
         fun of(pathways: List<me.vangoo.domain.entities.Pathway>) = pathways.flatMap { p -> (sequence..9).flatMap { p.abilitiesFor(it) } }
-            .filter(Library::shelved).map { me.vangoo.mysteries.pathways.door.Notebook.source(it.identity.id) }.distinct()
+            .filter(Library::shelved).map { me.vangoo.mysteries.pathways.common.Notebook.source(it.identity.id) }.distinct()
             .filter { (shelf[it] ?: Library.Degree.SEEN) < Library.Degree.UNDERSTOOD || it !in shelf }
         return of(near).ifEmpty { of(far) }
     }

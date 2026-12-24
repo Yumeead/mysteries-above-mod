@@ -3,7 +3,7 @@ package me.vangoo.mysteries.client.screen
 import me.vangoo.domain.PathwayBranding
 import me.vangoo.domain.abilities.AbilityType
 import me.vangoo.domain.valueobjects.AbilityIdentity
-import me.vangoo.mysteries.pathways.door.Notebook
+import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.client.ClientOptions
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState

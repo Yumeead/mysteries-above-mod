@@ -1,5 +1,9 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
+import me.vangoo.mysteries.effect.sound
+import me.vangoo.mysteries.effect.lasting
+import me.vangoo.mysteries.effect.trick
+import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.domain.PathwayBranding
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence

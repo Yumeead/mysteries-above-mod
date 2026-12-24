@@ -13,7 +13,7 @@ import me.vangoo.mysteries.event.CreatureCast
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.TowerPayload
 import me.vangoo.mysteries.pathways.ModPathways
-import me.vangoo.mysteries.pathways.door.Notebook
+import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.pathways.whitetower.Keepsakes
 import me.vangoo.mysteries.pathways.whitetower.Library
 import me.vangoo.mysteries.pathways.whitetower.Library.Degree

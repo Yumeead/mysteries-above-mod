@@ -14,8 +14,8 @@ import me.vangoo.mysteries.net.payload.TowerPayload.Fact.Grip
 import me.vangoo.mysteries.net.payload.TowerPayload.Fact.Kind
 import me.vangoo.mysteries.pathways.common.Altar
 import me.vangoo.mysteries.pathways.common.RitualMagic
-import me.vangoo.mysteries.pathways.door.Notebook
-import me.vangoo.mysteries.pathways.door.abilities.AntiDivination
+import me.vangoo.mysteries.pathways.common.Notebook
+import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.mysteries.pathways.whitetower.Library.Degree
 import net.minecraft.core.BlockPos
 import net.minecraft.core.component.DataComponents

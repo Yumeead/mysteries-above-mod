@@ -2,7 +2,7 @@ package me.vangoo.mysteries.client.render
 
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState
-import me.vangoo.mysteries.pathways.door.Notebook
+import me.vangoo.mysteries.pathways.common.Notebook
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.resources.Identifier

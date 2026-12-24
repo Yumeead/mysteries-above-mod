@@ -15,7 +15,7 @@ import me.vangoo.mysteries.net.payload.WorldEffectPayload.Ball
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.common.DangerSense
 import me.vangoo.mysteries.pathways.door.Passages
-import me.vangoo.mysteries.pathways.door.abilities.AntiDivination
+import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.mysteries.pathways.door.abilities.DivinationArts
 import me.vangoo.mysteries.pathways.fool.Faces
 import net.fabricmc.fabric.api.gametest.v1.GameTest

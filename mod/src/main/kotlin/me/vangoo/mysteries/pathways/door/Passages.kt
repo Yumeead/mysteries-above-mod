@@ -8,7 +8,7 @@ import me.vangoo.mysteries.creature.Creatures
 import me.vangoo.mysteries.event.EvidenceLog
 import me.vangoo.mysteries.event.Teleported
 import me.vangoo.mysteries.net.payload.WorldEffectPayload.Scars
-import me.vangoo.mysteries.pathways.door.abilities.AntiDivination
+import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.mysteries.pathways.door.abilities.horizontal
 import me.vangoo.mysteries.pathways.justiciar.Prohibitions
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND

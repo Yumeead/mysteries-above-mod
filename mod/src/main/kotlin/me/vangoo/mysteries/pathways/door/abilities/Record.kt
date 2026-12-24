@@ -1,5 +1,7 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
+import me.vangoo.mysteries.effect.sound
+import me.vangoo.mysteries.effect.lasting
 import me.vangoo.domain.abilities.AbilitySpec
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
@@ -20,7 +22,7 @@ import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.WorldEffectPayload.Page as Sheet
 import me.vangoo.mysteries.net.payload.WorldEffectPayload.Pattern
 import me.vangoo.mysteries.pathways.ModPathways
-import me.vangoo.mysteries.pathways.door.Notebook
+import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.pathways.door.Patterns
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup

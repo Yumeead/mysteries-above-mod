@@ -1,4 +1,4 @@
-package me.vangoo.mysteries.pathways.door
+package me.vangoo.mysteries.pathways.common
 
 import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.valueobjects.AbilityIdentity

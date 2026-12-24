@@ -1,5 +1,7 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
+import me.vangoo.mysteries.effect.sound
+import me.vangoo.mysteries.effect.later
 import me.vangoo.domain.PathwayBranding
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.ability.context.Scheduling
@@ -16,9 +18,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.particles.BlockParticleOption
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.server.level.ServerLevel
-import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundEvents
-import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.PositionMoveRotation
 import net.minecraft.world.entity.Relative
@@ -185,13 +185,6 @@ internal fun vault(scheduling: Scheduling, body: LivingEntity, landing: Vec3) {
 internal fun horizontal(direction: Vec3): Vec3 = Vec3(direction.x, 0.0, direction.z).let {
     if (it.lengthSqr() < 1.0e-6) Vec3(0.0, 0.0, 1.0) else it.normalize()
 }
-
-internal fun later(scheduling: Scheduling, ticks: Int, block: () -> Unit) {
-    if (ticks <= 0) block() else scheduling.after(ticks, block)
-}
-
-internal fun sound(level: ServerLevel, at: Vec3, event: SoundEvent, volume: Float, pitch: Float) =
-    level.playSound(null, at.x, at.y + 1.0, at.z, event, SoundSource.PLAYERS, volume, pitch)
 
 /** Who is sent a door: anyone near enough to make it out. */
 private const val AUDIENCE = 64.0

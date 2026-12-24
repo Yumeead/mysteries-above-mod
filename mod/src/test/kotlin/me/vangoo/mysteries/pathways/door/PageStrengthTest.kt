@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.door
 
+import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.domain.services.SequenceScaler
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence

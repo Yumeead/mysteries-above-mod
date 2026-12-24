@@ -10,7 +10,6 @@ import me.vangoo.mysteries.event.MobTargeting
 import me.vangoo.mysteries.event.ProjectileLaunched
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.DangerPayload
-import me.vangoo.mysteries.pathways.door.abilities.AntiDivination
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents

@@ -1,6 +1,6 @@
 package me.vangoo.mysteries.pathways.justiciar
 
-import me.vangoo.mysteries.pathways.door.Notebook
+import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.ability.runtime.AbilityServices

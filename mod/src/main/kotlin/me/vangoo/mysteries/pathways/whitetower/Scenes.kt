@@ -3,7 +3,7 @@ package me.vangoo.mysteries.pathways.whitetower
 import me.vangoo.mysteries.creature.Creatures
 import me.vangoo.mysteries.event.AbilityCast
 import me.vangoo.mysteries.event.CreatureCast
-import me.vangoo.mysteries.pathways.door.Notebook
+import me.vangoo.mysteries.pathways.common.Notebook
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents

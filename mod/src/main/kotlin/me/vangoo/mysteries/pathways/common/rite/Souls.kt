@@ -7,7 +7,7 @@ import me.vangoo.mysteries.effect.privateText
 import me.vangoo.mysteries.effect.worldText
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.RitePayload
-import me.vangoo.mysteries.pathways.door.abilities.AntiDivination
+import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.mysteries.schedule.TaskHandle
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents
 import net.minecraft.network.chat.Component

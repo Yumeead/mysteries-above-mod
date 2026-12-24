@@ -1,5 +1,8 @@
-package me.vangoo.mysteries.pathways.door.abilities
+package me.vangoo.mysteries.pathways.common
 
+import me.vangoo.mysteries.effect.sound
+import me.vangoo.mysteries.effect.later
+import me.vangoo.mysteries.effect.trick
 import me.vangoo.domain.entities.Beyonder
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.DivinationOdds

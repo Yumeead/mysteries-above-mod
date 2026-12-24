@@ -5,7 +5,7 @@ import me.vangoo.domain.entities.PathwayGroup
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.mysteries.pathways.common.CombatProficiency
 import me.vangoo.mysteries.pathways.common.PhysicalEnhancement
-import me.vangoo.mysteries.pathways.door.abilities.AntiDivination
+import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.mysteries.pathways.justiciar.abilities.AreaOfJurisdiction
 import me.vangoo.mysteries.pathways.justiciar.abilities.ArbitersGaze
 import me.vangoo.mysteries.pathways.justiciar.abilities.Authority
