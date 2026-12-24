@@ -7,6 +7,8 @@ import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.BeyonderStatus
 import me.vangoo.mysteries.creature.Creatures
+import me.vangoo.mysteries.creature.Owners
+import net.minecraft.world.entity.Entity
 import me.vangoo.mysteries.entity.MarionetteEntity
 import me.vangoo.mysteries.entity.ModEntities
 import me.vangoo.mysteries.item.ModItems
@@ -66,7 +68,7 @@ import java.util.concurrent.ConcurrentHashMap
  * is already one Sequence weaker (the Law of Convergence is permanent), and asking them what they
  * are would answer wrong.
  */
-object Marionettes {
+object Marionettes : Owners.Holder {
 
     /** Puppets by owner, in the order they were taken — the order the HUD row shows. */
     private val byOwner = ConcurrentHashMap<UUID, MutableList<LivingEntity>>()
@@ -155,8 +157,10 @@ object Marionettes {
         return held + woven
     }
 
-    fun ownerOf(puppet: LivingEntity): UUID? =
-        byOwner.entries.firstOrNull { (_, list) -> list.any { it === puppet } }?.key
+    override fun ownerOf(body: Entity): UUID? =
+        byOwner.entries.firstOrNull { (_, list) -> list.any { it === body } }?.key
+
+    override fun isFoe(body: LivingEntity, owner: UUID, other: LivingEntity): Boolean = PuppetErrands.isFoe(body, owner, other)
 
     /** How many threads this Marionettist can hold at once: 1, 2 or 3 by mastery — the plugin's tiers. */
     fun limitFor(beyonder: Beyonder): Int = when {
@@ -283,6 +287,7 @@ object Marionettes {
     fun install() {
         PUPPET_OF
         STRANDED_UNTIL
+        Owners.join(this)
 
         // The registry is rebuilt from the world: whatever loads with a mark rejoins its owner's
         // row, whatever unloads leaves it until it loads again.

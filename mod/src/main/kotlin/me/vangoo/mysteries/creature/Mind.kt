@@ -8,10 +8,8 @@ import me.vangoo.domain.creatures.ThreatTable
 import me.vangoo.mysteries.ability.grantAttribute
 import me.vangoo.mysteries.ability.modifierId
 import me.vangoo.mysteries.ability.revokeAttribute
-import me.vangoo.mysteries.pathways.death.Retinue
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.CreatureMovePayload
-import me.vangoo.mysteries.pathways.fool.Marionettes
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.resources.ResourceKey
@@ -112,7 +110,7 @@ class Mind(
     // ── Who it is to others ──────────────────────────────────────────────────────
 
     /** On someone's threads or in someone's retinue: the will is theirs, not its own. */
-    val isOwned: Boolean get() = Retinue.isServant(mob) || Marionettes.ownerOf(mob) != null
+    val isOwned: Boolean get() = Owners.ownerOf(mob) != null
 
     fun dreads(other: LivingEntity): Boolean =
         !spec.mind.fearless && SequencePressure.dreads(sequence, Creatures.sequenceOf(other))

@@ -4,6 +4,7 @@ import me.vangoo.domain.valueobjects.GatekeeperLore
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.domain.valueobjects.SpiritGuideLore
 import me.vangoo.mysteries.ability.runtime.AbilityServices
+import me.vangoo.mysteries.creature.Owners
 import me.vangoo.mysteries.event.MobTargeting
 import me.vangoo.mysteries.modId
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
@@ -70,7 +71,7 @@ import java.util.UUID
  * spirituality a second for every servant the sun would set alight ([payForShade]). An Usher who
  * runs dry watches the retinue burn. The plugin simply switched burning off.
  */
-object Retinue {
+object Retinue : Owners.Holder {
 
     sealed interface Order {
         data object Follow : Order
@@ -92,7 +93,7 @@ object Retinue {
     /** When an owner's dead may drag them into the shadows again — the mod's tick. */
     private val escapeReadyAt = HashMap<UUID, Long>()
 
-    fun ownerOf(entity: Entity): UUID? = entity.getAttached(SERVANT_OF)
+    override fun ownerOf(body: Entity): UUID? = body.getAttached(SERVANT_OF)
 
     fun isServant(entity: Entity): Boolean = entity.hasAttached(SERVANT_OF)
 
@@ -234,6 +235,7 @@ object Retinue {
         // Attachment types register lazily — at mod init, here, never in a unit test that has no Fabric mixins.
         SERVANT_OF
         HIDDEN
+        Owners.join(this)
         ServerEntityEvents.ENTITY_LOAD.register { entity, _ ->
             val owner = ownerOf(entity) ?: return@register
             val mob = entity as? Mob ?: return@register
