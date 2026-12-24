@@ -1,0 +1,9 @@
+{
+  "power": "door_burning",
+  "range": 8,
+  "self": [
+    {
+      "type": "gust"
+    }
+  ]
+}

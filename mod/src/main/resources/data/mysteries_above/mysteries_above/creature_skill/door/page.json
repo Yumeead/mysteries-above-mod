@@ -1,0 +1,13 @@
+{
+  "range": 14,
+  "self": [
+    {
+      "type": "page",
+      "skills": [
+        "mysteries_above:fool/air_bullet",
+        "mysteries_above:tyrant/windblades",
+        "mysteries_above:sun/holy_light"
+      ]
+    }
+  ]
+}

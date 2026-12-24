@@ -1,4 +1,5 @@
 {
+  "power": "error_decryption",
   "beyonders_only": true,
   "target": [
     {

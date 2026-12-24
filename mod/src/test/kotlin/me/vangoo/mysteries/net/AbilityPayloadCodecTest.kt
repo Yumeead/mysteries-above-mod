@@ -12,6 +12,7 @@ import me.vangoo.domain.valueobjects.SanityLoss
 import me.vangoo.mysteries.net.payload.AbilityStatePayload
 import me.vangoo.mysteries.ability.context.Fizzle
 import me.vangoo.mysteries.net.payload.HintPayload
+import me.vangoo.mysteries.net.payload.DoorEnd
 import me.vangoo.mysteries.net.payload.DoorKind
 import me.vangoo.mysteries.net.payload.EdictKind
 import me.vangoo.mysteries.net.payload.ProhibitionSign
@@ -231,12 +232,35 @@ class AbilityPayloadCodecTest {
 
         assertEquals(door, roundTrip(door, WorldEffectPayload.CODEC))
         assertEquals(passage, roundTrip(passage, WorldEffectPayload.CODEC))
+        DoorEnd.entries.forEach { end -> assertEquals(door.copy(end = end), roundTrip(door.copy(end = end), WorldEffectPayload.CODEC)) }
+        assertEquals(door.copy(scale = 2.25f), roundTrip(door.copy(scale = 2.25f), WorldEffectPayload.CODEC))
+        assertEquals(door, roundTrip(door.copy(scale = Float.NaN), WorldEffectPayload.CODEC))
+        val jolt = WorldEffectPayload.Jolt(Vec3(3.5, 64.0, -2.0))
+        assertEquals(jolt, roundTrip(jolt, WorldEffectPayload.CODEC))
+        WorldEffectPayload.Peephole.Kind.entries.forEach { kind ->
+            val hole = WorldEffectPayload.Peephole(Vec3(3.5, 65.5, -2.0), Vec3(0.0, 0.0, 1.0), kind, 200, 0x6AE6F7)
+            assertEquals(hole, roundTrip(hole, WorldEffectPayload.CODEC))
+        }
 
         val wild = roundTrip(door.copy(holdTicks = 10_000, depth = 1e9f), WorldEffectPayload.CODEC) as WorldEffectPayload.Door
         assertEquals(WorldEffectPayload.MAX_TICKS, wild.holdTicks)
         assertEquals(WorldEffectPayload.MAX_DEPTH, wild.depth)
         val long = roundTrip(passage.copy(to = Vec3(0.0, 65.0, 1e6)), WorldEffectPayload.CODEC) as WorldEffectPayload.Passage
         assertEquals(WorldEffectPayload.MAX_PASSAGE, long.from.distanceTo(long.to), 1e-6)
+    }
+
+    @Test
+    @DisplayName("Фокуси й розряд проїжджають, а гілка розряду не може вести вперед")
+    fun tricksRoundTrip() {
+        WorldEffectPayload.Trick.Kind.entries.forEach { kind ->
+            val trick = WorldEffectPayload.Trick(kind, Vec3(3.5, 64.0, -2.0), Vec3(0.0, 0.0, 1.0), 17, 160)
+            assertEquals(trick, roundTrip(trick, WorldEffectPayload.CODEC))
+        }
+        val points = listOf(Vec3(0.0, 64.0, 0.0), Vec3(1.0, 64.0, 0.0), Vec3(2.0, 64.0, 0.0))
+        val current = WorldEffectPayload.Current(17, points, listOf(-1, 0, 1))
+        assertEquals(current, roundTrip(current, WorldEffectPayload.CODEC))
+        val looped = roundTrip(current.copy(parents = listOf(2, 1, 1)), WorldEffectPayload.CODEC) as WorldEffectPayload.Current
+        assertTrue(looped.parents.withIndex().all { (i, parent) -> parent < i })
     }
 
     @Test

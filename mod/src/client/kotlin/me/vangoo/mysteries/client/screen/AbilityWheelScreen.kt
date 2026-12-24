@@ -2,6 +2,8 @@ package me.vangoo.mysteries.client.screen
 
 import me.vangoo.domain.PathwayBranding
 import me.vangoo.domain.abilities.AbilityType
+import me.vangoo.domain.valueobjects.AbilityIdentity
+import me.vangoo.mysteries.pathways.door.Notebook
 import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.client.ClientOptions
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState
@@ -103,6 +105,9 @@ import kotlin.math.sin
  * not land on the puppets by accident. A body this client does not have (too far) is drawn from what
  * the server says of it.
  *
+ * **The notebook.** A Scribe with pages gets a ring for them in the same way: recorded powers do not
+ * crowd one's own, and are picked like them. The arrow card walks round whatever rings there are.
+ *
  * **The side panel.** Whatever the cursor rests on is read at the left of the screen, away from the
  * ring: an ability's name, mode, Sequence and description; a puppet's name, what it was, its health,
  * how far and which way it stands, what it is doing. Nothing that only explains the wheel itself.
@@ -135,6 +140,10 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
     private var entries: List<AbilityRosterPayload.Entry> = ClientAbilityState.entries
     private var pages: List<Page> = pagesOf()
     private var page = startPage()
+
+    /** The Scribe's pages, oldest first: a ring of their own, out of the way of the powers. */
+    private var notebook: List<Page> = notebookOf()
+    private var leaf = 0
     private var cards: List<Card> = emptyList()
     private var hovered = -1
     private var caption: List<FormattedCharSequence> = emptyList()
@@ -163,7 +172,7 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
     private var pinned = false
     private var released = false
 
-    private enum class Tab { ABILITIES, THREADS }
+    private enum class Tab { ABILITIES, NOTEBOOK, THREADS }
 
     /** The wheel's verbs for a puppet, in the column's order: errands first, the thread itself last. */
     private enum class Verb(val action: MarionetteOrderPayload.Action) {
@@ -270,6 +279,9 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
             entries = ClientAbilityState.entries
             pages = pagesOf()
             page = page.coerceAtMost(pages.size - 1)
+            notebook = notebookOf()
+            leaf = leaf.coerceIn(0, (notebook.size - 1).coerceAtLeast(0))
+            if (!has(tab)) switchTab()
             hovered = kept?.let { id -> onPage().indexOfFirst { it.identity == id } } ?: -1
             hoveredMode = -1
             rebuildArc()
@@ -287,7 +299,7 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
             updateCaption()
         }
         if (tab == Tab.THREADS) {
-            if (!ClientMarionettes.hasThreads) switchTab() else if (hovered >= ClientMarionettes.entries.size) hover(-1)
+            if (!has(tab)) switchTab() else if (hovered >= ClientMarionettes.entries.size) hover(-1)
             bodies.keys.retainAll(ClientMarionettes.entries.map { it.id }.toSet())
         }
         if (switchHover && now() - switchSince >= SWITCH_DWELL_TICKS) switchTab()
@@ -347,7 +359,7 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
         when {
             // The key's own repeats while held, and its press on a pinned wheel: the release decides.
             key.matches(event) -> Unit
-            event.key() == GLFW.GLFW_KEY_TAB && ClientMarionettes.hasThreads -> switchTab()
+            event.key() == GLFW.GLFW_KEY_TAB && nextTab() != tab -> switchTab()
             event.isRight && size > 0 -> hover(Math.floorMod(hovered + 1, size))
             event.isLeft && size > 0 -> hover(Math.floorMod(if (hovered < 0) -1 else hovered - 1, size))
             (event.isDown || event.isUp) && arc.isNotEmpty() ->
@@ -383,8 +395,17 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
     private fun offsetOf(index: Int): Pair<Int, Int>? =
         if (tab == Tab.THREADS) threadCards.getOrNull(index) else cards.getOrNull(index)?.let { it.dx to it.dy }
 
+    private fun has(tab: Tab): Boolean = when (tab) {
+        Tab.ABILITIES -> true
+        Tab.NOTEBOOK -> notebook.isNotEmpty()
+        Tab.THREADS -> ClientMarionettes.hasThreads
+    }
+
+    /** The ring after this one, round and back to the abilities; this one, if there is no other. */
+    private fun nextTab(): Tab = (1..Tab.entries.size).map { Tab.entries[(tab.ordinal + it) % Tab.entries.size] }.first(::has)
+
     private fun switchTab() {
-        tab = if (tab == Tab.ABILITIES && ClientMarionettes.hasThreads) Tab.THREADS else Tab.ABILITIES
+        tab = nextTab()
         hovered = -1
         hoveredMode = -1
         switchHover = false
@@ -447,9 +468,12 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
 
     /** Next or previous page; the group of the page becomes the active one, its hotkeys with it. */
     private fun flip(step: Int): Boolean {
-        if (tab == Tab.THREADS || pages.size <= 1) return false
+        if (tab == Tab.NOTEBOOK && notebook.size > 1) leaf = Math.floorMod(leaf + step, notebook.size)
+        else if (tab != Tab.ABILITIES || pages.size <= 1) return false
+        else {
         page = Math.floorMod(page + step, pages.size)
         ClientOptions.activeGroup = pages[page].group
+        }
         hovered = -1
         hoveredMode = -1
         rebuildArc()
@@ -547,7 +571,7 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
     private fun pagesOf(): List<Page> {
         val named = ClientOptions.groups.size > 1
         val built = ClientOptions.groups.flatMapIndexed { index, group ->
-            val chunks = ModKeys.visible(group).chunked(WheelLayout.PAGE_SIZE)
+            val chunks = ModKeys.visible(group).filterNot { BookAbilityIcons.isPage(it.identity) }.chunked(WheelLayout.PAGE_SIZE)
             chunks.mapIndexed { n, chunk ->
                 val parts = buildList {
                     if (named) add(groupTitle(group).string)
@@ -559,6 +583,11 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
         return built.ifEmpty { listOf(Page(0, emptyList(), null)) }
     }
 
+    private fun notebookOf(): List<Page> {
+        val chunks = ClientAbilityState.entries.filter { BookAbilityIcons.isPage(it.identity) }.chunked(WheelLayout.PAGE_SIZE)
+        return chunks.mapIndexed { n, chunk -> Page(0, chunk, if (chunks.size > 1) Component.literal("${n + 1}/${chunks.size}") else null) }
+    }
+
     /** The active group's page holding the selection, else its first page, else the first of all. */
     private fun startPage(): Int {
         val active = ClientOptions.activeGroup
@@ -567,7 +596,9 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
         return pages.indexOfFirst { it.group == active }.coerceAtLeast(0)
     }
 
-    private fun onPage(): List<AbilityRosterPayload.Entry> = pages[page].entries
+    private fun shownPage(): Page = if (tab == Tab.NOTEBOOK) notebook.getOrNull(leaf) ?: pages[page] else pages[page]
+
+    private fun onPage(): List<AbilityRosterPayload.Entry> = shownPage().entries
 
     private fun hoveredEntry(): AbilityRosterPayload.Entry? = if (tab == Tab.THREADS) null else onPage().getOrNull(hovered)
 
@@ -710,12 +741,13 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
                 remaining = 1f - ClientAbilityState.cooldownProgress(entry),
                 dim = entry.type == AbilityType.PERMANENT_PASSIVE,
                 slot = ModKeys.hotkeyLabel(entry.identity, group = ClientOptions.groups.getOrElse(pages[page].group) { ClientOptions.group }),
-                numeral = entry.origin?.level?.toString(),
+                // A page has no place on this pathway: the number is that of the power on it, on its own.
+                numeral = (if (tab == Tab.NOTEBOOK) Notebook.levelOf(AbilityIdentity.of(Notebook.source(entry.identity))) else entry.origin?.level)?.toString(),
                 numeralX = nx,
                 numeralY = ny,
             )
         }
-        pageLabel = pages[page].label
+        pageLabel = shownPage().label
     }
 
     /** Same wording as the HUD: one-off, upkeep, or both. The spirituality icon is drawn, not typed. */
@@ -933,23 +965,25 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
 
     // ── The other ring ──────────────────────────────────────────────────────────
 
-    /** Where the arrow card to the other ring stands, `[x, y, w, h]` from the centre; `null` for whoever holds no threads. */
+    /** Where the arrow card to the other ring stands, `[x, y, w, h]` from the centre; `null` for whoever has only the one ring. */
     private fun switcherRect(): IntArray? =
-        if (ClientMarionettes.hasThreads) WheelLayout.switcher(count(), CARD) else null
+        if (nextTab() != tab) WheelLayout.switcher(count(), CARD) else null
 
     private fun onSwitcher(dx: Double, dy: Double): Boolean {
         val (x, y, w, h) = switcherRect() ?: return false
         return dx >= x - SWITCH_SLACK && dx < x + w + SWITCH_SLACK && dy >= y - SWITCH_SLACK && dy < y + h + SWITCH_SLACK
     }
 
-    /** The arrow card's body and what lies the other way: thread for the puppets, the chosen ability for the abilities. */
+    /** The arrow card's body and what lies the other way: thread for the puppets, a book for the notebook, the chosen ability for the abilities. */
     private fun switcherCard(graphics: GuiGraphicsExtractor, alpha: Float) {
         val (x, y) = switcherRect() ?: return
         val left = centerX + x
         val top = centerY + y
         ClientOptions.wheelSkin.body(graphics, left, top, alpha * if (switchHover) 1f else SWITCH_IDLE)
-        if (tab == Tab.ABILITIES) graphics.item(THREAD_ICON, left + (CARD - 16) / 2, top + (CARD - 16) / 2)
-        else (ClientAbilityState.entries.firstOrNull { it.identity == ClientAbilityState.selected } ?: ClientAbilityState.entries.firstOrNull())?.let { entry ->
+        val next = nextTab()
+        val own = entries.filterNot { BookAbilityIcons.isPage(it.identity) }
+        if (next != Tab.ABILITIES) graphics.item(if (next == Tab.THREADS) THREAD_ICON else NOTEBOOK_ICON, left + (CARD - 16) / 2, top + (CARD - 16) / 2)
+        else (own.firstOrNull { it.identity == ClientAbilityState.selected } ?: own.firstOrNull())?.let { entry ->
             if (!BookAbilityIcons.drawTexture(graphics, entry.identity, left + ICON_INSET, top + ICON_INSET, ICON, alpha)) {
                 graphics.item(entry.icon, left + (CARD - 16) / 2, top + (CARD - 16) / 2)
             }
@@ -1167,8 +1201,9 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
 
         val HEART: Identifier = Identifier.withDefaultNamespace("hud/heart/full")
 
-        /** What lies the other way from the abilities: the threads. */
+        /** What lies the other way: the threads, or the Scribe's notebook. */
         val THREAD_ICON: ItemStack by lazy { ItemStack(Items.STRING) }
+        val NOTEBOOK_ICON: ItemStack by lazy { ItemStack(Items.WRITABLE_BOOK) }
 
         /** The order of [MarionetteStatePayload.Entry.equipment]. */
         val SHOWN_SLOTS = listOf(EquipmentSlot.MAINHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)

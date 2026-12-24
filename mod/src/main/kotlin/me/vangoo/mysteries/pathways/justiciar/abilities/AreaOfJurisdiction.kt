@@ -15,8 +15,11 @@ import me.vangoo.mysteries.pathways.justiciar.gavel
 import net.minecraft.core.particles.BlockParticleOption
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
+import net.minecraft.resources.ResourceKey
 import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.effect.MobEffects
+import net.minecraft.world.level.Level
+import net.minecraft.world.phys.Vec3
 import java.util.UUID
 
 /**
@@ -69,6 +72,7 @@ class AreaOfJurisdiction : ActiveAbility(AbilityIdentity.of("justiciar_area_of_j
         context.session {
             // Those who stood inside at the last look: walking in is what shows them the ground.
             val inside = HashSet<UUID>()
+            territories[ownerId] = dimension to zone
             try {
                 sustain(periodTicks = PERIOD_TICKS) { sheriff ->
                     if (sheriff.level().dimension() != dimension) return@sustain
@@ -88,6 +92,7 @@ class AreaOfJurisdiction : ActiveAbility(AbilityIdentity.of("justiciar_area_of_j
                     inside += now
                 }
             } finally {
+                territories.remove(ownerId, dimension to zone)
                 owner?.let { ModChannels.WORLD_EFFECT.sendTo(it, Jurisdiction(id, Jurisdiction.Kind.CLEAR, zone.centre, zone.half, it.position(), color)) }
             }
         }
@@ -99,10 +104,17 @@ class AreaOfJurisdiction : ActiveAbility(AbilityIdentity.of("justiciar_area_of_j
     private fun half(sequence: Sequence): Int =
         scale(BASE_RADIUS, sequence, SequenceScaler.ScalingStrategy.DIVINE)
 
-    private companion object {
-        const val BASE_RADIUS = 50
-        const val COOLDOWN_SECONDS = 70
-        const val PERIOD_TICKS = 10
-        const val BUFF_TICKS = 40
+    companion object {
+        private const val BASE_RADIUS = 50
+        private const val COOLDOWN_SECONDS = 70
+        private const val PERIOD_TICKS = 10
+        private const val BUFF_TICKS = 40
+
+        /** Whose ground is whose right now; an entry lives exactly as long as its Sheriff's session. */
+        private val territories = HashMap<UUID, Pair<ResourceKey<Level>, Zone>>()
+
+        /** The Sheriff on whose ground [at] lies, if any: a lock there is held by more than its iron. */
+        fun sheriffOver(level: Level, at: Vec3): UUID? =
+            territories.entries.firstOrNull { (_, held) -> held.first == level.dimension() && held.second.contains(at) }?.key
     }
 }

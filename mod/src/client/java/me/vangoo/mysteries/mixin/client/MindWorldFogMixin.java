@@ -3,6 +3,7 @@ package me.vangoo.mysteries.mixin.client;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import me.vangoo.mysteries.world.MindWorld;
+import me.vangoo.mysteries.world.SpiritWorld;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,6 +21,6 @@ abstract class MindWorldFogMixin {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;hasEffect(Lnet/minecraft/core/Holder;)Z", ordinal = 0)
     )
     private boolean mysteries_above$keepNight(boolean sees, @Local(argsOnly = true) ClientLevel level) {
-        return sees && level.dimension() != MindWorld.INSTANCE.getLEVEL();
+        return sees && level.dimension() != MindWorld.INSTANCE.getLEVEL() && level.dimension() != SpiritWorld.INSTANCE.getLEVEL();
     }
 }

@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec
 import com.mojang.serialization.JsonOps
 import me.vangoo.mysteries.GameRegistries
 import me.vangoo.mysteries.pathways.ModPathways
+import me.vangoo.mysteries.pathways.door.abilities.Record
 import net.minecraft.resources.RegistryOps
 import net.minecraft.resources.ResourceKey
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -77,6 +78,7 @@ internal class CreatureDataTest {
             listOf(mechanic) + when (mechanic) {
                 is Projectile -> mechanics(mechanic.hit)
                 is Chance -> mechanics(mechanic.then)
+                is BlinkBehind -> mechanics(mechanic.then)
                 else -> emptyList()
             }
         }
@@ -115,6 +117,28 @@ internal class CreatureDataTest {
             mechanics(skill.self + skill.target).filterIsInstance<Summon>().forEach {
                 assertTrue(it.creature.id() in creatures, "$id кличе невідому ${it.creature.id()}")
             }
+        }
+    }
+
+    /** What a wild Scribe reads off a page is somebody's power: it has a pattern, and it is not a page again. */
+    @Test
+    fun everyPageHoldsATechniqueWithAPower() {
+        val pages = skills.values.flatMap { mechanics(it.self + it.target) }.filterIsInstance<PageOf>()
+        assertTrue(pages.isNotEmpty(), "у дикого Писаря немає сторінок")
+        pages.flatMap { it.skills }.forEach { key ->
+            val skill = skills[key.id()]
+            assertTrue(skill?.power != null, "сторінка з прийомом без сили: ${key.id()}")
+        }
+    }
+
+    /** A technique that names a player's power leaves its pattern, so the power must be one a Scribe can write down. */
+    @Test
+    fun everyTechniqueNamesARecordablePower() {
+        val named = skills.mapNotNull { (id, skill) -> skill.power?.let { id to it } }
+        assertTrue(named.size >= 40, "прийомів із силою: ${named.size}")
+        named.forEach { (id, power) ->
+            val ability = ModPathways.ability(power)
+            assertTrue(ability != null && Record.isRecordable(ability), "$id: силу $power не записати")
         }
     }
 

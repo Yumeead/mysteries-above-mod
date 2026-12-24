@@ -3,9 +3,9 @@ package me.vangoo.mysteries.pathways.fool
 import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.entities.PathwayGroup
 import me.vangoo.mysteries.pathways.common.RitualMagic
-import me.vangoo.mysteries.pathways.door.abilities.Burning
 import me.vangoo.mysteries.pathways.fool.abilities.AirBullet
 import me.vangoo.mysteries.pathways.fool.abilities.AquaticBreath
+import me.vangoo.mysteries.pathways.fool.abilities.Burning
 import me.vangoo.mysteries.pathways.fool.abilities.ClownAgility
 import me.vangoo.mysteries.pathways.fool.abilities.DamageTransfer
 import me.vangoo.mysteries.pathways.fool.abilities.DangerIntuition

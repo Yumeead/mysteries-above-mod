@@ -1,14 +1,10 @@
 {
   "skills": [
     {
-      "skill": "mysteries_above:door/seal",
-      "cooldown": 140
+      "skill": "mysteries_above:door/opening",
+      "cooldown": 160
     }
   ],
-  "gcd": 120,
-  "range": 12,
-  "stance": {
-    "min": 5,
-    "max": 11
-  }
+  "gcd": 60,
+  "range": 12
 }

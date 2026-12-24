@@ -96,20 +96,21 @@ fun flash(level: ServerLevel, at: Vec3, radius: Double, strength: Float, color: 
  * out — light that snaps off reads as a switch, not as a flare.
  *
  * Only air is lit; if [at] is taken (the point of impact is often the block itself), the one
- * above is tried. With neither free there is simply no light.
+ * above is tried. With neither free there is simply no light. Answers where the light stands.
  *
  * ponytail: a server stopped between the kindling and the dousing leaves one invisible light
  * block behind — the same ceiling as `Daytime`; breaking it by hand removes it.
  */
-fun flare(scheduling: Scheduling, level: ServerLevel, at: BlockPos, durationTicks: Int, brightness: Int) {
+fun flare(scheduling: Scheduling, level: ServerLevel, at: BlockPos, durationTicks: Int, brightness: Int): BlockPos? {
     require(durationTicks > 0) { "Тривалість світла мусить бути додатною: $durationTicks" }
-    val lit = kindle(level, at, brightness) ?: kindle(level, at.above(), brightness) ?: return
+    val lit = kindle(level, at, brightness) ?: kindle(level, at.above(), brightness) ?: return null
     scheduling.after((durationTicks * 2 / 3).coerceAtLeast(1)) {
         if (level.getBlockState(lit).block === Blocks.LIGHT) {
             level.setBlock(lit, lightOf(brightness / 2), LIGHT_FLAGS)
         }
     }
     scheduling.after(durationTicks) { douse(level, lit) }
+    return lit
 }
 
 /** Places a light block if there is air there. Returns the position, or `null` if the spot is taken. */

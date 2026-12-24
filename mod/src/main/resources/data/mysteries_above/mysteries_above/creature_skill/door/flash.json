@@ -1,28 +1,9 @@
 {
-  "beyonders_only": true,
-  "target": [
+  "power": "door_flash",
+  "range": 12,
+  "self": [
     {
-      "type": "effect",
-      "effect": "minecraft:blindness",
-      "duration": 35,
-      "amplifier": 1
-    },
-    {
-      "type": "particles",
-      "puff": {
-        "particle": {
-          "type": "minecraft:flash",
-          "color": -1
-        },
-        "count": 1,
-        "y": 1
-      }
-    },
-    {
-      "type": "sound",
-      "sound": "minecraft:entity.firework_rocket.blast",
-      "volume": 1,
-      "pitch": 1.4
+      "type": "flash_paper"
     }
   ]
 }

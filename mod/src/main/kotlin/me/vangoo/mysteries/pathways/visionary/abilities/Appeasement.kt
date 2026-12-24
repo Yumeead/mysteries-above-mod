@@ -89,6 +89,7 @@ class Appeasement : ActiveAbility(AbilityIdentity.of("visionary_appeasement")) {
             if (patient is ServerPlayer) mindLens(patient, Mind.Lens.CALM, SESSION_TICKS + AFTER_TICKS)
         }
 
+        val sequence = context.sequence
         context.session {
             try {
                 var age = 0
@@ -105,7 +106,6 @@ class Appeasement : ActiveAbility(AbilityIdentity.of("visionary_appeasement")) {
                     patients.forEach { circle(level, it, age) }
                 }
                 val me = owner ?: return@session
-                val sequence = beyonder?.sequence ?: return@session
                 ticket.complete()
                 for (patient in patients) {
                     Psyche.cure(patient)

@@ -3,127 +3,111 @@ package me.vangoo.mysteries.pathways.door.abilities
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityContext
+import me.vangoo.mysteries.ability.PermanentPassiveAbility
 import me.vangoo.mysteries.ability.Ticking
-import me.vangoo.mysteries.ability.ToggleablePassiveAbility
-import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
+import me.vangoo.mysteries.ability.runtime.AbilityServices
+import me.vangoo.mysteries.effect.privateSound
+import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.pathways.common.DangerSense
+import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
-import net.minecraft.sounds.SoundSource
+import net.minecraft.tags.BlockTags
+import net.minecraft.tags.FluidTags
 import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.entity.Mob
-import net.minecraft.world.entity.player.Player
-import java.util.UUID
-import kotlin.math.roundToInt
+import net.minecraft.world.entity.monster.Enemy
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
 
 /**
  * Door, Seq. 7 (Astrologer): **Spiritual Intuition**.
  *
- * The Astrologer feels **someone else's intent** — not the blow but the moment before it: a mob
- * that has chosen them, and a person who will not take their aim off them.
+ * The sense of harm the Seer and the Sheriff have too ([DangerSense]), and the Door's own on top of it: **their doors warn
+ * them**. What waits beyond a passage, a blink or the door back is felt before anyone goes through ([Threat.beyond]): the
+ * rim reddens and the leaves tremble ([wary]).
  *
- * ## Why not "someone took an ability in hand"
- *
- * In the plugin the intuition listened to `PlayerItemHeldEvent`: abilities there were items in the
- * hotbar, so switching slots was the "wind-up". The mod has no ability items at all — a cast comes
- * from a key — so that signal is not merely hard to reproduce, it does not exist. And reproducing
- * it with a **later** signal (the cast has already happened) would mean writing `DecryptPatterns`
- * twice: the same event, the same radius, the same line.
- *
- * So the intuition took a different signal — one the game really does have before a blow:
- *
- * | source | the vanilla question |
- * |---|---|
- * | a beast | [Mob.getTarget] — whom it has already chosen |
- * | a person | where they are looking and how precisely ([AIM] — the cosine of the angle) |
- *
- * Both answer "I am being hunted right now", and neither needs an event or a mixin: this is
- * polling, and it belongs here — there is no hook for "someone took aim at me" and there cannot be.
- *
- * ## One state record per owner, not two dimensions
- *
- * The plugin kept `casterId → attackerId → (name, time)` and cleaned expired entries with a
- * separate sweeper on the tick. A warning, however, is read one at a time: what matters to the
- * player is "someone is looking at me", not a list. So the state is a single tick of the last
- * warning per owner, and there is no way for it to go stale.
+ * A warning would be worth little if the door carried its owner off all the same: a wary passage waits for them to walk
+ * into it, and a blink into certain death wants to be asked twice (`DoorOpening`, `Blink`).
  */
-class SpiritualIntuition :
-    ToggleablePassiveAbility(AbilityIdentity.of("door_spiritual_intuition")),
-    Ticking {
+class SpiritualIntuition : PermanentPassiveAbility(IDENTITY), Ticking {
 
-    /** Twice a second: an intent ripens more slowly than that. */
-    override val tickPeriodTicks: Int = 10
+    override val tickPeriodTicks: Int = DangerSense.SCAN_PERIOD_TICKS
 
     override val displayName: Component = Component.literal("Духовна інтуїція")
 
-    /** When the owner was last warned — so as not to buzz every tick. */
-    private val lastWarned = HashMap<UUID, Long>()
-
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ви відчуваєте, коли на вас полюють.\n" +
-            "▪ Звір, що вас обрав, або людина, що не зводить прицілу, у ${RANGE.toInt()} бл.\n" +
-            "▪ Попередження не частіше разу на ${QUIET_TICKS / TICKS_PER_SECOND} с",
+        "Передчуваєте загрозу, а ваші двері попереджають про те, що за ними.\n" +
+            "▪ Снаряд, натягнутий лук, озброєний ворог чи моб, що біжить до вас: обрис, дзвін і стрілка біля прицілу, видно лише вам\n" +
+            "▪ Якщо за дверима ворог, лава чи прірва, обвід червоніє, а стулки тремтять\n" +
+            "▪ Такі двері не затягують: щоб пройти, ступіть у них самі\n" +
+            "▪ Миттєвий крок у лаву чи прірву спершу лише покаже червоні двері; повторіть, щоб ступити",
     )
 
-    override fun onEnable(context: AbilityContext) {
-        lastWarned.remove(context.caster.uuid)
-        val at = context.origin
-        context.level.playSound(
-            null, at.x, at.y, at.z,
-            SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.6f, 1.8f,
-        )
+    private val sense = DangerSense()
+
+    override fun onActivate(context: AbilityContext) = sense.activate(context)
+
+    override fun onDeactivate(context: AbilityContext) = sense.deactivate(context.caster.uuid)
+
+    override fun tick(context: AbilityContext) = sense.scan(context)
+
+    companion object {
+        val IDENTITY: AbilityIdentity = AbilityIdentity.of("door_spiritual_intuition")
     }
+}
 
-    override fun onDisable(context: AbilityContext) {
-        lastWarned.remove(context.caster.uuid)
-        val at = context.origin
-        context.level.playSound(
-            null, at.x, at.y, at.z,
-            SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.6f, 1.0f,
-        )
-    }
+/** What waits on the far side of a door. */
+internal enum class Threat {
+    NONE,
 
-    override fun tick(context: AbilityContext) {
-        val owner = context.caster.uuid
-        val now = context.scheduling.tick
-        if (now - (lastWarned[owner] ?: Long.MIN_VALUE) < QUIET_TICKS) return
+    /** Somebody who means harm. */
+    FOE,
 
-        val threat = context.targeting.livingNear(RANGE).firstOrNull { aimsAt(it, context) } ?: return
-        lastWarned[owner] = now
+    /** The place itself kills: lava, fire, a fall. */
+    DEADLY;
 
-        val distance = Math.sqrt(threat.distanceToSqr(context.caster)).roundToInt()
-        context.messaging.actionBar(
-            context.caster,
-            Component.literal("⚠ ${threat.name.string} тримає вас на прицілі, $distance бл."),
-        )
-        // Quieter for those far away: intuition is a sense of distance.
-        val volume = (1.0 - distance / RANGE).coerceAtLeast(0.1).toFloat()
-        val at = context.origin
-        context.level.playSound(
-            null, at.x, at.y, at.z,
-            SoundEvents.NOTE_BLOCK_BELL, SoundSource.PLAYERS, volume, 1.8f,
-        )
-    }
+    companion object {
+        private const val FOE_REACH = 6.0
+        private const val DEADLY_FALL = 8
 
-    /**
-     * A beast answers with its target, a person with their look direction.
-     *
-     * The [AIM] threshold is taken as a cosine rather than in degrees: the `dot` of two unit
-     * vectors **is** the cosine, so an `acos` here would be an arccosine done only to compare it
-     * straight back.
-     */
-    private fun aimsAt(threat: LivingEntity, context: AbilityContext): Boolean = when (threat) {
-        is Mob -> threat.target === context.caster
-        is Player -> {
-            val toMe = context.origin.subtract(threat.position())
-            toMe.lengthSqr() > 1.0e-6 && threat.getViewVector(1.0f).dot(toMe.normalize()) >= AIM
+        /** What [owner] would feel of the spot at [feet], standing on this side; [NONE] for one without the intuition. */
+        fun beyond(owner: ServerPlayer, level: ServerLevel, feet: BlockPos): Threat {
+            if (AbilityServices.beyonders.of(owner.uuid)?.abilityBy(SpiritualIntuition.IDENTITY) == null) return NONE
+            // One who flies does not fall: over the Spirit World's void every blink would be "into a pit".
+            val flies = level === owner.level() && owner.abilities.flying
+            if (deadly(level, feet, flies)) return DEADLY
+            val near = AABB.ofSize(Vec3.atCenterOf(feet), FOE_REACH * 2, FOE_REACH, FOE_REACH * 2)
+            val foe = level.getEntitiesOfClass(LivingEntity::class.java, near) { it !== owner && it.isAlive && hostile(it, owner) }.any()
+            return if (foe) FOE else NONE
         }
-        else -> false
-    }
 
-    private companion object {
-        const val RANGE = 30.0
-        const val QUIET_TICKS = 3 * TICKS_PER_SECOND
-        /** ≈18°: a wider cone would fire on everyone who simply walks past. */
-        const val AIM = 0.95
+        /** A monster; or a player who struck the owner last. One hidden from divination is not felt. */
+        private fun hostile(body: LivingEntity, owner: ServerPlayer): Boolean =
+            body is Enemy || body is ServerPlayer && owner.lastHurtByMob === body && !AntiDivination.hides(body.uuid)
+
+        /** Straight down to where they would stand: water breaks a fall, ground ends it, and what has neither is a pit. */
+        private fun deadly(level: ServerLevel, feet: BlockPos, flies: Boolean): Boolean {
+            for (down in 0..DEADLY_FALL) {
+                val at = feet.below(down)
+                val state = level.getBlockState(at)
+                if (!state.fluidState.isEmpty) return state.fluidState.`is`(FluidTags.LAVA)
+                if (state.`is`(BlockTags.FIRE)) return true
+                val floor = at.below()
+                if (level.getBlockState(floor).getCollisionShape(level, floor).isEmpty) continue
+                return level.getBlockState(floor).`is`(Blocks.MAGMA_BLOCK) ||
+                    BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1)).any { level.getFluidState(it).`is`(FluidTags.LAVA) }
+            }
+            return !flies
+        }
     }
+}
+
+/** The door standing at [footing] feels what is beyond it: [owner] alone sees it redden and tremble. */
+internal fun wary(owner: ServerPlayer, footing: Vec3) {
+    ModChannels.WORLD_EFFECT.sendTo(owner, WorldEffectPayload.Jolt(footing, wary = true))
+    privateSound(owner, footing.add(0.0, 1.0, 0.0), SoundEvents.NOTE_BLOCK_BELL.value(), 0.8f, 0.5f)
 }

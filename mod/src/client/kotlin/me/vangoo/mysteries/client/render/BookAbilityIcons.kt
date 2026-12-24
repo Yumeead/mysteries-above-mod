@@ -2,6 +2,7 @@ package me.vangoo.mysteries.client.render
 
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState
+import me.vangoo.mysteries.pathways.door.Notebook
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.resources.Identifier
@@ -14,8 +15,8 @@ object BookAbilityIcons {
         "fool_divination_arts", "fool_spirit_vision", "fool_danger_intuition", "fool_paper_cutter",
         "fool_expression_control", "fool_agility", "fool_flame_jump", "fool_air_bullet", "fool_damage_transfer",
         "fool_aquatic_breath", "fool_illusion_creation", "fool_shapeshifting", "fool_thread_sight",
-        "fool_marionettist_control", "fool_marionette_possession",
-        "door_opening", "door_flash", "door_escape_trick", "door_burning", "door_electric_shock",
+        "fool_marionettist_control", "fool_marionette_possession", "fool_burning",
+        "door_opening", "door_ritual_magic", "door_flash", "door_escape_trick", "door_burning", "door_invisible_hand",
         "door_divination_arts", "door_spiritual_vision", "door_spiritual_intuition", "door_record",
         "door_decrypt_patterns", "door_physical_enhancement", "door_travellers_door",
         "sun_singing", "sun_physical_enhancement", "sun_sunshine", "sun_blessing", "sun_evil_detection",
@@ -48,7 +49,6 @@ object BookAbilityIcons {
 
     val foolOverrides = mapOf(
         "common_ritual_magic" to modId("ability/fool_ritual_magic"),
-        "door_burning" to modId("ability/fool_burning"),
     )
 
     val doorOverrides = mapOf(
@@ -77,8 +77,13 @@ object BookAbilityIcons {
         "common_combat_proficiency" to modId("ability/whitetower_combat_proficiency"),
     )
 
+    /** The icon of a power whoever's it is: one shared by several pathways has the first one's. */
+    fun source(identity: String): Identifier? = textures[identity]
+        ?: listOf(foolOverrides, doorOverrides, sunOverrides, justiciarOverrides, deathOverrides, errorOverrides, whiteTowerOverrides)
+            .firstNotNullOfOrNull { it[identity] }
+
     fun texture(identity: String, pathway: String? = ClientAbilityState.roster?.pathwayId): Identifier? =
-        when (pathway) {
+        if (isPage(identity)) source(Notebook.source(identity)) else when (pathway) {
             "Fool" -> foolOverrides[identity]
             "Door" -> doorOverrides[identity]
             "Sun" -> sunOverrides[identity]
@@ -90,8 +95,19 @@ object BookAbilityIcons {
         } ?: textures[identity]
 
     fun drawTexture(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, size: Int, alpha: Float = 1f): Boolean {
-        val texture = texture(identity) ?: return false
+        val texture = texture(identity)
+        if (texture == null) {
+            if (!isPage(identity)) return false
+            graphics.fill(x, y, x + size, y + size, UiTheme.argb(0x0B2A33, alpha))
+            engrave(graphics, identity, x, y, 0x5FD3E4, size, alpha)
+            leaf(graphics, x, y, size, alpha)
+            return true
+        }
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, texture, x, y, size, size, UiTheme.argb(0xFFFFFF, alpha))
+        if (isPage(identity)) {
+            leaf(graphics, x, y, size, alpha)
+            return true
+        }
         // Keep the common bevel one GUI pixel wide at every display size.
         val light = UiTheme.argb(0xAAAAB4, alpha)
         val shade = UiTheme.argb(0x4B4C58, alpha)
@@ -100,6 +116,26 @@ object BookAbilityIcons {
         graphics.fill(x + 1, y + size - 1, x + size, y + size, shade)
         graphics.fill(x + size - 1, y + 1, x + size, y + size - 1, shade)
         return true
+    }
+
+    /** Whether this is a page of the Scribe's notebook: it shows the power written on it, on paper. */
+    fun isPage(identity: String): Boolean = identity.startsWith(Notebook.PAGE_PREFIX)
+
+    /** Paper round an icon, with its lower corner turned up. */
+    private fun leaf(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, alpha: Float) {
+        val paper = UiTheme.argb(0xE6DAB6, alpha)
+        val rim = UiTheme.argb(0xA88F5E, alpha)
+        graphics.fill(x, y, x + size, y + 2, paper)
+        graphics.fill(x, y + 2, x + 2, y + size, paper)
+        graphics.fill(x + size - 2, y + 2, x + size, y + size, paper)
+        graphics.fill(x + 2, y + size - 2, x + size - 2, y + size, paper)
+        graphics.outline(x, y, size, size, rim)
+        val corner = size / 3
+        for (row in 0 until corner) {
+            val from = x + size - 1 - row
+            graphics.fill(from, y + size - corner + row, x + size, y + size - corner + row + 1, if (row == corner - 1) rim else paper)
+            graphics.fill(from, y + size - corner + row, from + 1, y + size - corner + row + 1, rim)
+        }
     }
 
     val patterns = mapOf(
@@ -157,15 +193,15 @@ object BookAbilityIcons {
     private val families = mapOf(
         "lyre" to "sun_singing tyrant_singing tyrant_thunder_voice",
         "eye" to "sun_evil_detection death_death_sight death_eye_of_death death_spirit_perception death_spirit_vision door_spiritual_vision error_observation fool_danger_intuition fool_spirit_vision fool_thread_sight justiciar_arbiters_gaze justiciar_intuition justiciar_recognition visionary_intent_reader visionary_scan_gaze visionary_sharp_vision",
-        "hand" to "sun_physical_enhancement death_physique door_physical_enhancement error_physique justiciar_physique tyrant_physique tyrant_raging_blow tyrant_wind_imbued_hands visionary_physical_enhancement whitetower_physical_enhancement",
-        "bolt" to "door_electric_shock tyrant_lightning_bolt_arrow tyrant_lightning_strike tyrant_storm_heart tyrant_wrath",
-        "flame" to "door_burning fool_flame_jump sun_fire_of_light",
+        "hand" to "sun_physical_enhancement death_physique door_invisible_hand door_physical_enhancement error_physique justiciar_physique tyrant_physique tyrant_raging_blow tyrant_wind_imbued_hands visionary_physical_enhancement whitetower_physical_enhancement",
+        "bolt" to "tyrant_lightning_bolt_arrow tyrant_lightning_strike tyrant_storm_heart tyrant_wrath",
+        "flame" to "door_burning fool_burning fool_flame_jump sun_fire_of_light",
         "wave" to "sun_holy_wave tyrant_abyssal_dominion tyrant_azure_wave tyrant_corrosive_deluge tyrant_pressure_wave tyrant_sea_memory tyrant_sea_tongue tyrant_slick_water tyrant_water_control tyrant_water_curtain tyrant_water_film",
         "wing" to "tyrant_wind_binding tyrant_wind_flight tyrant_wind_pull tyrant_wind_sprint tyrant_windblades",
         "drop" to "sun_holy_water fool_aquatic_breath tyrant_restorative_water",
         "shield" to "sun_resistance_to_horror death_cadaveric_resilience death_gloomy_presence door_anti_divination error_mental_fortitude tyrant_illusory_scales visionary_dragon_scale",
         "scroll" to "sun_contract sun_holy_oath sun_notarization death_spirit_pact door_record",
-        "seal" to "common_ritual_magic sun_blessing",
+        "seal" to "common_ritual_magic door_ritual_magic sun_blessing",
         "book" to "death_spirit_world_knowledge death_undead_knowledge whitetower_analysis whitetower_crime_reconstruction whitetower_deduction whitetower_spellcasting",
         "mirror" to "whitetower_mirror_curse",
         "mind" to "error_decryption error_thought_misdirection visionary_alteration visionary_appeasement visionary_battle_hypnotism visionary_good_memory visionary_guidance visionary_psychic_cue visionary_telepathy whitetower_enhanced_mind door_decrypt_patterns",
@@ -193,16 +229,20 @@ object BookAbilityIcons {
 
     fun symbol(identity: String): String = abilities[identity] ?: when {
         identity.startsWith("error_conceptual_") -> "dagger"
-        identity.startsWith("door_recorded_") -> "scroll"
+        isPage(identity) -> symbol(Notebook.source(identity))
         else -> "star"
     }
 
     fun draw(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, rgb: Int, size: Int = SIZE) {
         if (drawTexture(graphics, identity, x, y, size)) return
+        engrave(graphics, identity, x, y, rgb, size, 1f)
+    }
+
+    private fun engrave(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, rgb: Int, size: Int, alpha: Float) {
         val left = x + (size - 15) / 2
         val top = y + (size - 15) / 2
-        val ink = UiTheme.argb(rgb, 1f)
-        val highlight = UiTheme.argb(0xE6D4AB, 1f)
+        val ink = UiTheme.argb(rgb, alpha)
+        val highlight = UiTheme.argb(0xE6D4AB, alpha)
         patterns.getValue(symbol(identity)).forEachIndexed { dy, row ->
             row.forEachIndexed { dx, pixel ->
                 if (pixel != '.') graphics.fill(left + dx, top + dy, left + dx + 1, top + dy + 1, if (pixel == '+') highlight else ink)

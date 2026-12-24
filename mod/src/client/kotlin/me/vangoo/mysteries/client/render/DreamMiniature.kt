@@ -18,13 +18,14 @@ import com.mojang.math.Axis
  * and tipped towards the one looking, turning slowly like a snow globe. Only the reader receives it.
  *
  * The blocks are real models (`submitBlockModel`, as `Jurisdictions` stands its bars), lit as in a dream — full bright,
- * no day or night inside a memory. A block closed in on all six sides is never seen and is not drawn.
+ * no day or night inside a memory. The Astrologer's crystal ball shows its far places the same way ([Crystal]).
+ * A block closed in on all six sides is never seen and is not drawn.
  */
 object DreamMiniature {
 
     private class Cell(val x: Int, val y: Int, val z: Int, val parts: List<BlockStateModelPart>)
 
-    private class Shown(val at: Vec3, val width: Int, val height: Int, val cells: List<Cell>, val ticks: Int) {
+    private class Shown(val at: Vec3, val width: Int, val height: Int, val cells: List<Cell>, val ticks: Int, val span: Float) {
         var age = 0
     }
 
@@ -46,13 +47,22 @@ object DreamMiniature {
             models.get(state).collectParts(RandomSource.create(0), parts)
             if (parts.isNotEmpty()) cells += Cell(x, y, z, parts)
         }
-        shown = Shown(payload.at, w, h, cells, payload.ticks)
+        shown = Shown(payload.at, w, h, cells, payload.ticks, payload.span)
     }
 
     fun tick() {
         clock++
         val s = shown ?: return
         if (Minecraft.getInstance().level == null || ++s.age > s.ticks + SHRINK_TICKS) shown = null
+    }
+
+    /** It goes now, the way it always goes. */
+    fun close() {
+        shown?.let { it.age = maxOf(it.age, it.ticks) }
+    }
+
+    fun clear() {
+        shown = null
     }
 
     fun submit(context: LevelRenderContext) {
@@ -64,9 +74,9 @@ object DreamMiniature {
         val camera = context.levelState().cameraRenderState.pos
         val poses = context.poseStack()
         val collector = context.submitNodeCollector()
-        val scale = SPAN / s.width * ease(grow)
+        val scale = s.span / s.width * ease(grow)
         poses.pushPose()
-        poses.translate(s.at.x - camera.x, s.at.y - camera.y + BOB * kotlin.math.sin((clock + partial) * 0.08f), s.at.z - camera.z)
+        poses.translate(s.at.x - camera.x, s.at.y - camera.y + BOB * s.span * kotlin.math.sin((clock + partial) * 0.08f), s.at.z - camera.z)
         // Its top leans towards the one looking, so the room is seen from above, and it turns slowly on itself.
         poses.mulPose(Axis.YP.rotation(kotlin.math.atan2(s.at.x - camera.x, s.at.z - camera.z).toFloat()))
         poses.mulPose(Axis.XP.rotationDegrees(TILT))
@@ -84,12 +94,10 @@ object DreamMiniature {
 
     private fun ease(t: Float): Float = 1 - (1 - t) * (1 - t) * (1 - t)
 
-    /** Across the globe, in blocks of the world: a little less than the bubble's own width. */
-    private const val SPAN = 1.35f
     private const val GROW_TICKS = 12f
     private const val SHRINK_TICKS = 10f
     private const val TURN = 0.9f
-    private const val BOB = 0.05f
+    private const val BOB = 0.037f
     private const val TILT = -40f
 
     /** Grass and leaves take their tint from the biome; in a memory they are simply green. */

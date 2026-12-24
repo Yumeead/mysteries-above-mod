@@ -2,7 +2,6 @@ package me.vangoo.mysteries.client.render
 
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
-import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.world.phys.Vec3
 import kotlin.math.PI
 import kotlin.math.abs
@@ -49,20 +48,14 @@ class DragonBody {
         val ground: FloatArray,
     )
 
-    private enum class Skin(val x: Int, val y: Int, val w: Int, val h: Int) {
+    private enum class Skin(override val x: Int, override val y: Int, override val w: Int, override val h: Int) : BodyMesh.Patch {
         BODY(0, 0, 128, 512), HEAD(128, 0, 128, 128), LEG(128, 128, 128, 128), HORN(128, 256, 64, 64),
         CLAW(192, 256, 32, 32), TOOTH(224, 256, 32, 32), ARM(128, 320, 128, 128), MEMBRANE(256, 0, 256, 256),
         JAW(256, 256, 128, 128), EYE(384, 256, 32, 32),
     }
 
-    /** A point of a tube: its middle, half-width, height above and below, where along the skin it is, and when it appears. */
-    private class Node(val p: Vec3, val w: Double, val top: Double, val low: Double, val v: Double, val at: Double)
-
-    /** A ring as built: what grows out of a tube is set on these. */
-    private class Ring(val p: Vec3, val along: Vec3, val up: Vec3, val node: Node)
-
-    private val hide = Mesh()
-    private val eyeballs = Mesh()
+    private val hide = BodyMesh()
+    private val eyeballs = BodyMesh()
 
     /** In the dragon's frame, for what comes off it: the eyes, the middle of the open mouth, points all over it, the forefeet. */
     var eyes: List<Vec3> = emptyList()
@@ -96,7 +89,7 @@ class DragonBody {
     // ── the trunk ──────────────────────────────────────────────────────────
 
     private fun spine(s: Stance, pelvis: Vec3, body: (Double, Double, Double) -> Vec3, gaze: Vec3, headSide: Vec3) {
-        val nodes = ArrayList<Node>()
+        val nodes = ArrayList<BodyMesh.Node>()
         // The tail: down from the pelvis to the ground, then along it in a sweep to one side, its tip lifted and restless.
         val tail = ArrayList<Vec3>()
         var at = pelvis + Vec3(0.0, -0.05, -1.0)
@@ -113,15 +106,15 @@ class DragonBody {
         for (i in TAIL - 1 downTo 0) {
             val k = i / (TAIL - 1.0)
             val r = tailRadius(k)
-            nodes += Node(tail[i], r * 0.94, r, r * 0.94, 0.53 + 0.47 * k, 0.5 + 0.5 * k)
+            nodes += BodyMesh.Node(tail[i], r * 0.94, r, r * 0.94, 0.53 + 0.47 * k, 0.5 + 0.5 * k)
         }
         val lung = 1 + 0.05 * s.breath
-        nodes += Node(body(0.0, 3.90, -2.3), 1.20, 1.18, 1.10, 0.50, 0.48)
-        nodes += Node(body(0.0, 3.98, -0.9), 1.12, 1.12, 1.18, 0.45, 0.44)
-        nodes += Node(body(0.0, 4.12, 0.6), 1.30 * lung, 1.26, 1.48 * lung, 0.39, 0.38)
-        nodes += Node(body(0.0, 4.34, 2.0), 1.42 * lung, 1.45, 1.66 * lung, 0.33, 0.32)
+        nodes += BodyMesh.Node(body(0.0, 3.90, -2.3), 1.20, 1.18, 1.10, 0.50, 0.48)
+        nodes += BodyMesh.Node(body(0.0, 3.98, -0.9), 1.12, 1.12, 1.18, 0.45, 0.44)
+        nodes += BodyMesh.Node(body(0.0, 4.12, 0.6), 1.30 * lung, 1.26, 1.48 * lung, 0.39, 0.38)
+        nodes += BodyMesh.Node(body(0.0, 4.34, 2.0), 1.42 * lung, 1.45, 1.66 * lung, 0.33, 0.32)
         val shoulder = body(0.0, 4.85, 3.2)
-        nodes += Node(shoulder, 1.12, 1.18, 1.34, 0.28, 0.26)
+        nodes += BodyMesh.Node(shoulder, 1.12, 1.18, 1.34, 0.28, 0.26)
 
         // The neck: a swan's curve from the shoulders to the back of the skull, longer in the bow than in the reach.
         val rise = (body(0.0, 5.65, 3.95) - shoulder).normalize()
@@ -133,11 +126,11 @@ class DragonBody {
             val u = 1 - t
             val p = shoulder * (u * u * u) + p1 * (3 * u * u * t) + p2 * (3 * u * t * t) + s.head * (t * t * t)
             val r = 0.98 * (1 - smooth(t * 1.25)) + 0.54
-            nodes += Node(p, r * 0.92, r, r * 1.02, 0.27 * (1 - t), 0.26 * (1 - t) + 0.02)
+            nodes += BodyMesh.Node(p, r * 0.92, r, r * 1.02, 0.27 * (1 - t), 0.26 * (1 - t) + 0.02)
         }
 
         val neckFrom = 1 - (NECK + 1.0) / nodes.size
-        val rings = tube(hide, nodes, Skin.BODY, half = 12, per = 3) { t, along ->
+        val rings = hide.tube(nodes, Skin.BODY, half = 12, per = 3) { t, along ->
             // Level across the back; up the neck it turns from the shoulders' line to the head's.
             if (t < neckFrom) UP.cross(along) else X.lerp(headSide, smooth((t - neckFrom) / (1 - neckFrom)))
         }
@@ -148,7 +141,7 @@ class DragonBody {
     private fun tailRadius(k: Double) = 0.05 + 1.02 * Math.pow(1 - k, 1.25)
 
     /** The ridge of the back: horn blades leaning towards the tail, tallest over the shoulders. */
-    private fun crest(rings: List<Ring>) {
+    private fun crest(rings: List<BodyMesh.Ring>) {
         var since = 0.0
         for (i in 1 until rings.size - 2) {
             val ring = rings[i]
@@ -173,7 +166,7 @@ class DragonBody {
         fun h(x: Double, y: Double, z: Double) = s.head + side * (x * SKULL) + up * (y * SKULL) + gaze * (z * SKULL)
         val across: (Double, Vec3) -> Vec3 = { _, _ -> side }
 
-        val skull = tube(hide, SKULL_NODES.map { (z, w, top, low) -> Node(h(0.0, 0.0, z), w * SKULL, top * SKULL, low * SKULL, ((z + 0.35) / 2.97), 0.02) }, Skin.HEAD, half = 10, per = 3, side = across)
+        val skull = hide.tube(SKULL_NODES.map { (z, w, top, low) -> BodyMesh.Node(h(0.0, 0.0, z), w * SKULL, top * SKULL, low * SKULL, ((z + 0.35) / 2.97), 0.02) }, Skin.HEAD, half = 10, per = 3, side = across)
 
         // Where the front of the skull is at so far across and so high, a hair above the hide.
         fun surface(x: Double, y: Double, lift: Double = 0.02): Vec3 {
@@ -188,7 +181,7 @@ class DragonBody {
         val open = s.jaw.toDouble()
         fun j(x: Double, y: Double, z: Double) = h(x, -0.24 + y * cos(open) - z * sin(open), 0.45 + z * cos(open) + y * sin(open))
         val jawUp = up * cos(open) + gaze * sin(open)
-        tube(hide, JAW_NODES.map { (z, w, top, low) -> Node(j(0.0, -0.13, z), w * SKULL, top * SKULL, low * SKULL, (z + 0.1) / 2.16, 0.02) }, Skin.JAW, half = 8, per = 3, side = across)
+        hide.tube(JAW_NODES.map { (z, w, top, low) -> BodyMesh.Node(j(0.0, -0.13, z), w * SKULL, top * SKULL, low * SKULL, (z + 0.1) / 2.16, 0.02) }, Skin.JAW, half = 8, per = 3, side = across)
         mouth = j(0.0, 0.1, 1.5)
 
         for (i in 0 until TEETH) {
@@ -240,7 +233,7 @@ class DragonBody {
     private fun eye(x: Int, surface: (Double, Double) -> Vec3) {
         val rows = 5
         val cols = 17
-        val grid = Grid(rows, cols)
+        val grid = BodyMesh.Grid(rows, cols)
         for (i in 0 until rows) for (j in 0 until cols) {
             val r = i / (rows - 1.0)
             val a = 2 * PI * j / (cols - 1)
@@ -281,7 +274,7 @@ class DragonBody {
 
     private fun limb(root: Vec3, joint: Vec3, mid: Vec3, low: Vec3, foot: Vec3, r: DoubleArray) {
         val points = listOf(root, joint, mid, low, foot)
-        tube(hide, points.mapIndexed { i, p -> Node(p, r[i] * 0.88, r[i], r[i] * 1.05, i / 4.0, 0.40 + 0.05 * i) }, Skin.LEG, half = 8, per = 5) { _, _ -> X }
+        hide.tube(points.mapIndexed { i, p -> BodyMesh.Node(p, r[i] * 0.88, r[i], r[i] * 1.05, i / 4.0, 0.40 + 0.05 * i) }, Skin.LEG, half = 8, per = 5) { _, _ -> X }
     }
 
     /** Toes splayed on the ground, each ending in a hooked claw; [hang] radians they droop by when the foot is off it. */
@@ -291,7 +284,7 @@ class DragonBody {
             val long = size * if (angle == TOES.last()) 0.62 else 1.0
             fun p(reach: Double, y: Double) = foot + dir * (reach * long * cos(hang)) + Vec3(0.0, y * size - reach * long * sin(hang), 0.0)
             val across = UP.cross(dir)
-            tube(hide, listOf(Node(p(-0.05, 0.30), 0.27 * size, 0.27 * size, 0.24 * size, 0.60, at), Node(p(0.50, 0.27), 0.21 * size, 0.23 * size, 0.20 * size, 0.76, at), Node(p(0.88, 0.17), 0.17 * size, 0.17 * size, 0.15 * size, 0.88, at), Node(p(1.06, 0.12), 0.05, 0.05, 0.05, 0.96, at)), Skin.LEG, half = 5, per = 2) { _, _ -> across }
+            hide.tube(listOf(BodyMesh.Node(p(-0.05, 0.30), 0.27 * size, 0.27 * size, 0.24 * size, 0.60, at), BodyMesh.Node(p(0.50, 0.27), 0.21 * size, 0.23 * size, 0.20 * size, 0.76, at), BodyMesh.Node(p(0.88, 0.17), 0.17 * size, 0.17 * size, 0.15 * size, 0.88, at), BodyMesh.Node(p(1.06, 0.12), 0.05, 0.05, 0.05, 0.96, at)), Skin.LEG, half = 5, per = 2) { _, _ -> across }
             horn(listOf(p(0.86, 0.22), p(1.16, 0.25), p(1.42, 0.12), p(1.54, -0.03)), listOf(0.13, 0.11, 0.07, 0.01).map { it * size }, Skin.CLAW, across, at)
         }
     }
@@ -331,9 +324,9 @@ class DragonBody {
 
         // Bone: the arm, then the fingers.
         val armSide = turned(0.0, 0.3, 1.0).normalize()
-        tube(hide, listOf(Node(body(side * 0.4, 4.7, 1.8), 0.50, 0.50, 0.50, 0.0, 0.42), Node(root, 0.52, 0.50, 0.50, 0.1, 0.46), Node(root.lerp(elbow, 0.5), 0.40, 0.42, 0.36, 0.3, 0.50), Node(elbow, 0.36, 0.38, 0.34, 0.5, 0.55), Node(elbow.lerp(wrist, 0.5), 0.29, 0.31, 0.27, 0.75, 0.60), Node(wrist, 0.32, 0.33, 0.30, 1.0, 0.65)), Skin.ARM, half = 6, per = 3) { _, _ -> armSide }
+        hide.tube(listOf(BodyMesh.Node(body(side * 0.4, 4.7, 1.8), 0.50, 0.50, 0.50, 0.0, 0.42), BodyMesh.Node(root, 0.52, 0.50, 0.50, 0.1, 0.46), BodyMesh.Node(root.lerp(elbow, 0.5), 0.40, 0.42, 0.36, 0.3, 0.50), BodyMesh.Node(elbow, 0.36, 0.38, 0.34, 0.5, 0.55), BodyMesh.Node(elbow.lerp(wrist, 0.5), 0.29, 0.31, 0.27, 0.75, 0.60), BodyMesh.Node(wrist, 0.32, 0.33, 0.30, 1.0, 0.65)), Skin.ARM, half = 6, per = 3) { _, _ -> armSide }
         fingers.forEach { points ->
-            tube(hide, points.mapIndexed { i, p -> (i / FINGER_STEPS.toDouble()).let { t -> (0.24 * (1 - t) + 0.045).let { r -> Node(p, r, r, r, t, 0.65 + 0.32 * t) } } }, Skin.ARM, half = 4, per = 2) { _, _ -> armSide }
+            hide.tube(points.mapIndexed { i, p -> (i / FINGER_STEPS.toDouble()).let { t -> (0.24 * (1 - t) + 0.045).let { r -> BodyMesh.Node(p, r, r, r, t, 0.65 + 0.32 * t) } } }, Skin.ARM, half = 4, per = 2) { _, _ -> armSide }
         }
         horn(listOf(wrist, wrist + turned(side * 0.05, 0.55, 0.35), wrist + turned(side * 0.02, 0.95, 0.85), wrist + turned(0.0, 0.95, 1.30)), listOf(0.22, 0.18, 0.10, 0.01), Skin.CLAW, X, 0.66)
 
@@ -364,7 +357,7 @@ class DragonBody {
      * fingers is bowed in by [scallop], and the middle filled out by [belly] as if air lay in it.
      */
     private fun cloth(belly: Vec3, from: Double, to: Double, scallop: Double = 0.24, at: (Double, Double) -> Vec3) {
-        val grid = Grid(CLOTH, CLOTH)
+        val grid = BodyMesh.Grid(CLOTH, CLOTH)
         for (i in 0 until CLOTH) for (j in 0 until CLOTH) {
             val down = i / (CLOTH - 1.0)
             val t = j / (CLOTH - 1.0)
@@ -379,134 +372,25 @@ class DragonBody {
 
     /** A tapering horn through [points]. */
     private fun horn(points: List<Vec3>, radii: List<Double>, skin: Skin, side: Vec3, at: Double, v0: Double = 0.0, v1: Double = 1.0) {
-        tube(hide, points.mapIndexed { i, p -> Node(p, radii[i], radii[i], radii[i], v0 + (v1 - v0) * i / (points.size - 1), at) }, skin, half = 4, per = 3) { _, _ -> side }
+        hide.tube(points.mapIndexed { i, p -> BodyMesh.Node(p, radii[i], radii[i], radii[i], v0 + (v1 - v0) * i / (points.size - 1), at) }, skin, half = 4, per = 3) { _, _ -> side }
     }
 
     /** A blade or a cone from [base] to [tip]: [long] half its length along [grain], [thin] half its thickness across it. */
     private fun spike(base: Vec3, tip: Vec3, long: Double, thin: Double, grain: Vec3, skin: Skin, at: Double, round: Boolean = false) {
         val mid = base.lerp(tip, 0.5)
         val (l, w) = if (round) 0.62 to 0.62 else 0.55 to 0.7
-        tube(hide, listOf(Node(base, thin, long, long, 0.0, at), Node(mid, thin * w, long * l, long * l, 0.5, at), Node(tip, 0.004, 0.004, 0.004, 1.0, at)), skin, half = 3, per = 1) { _, along ->
+        hide.tube(listOf(BodyMesh.Node(base, thin, long, long, 0.0, at), BodyMesh.Node(mid, thin * w, long * l, long * l, 0.5, at), BodyMesh.Node(tip, 0.004, 0.004, 0.004, 1.0, at)), skin, half = 3, per = 1) { _, along ->
             grain.cross(along).let { if (it.lengthSqr() < 1e-4) X else it }
-        }
-    }
-
-    /**
-     * A tube through [nodes], smoothed to [per] rings between each two, [half] faces from belly to back on either flank.
-     * [side] is the way across it at a share of its length, given the way along; it is squared to the line here.
-     */
-    private fun tube(into: Mesh, nodes: List<Node>, skin: Skin, half: Int, per: Int, side: (Double, Vec3) -> Vec3): List<Ring> {
-        val dense = ArrayList<Node>((nodes.size - 1) * per + 1)
-        for (i in 0 until nodes.size - 1) {
-            val (a, b) = nodes[max(0, i - 1)] to nodes[i]
-            val (c, d) = nodes[i + 1] to nodes[min(nodes.size - 1, i + 2)]
-            for (k in 0 until per) {
-                val t = k / per.toDouble()
-                fun mix(p: Double, q: Double, r: Double, z: Double) = 0.5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - z) * t * t + (3 * q - p - 3 * r + z) * t * t * t)
-                dense += Node(
-                    Vec3(mix(a.p.x, b.p.x, c.p.x, d.p.x), mix(a.p.y, b.p.y, c.p.y, d.p.y), mix(a.p.z, b.p.z, c.p.z, d.p.z)),
-                    max(0.002, mix(a.w, b.w, c.w, d.w)), max(0.002, mix(a.top, b.top, c.top, d.top)), max(0.002, mix(a.low, b.low, c.low, d.low)),
-                    b.v + (c.v - b.v) * t, b.at + (c.at - b.at) * t,
-                )
-            }
-        }
-        dense += nodes.last()
-
-        val cols = half * 2 + 1
-        val grid = Grid(dense.size, cols)
-        val rings = ArrayList<Ring>(dense.size)
-        for (i in dense.indices) {
-            val node = dense[i]
-            val along = (dense[min(dense.size - 1, i + 1)].p - dense[max(0, i - 1)].p).normalize()
-            val raw = side(i / (dense.size - 1.0), along)
-            val across = (raw - along * raw.dot(along)).normalize()
-            val up = along.cross(across)
-            rings += Ring(node.p, along, up, node)
-            for (j in 0 until cols) {
-                val a = PI * j / half
-                val x = node.w * sin(a)
-                val y = -cos(a) * if (cos(a) < 0) node.top else node.low
-                val u = if (j <= half) j / half.toDouble() else 2 - j / half.toDouble()
-                grid.set(i, j, node.p.x + across.x * x + up.x * y, node.p.y + across.y * x + up.y * y, node.p.z + across.z * x + up.z * y, skin, u, node.v, node.at)
-            }
-        }
-        into.add(grid, closed = true)
-        return rings
-    }
-
-    /** A sheet of points, each with its place on the skin and when it appears. */
-    private class Grid(val rows: Int, val cols: Int) {
-        val p = FloatArray(rows * cols * 3)
-        val uv = FloatArray(rows * cols * 2)
-        val at = FloatArray(rows * cols)
-
-        fun set(i: Int, j: Int, v: Vec3, skin: Skin, u: Double, down: Double, at: Double) = set(i, j, v.x, v.y, v.z, skin, u, down, at)
-
-        fun set(i: Int, j: Int, x: Double, y: Double, z: Double, skin: Skin, u: Double, down: Double, at: Double) {
-            val k = i * cols + j
-            p[k * 3] = x.toFloat(); p[k * 3 + 1] = y.toFloat(); p[k * 3 + 2] = z.toFloat()
-            // Half a pixel in from the edge of its region, or a neighbour's colour bleeds in along the seam.
-            uv[k * 2] = ((skin.x + 0.5 + u.coerceIn(0.0, 1.0) * (skin.w - 1)) / SHEET).toFloat()
-            uv[k * 2 + 1] = ((skin.y + 0.5 + down.coerceIn(0.0, 1.0) * (skin.h - 1)) / SHEET).toFloat()
-            this.at[k] = at.toFloat()
-        }
-    }
-
-    /** Quads as they will be drawn: place, skin, normal and when, [STRIDE] floats a corner. */
-    private class Mesh {
-        var data = FloatArray(1 shl 16)
-        var size = 0
-
-        fun clear() { size = 0 }
-
-        /** Adds [g] with normals taken across its neighbours, so it is lit as one rounded surface; [closed]: it meets itself. */
-        fun add(g: Grid, closed: Boolean) {
-            val n = FloatArray(g.rows * g.cols * 3)
-            for (i in 0 until g.rows) for (j in 0 until g.cols) {
-                val up = max(0, i - 1) * g.cols + j
-                val down = min(g.rows - 1, i + 1) * g.cols + j
-                val left = i * g.cols + if (j > 0) j - 1 else if (closed) g.cols - 2 else 0
-                val right = i * g.cols + if (j < g.cols - 1) j + 1 else if (closed) 1 else j
-                val (ax, ay, az) = Triple(g.p[right * 3] - g.p[left * 3], g.p[right * 3 + 1] - g.p[left * 3 + 1], g.p[right * 3 + 2] - g.p[left * 3 + 2])
-                val (bx, by, bz) = Triple(g.p[down * 3] - g.p[up * 3], g.p[down * 3 + 1] - g.p[up * 3 + 1], g.p[down * 3 + 2] - g.p[up * 3 + 2])
-                val x = ay * bz - az * by
-                val y = az * bx - ax * bz
-                val z = ax * by - ay * bx
-                val length = sqrt(x * x + y * y + z * z)
-                val k = (i * g.cols + j) * 3
-                if (length > 1e-9f) { n[k] = x / length; n[k + 1] = y / length; n[k + 2] = z / length } else n[k + 1] = 1f
-            }
-            val need = size + (g.rows - 1) * (g.cols - 1) * 4 * STRIDE
-            if (need > data.size) data = data.copyOf(max(need, data.size * 2))
-            for (i in 0 until g.rows - 1) for (j in 0 until g.cols - 1) {
-                val a = i * g.cols + j
-                corner(g, n, a); corner(g, n, a + 1); corner(g, n, a + g.cols + 1); corner(g, n, a + g.cols)
-            }
-        }
-
-        private fun corner(g: Grid, n: FloatArray, k: Int) {
-            data[size++] = g.p[k * 3]; data[size++] = g.p[k * 3 + 1]; data[size++] = g.p[k * 3 + 2]
-            data[size++] = g.uv[k * 2]; data[size++] = g.uv[k * 2 + 1]
-            data[size++] = n[k * 3]; data[size++] = n[k * 3 + 1]; data[size++] = n[k * 3 + 2]
-            data[size++] = g.at[k]
         }
     }
 
     /** Writes the hide: each corner as opaque as [formed] (0 nothing, 1 whole) has reached it, times [alpha]. */
     fun write(pose: PoseStack.Pose, buffer: VertexConsumer, rgb: Int, light: Int, formed: Float, alpha: Float = 1f) =
-        write(hide, pose, buffer, rgb, light) { at -> ((formed * (1 + FRONT) - at) / FRONT).coerceIn(0f, 1f) * alpha }
+        hide.write(pose, buffer, light) { at -> tint(rgb, ((formed * (1 + FRONT) - at) / FRONT).coerceIn(0f, 1f) * alpha) }
 
-    fun writeEyes(pose: PoseStack.Pose, buffer: VertexConsumer, light: Int, alpha: Float) = write(eyeballs, pose, buffer, 0xFFFFFF, light) { alpha }
+    fun writeEyes(pose: PoseStack.Pose, buffer: VertexConsumer, light: Int, alpha: Float) = eyeballs.write(pose, buffer, light) { tint(0xFFFFFF, alpha) }
 
-    private inline fun write(mesh: Mesh, pose: PoseStack.Pose, buffer: VertexConsumer, rgb: Int, light: Int, alpha: (Float) -> Float) {
-        val d = mesh.data
-        for (i in 0 until mesh.size step STRIDE) {
-            buffer.addVertex(pose, d[i], d[i + 1], d[i + 2])
-                .setColor((alpha(d[i + 8]) * 255).toInt() shl 24 or rgb)
-                .setUv(d[i + 3], d[i + 4]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
-                .setNormal(pose, d[i + 5], d[i + 6], d[i + 7])
-        }
-    }
+    private fun tint(rgb: Int, alpha: Float): Int = (alpha * 255).toInt() shl 24 or rgb
 
     private class Finger(val folded: Vec3, val wide: Vec3, val length: Double)
 
@@ -528,8 +412,6 @@ class DragonBody {
         private const val TEETH = 8
         private const val CLOTH = 9
         private const val FINGER_STEPS = 6
-        private const val SHEET = 512.0
-        private const val STRIDE = 9
 
         /** How broad the edge of the forming is, as a share of the whole body. */
         private const val FRONT = 0.22f

@@ -33,7 +33,7 @@
 
 Спільні сили потребують палітри свого Pathway: для Fool, Sun, Justiciar, Death та Error такі варіанти вже створені, решта спільних сил поки використовує попередні піктограми. Для `common_*` не можна визначати палітру лише за префіксом identity; потрібно врахувати джерело сили. Ці варіанти не входять у тестову п’ятірку.
 
-`door_recorded_*` — динамічні одноразові записи чужих активних сил. Для повного набору: сюжет вихідної здібності в палітрі Door з невеликим мотивом сторінки. Універсальний сувій приховав би призначення сили. Викрадені й позичені сили також повинні зберігати впізнаваний сюжет; їхні варіанти залишені наступному етапу.
+`door_recorded_*` — динамічні одноразові записи чужих активних сил. Окремих картинок не потребують: гра бере іконку вихідної сили й кладе її на аркуш із загнутим ріжком. Викрадені й позичені сили також повинні зберігати впізнаваний сюжет; їхні варіанти залишені наступному етапу.
 
 ## common
 
@@ -72,18 +72,18 @@
 |---|---|---|---|
 | `door_anti_divination` — Протидія ворожінню | Door: призма відхиляє промінь; Justiciar: непрозора світла завіса приховує постать і відхиляє пошукову нитку. | Door, Justiciar | [AntiDivination](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/AntiDivination.kt) |
 | `door_blink` — Миттєвий крок | Два послідовні дверні отвори в перспективі, з'єднані коротким світлим слідом руху. | Door | [Blink](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/Blink.kt) |
-| `door_burning` — Підпал | Малий спалах на поверхні блоку від кінчика пальця; вузький локальний підпал. | Door, Fool | [Burning](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/Burning.kt) |
+| `door_burning` — Дрібні фокуси | Малий спалах від кінчика пальця: перший із п'яти фокусів. | Door | [PettyTricks](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/PettyTricks.kt) |
 | `door_decrypt_patterns` — Розшифрування патернів | Розділені уламки чужого магічного сліду складаються у зрозумілу геометричну фігуру. | Door | [DecryptPatterns](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/DecryptPatterns.kt) |
-| `door_divination_arts` — Мистецтво ворожіння | Кристалічний маятник над точкою пошуку; тонкий відблиск указує знайдений напрямок. | Door | [DivinationArts](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/DivinationArts.kt) |
-| `door_electric_shock` — Електричний розряд | Короткий ламаний електричний розряд між двома кінцями; без небесної хмари. | Door | [ElectricShock](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/ElectricShock.kt) |
-| `door_escape_trick` — Трюк зі зникненням | Постать відскакує назад, залишаючи попереду широку завісу диму. | Door | [EscapeTrick](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/EscapeTrick.kt) |
-| `door_flash` — Спалах | Різкий багатопроменевий фотоспалах і маленький силует, що зникає за ним. | Door | [Flash](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/Flash.kt) |
+| `door_divination_arts` — Астрологія | Кристалічний маятник над точкою пошуку; тонкий відблиск указує знайдений напрямок. | Door | [DivinationArts](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/DivinationArts.kt) |
+| `door_invisible_hand` — Спритні руки | Пальці без руки тримають золоту монету. | Door | [SleightOfHand](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/SleightOfHand.kt) |
+| `door_escape_trick` — Трюк зі зникненням | Порожній одяг із циліндром, у якому вже нікого немає, розсипається клаптями знизу; маленька постать давно деінде. | Door | [EscapeTrick](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/EscapeTrick.kt) |
+| `door_flash` — Відволікання | Різкий багатопроменевий фотоспалах і маленький силует, що зникає за ним. | Door | [Distraction](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/Distraction.kt) |
 | `door_opening` — Відкриття дверей | Товстий зріз мурованої стіни з прорізаним світлим проходом крізь її товщину. | Door | [DoorOpening](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/DoorOpening.kt) |
 | `door_physical_enhancement` — Фізичні посилення | Динамічний торс, крізь який проходять зміщені просторові площини; посилена рухливість. | Door | [Door](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/Door.kt) |
 | `door_record` — Запис здібності | Відкрита чиста сторінка приймає відбиток чужого магічного ефекту; без тексту. | Door | [Record](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/Record.kt) |
 | `door_spiritual_intuition` — Духовна інтуїція | Тонкий сигнал наближається до скроні раніше, ніж темне вістря доходить до постаті. | Door | [SpiritualIntuition](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/SpiritualIntuition.kt) |
 | `door_spiritual_vision` — Духовне бачення | Око зі світлим прозорим перерізом живого торса; видно його життєву ауру. | Door | [SpiritualVision](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/SpiritualVision.kt) |
-| `door_travellers_door` — Двері Мандрівника | Один відкритий дверний отвір, за яким простягається безмежна біла рівнина Світу Духів. | Door | [TravellersDoor](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/TravellersDoor.kt) |
+| `door_travellers_door` — Двері Мандрівника | Один відкритий дверний отвір, за яким закручується море барв Світу Духів довкола білого ока. | Door | [TravellersDoor](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/door/abilities/TravellersDoor.kt) |
 
 ## error
 
@@ -115,6 +115,7 @@
 | `fool_agility` — Спритність клоуна | Акробатична постать перевертається над вузькою опорою; розведені кінцівки й контрольоване падіння. | Fool | [ClownAgility](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/fool/abilities/ClownAgility.kt) |
 | `fool_air_bullet` — Повітряна куля | Пальці у формі пістолета й стислий світлий удар повітря з коротким слідом спотворення. | Fool | [AirBullet](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/fool/abilities/AirBullet.kt) |
 | `fool_aquatic_breath` — Підводне дихання | Профіль під поверхнею води; тонкий канал повітря з'єднує рот із поверхнею. | Fool | [AquaticBreath](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/fool/abilities/AquaticBreath.kt) |
+| `fool_burning` — Підпал | Фіолетове полум'я від кінчика пальця, вузький локальний підпал. | Fool | [Burning](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/fool/abilities/Burning.kt) |
 | `fool_damage_transfer` — Перенос шкоди | Свіжа тріщина на руці стягується до меншого шраму; світлий потік закриває рану. | Fool | [DamageTransfer](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/fool/abilities/DamageTransfer.kt) |
 | `fool_danger_intuition` — Інтуїція небезпеки | Зігнута тіньова голка зупиняється перед уже відхиленою головою; передчуття удару. | Fool | [DangerIntuition](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/fool/abilities/DangerIntuition.kt) |
 | `fool_divination_arts` — Мистецтво ворожіння | Монета під маятником, над якими відкривається маленький фрагмент сновидіння. | Fool | [DivinationArts](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/fool/abilities/DivinationArts.kt) |

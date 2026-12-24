@@ -85,7 +85,7 @@ class MarionetteControl : ActiveAbility(AbilityIdentity.of("fool_marionettist_co
     override fun description(sequence: Sequence): Component = Component.literal(
         "Нитки з ваших пальців беруть живе тіло під владу. Двофазний захват: спершу фіксація, потім злам волі.\n" +
             "▪ Ціль під прицілом, до ${REACH.toInt()} бл.; найшвидше ближче ніж ${FAST_RADIUS.toInt()} бл.\n" +
-            "▪ Фіксація від 20 до 5 с (за засвоєнням), злам: звір ~15 с, людина ~5 хв (швидшає з Послідовністю)\n" +
+            "▪ Фіксація від 20 до 5 с (за засвоєнням), злам: звір ${MarionetteTiming.mobSwapTicks(sequence) / 20} с, людина ${MarionetteTiming.playerConvertTicks(sequence) / 20} с\n" +
             "▪ Під час фіксації жертва нічого не помічає; під час зламу її тіло смикає до вас, і це видно всім\n" +
             "▪ Один удар від $BREAK шкоди по жертві рве нитки; ціна знімається лише за готову маріонетку\n" +
             "▪ Звір лишається живим; людина гине, а її Характеристика назавжди переходить у маріонетку\n" +

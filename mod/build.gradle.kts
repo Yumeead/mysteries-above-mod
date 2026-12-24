@@ -151,8 +151,10 @@ tasks.test {
 kotlin { jvmToolchain(25) }
 
 tasks.processResources {
-    inputs.property("version", project.version)
+    // Read now: the configuration cache has no project left by the time the files are copied.
+    val version = project.version.toString()
+    inputs.property("version", version)
     filesMatching("fabric.mod.json") {
-        expand("version" to project.version)
+        expand("version" to version)
     }
 }

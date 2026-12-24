@@ -40,6 +40,9 @@ import kotlin.math.abs
  * A [Kind.HAZE] is space itself uneasy: a patch with no edge where the scene wavers and pale veins wander, the
  * veins on the pixel grid; its [front] is where it stands in its loop, so it must come round to 0 smoothly.
  *
+ * An [Kind.ARCH] and a [Kind.HOLE] are the air round a door's opening, dragged into it: not discs but flat patches on
+ * the opening's own plane ([mouth]), a few pixels wide, their [front] the same looping clock.
+ *
  * Smooth, not pixel-snapped — the one exception to the mod's pixel rule besides the light shaft: bent
  * air has no edge to put on the grid. Under a shader pack this shader is never run ([ShaderPacks]);
  * a caller draws the rim alone there instead.
@@ -84,7 +87,7 @@ object Refraction {
     /** Copies the frame's colour as it stands — after the solid entities, before the discs are drawn. */
     fun captureColor() = SceneColor.capture()
 
-    enum class Kind { LENS, WAVE, HAZE }
+    enum class Kind { LENS, WAVE, HAZE, ARCH, HOLE }
 
     /**
      * Writes one disc of bent air [radius] blocks across at [center], turned to the camera, bent with
@@ -120,6 +123,22 @@ object Refraction {
     }
 
     /**
+     * The bent air round an opening: an arch with the middle of its threshold at [at], or a round hole with its middle
+     * there; [across] and [up] are unit vectors along its plane. [phase] is the clock, 0 → 1 and round again.
+     */
+    fun mouth(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, at: Vec3, across: Vec3, up: Vec3, kind: Kind, strength: Float, rim: Int, phase: Float) {
+        if (strength <= 0f) return
+        val o = at.subtract(camera)
+        val color = (strength.coerceIn(0f, 1f) * 255).toInt() shl 24 or (rim and 0xFFFFFF)
+        val clock = (phase.mod(1f) * FRONT_STEPS).toInt()
+        for ((u, v) in if (kind == Kind.ARCH) ARCH_PATCH else HOLE_PATCH) {
+            val p = o.add(across.scale(u.toDouble())).add(up.scale(v.toDouble()))
+            buffer.addVertex(pose, p.x.toFloat(), p.y.toFloat(), p.z.toFloat())
+                .setColor(color).setUv(u, v).setUv1(kind.ordinal, clock).setUv2(0, 0).setNormal(0f, 0f, 1f)
+        }
+    }
+
+    /**
      * The rim of a disc alone, a hairline ring of light — what is left of the bent air where this shader
      * cannot run. For [net.minecraft.client.renderer.rendertype.RenderTypes.lightning].
      */
@@ -147,6 +166,8 @@ object Refraction {
 
     private val UP = Vec3(0.0, 1.0, 0.0)
     private val CORNERS = listOf(-1f to -1f, 1f to -1f, 1f to 1f, -1f to 1f)
+    private val ARCH_PATCH = listOf(-0.8f to 0f, 0.8f to 0f, 0.8f to 2.3f, -0.8f to 2.3f)
+    private val HOLE_PATCH = CORNERS.map { (u, v) -> u * 0.4f to v * 0.4f }
 
     /** How finely a wave's front is sent: the shader divides by the same number. */
     private const val FRONT_STEPS = 1024

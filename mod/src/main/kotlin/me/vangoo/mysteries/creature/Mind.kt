@@ -1,5 +1,7 @@
 package me.vangoo.mysteries.creature
 
+import me.vangoo.mysteries.ability.runtime.AbilityServices
+import me.vangoo.mysteries.event.CreatureCast
 import me.vangoo.domain.creatures.BossPhases
 import me.vangoo.domain.creatures.SequencePressure
 import me.vangoo.domain.creatures.ThreatTable
@@ -235,14 +237,16 @@ class Mind(
     private fun ready(reaction: Reaction): Boolean = now >= (readyAt[reaction] ?: Long.MIN_VALUE)
 
     private fun fire(reaction: Reaction, target: LivingEntity?) {
-        val skill = Creatures.skill(level, reaction.skill) ?: return
+        val skill = Creatures.skill(level, reaction.skill)?.takeIf { it.fits(mob, target) } ?: return
         readyAt[reaction] = now + reaction.cooldown
         perform(skill)
         release(skill, target, target?.position() ?: mob.position())
     }
 
-    /** The technique's own animation, told to whoever sees the caster. Played from its start, windup included. */
+    /** The technique begins: its animation, told to whoever sees the caster (windup included), and its pattern, to those who read them. */
     private fun perform(skill: CreatureSkill) {
+        val level = sequence
+        if (skill.power != null && level != null) AbilityServices.events.publish(CreatureCast(mob, skill.power, level))
         val move = skill.animation ?: return
         ModChannels.CREATURE_MOVE.sendTo(PlayerLookup.tracking(mob), CreatureMovePayload(mob.id, move))
     }
@@ -392,7 +396,7 @@ class Mind(
         val tick = now
         val target = mob.target
         kit?.reactions?.forEach { reaction ->
-            if (reaction.trigger == Reaction.Trigger.PULSE && target != null && tick % reaction.every == 0L) fire(reaction, target)
+            if (reaction.trigger == Reaction.Trigger.PULSE && target != null && tick % reaction.every == 0L && ready(reaction)) fire(reaction, target)
         }
         if (tick % BAR_EVERY == 0L) bossTick()
         keepOutOfTheSun()

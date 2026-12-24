@@ -70,11 +70,11 @@ class Frenzy : ActiveAbility(AbilityIdentity.of("visionary_surge_of_insanity")) 
         val events = context.events
         val level = context.level
 
+        val sequence = context.sequence
         context.session {
             try {
                 val watch = windup(WINDUP_TICKS, listOf(target))?.single() ?: return@session
                 val caster = owner ?: return@session
-                val sequence = beyonder?.sequence ?: return@session
                 ticket.complete()
                 mindRipple(level, caster, target)
                 waitTicks(Mind.RIPPLE_TICKS)

@@ -56,6 +56,18 @@ object ModSounds {
     /** The Mental Dragon's forefeet coming down. */
     val DRAGON_STEP: SoundEvent = event("dragon_step")
 
+    /** The Scribe's quill running over paper: a pattern taken down. */
+    val QUILL: SoundEvent = event("quill")
+
+    /** The Spirit World itself: a low endless swell that goes quiet as something there begins to look back. */
+    val SPIRIT_SEA: SoundEvent = event("spirit_sea")
+
+    /** The Eye has noticed one. */
+    val SPIRIT_GAZE: SoundEvent = event("spirit_gaze")
+
+    /** The jellyfish's tentacle has closed round one. */
+    val SPIRIT_GRASP: SoundEvent = event("spirit_grasp")
+
     /** Forces the class to initialise before the registries close. */
     fun register() {
         declared.forEach { Registry.register(BuiltInRegistries.SOUND_EVENT, it.location(), it) }

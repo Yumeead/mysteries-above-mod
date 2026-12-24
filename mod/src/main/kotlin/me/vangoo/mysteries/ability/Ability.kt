@@ -108,6 +108,9 @@ abstract class Ability(
         strategy: SequenceScaler.ScalingStrategy,
     ): Int = ceil(base * SequenceScaler.calculateMultiplier(sequence.level, strategy)).toInt()
 
+    /** The part of a power that does not grow with the Sequence, for whoever holds it below [learnt], where it is learnt. */
+    protected fun share(sequence: Sequence, learnt: Int): Double = SequenceScaler.share(sequence.level, learnt)
+
     final override fun equals(other: Any?): Boolean =
         other is Ability && other.identity == identity
 

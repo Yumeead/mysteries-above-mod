@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.visionary.abilities
 
+import kotlin.math.roundToInt
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
@@ -63,14 +64,15 @@ class PsychologicalInvisibility : ActiveAbility(IDENTITY) {
 
     override val spiritualityCost: Int = 0
 
-    override fun periodicCost(sequence: Sequence): Int = COST_PER_SECOND
+    /** Off a page it is held with more effort, and so for less time. */
+    override fun periodicCost(sequence: Sequence): Int = (COST_PER_SECOND / share(sequence, LEARNT)).roundToInt()
 
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Ви ховаєтесь у сліпій плямі чужої свідомості: вас не бачать ні гравці, ні моби, вас не відчуває жодна сила.\n" +
             "▪ Спадає від удару, зіткнення, зламаного чи поставленого блока, дверей чи скрині поруч із кимось\n" +
-            "▪ Витрата $COST_PER_SECOND духовності/с; повторне застосування вимикає",
+            "▪ Витрата ${periodicCost(sequence)} духовності/с; повторне застосування вимикає",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
@@ -82,7 +84,7 @@ class PsychologicalInvisibility : ActiveAbility(IDENTITY) {
         val casterId = caster.uuid
         val scheduling = context.scheduling
         val messaging = context.messaging
-        val hider = Hider(caster, scheduling)
+        val hider = Hider(caster, scheduling, context.ability.identity)
         hiders[casterId] = hider
         SelectiveVisibility.hideInBlindSpot(caster, context.sequence.level)
         for (viewer in caster.level().players()) if (viewer !== caster && viewer is ServerPlayer) hider.hideFrom(viewer)
@@ -123,7 +125,7 @@ class PsychologicalInvisibility : ActiveAbility(IDENTITY) {
         player.level().getEntities(player, player.boundingBox.inflate(BUMP)) { it is LivingEntity && it.isAlive && !it.isSpectator }.isNotEmpty()
 
     /** One Hypnotist out of sight: those whose clients do not have the body. */
-    private class Hider(val body: ServerPlayer, val scheduling: Scheduling) {
+    private class Hider(val body: ServerPlayer, val scheduling: Scheduling, val power: AbilityIdentity) {
         val watchers: MutableSet<ServerPlayer> = ConcurrentHashMap.newKeySet()
 
         fun hideFrom(viewer: ServerPlayer) {
@@ -132,7 +134,7 @@ class PsychologicalInvisibility : ActiveAbility(IDENTITY) {
         }
 
         fun reveal() {
-            scheduling.stop(body.uuid, IDENTITY)
+            scheduling.stop(body.uuid, power)
         }
 
         /** Back for each one still paired with the body: it slides into place out of a blurred double. */
@@ -173,6 +175,7 @@ class PsychologicalInvisibility : ActiveAbility(IDENTITY) {
             if (near.isNotEmpty()) hider.reveal()
         }
 
+        private const val LEARNT = 6
         private const val COST_PER_SECOND = 10
         private const val COOLDOWN_SECONDS = 5
         private const val MOB_REACH = 32.0

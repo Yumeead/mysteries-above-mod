@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.error.abilities
 
+import kotlin.math.roundToInt
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
@@ -46,8 +47,8 @@ class DreamTheft : ActiveAbility(ConceptualTheft.DREAM) {
     override fun description(sequence: Sequence): Component = Component.literal(
         "Перший каст забирає чужий сон, другий вливає його комусь іншому.\n" +
             "▪ Ціль під поглядом, до ${ConceptualTheft.RANGE.toInt()} бл.\n" +
-            "▪ Поки сон у вас, його власник не засне взагалі, до ${HOLD_MILLIS / 60_000} хв\n" +
-            "▪ Влитий сон дає ${SCENE_TICKS / TICKS_PER_SECOND} с відновлення й сили\n" +
+            "▪ Поки сон у вас, його власник не засне взагалі, до ${(HOLD_MILLIS * share(sequence, LEARNT)).roundToInt() / 60_000} хв\n" +
+            "▪ Влитий сон дає ${scene(sequence) / TICKS_PER_SECOND} с відновлення й сили\n" +
             "▪ Сон займає ваш єдиний слот украденого\n" +
             "▪ Відкат ${ConceptualTheft.COOLDOWN_SECONDS} с",
     )
@@ -66,7 +67,7 @@ class DreamTheft : ActiveAbility(ConceptualTheft.DREAM) {
     private fun take(context: CastContext, target: LivingEntity): AbilityOutcome {
         ConceptualTheft.slotTaken(context)?.let { return it }
 
-        ConceptualTheft.hold(context, target, ConceptualTheft.DREAM, HOLD_MILLIS)
+        ConceptualTheft.hold(context, target, ConceptualTheft.DREAM, (HOLD_MILLIS * share(context.sequence, LEARNT)).toLong())
         ConceptualTheft.reach(context, target)
         ConceptualTheft.tell(context, target, "Сон більше не ваш, ліжко вас не прийме")
         return AbilityOutcome.done("Сон ${target.name.string} у вас")
@@ -79,8 +80,9 @@ class DreamTheft : ActiveAbility(ConceptualTheft.DREAM) {
             return AbilityOutcome.failed("Це його власний сон, вливати його назад немає сенсу")
         }
 
-        target.addEffect(MobEffectInstance(MobEffects.REGENERATION, SCENE_TICKS, 0, false, true, true))
-        target.addEffect(MobEffectInstance(MobEffects.STRENGTH, SCENE_TICKS, 0, false, true, true))
+        val ticks = scene(context.sequence)
+        target.addEffect(MobEffectInstance(MobEffects.REGENERATION, ticks, 0, false, true, true))
+        target.addEffect(MobEffectInstance(MobEffects.STRENGTH, ticks, 0, false, true, true))
         TheftRegistry.release(context.caster.uuid)
 
         ConceptualTheft.reach(context, target)
@@ -91,7 +93,10 @@ class DreamTheft : ActiveAbility(ConceptualTheft.DREAM) {
     private fun carrying(context: CastContext): Boolean =
         TheftRegistry.heldBy(context.caster.uuid)?.identity == ConceptualTheft.DREAM
 
+    private fun scene(sequence: Sequence): Int = (SCENE_TICKS * share(sequence, LEARNT)).roundToInt()
+
     private companion object {
+        const val LEARNT = 5
         const val HOLD_MILLIS = 30L * 60 * 1000
         const val SCENE_TICKS = 60 * TICKS_PER_SECOND
     }

@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.justiciar.abilities
 
+import kotlin.math.roundToInt
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityMode
@@ -65,10 +66,10 @@ class Verdict : ActiveAbility(AbilityIdentity.of("justiciar_verdict")) {
     override fun description(sequence: Sequence): Component = Component.literal(
         "Ви вимовляєте вирок, і він здійснюється. Вирок обирається на колесі.\n" +
             "▪ Вигнання: відкидає ворогів у радіусі ${EXILE_RADIUS.toInt()} бл.\n" +
-            "▪ Ув'язнення: ціль під прицілом скута на ${IMPRISON_TICKS / 20} с, без руху, предметів і здібностей\n" +
-            "▪ Ізоляція: ціль замкнена в прозорій сфері радіусом ${CONFINE_RADIUS.toInt()} бл. на ${CONFINE_TICKS / 20} с\n" +
-            "▪ Смерть: ривок до цілі й удар на ${DEATH_DAMAGE.toInt()} шкоди\n" +
-            "▪ Бичування: три удари невидимим батогом, рве обладунок\n" +
+            "▪ Ув'язнення: ціль під прицілом скута на ${part(IMPRISON_TICKS, sequence) / 20} с, без руху, предметів і здібностей\n" +
+            "▪ Ізоляція: ціль замкнена в прозорій сфері радіусом ${CONFINE_RADIUS.toInt()} бл. на ${part(CONFINE_TICKS, sequence) / 20} с\n" +
+            "▪ Смерть: ривок до цілі й удар на ${part(DEATH_DAMAGE, sequence)} шкоди\n" +
+            "▪ Бичування: три удари невидимим батогом по ${part(FLOG_DAMAGE, sequence)} шкоди, рве обладунок\n" +
             "▪ Дальність $RANGE бл.",
     )
 
@@ -98,6 +99,9 @@ class Verdict : ActiveAbility(AbilityIdentity.of("justiciar_verdict")) {
         return AbilityOutcome.Done()
     }
 
+    /** What is left of a number of the sentence when it is read off a page. */
+    private fun part(whole: Int, sequence: Sequence): Int = (whole * share(sequence, LEARNT)).roundToInt()
+
     /** Everyone the Exile would throw: other players and hostile creatures round the Judge. */
     private fun exiled(context: CastContext): List<LivingEntity> {
         val caster = context.caster
@@ -115,7 +119,7 @@ class Verdict : ActiveAbility(AbilityIdentity.of("justiciar_verdict")) {
             val away = target.position().subtract(caster.position()).multiply(1.0, 0.0, 1.0)
                 .let { if (it.lengthSqr() < 1e-4) caster.lookAngle.multiply(1.0, 0.0, 1.0) else it }.normalize()
             // Harder the nearer: the force is the Judge's, it spends itself with distance.
-            val push = EXILE_PUSH * (1.2 - target.distanceTo(caster) / EXILE_RADIUS).coerceIn(0.5, 1.2)
+            val push = EXILE_PUSH * share(context.sequence, LEARNT) * (1.2 - target.distanceTo(caster) / EXILE_RADIUS).coerceIn(0.5, 1.2)
             target.deltaMovement = away.scale(push).add(0.0, EXILE_LIFT, 0.0)
             target.hurtMarked = true
         }
@@ -123,8 +127,9 @@ class Verdict : ActiveAbility(AbilityIdentity.of("justiciar_verdict")) {
 
     private fun imprison(context: CastContext, target: LivingEntity) {
         val level = context.level
-        edict(level, target, EdictKind.IMPRISON, context.effects.pathwayColor, IMPRISON_TICKS)
-        Restraints.hold(target, IMPRISON_TICKS)
+        val ticks = part(IMPRISON_TICKS, context.sequence)
+        edict(level, target, EdictKind.IMPRISON, context.effects.pathwayColor, ticks)
+        Restraints.hold(target, ticks, context.caster)
         for (layer in 0 until Edict.IMPRISON_LAYERS) {
             context.scheduling.after(layer * Edict.IMPRISON_LAYER_TICKS) { clang(level, target.position(), 1.4f + 0.2f * layer) }
         }
@@ -141,7 +146,8 @@ class Verdict : ActiveAbility(AbilityIdentity.of("justiciar_verdict")) {
     private fun confine(context: CastContext, target: LivingEntity) {
         val level = context.level
         val centre = target.position()
-        edict(level, target, EdictKind.CONFINE, context.effects.pathwayColor, CONFINE_TICKS)
+        val ticks = part(CONFINE_TICKS, context.sequence)
+        edict(level, target, EdictKind.CONFINE, context.effects.pathwayColor, ticks)
         level.playSound(null, centre.x, centre.y, centre.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5f, 0.6f)
         val loop = context.scheduling.every(1, 0) {
             if (!target.isAlive) return@every
@@ -160,7 +166,7 @@ class Verdict : ActiveAbility(AbilityIdentity.of("justiciar_verdict")) {
             }
             level.playSound(null, back.x, back.y, back.z, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 1f, 0.5f)
         }
-        context.scheduling.after(CONFINE_TICKS) { loop.cancel() }
+        context.scheduling.after(ticks) { loop.cancel() }
     }
 
     /**
@@ -171,6 +177,7 @@ class Verdict : ActiveAbility(AbilityIdentity.of("justiciar_verdict")) {
         val caster = context.caster
         val level = context.level
         val start = caster.position()
+        val damage = part(DEATH_DAMAGE, context.sequence).toFloat()
         lash(level, caster, target, WorldEffectPayload.Lash.Shape.DASH, context.effects.pathwayColor)
         level.playSound(null, start.x, start.y, start.z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 1f, 0.7f)
         for (step in 1..Edict.DEATH_DASH_TICKS) {
@@ -180,14 +187,14 @@ class Verdict : ActiveAbility(AbilityIdentity.of("justiciar_verdict")) {
                 val stop = toward.length() - DEATH_STOP_SHORT
                 val at = start.add(toward.normalize().scale(stop * step / Edict.DEATH_DASH_TICKS))
                 caster.connection.teleport(PositionMoveRotation(at, Vec3.ZERO, 0f, 0f), Relative.ROTATION)
-                if (step == Edict.DEATH_DASH_TICKS) strike(level, caster, target)
+                if (step == Edict.DEATH_DASH_TICKS) strike(level, caster, target, damage)
             }
         }
     }
 
-    private fun strike(level: ServerLevel, caster: ServerPlayer, target: LivingEntity) {
+    private fun strike(level: ServerLevel, caster: ServerPlayer, target: LivingEntity, damage: Float) {
         caster.swing(InteractionHand.MAIN_HAND, true)
-        target.hurtServer(level, level.damageSources().indirectMagic(caster, caster), DEATH_DAMAGE)
+        target.hurtServer(level, level.damageSources().indirectMagic(caster, caster), damage)
         val away = target.position().subtract(caster.position()).multiply(1.0, 0.0, 1.0).normalize()
         target.deltaMovement = away.scale(DEATH_KNOCK).add(0.0, 0.35, 0.0)
         target.hurtMarked = true
@@ -198,15 +205,17 @@ class Verdict : ActiveAbility(AbilityIdentity.of("justiciar_verdict")) {
     private fun flog(context: CastContext, target: LivingEntity) {
         val caster = context.caster
         val level = context.level
+        val damage = part(FLOG_DAMAGE, context.sequence).toFloat()
+        val tear = part(FLOG_TEAR, context.sequence)
         lash(level, caster, target, WorldEffectPayload.Lash.Shape.FLOG, context.effects.pathwayColor)
         for (stroke in 0 until Edict.FLOG_STROKES) {
             context.scheduling.after(stroke * Edict.FLOG_STROKE_TICKS) {
                 if (!target.isAlive) return@after
                 caster.swing(InteractionHand.MAIN_HAND, true)
-                target.hurtServer(level, level.damageSources().indirectMagic(caster, caster), FLOG_DAMAGE)
+                target.hurtServer(level, level.damageSources().indirectMagic(caster, caster), damage)
                 for (slot in listOf(EquipmentSlot.CHEST, EquipmentSlot.LEGS)) {
                     val worn = target.getItemBySlot(slot)
-                    if (!worn.isEmpty && worn.isDamageableItem) worn.hurtAndBreak(FLOG_TEAR, target, slot)
+                    if (!worn.isEmpty && worn.isDamageableItem) worn.hurtAndBreak(tear, target, slot)
                 }
                 level.playSound(null, target.x, target.eyeY, target.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1f, 1.6f)
             }
@@ -216,6 +225,7 @@ class Verdict : ActiveAbility(AbilityIdentity.of("justiciar_verdict")) {
     private companion object {
         const val RANGE = 20.0
         const val COOLDOWN_SECONDS = 30
+        const val LEARNT = 6
 
         const val WORD_TICKS = 6
         const val WORD_SHOWN_TICKS = 30
@@ -231,11 +241,11 @@ class Verdict : ActiveAbility(AbilityIdentity.of("justiciar_verdict")) {
         const val CONFINE_TICKS = 12 * 20
         const val CONFINE_RADIUS = 5.0
 
-        const val DEATH_DAMAGE = 16f
+        const val DEATH_DAMAGE = 16
         const val DEATH_STOP_SHORT = 1.2
         const val DEATH_KNOCK = 1.4
 
-        const val FLOG_DAMAGE = 4f
+        const val FLOG_DAMAGE = 4
         const val FLOG_TEAR = 12
     }
 }

@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.event
 
+import me.vangoo.mysteries.pathways.door.Notebook
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents
 import net.fabricmc.fabric.api.event.player.UseBlockCallback
 import net.minecraft.core.BlockPos
@@ -104,7 +105,7 @@ object EvidenceLog {
 
     /** A Beyonder power left its mark. Called from the same sink that feeds the event bus. */
     fun record(event: AbilityCast) {
-        record(Trace.POWER, event.caster.blockPosition(), event.caster, event.spec.identity.id)
+        record(Trace.POWER, event.caster.blockPosition(), event.caster, Notebook.source(event.spec.identity.id))
     }
 
     private fun record(kind: Trace, pos: BlockPos, actor: ServerPlayer, detail: String? = null) {

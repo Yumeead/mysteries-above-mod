@@ -1,12 +1,21 @@
 package me.vangoo.mysteries.event
 
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents
 import net.minecraft.world.entity.projectile.Projectile
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.gameevent.GameEvent as VanillaEvent
+import net.minecraft.core.Holder
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Mob
+import net.minecraft.world.entity.PositionMoveRotation
+import net.minecraft.world.entity.Relative
+import java.util.UUID
 
 /**
  * The single place where the game turns into a [GameEvent].
@@ -69,6 +78,9 @@ object GameEventBridge {
     /** Cancelled damage waiting for its `ALLOW_DAMAGE`. Lives a fraction of one call. */
     private var pending: IncomingDamage? = null
 
+    /** Where a player stood when they began to change worlds: by the time the change is announced they are elsewhere. */
+    private val leaving = HashMap<UUID, Vec3>()
+
     fun install(sink: (GameEvent) -> Unit) {
         check(this.sink == null) { "Шов подій уже встановлено" }
         this.sink = sink
@@ -83,6 +95,10 @@ object GameEventBridge {
         ServerEntityEvents.ENTITY_LOAD.register { entity, _ ->
             if (entity is Projectile && entity.tickCount == 0 && entity.deltaMovement.lengthSqr() > 0.0) sink(ProjectileLaunched(entity))
         }
+
+        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register { player, from, to ->
+            leaving.remove(player.uuid)?.let { sink(Teleported(player, from, it, to, player.position())) }
+        }
     }
 
     /**
@@ -91,6 +107,7 @@ object GameEventBridge {
      */
     fun reset() {
         pending = null
+        leaving.clear()
     }
 
     /**
@@ -143,4 +160,32 @@ object GameEventBridge {
         sink(event)
         return event.isCancelled
     }
+
+    /** Called by `ServerGameEventMixin` for every vanilla game event; only the loud ones and the passages go on. */
+    @JvmStatic
+    fun onGameEvent(level: ServerLevel, event: Holder<VanillaEvent>, at: Vec3, source: Entity?) {
+        if (LOUD.any(event::`is`)) sink?.invoke(Commotion(level, at))
+        // A player's own passage comes by [onTeleport], whatever carried them.
+        if (source != null && source !is ServerPlayer && event.`is`(VanillaEvent.TELEPORT.key())) {
+            sink?.invoke(Teleported(source, level, at, level, source.position()))
+        }
+    }
+
+    /** Called by `PlayerTeleportMixin` at the one gate every teleport of a player goes through, before they are moved. */
+    @JvmStatic
+    fun onTeleport(player: ServerPlayer, to: PositionMoveRotation, relatives: Set<Relative>) {
+        val sink = sink ?: return
+        val from = player.position()
+        if (player.isChangingDimension) {
+            leaving[player.uuid] = from
+            return
+        }
+        val at = PositionMoveRotation.calculateAbsolute(PositionMoveRotation.of(player), to, relatives).position()
+        // The server putting a player back where they already are is no passage.
+        if (at.distanceTo(from) >= SHORTEST_PASSAGE) sink(Teleported(player, player.level(), from, player.level(), at))
+    }
+
+    private const val SHORTEST_PASSAGE = 1.5
+
+    private val LOUD = listOf(VanillaEvent.EXPLODE, VanillaEvent.LIGHTNING_STRIKE, VanillaEvent.INSTRUMENT_PLAY).map { it.key() }
 }

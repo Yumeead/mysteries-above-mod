@@ -6,11 +6,18 @@ import net.minecraft.core.BlockPos
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentSerialization
+import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.codec.StreamDecoder
 import net.minecraft.network.codec.StreamMemberEncoder
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.world.item.component.ResolvableProfile
 import net.minecraft.world.phys.Vec3
+import java.util.Optional
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Server → client: a shape of light the client builds itself.
@@ -49,7 +56,7 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
      * Y in radians, the direction being `(cos, 0, sin)`: into the wall, or the way one steps through.
      * [kind] says how it comes and goes; it stands open for [holdTicks]. Its rim is [color]; behind it
      * a corridor runs [depth] blocks in and glows [far] at its end — the colour of where it leads.
-     * Depth 0 is no corridor at all.
+     * Depth 0 is no corridor at all. [end] says what is to be seen there.
      */
     data class Door(
         val footing: Vec3,
@@ -59,7 +66,77 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         val depth: Float,
         val color: Int,
         val far: Int,
+        val end: DoorEnd = DoorEnd.GLOW,
+        /** How many times larger than a person's: a giant's door is a giant one. */
+        val scale: Float = 1f,
     ) : WorldEffectPayload
+
+    /**
+     * Somebody has just gone through the door standing at [footing]: its leaves are dragged along and shudder. When it is
+     * [wary], nobody has: the door itself feels what waits beyond it, and its rim reddens and its leaves tremble until it shuts.
+     */
+    data class Jolt(val footing: Vec3, val wary: Boolean = false) : WorldEffectPayload
+
+    /** The door standing at [footing] stands [ticks] more and shuts, whatever it was told when it opened. */
+    data class Shut(val footing: Vec3, val ticks: Int) : WorldEffectPayload
+
+    /**
+     * A Traveller's instant step (Door, Seq. 5): [entity] sets off from [from] in [delay] ticks and is at [to] in [flight]
+     * more ([Passage.travelled]). What it leaves on the way are afterimages. One who steps behind somebody comes out facing
+     * them: their own sight is carried round by [turn] and [tilt] degrees while they go.
+     */
+    data class Step(
+        val entity: Int, val from: Vec3, val to: Vec3, val color: Int, val delay: Int, val flight: Int,
+        val turn: Float = 0f, val tilt: Float = 0f,
+    ) : WorldEffectPayload {
+        companion object {
+            /** A step shorter than this folds no passage: a leaf and the afterimages are all there is of it. */
+            const val SHORT = 6.0
+
+            /** Afterimages of a step, and the ticks the last of them takes to go out. */
+            const val IMAGES = 3
+            const val IMAGE_TICKS = 20
+        }
+    }
+
+    /** For the Traveller alone, right after a step: [left] of their [MAX] steps are left, the next is back in [ticks]. */
+    data class Charges(val left: Int, val ticks: Int) : WorldEffectPayload {
+        companion object {
+            const val MAX = 3
+        }
+    }
+
+    /**
+     * A door the size of a palm, its middle at [at] on a surface, opening along [into] (a unit vector). [kind] says
+     * whose eyes it is for; it stands open for [holdTicks], or until a [Kind.SHUT] comes to the same place.
+     */
+    data class Peephole(val at: Vec3, val into: Vec3, val kind: Kind, val holdTicks: Int, val color: Int) : WorldEffectPayload {
+
+        enum class Kind {
+            /** For the one looking through: the wall's own face with a hole in it, and the server opens what is behind. */
+            MINE,
+
+            /** For whoever stands beside them: the little door and a glow in it. */
+            SEEN,
+
+            /** For whoever is on the far side: a speck of light in their wall. */
+            SPECK,
+
+            /** A lock or a shackle giving way: it opens and shuts by itself. */
+            LATCH,
+
+            /** Not a door: the one at this place shuts now. */
+            SHUT,
+        }
+
+        companion object {
+            /** The round is cut, then the leaf turns; shut, it leaves a scar. */
+            const val CUT_TICKS = 4
+            const val SWING_TICKS = 4
+            const val SHUT_TICKS = 4
+            const val SCAR_TICKS = 14
+        }
+    }
 
     /**
      * A passage folded through space from [from] to [to] — arch after arch of the door's own outline. It
@@ -456,6 +533,302 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         }
     }
 
+    /**
+     * A Trickmaster's sleight (Door, Seq. 8). [kind] says what is seen; [at] is where, [to] a second place or a way,
+     * [entity] whose body it is about ([NO_ANCHOR] — nobody's), [ticks] how long it stands.
+     */
+    data class Trick(
+        val kind: Kind,
+        val at: Vec3,
+        val to: Vec3 = Vec3.ZERO,
+        val entity: Int = NO_ANCHOR,
+        val ticks: Int = 1,
+    ) : WorldEffectPayload {
+
+        enum class Kind {
+            /** A scrap of flash paper flares between the fingers of [entity]; the flash itself comes [FLARE_TICKS] later. */
+            PAPER,
+
+            /** For the blinded alone: nothing but white for [WHITE_TICKS], and then a sight that comes back slowly. */
+            DAZZLE,
+
+            /** The air at [at] shudders once and dust falls off the blocks round it: a blast that was never there. */
+            BANG,
+
+            /** For whoever stood by the noise: they hear everything as from under water. */
+            DEAF,
+
+            /** A black cloth out of the fist of [entity], hanging over [at] (the middle of its hem) square to [to]. */
+            CURTAIN,
+
+            /** The cloth over [at] is struck at [to] and comes down torn. */
+            RIP,
+
+            /** Fog out of the sleeve of [entity], filling the ground round [at]. */
+            FOG,
+
+            /** The fog round [at] is blown apart along [to]. */
+            SCATTER,
+
+            /** [entity] rubs its fingers together: a spark between them. */
+            SNAP,
+
+            /** Crystals of ice grow in a chain from the hand of [entity] to [to], and rime spreads there. */
+            FROST,
+
+            /** Wind from [at] along [to]: leaves, dust and scraps of paper. */
+            GUST,
+
+            /** The ground round [at] shines as if greased. */
+            SLICK,
+
+            /** The feet of [entity] go from under it: it lies on its back, then gets up. */
+            FALL,
+
+            /** Unseen fingers close on [entity], or on the block at [at], and drag it along [to]. */
+            HAND,
+
+            /** For the Trickmaster alone: their own sight folds like a page and opens somewhere else. */
+            FOLD,
+
+            /** The stand-in [entity] at [at] was only clothes: it sinks to the ground and melts. */
+            HUSK,
+
+            /** Five tiny dark doors shut one after another round the head of [entity]: it is hidden from divination. */
+            SEALED,
+
+            /** For the one divined alone: an eye of darkness opens at [at], looks along [to] and shuts. */
+            EYE,
+
+            /** The unseen hand of [entity] runs out through the air to [at]: a Traveller's reaches far. */
+            REACH,
+
+            /** [entity] has slipped into the edge between worlds: for [ticks] it is a reflection behind glass; one tick, and it is back. */
+            GLASS,
+        }
+
+        companion object {
+            /** Ticks from the paper catching to the flash. Shared, so the eyes go white when the paper does. */
+            const val FLARE_TICKS = 3
+
+            /** How long a blinded eye sees nothing at all, before the white begins to thin. */
+            const val WHITE_TICKS = 30
+
+            /** Ticks from the fingers snapping to the flame on its mark. */
+            const val SPARK_TICKS = 3
+
+            /** Blocks a chain of ice grows in a tick: an arrow's speed. Shared, so the cold lands when the chain does. */
+            const val FROST_SPEED = 3.0
+
+            /** Ticks the cloth takes to pour out of the fist, and to come down at the end. */
+            const val CLOTH_OPEN = 12
+            const val CLOTH_FALL = 22
+
+            /** Half the width and the height of the cloth, in blocks. */
+            const val CLOTH_HALF = 2.5
+            const val CLOTH_TALL = 3.0
+
+            /** How far the fog and the grease reach, and how long either takes to get there. */
+            const val FOG_RADIUS = 8.0
+            const val FOG_RISE = 24
+            const val FOG_THIN = 40
+            const val SLICK_RADIUS = 2.5
+            const val SLICK_SPREAD = 8
+        }
+    }
+
+    /**
+     * A discharge running along whatever conducts it, out of the hand of [entity]: [points] of its way and, for each, the
+     * index in [parents] of the one it came from (-1 — the hand). It creeps outwards a step at a time.
+     */
+    data class Current(val entity: Int, val points: List<Vec3>, val parents: List<Int>) : WorldEffectPayload {
+        companion object {
+            const val MAX_POINTS = 128
+        }
+    }
+
+    /**
+     * The Astrologer's crystal ball (Door, Seq. 7), hung at [at] before the eyes of [owner] for at most [ticks]. Everyone near
+     * sees the ball and the dust of stars in it; the [marks], stars that mean something, are sent to the owner alone.
+     * With [ring] they are what a likeness is to be compared with: they light only once it stands there, in a ring round it.
+     */
+    data class Ball(val owner: Int, val at: Vec3, val marks: List<Mark>, val ticks: Int, val ring: Boolean = false) : WorldEffectPayload {
+
+        /** One star: what it stands for, its colour, and whose [face] it turns into when looked at. */
+        class Mark(val kind: Kind, val color: Int, val face: ResolvableProfile? = null) {
+            enum class Kind { PERSON, DEATH, BED }
+        }
+
+        companion object {
+            const val MAX_MARKS = 12
+            const val RADIUS = 0.5
+
+            /** Ticks for the dark to gather, and then for the glass to close over it. */
+            const val GATHER = 8
+            const val GLASS = 14
+
+            /** How long a star is looked at before the ball takes it for the answer. */
+            const val DWELL = 20
+
+            private const val SPREAD = 0.32
+            private const val RING = 0.38
+            private const val DRIFT = 0.004
+            private const val GOLDEN = 2.399963
+
+            /** How far off a star the eye may be and still be looking at it (cosine, about four and a half degrees). */
+            private const val NEAR = 0.9969
+
+            /**
+             * Where star [index] of [count] stands in the ball at [at] for an [eye] looking into it, at [age] ticks. Both sides
+             * ask it: the client draws the star there, the server finds which of them is being looked at.
+             */
+            fun spot(at: Vec3, eye: Vec3, index: Int, count: Int, age: Float, ring: Boolean = false): Vec3 {
+                val toward = eye.subtract(at).normalize()
+                val right = Vec3(toward.z, 0.0, -toward.x).let { if (it.lengthSqr() < 1e-6) Vec3(1.0, 0.0, 0.0) else it.normalize() }
+                val up = toward.cross(right)
+                val r = if (ring) RING else SPREAD * sqrt((index + 0.5) / count)
+                val a = (if (ring) (index + 0.5) * 2 * PI / count else index * GOLDEN) + age * DRIFT
+                return at.add(right.scale(cos(a) * r)).add(up.scale(sin(a) * r)).add(toward.scale(0.12))
+            }
+
+            /** Which star an [eye] looking along [look] is on, or -1. */
+            fun gazed(at: Vec3, eye: Vec3, look: Vec3, count: Int, age: Float, ring: Boolean = false): Int {
+                var best = -1
+                var closest = NEAR
+                for (i in 0 until count) {
+                    val cos = spot(at, eye, i, count, age, ring).subtract(eye).normalize().dot(look)
+                    if (cos > closest) { closest = cos; best = i }
+                }
+                return best
+            }
+        }
+    }
+
+    /** What happens in the ball of [owner]. [value] is a star's index or a body's id, whichever [kind] speaks of. */
+    data class Omen(val owner: Int, val kind: Kind, val value: Int = 0) : WorldEffectPayload {
+        enum class Kind {
+            /** Star [value] was looked at long enough: the rest go out. */
+            CHOSEN,
+
+            /** Nothing answers but fog. */
+            FOG,
+
+            /** The likeness of body [value] falls into the ball: the first of two, or the second. */
+            FIRST, SECOND,
+
+            /** The first likeness is still there from the last time. */
+            KEPT,
+
+            /** Star [value] of the ring was looked at long enough: whoever it stands for steps out of it, the second likeness. */
+            GUESS,
+
+            /** The two likenesses close into one person, or part. */
+            SAME, OTHERS,
+
+            /** The glass cracks and goes out. */
+            CRACK,
+        }
+    }
+
+    /**
+     * A star in one player's own sky, standing over what it was asked for: [way] is only a direction, for a place is never
+     * told in numbers. Sent anew as the target moves. It rises out of [from], the ball it was seen in.
+     */
+    data class Star(val way: Vec3, val color: Int, val kind: Kind, val from: Vec3 = Vec3.ZERO) : WorldEffectPayload {
+        enum class Kind {
+            RISE, STAND,
+
+            /** It comes off the sky and is gone. */
+            FALL,
+
+            /** It never rises: what it was asked for is in another world, and it sinks into the ground. */
+            SINK,
+        }
+    }
+
+    /**
+     * The pattern of [power] (an ability's identity) over body [entity], for a Scribe's eyes alone (Door, Seq. 6): the sign
+     * of what was used just now. [clear], 0 to 1, is how firmly it holds: a stronger owner's lines swim. [id] names it when
+     * it is written down.
+     */
+    data class Pattern(val id: Int, val entity: Int, val power: String, val clear: Float) : WorldEffectPayload {
+        companion object {
+            /** It gathers in strokes, stands, and crumbles in the last ticks of these. */
+            const val TICKS = 60
+            const val GATHER = 8
+            const val CRUMBLE = 12
+
+            private const val SIZE = 0.8
+            private const val NEAR = 9.0
+            private const val GAP = 0.3
+
+            /** How wide it is for an eye [distance] away: it grows with it, or thirty blocks off it would be a dot. */
+            fun size(distance: Double): Double = SIZE * (distance / NEAR).coerceIn(1.0, 3.0)
+
+            /** Its middle, over a body [tall] blocks high standing at [feet]. Both sides ask: one draws it there, the other finds it under the gaze. */
+            fun spot(feet: Vec3, tall: Double, eye: Vec3): Vec3 {
+                val head = feet.add(0.0, tall, 0.0)
+                return head.add(0.0, GAP + size(eye.distanceTo(head)) / 2, 0.0)
+            }
+
+            /** Whether an [eye] looking along [look] is on the pattern at [spot]: anywhere on it, and a little past its edge. */
+            fun gazed(spot: Vec3, eye: Vec3, look: Vec3): Boolean {
+                val way = spot.subtract(eye)
+                val far = way.length()
+                if (far < 1e-3) return true
+                val off = way.subtract(look.scale(way.dot(look))).length()
+                return way.dot(look) > 0 && off <= size(far) * 0.75 + far * 0.03
+            }
+        }
+    }
+
+    /** A sheet of the Scribe's notebook in the hands of [entity], with [power] on it; [pattern] is the one it is written from, or -1. */
+    data class Page(val kind: Kind, val entity: Int, val power: String, val pattern: Int = -1) : WorldEffectPayload {
+        enum class Kind {
+            /** The pattern comes off the air onto the paper, and the page folds away. */
+            WRITE,
+
+            /** The same, but the letters run and the sheet falls to pieces. */
+            SMUDGE,
+
+            /** The page tears out of the air and burns, and its letters make the pattern again. */
+            CAST,
+
+            /** The power did not come: the fire goes back and the page with it. */
+            RETURN,
+        }
+
+        companion object {
+            /** Writing: the strips are on the paper, the lines are down, the sheet begins to fold, and is put away. */
+            const val LAID = 9
+            const val LINES = 20
+            const val FOLD = 26
+            const val STOW = 38
+
+            /** Using: the sheet is out, it has burnt, and the power comes out of the pattern. Shared: the power waits for it. */
+            const val TORN = 4
+            const val RELEASE = 12
+        }
+    }
+
+    /** Scars where somebody passed through space, for the one who sees them ([scars] are added; none — all are forgotten). */
+    data class Scars(val scars: List<Scar>) : WorldEffectPayload {
+
+        /**
+         * One scar at [at] (on the floor), its plane square to [yaw], [age] ticks old. [arrival]: they came out here, and
+         * did not leave from here. Who passed is a [face], or else a [body] of some kind of creature (a registry id).
+         */
+        class Scar(
+            val at: Vec3, val yaw: Float, val color: Int, val age: Int, val arrival: Boolean,
+            val face: ResolvableProfile?, val body: Int,
+        )
+
+        companion object {
+            const val MAX_SCARS = 32
+            const val LIFE_TICKS = 6000
+        }
+    }
+
     companion object {
 
         const val NO_ANCHOR = -1
@@ -469,6 +842,7 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         const val MAX_SOURCE_WIDTH = 32f
         const val MAX_LENGTH = 256.0
         const val MAX_DEPTH = 8f
+        private const val MAX_DOOR_SCALE = 4f
         const val MAX_PASSAGE = 64.0
 
         val TYPE: CustomPacketPayload.Type<WorldEffectPayload> = CustomPacketPayload.Type(modId("world_effect"))
@@ -502,6 +876,112 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                             buf.writeFloat(payload.depth)
                             buf.writeInt(payload.color)
                             buf.writeInt(payload.far)
+                            buf.writeByte(payload.end.ordinal)
+                            buf.writeFloat(payload.scale)
+                        }
+                        is Trick -> {
+                            buf.writeByte(TRICK)
+                            buf.writeByte(payload.kind.ordinal)
+                            Vec3.STREAM_CODEC.encode(buf, payload.at)
+                            Vec3.STREAM_CODEC.encode(buf, payload.to)
+                            buf.writeVarInt(payload.entity)
+                            buf.writeVarInt(payload.ticks)
+                        }
+                        is Current -> {
+                            buf.writeByte(CURRENT)
+                            buf.writeVarInt(payload.entity)
+                            buf.writeVarInt(payload.points.size)
+                            payload.points.forEachIndexed { i, point ->
+                                Vec3.STREAM_CODEC.encode(buf, point)
+                                buf.writeVarInt(payload.parents[i] + 1)
+                            }
+                        }
+                        is Shut -> {
+                            buf.writeByte(SHUT)
+                            Vec3.STREAM_CODEC.encode(buf, payload.footing)
+                            buf.writeVarInt(payload.ticks)
+                        }
+                        is Step -> {
+                            buf.writeByte(STEP)
+                            buf.writeVarInt(payload.entity)
+                            Vec3.STREAM_CODEC.encode(buf, payload.from)
+                            Vec3.STREAM_CODEC.encode(buf, payload.to)
+                            buf.writeInt(payload.color)
+                            buf.writeVarInt(payload.delay)
+                            buf.writeVarInt(payload.flight)
+                            buf.writeFloat(payload.turn)
+                            buf.writeFloat(payload.tilt)
+                        }
+                        is Charges -> {
+                            buf.writeByte(CHARGES)
+                            buf.writeByte(payload.left)
+                            buf.writeVarInt(payload.ticks)
+                        }
+                        is Jolt -> {
+                            buf.writeByte(JOLT)
+                            Vec3.STREAM_CODEC.encode(buf, payload.footing)
+                            buf.writeBoolean(payload.wary)
+                        }
+                        is Ball -> {
+                            buf.writeByte(BALL)
+                            buf.writeVarInt(payload.owner)
+                            Vec3.STREAM_CODEC.encode(buf, payload.at)
+                            buf.writeVarInt(payload.ticks)
+                            buf.writeBoolean(payload.ring)
+                            buf.writeVarInt(payload.marks.size)
+                            for (mark in payload.marks) {
+                                buf.writeByte(mark.kind.ordinal)
+                                buf.writeInt(mark.color)
+                                FACE_CODEC.encode(buf, Optional.ofNullable(mark.face))
+                            }
+                        }
+                        is Omen -> {
+                            buf.writeByte(OMEN)
+                            buf.writeVarInt(payload.owner)
+                            buf.writeByte(payload.kind.ordinal)
+                            buf.writeVarInt(payload.value)
+                        }
+                        is Star -> {
+                            buf.writeByte(STAR)
+                            Vec3.STREAM_CODEC.encode(buf, payload.way)
+                            buf.writeInt(payload.color)
+                            buf.writeByte(payload.kind.ordinal)
+                            Vec3.STREAM_CODEC.encode(buf, payload.from)
+                        }
+                        is Pattern -> {
+                            buf.writeByte(PATTERN)
+                            buf.writeVarInt(payload.id)
+                            buf.writeVarInt(payload.entity)
+                            buf.writeUtf(payload.power, MAX_POWER)
+                            buf.writeFloat(payload.clear)
+                        }
+                        is Page -> {
+                            buf.writeByte(PAGE)
+                            buf.writeByte(payload.kind.ordinal)
+                            buf.writeVarInt(payload.entity)
+                            buf.writeUtf(payload.power, MAX_POWER)
+                            buf.writeVarInt(payload.pattern + 1)
+                        }
+                        is Scars -> {
+                            buf.writeByte(SCARS)
+                            buf.writeVarInt(payload.scars.size)
+                            for (scar in payload.scars) {
+                                Vec3.STREAM_CODEC.encode(buf, scar.at)
+                                buf.writeFloat(scar.yaw)
+                                buf.writeInt(scar.color)
+                                buf.writeVarInt(scar.age)
+                                buf.writeBoolean(scar.arrival)
+                                FACE_CODEC.encode(buf, Optional.ofNullable(scar.face))
+                                buf.writeVarInt(scar.body)
+                            }
+                        }
+                        is Peephole -> {
+                            buf.writeByte(PEEPHOLE)
+                            Vec3.STREAM_CODEC.encode(buf, payload.at)
+                            Vec3.STREAM_CODEC.encode(buf, payload.into)
+                            buf.writeByte(payload.kind.ordinal)
+                            buf.writeVarInt(payload.holdTicks)
+                            buf.writeInt(payload.color)
                         }
                         is Passage -> {
                             buf.writeByte(PASSAGE)
@@ -653,7 +1133,23 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                             val facing = buf.readFloat().takeIf { it.isFinite() } ?: 0f
                             val kind = DoorKind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідомі двері")
                             Door(footing, facing, kind, buf.readVarInt().coerceIn(0, MAX_TICKS), buf.readFloat().coerceIn(0f, MAX_DEPTH),
-                                buf.readInt(), buf.readInt())
+                                buf.readInt(), buf.readInt(),
+                                DoorEnd.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідомий кінець коридору"),
+                                buf.readFloat().let { if (it.isFinite()) it.coerceIn(1f, MAX_DOOR_SCALE) else 1f })
+                        }
+                        JOLT -> Jolt(Vec3.STREAM_CODEC.decode(buf), buf.readBoolean())
+                        SHUT -> Shut(Vec3.STREAM_CODEC.decode(buf), buf.readVarInt().coerceIn(0, MAX_TICKS))
+                        STEP -> Step(
+                            buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), Vec3.STREAM_CODEC.decode(buf), buf.readInt(),
+                            buf.readVarInt().coerceIn(0, MAX_TICKS), buf.readVarInt().coerceIn(1, MAX_TICKS),
+                            buf.readFloat().coerceIn(-180f, 180f), buf.readFloat().coerceIn(-180f, 180f),
+                        )
+                        CHARGES -> Charges(buf.readByte().toInt().coerceIn(0, Charges.MAX), buf.readVarInt().coerceAtLeast(0))
+                        PEEPHOLE -> {
+                            val at = Vec3.STREAM_CODEC.decode(buf)
+                            val into = Vec3.STREAM_CODEC.decode(buf).let { if (it.lengthSqr() < 1e-6) Vec3(0.0, 0.0, 1.0) else it.normalize() }
+                            val kind = Peephole.Kind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідоме вічко")
+                            Peephole(at, into, kind, buf.readVarInt().coerceIn(0, MAX_TICKS), buf.readInt())
                         }
                         PASSAGE -> {
                             val from = Vec3.STREAM_CODEC.decode(buf)
@@ -740,6 +1236,62 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                             buf.readVarInt().coerceIn(1, MAX_TICKS),
                             buf.readVarInt(),
                         )
+                        TRICK -> {
+                            val kind = Trick.Kind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідомий фокус")
+                            Trick(kind, Vec3.STREAM_CODEC.decode(buf), Vec3.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt().coerceIn(1, MAX_TICKS))
+                        }
+                        CURRENT -> {
+                            val entity = buf.readVarInt()
+                            val size = buf.readVarInt()
+                            if (size !in 0..Current.MAX_POINTS) throw DecoderException("Завеликий розряд: $size")
+                            val points = ArrayList<Vec3>(size)
+                            val parents = ArrayList<Int>(size)
+                            for (i in 0 until size) {
+                                points += Vec3.STREAM_CODEC.decode(buf)
+                                // Only ever from a point already read: a loop would never end on the client.
+                                parents += (buf.readVarInt() - 1).coerceIn(-1, i - 1)
+                            }
+                            Current(entity, points, parents)
+                        }
+                        BALL -> {
+                            val owner = buf.readVarInt()
+                            val at = Vec3.STREAM_CODEC.decode(buf)
+                            val ticks = buf.readVarInt().coerceIn(1, MAX_LAW_TICKS)
+                            val ring = buf.readBoolean()
+                            val size = buf.readVarInt()
+                            if (size !in 0..Ball.MAX_MARKS) throw DecoderException("Забагато зір у кулі: $size")
+                            Ball(owner, at, List(size) {
+                                val kind = Ball.Mark.Kind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідома зоря")
+                                Ball.Mark(kind, buf.readInt(), FACE_CODEC.decode(buf).orElse(null))
+                            }, ticks, ring)
+                        }
+                        OMEN -> {
+                            val owner = buf.readVarInt()
+                            val kind = Omen.Kind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідоме знамення")
+                            Omen(owner, kind, buf.readVarInt())
+                        }
+                        STAR -> {
+                            val way = Vec3.STREAM_CODEC.decode(buf).let { if (it.lengthSqr() < 1e-6) Vec3(0.0, 1.0, 0.0) else it.normalize() }
+                            val color = buf.readInt()
+                            val kind = Star.Kind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідома зоря")
+                            Star(way, color, kind, Vec3.STREAM_CODEC.decode(buf))
+                        }
+                        PATTERN -> Pattern(buf.readVarInt(), buf.readVarInt(), buf.readUtf(MAX_POWER), buf.readFloat().let { if (it.isFinite()) it.coerceIn(0f, 1f) else 1f })
+                        PAGE -> {
+                            val kind = Page.Kind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідома сторінка")
+                            Page(kind, buf.readVarInt(), buf.readUtf(MAX_POWER), buf.readVarInt() - 1)
+                        }
+                        SCARS -> {
+                            val size = buf.readVarInt()
+                            if (size !in 0..Scars.MAX_SCARS) throw DecoderException("Забагато шрамів: $size")
+                            Scars(List(size) {
+                                Scars.Scar(
+                                    Vec3.STREAM_CODEC.decode(buf), buf.readFloat(), buf.readInt(),
+                                    buf.readVarInt().coerceIn(0, Scars.LIFE_TICKS), buf.readBoolean(),
+                                    FACE_CODEC.decode(buf).orElse(null), buf.readVarInt(),
+                                )
+                            })
+                        }
                         else -> throw DecoderException("Невідома форма світла: $tag")
                     }
                 },
@@ -766,6 +1318,24 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         private const val SCRUTINY = 18
         private const val MIND = 19
         private const val BUBBLE = 20
+        private const val JOLT = 21
+        private const val PEEPHOLE = 22
+        private const val TRICK = 23
+        private const val CURRENT = 24
+        private const val BALL = 25
+        private const val OMEN = 26
+        private const val STAR = 27
+        private const val SCARS = 28
+        private const val PATTERN = 29
+        private const val PAGE = 30
+        private const val SHUT = 31
+        private const val STEP = 32
+        private const val CHARGES = 33
+
+        /** The longest name of a power. */
+        private const val MAX_POWER = 64
+
+        private val FACE_CODEC = ByteBufCodecs.optional(ResolvableProfile.STREAM_CODEC)
 
         /** The widest a Sheriff's square may reach out from its centre. */
         const val MAX_JURISDICTION = 256
@@ -799,6 +1369,21 @@ enum class EdictKind {
 
     /** Verdict, Confinement: a transparent cell round where the target stood, rippling where it is struck. */
     CONFINE,
+
+    /** Nothing of its own: whatever holds the body (chains, ring, walls) comes apart in this many ticks. */
+    LOOSEN,
+}
+
+/** What stands at the end of a door's corridor. */
+enum class DoorEnd {
+    /** A glow in the colour of the place it leads to. */
+    GLOW,
+
+    /** Blackness and white stars: the Door from Seq. 7 on, whose doors look out between places. */
+    STARS,
+
+    /** The Spirit World's sea of colours. */
+    SPIRIT,
 }
 
 /**
@@ -828,7 +1413,13 @@ enum class DoorKind(
      * Either end of a blink: a line widens into a pale door that swings open at once, stands while the
      * Traveller rushes through, shuts behind them and folds away.
      */
-    BLINK(unfold = 1, cut = 0, open = 2, close = 3, fold = 2, scar = 0, leaves = Leaves.PLAIN);
+    BLINK(unfold = 1, cut = 0, open = 2, close = 3, fold = 2, scar = 0, leaves = Leaves.PLAIN),
+
+    /**
+     * Not the Door's own: a Prohibition of teleportation standing in its way. The crack of a door begins to run, and
+     * a heavy rusted leaf falls across it before it can open; later it crumbles away. It never opens.
+     */
+    RUSTED(unfold = 0, cut = 4, open = 4, close = 0, fold = 0, scar = 18, leaves = Leaves.IRON);
 
     /** Ticks from the packet until the door stands fully open. */
     val opened: Int get() = unfold + cut + open
@@ -839,6 +1430,6 @@ enum class DoorKind(
     /** Ticks from the packet until nothing of the door is left. */
     fun life(hold: Int): Int = shut(hold) + fold + scar
 
-    /** What swings open: the wall's own surface, a pale pane of the pathway's light, or nothing at all. */
-    enum class Leaves { NONE, WALL, PLAIN }
+    /** What swings open: the wall's own surface, a pale pane of the pathway's light, or nothing at all; iron falls. */
+    enum class Leaves { NONE, WALL, PLAIN, IRON }
 }

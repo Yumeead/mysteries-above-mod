@@ -67,7 +67,7 @@ class Authority : ActiveAbility(AbilityIdentity.of("justiciar_authority")) {
             context.scheduling.after(knock * Edict.SEAL_KNOCK_TICKS) { gavel(context.level, caster.position(), 0.6f + 0.15f * knock, 0.8f + 0.15f * knock) }
         }
 
-        val casterSequence = context.beyonder.sequenceLevel
+        val casterSequence = context.sequence.level
         context.scheduling.after(Edict.SEAL_TICKS) {
             gavel(context.level, caster.position(), 1.4f, 0.7f)
             for (target in struck(context)) {

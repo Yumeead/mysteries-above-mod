@@ -263,7 +263,7 @@ class SpiritChanneling : ActiveAbility(AbilityIdentity.of("death_spirit_channeli
         context.scheduling.after(hold) {
             softened.forEach { (pos, was) -> if (level.getBlockState(pos).`is`(Blocks.MUD)) level.setBlockAndUpdate(pos, was) }
         }
-        Restraints.hold(target, hold)
+        Restraints.hold(target, hold, context.caster)
         // The mud working round the feet it holds.
         val anchor = target.position()
         val mud = context.scheduling.every(MUD_PERIOD_TICKS, 0) {

@@ -7,13 +7,15 @@
 Головна палітра — **#6AE6F7** з `PathwayBranding.liquidOf("Door")`: світла бірюза, крижані осередки магії, темні бірюзові тіні. Бірюза залишається найпомітнішим кольором; додаткові відтінки відповідають здібності:
 
 - Підпал — жовто-біле гаряче ядро, помаранчевий жар і маленький червоний осередок усередині бірюзового полум'я.
-- Електричний розряд — фіолетові краї й вузли під біло-бірюзовим основним розрядом.
+- Спритні руки — золота монета між бірюзовими пальцями.
 - Ворожіння — золоті зоряні точки, аметистові грані кришталю, стриманий бронзовий матеріал підставки.
 - Духовне бачення — нефритовий відтінок життєвої аури; інтуїція — бурштинові очі чужої уваги; протидія ворожінню — золотий вхідний промінь і лавандова грань призми.
 - Камінь, папір і шкіра — теплі природні відтінки під основним бірюзовим освітленням.
 - Просторові проходи — тепла перламутрова далечінь і лавандова глибина, з бірюзовими дверними контурами.
 
-Кожна здібність зберігає власну композицію. Три просторові сили відрізняються призначенням і зображенням: прохід крізь мур, двері в білу рівнину Світу Духів і два отвори швидкого просторового кроку.
+Кожна здібність зберігає власну композицію. Три просторові сили відрізняються призначенням і зображенням: прохід крізь мур, двері в море барв Світу Духів і два отвори швидкого просторового кроку.
+
+**24.12.2026** «Двері Мандрівника» і «Трюк зі зникненням» перемальовано по пікселях одразу в 32×32, бо сили стали іншими: за дверима вже море барв, а не біла рівнина, а втікача ховає не дим, а порожній одяг. На оглядах нижче вони ще старі.
 
 Великі результати версії 2 — у `source-v2/`. Робочі PNG 32×32 зменшено nearest-neighbor; вони використовують наявний GUI sprite atlas. [Промпти редагування](prompts-v2.json), [список файлів](manifest.json), [огляд 15×15 та 16×16](ui-sizes.png), [порівняння кожної іконки до/після](comparison-v1-v2.png).
 
@@ -26,11 +28,11 @@
 | Посл. | Здібність | PNG 32×32 |
 |---|---|---|
 | 9 | Відкриття дверей | [door_opening.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_opening.png) |
-| 8 | Спалах | [door_flash.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_flash.png) |
+| 8 | Відволікання | [door_flash.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_flash.png) |
 | 8 | Трюк зі зникненням | [door_escape_trick.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_escape_trick.png) |
-| 8 | Підпал | [door_burning.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_burning.png) |
-| 8 | Електричний розряд | [door_electric_shock.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_electric_shock.png) |
-| 7 | Мистецтво ворожіння | [door_divination_arts.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_divination_arts.png) |
+| 8 | Дрібні фокуси | [door_burning.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_burning.png) |
+| 8 | Спритні руки | [door_invisible_hand.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_invisible_hand.png) |
+| 7 | Астрологія | [door_divination_arts.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_divination_arts.png) |
 | 7 | Духовне бачення | [door_spiritual_vision.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_spiritual_vision.png) |
 | 7 | Духовна інтуїція | [door_spiritual_intuition.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_spiritual_intuition.png) |
 | 7 | Протидія ворожінню | [door_anti_divination.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_anti_divination.png) |

@@ -8,7 +8,7 @@
 
 Великі оригінали лежать у `source/`, схвалений оригінал паперової заміни — у [`../source/fool_paper_substitution.png`](../source/fool_paper_substitution.png). Робочі іконки — 32×32, зменшені nearest-neighbor; усі файли підключені до наявного GUI sprite atlas. [Повні промпти](prompts.json), [список файлів](manifest.json), [перевірка малих розмірів](ui-sizes.png).
 
-Ритуальна магія (`common_ritual_magic`) та підпал (`door_burning`) спільні з іншими шляхами. Для них створені `fool_ritual_magic.png` і `fool_burning.png`; наявний рендерер вибирає ці варіанти лише тоді, коли поточний Pathway — Fool. Інші шляхи не отримують фіолетових версій цих сил; для Door підпал має власну бірюзову іконку.
+Ритуальна магія (`common_ritual_magic`) спільна з іншими шляхами: рендерер вибирає `fool_ritual_magic.png` лише тоді, коли поточний Pathway — Fool. Підпал (`fool_burning`) — власна сила Fool із власною іконкою `fool_burning.png`.
 
 Іконки використовуються в Ability Wheel, Ability Book, картці перемикання колеса та обох HUD. Механіка здібностей, їхні identity та мережевий протокол не змінювалися.
 

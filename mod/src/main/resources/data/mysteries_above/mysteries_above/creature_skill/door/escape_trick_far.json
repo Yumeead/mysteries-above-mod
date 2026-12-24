@@ -1,0 +1,9 @@
+{
+  "power": "door_escape_trick",
+  "self": [
+    {
+      "type": "vanish",
+      "radius": 12
+    }
+  ]
+}

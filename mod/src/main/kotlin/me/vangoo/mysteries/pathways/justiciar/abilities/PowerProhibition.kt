@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.justiciar.abilities
 
+import kotlin.math.roundToInt
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityMode
@@ -69,7 +70,7 @@ class PowerProhibition : ActiveAbility(AbilityIdentity.of("justiciar_power_prohi
         Law.entries.map { AbilityMode(it.name.lowercase(), Component.literal(it.title)) }
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ви вимовляєте закон, і в колі радіусом ${radius(sequence).toInt()} бл. названого більше не робиться ${DURATION_TICKS / 20} с. " +
+        "Ви вимовляєте закон, і в колі радіусом ${radius(sequence).toInt()} бл. названого більше не робиться ${duration(sequence) / 20} с. " +
             "Закон обирається на колесі.\n" +
             "▪ Політ: хто летить чи ширяє, падає; літаючі істоти осідають\n" +
             "▪ Телепортація: сили переміщення, перлини Енду й плоди хорусу не діють\n" +
@@ -84,6 +85,7 @@ class PowerProhibition : ActiveAbility(AbilityIdentity.of("justiciar_power_prohi
         val level = context.level
         val centre = caster.position()
         val radius = radius(context.sequence)
+        val duration = duration(context.sequence)
         val color = context.effects.pathwayColor
 
         caster.swing(InteractionHand.MAIN_HAND, true)
@@ -92,10 +94,10 @@ class PowerProhibition : ActiveAbility(AbilityIdentity.of("justiciar_power_prohi
         level.playSound(null, centre.x, centre.y, centre.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2f, 0.7f)
         ModChannels.WORLD_EFFECT.sendTo(
             PlayerLookup.around(level, centre, radius + AUDIENCE),
-            WorldEffectPayload.Prohibition(centre, radius.toFloat(), law.sign, DURATION_TICKS, color.packed),
+            WorldEffectPayload.Prohibition(centre, radius.toFloat(), law.sign, duration, color.packed),
         )
 
-        val standing = Prohibitions.Law(level, centre, radius, law.sign, caster.uuid, color, level.server.tickCount.toLong() + DURATION_TICKS)
+        val standing = Prohibitions.Law(level, centre, radius, law.sign, caster.uuid, color, level.server.tickCount.toLong() + duration)
         // The law holds once it has spread to its edge.
         val since = mutableMapOf<Int, Int>()
         val start = level.server.tickCount
@@ -130,9 +132,9 @@ class PowerProhibition : ActiveAbility(AbilityIdentity.of("justiciar_power_prohi
                     breach(dead, "посмів лишитися")
                 }
             }
-            if (now - start >= DURATION_TICKS) return@every
+            if (now - start >= duration) return@every
         }
-        context.scheduling.after(DURATION_TICKS) {
+        context.scheduling.after(duration) {
             loop.cancel()
             Prohibitions.repeal(standing)
         }
@@ -172,7 +174,10 @@ class PowerProhibition : ActiveAbility(AbilityIdentity.of("justiciar_power_prohi
 
     private fun radius(sequence: Sequence): Double = if (sequence.level <= 5) 28.0 else 20.0
 
+    private fun duration(sequence: Sequence): Int = (DURATION_TICKS * share(sequence, LEARNT)).roundToInt()
+
     private companion object {
+        const val LEARNT = 6
         const val DURATION_TICKS = 45 * 20
         const val COOLDOWN_SECONDS = 60
         const val AUDIENCE = 48.0

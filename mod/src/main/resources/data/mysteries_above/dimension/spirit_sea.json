@@ -1,0 +1,15 @@
+{
+  "type": "mysteries_above:spirit_world",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "mysteries_above:spirit_world",
+      "features": false,
+      "lakes": false,
+      "layers": [],
+      "structure_overrides": [
+        "mysteries_above:spirit_castle"
+      ]
+    }
+  }
+}

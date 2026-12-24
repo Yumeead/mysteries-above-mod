@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.visionary.abilities
 
+import kotlin.math.roundToInt
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityMode
@@ -11,6 +12,7 @@ import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.pathways.visionary.Alterations
 import me.vangoo.mysteries.pathways.visionary.Alterations.Kind
+import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import me.vangoo.mysteries.world.MindWorld
 import net.minecraft.core.BlockPos
 import net.minecraft.core.GlobalPos
@@ -41,12 +43,12 @@ class Alteration : ActiveAbility(AbilityIdentity.of("visionary_alteration")) {
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Змінює чужий сон, і прокинувшись, ціль ще добу робить те, чого інакше не зробила б.\n" +
+        "Змінює чужий сон, і прокинувшись, ціль ще довго робить те, чого інакше не зробила б.\n" +
             "▪ Лише всередині сну, у Мандрах снами\n" +
             "▪ Прихильність: гравець не може вас поранити, житель торгує з вами дешевше\n" +
             "▪ Страх місця: там, куди ви дивитесь у сні, цілі моторошно й гасне глузд\n" +
-            "▪ Звичка: удар цілі зривається, а від болю підкошуються ноги, до ${Alterations.HABIT_CHARGES} разів\n" +
-            "▪ Тривалість: ігрова доба, відкат $COOLDOWN_SECONDS с",
+            "▪ Звичка: удар цілі зривається, а від болю підкошуються ноги, до ${(Alterations.HABIT_CHARGES * share(sequence, LEARNT)).roundToInt()} разів\n" +
+            "▪ Тривалість: ${(Alterations.DAY_TICKS * share(sequence, LEARNT)).roundToInt() / TICKS_PER_SECOND / 60} хв, відкат $COOLDOWN_SECONDS с",
     )
 
     override fun modes(sequence: Sequence): List<AbilityMode> = listOf(
@@ -66,7 +68,7 @@ class Alteration : ActiveAbility(AbilityIdentity.of("visionary_alteration")) {
         if (dreamer is Villager && kind != Kind.AFFECTION) return AbilityOutcome.failed("Жителю таке не насниться")
 
         val place = if (kind == Kind.DREAD) GlobalPos(dreamer.level().dimension(), realSpot(context, dreamer)) else null
-        Alterations.plant(dreamer, kind, caster.uuid, place)
+        Alterations.plant(dreamer, kind, caster.uuid, place, share(context.sequence, LEARNT))
         DreamTraversal.answer(caster, dreamer, kind)
         settle(context, MindWorld.bubbleOf(dreamer))
         return AbilityOutcome.Done()
@@ -96,6 +98,7 @@ class Alteration : ActiveAbility(AbilityIdentity.of("visionary_alteration")) {
         const val AFFECTION = "affection"
         const val DREAD = "dread"
         const val HABIT = "habit"
+        const val LEARNT = 5
         const val COST = 120
         const val COOLDOWN_SECONDS = 60
         const val GAZE = 12.0

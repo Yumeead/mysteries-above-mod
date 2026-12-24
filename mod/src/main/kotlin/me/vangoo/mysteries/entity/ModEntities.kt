@@ -51,6 +51,16 @@ object ModEntities {
             .build(key)
     }
 
+    /** Those who live in the Spirit World: an eye, a jellyfish, the lady of the castle. See [SpiritDweller]. */
+    val SPIRIT_DWELLER: EntityType<SpiritDweller> = register("spirit_dweller") { key ->
+        EntityType.Builder.of(::SpiritDweller, MobCategory.MISC)
+            .sized(1f, 1f)
+            .fireImmune()
+            .clientTrackingRange(TRACKING_CHUNKS)
+            .updateInterval(2)
+            .build(key)
+    }
+
     /**
      * Bodies with a model of their own (phase 14) — the plugin's four BetterModel creatures.
      *

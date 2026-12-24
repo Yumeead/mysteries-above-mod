@@ -2,6 +2,7 @@ package me.vangoo.mysteries.pathways.visionary
 
 import com.mojang.serialization.Codec
 import com.mojang.serialization.codecs.RecordCodecBuilder
+import kotlin.math.roundToInt
 import me.vangoo.mysteries.ability.Restraints
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.effect.ModSounds
@@ -88,10 +89,10 @@ object Alterations {
 
     fun now(server: MinecraftServer): Long = server.overworld().levelData.gameTime
 
-    /** Plants [kind] into [body] by [by] for a game day; a villager's affection is a real gossip about [by]. */
-    fun plant(body: LivingEntity, kind: Kind, by: UUID, place: GlobalPos? = null) {
+    /** Plants [kind] into [body] by [by] for a [share] of a game day, a habit with as large a share of its charges; a villager's affection is a real gossip about [by]. */
+    fun plant(body: LivingEntity, kind: Kind, by: UUID, place: GlobalPos? = null, share: Double = 1.0) {
         val server = body.level().server ?: return
-        val planted = Planted(kind, by, now(server) + DAY_TICKS, place, if (kind == Kind.HABIT) HABIT_CHARGES else 0)
+        val planted = Planted(kind, by, now(server) + (DAY_TICKS * share).toLong(), place, if (kind == Kind.HABIT) (HABIT_CHARGES * share).roundToInt() else 0)
         body.setAttached(PLANTED, of(body).filter { it.kind != kind } + planted)
         if (kind == Kind.AFFECTION && body is Villager) body.gossips.add(by, GossipType.MAJOR_POSITIVE, AFFECTION_GOSSIP)
     }

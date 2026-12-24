@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.tyrant.abilities
 
+import kotlin.math.roundToInt
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
@@ -32,7 +33,7 @@ class SlickWater : ActiveAbility(AbilityIdentity.of("tyrant_slick_water")) {
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Розливає липку воду без тертя в радіусі ${RADIUS.toInt()} бл. на ${DURATION_TICKS / 20} с: " +
+        "Розливає липку воду без тертя в радіусі ${RADIUS.toInt()} бл. на ${duration(sequence) / 20} с: " +
             "усе живе там з'їжджає за власним рухом і не може стрибнути.",
     )
 
@@ -50,11 +51,12 @@ class SlickWater : ActiveAbility(AbilityIdentity.of("tyrant_slick_water")) {
         context.level.playSound(null, center.x, center.y, center.z, SoundEvents.BUCKET_EMPTY, SoundSource.PLAYERS, 1.2f, 0.6f)
         context.level.playSound(null, center.x, center.y, center.z, SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 1.0f, 0.7f)
 
+        val duration = duration(context.sequence)
         var tick = 0
         lateinit var handle: TaskHandle
         handle = context.scheduling.every(1) {
             tick++
-            if (tick > DURATION_TICKS) return@every handle.cancel()
+            if (tick > duration) return@every handle.cancel()
 
             if (tick % 5 == 0) {
                 context.level.sendParticles(ParticleTypes.DRIPPING_WATER, center.x, center.y, center.z, 12, RADIUS / 2, 0.2, RADIUS / 2, 0.0)
@@ -76,7 +78,10 @@ class SlickWater : ActiveAbility(AbilityIdentity.of("tyrant_slick_water")) {
         return AbilityOutcome.done("Слизька вода розлилась довкола")
     }
 
+    private fun duration(sequence: Sequence): Int = (DURATION_TICKS * share(sequence, LEARNT)).roundToInt()
+
     private companion object {
+        const val LEARNT = 5
         const val RADIUS = 4.0
         const val MAX_RANGE = 20.0
         const val SLIDE_GAIN = 0.45

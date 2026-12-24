@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.justiciar.abilities
 
+import kotlin.math.roundToInt
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
@@ -30,7 +31,7 @@ class Punishment : ActiveAbility(Punishments.IDENTITY) {
         "Ви обираєте ціль під прицілом для покарання на ${Punishments.MARK_TICKS / 20} с (дальність $RANGE бл.).\n" +
             "▪ Ви сяєте світлом світанку, а в очах цілі виростаєте\n" +
             "▪ Невидимі кайдани сковують їй ноги\n" +
-            "▪ Ваші удари по ній у півтора раза сильніші\n" +
+            "▪ Ваші удари по ній на ${(Punishments.BLOW_BONUS * share(sequence, LEARNT) * 100).roundToInt()}% сильніші\n" +
             "▪ Хто порушить вашу Заборону, буде обраний сам",
     )
 
@@ -39,11 +40,12 @@ class Punishment : ActiveAbility(Punishments.IDENTITY) {
     override fun cast(context: CastContext): AbilityOutcome {
         val target = context.targeting.lookingAt(RANGE) ?: return AbilityOutcome.failed("Наведіть на ціль")
         context.caster.swing(InteractionHand.MAIN_HAND, true)
-        Punishments.mark(context.caster, target, context.effects.pathwayColor)
+        Punishments.mark(context.caster, target, context.effects.pathwayColor, share(context.sequence, LEARNT))
         return AbilityOutcome.Done()
     }
 
     private companion object {
+        const val LEARNT = 5
         const val RANGE = 20.0
         const val COOLDOWN_SECONDS = 40
     }

@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.tyrant.abilities
 
+import kotlin.math.roundToInt
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
@@ -37,6 +38,7 @@ class WindSprint : ActiveAbility(AbilityIdentity.of("tyrant_wind_sprint")) {
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Вітер підхоплює ваш крок: ви біжите дуже швидко, лишаючи за собою вітряний слід.\n" +
+            "▪ Швидкість ${if (amplifier(sequence) == SPEED_AMPLIFIER) "III" else "II"}\n" +
             "▪ Витрата: $PERIODIC_COST духовності/с; повторний каст вимикає",
     )
 
@@ -47,11 +49,12 @@ class WindSprint : ActiveAbility(AbilityIdentity.of("tyrant_wind_sprint")) {
         }
 
         val messaging = context.messaging
+        val amplifier = amplifier(context.sequence)
 
         context.session {
             try {
                 val end = sustain(periodTicks = TICKS_PER_SECOND, upkeep = periodicCost) { player ->
-                    player.addEffect(MobEffectInstance(MobEffects.SPEED, GUST_TICKS, SPEED_AMPLIFIER, true, false, true))
+                    player.addEffect(MobEffectInstance(MobEffects.SPEED, GUST_TICKS, amplifier, true, false, true))
                     trail(player)
                 }
                 if (end == SessionEnd.EXHAUSTED) {
@@ -69,6 +72,9 @@ class WindSprint : ActiveAbility(AbilityIdentity.of("tyrant_wind_sprint")) {
         return AbilityOutcome.done("Вітряний біг активний")
     }
 
+    /** Off a page the wind carries, but not as hard. */
+    private fun amplifier(sequence: Sequence): Int = (SPEED_AMPLIFIER * share(sequence, LEARNT)).roundToInt()
+
     private fun trail(player: net.minecraft.server.level.ServerPlayer) {
         val level = player.level() as? net.minecraft.server.level.ServerLevel ?: return
         val feet = player.position()
@@ -76,6 +82,7 @@ class WindSprint : ActiveAbility(AbilityIdentity.of("tyrant_wind_sprint")) {
     }
 
     private companion object {
+        const val LEARNT = 6
         const val PERIODIC_COST = 15
         const val COOLDOWN_SECONDS = 3
         const val SPEED_AMPLIFIER = 2

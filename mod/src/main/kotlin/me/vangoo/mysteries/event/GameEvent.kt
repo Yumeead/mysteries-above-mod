@@ -1,6 +1,7 @@
 package me.vangoo.mysteries.event
 
 import me.vangoo.domain.abilities.AbilitySpec
+import me.vangoo.domain.valueobjects.AbilityIdentity
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.Entity
@@ -118,10 +119,9 @@ class IncomingDamage(
  * [me.vangoo.mysteries.ability.AbilityExecutor] publishes it after the ability has run.
  * A mixin has nothing to do with it — the point is already ours.
  *
- * The event exists because two Door abilities subscribe to it: `DecryptPatterns` reads other
- * people's patterns within a radius, `Record` waits for the very power it records. The rule is
- * the same as for the rest of the bus: an event nothing is subscribed to is an interface to
- * emptiness.
+ * The event exists because the Door's `DecryptPatterns` subscribes to it and shows the Scribe the
+ * pattern of every power used nearby. The rule is the same as for the rest of the bus: an event
+ * nothing is subscribed to is an interface to emptiness.
  *
  * Published for [me.vangoo.mysteries.ability.AbilityOutcome.Done] and
  * [me.vangoo.mysteries.ability.AbilityOutcome.Awaiting]: a power that failed on a missing target
@@ -137,6 +137,12 @@ class AbilityCast(
 
     override fun toString(): String = "AbilityCast(${caster.name.string}, ${spec.identity})"
 }
+
+/**
+ * A creature of some Sequence has begun a technique that is a player's [power] in all but the hands: the wild Beyonder's
+ * half of [AbilityCast]. Only techniques whose data names the power (`power` in `creature_skill`) come here.
+ */
+class CreatureCast(val caster: LivingEntity, val power: AbilityIdentity, val sequence: Int) : GameEvent
 
 /**
  * A Justiciar's `PowerProhibition` was broken — published by the ability itself through
@@ -207,6 +213,12 @@ class MobTargeting(
 class ProjectileLaunched(val projectile: Projectile) : GameEvent
 
 /**
+ * Something loud enough to turn every head went off at [at]: a blast, a bolt of lightning, a horn. Vanilla already tells
+ * sculk about each of them (`ServerLevel.gameEvent`), and the Trickmaster listens in the same place.
+ */
+class Commotion(val level: net.minecraft.server.level.ServerLevel, val at: net.minecraft.world.phys.Vec3) : GameEvent
+
+/**
  * A mind gives way under its own madness — before the body pays for it. Published by
  * [me.vangoo.mysteries.ability.AbilityExecutor] when a cast's sanity roll comes up as harm; cancelled, there is none.
  */
@@ -219,3 +231,13 @@ class SanityBreak(val beyonder: ServerPlayer) : GameEvent {
         isCancelled = true
     }
 }
+
+/**
+ * [body] passed through space from [left] in [from] to [arrived] in [to]: a power, a pearl, a chorus fruit, a portal, an
+ * enderman, a command. Already happened, or about to this very tick; nothing can be cancelled here.
+ */
+class Teleported(
+    val body: net.minecraft.world.entity.Entity,
+    val from: net.minecraft.server.level.ServerLevel, val left: net.minecraft.world.phys.Vec3,
+    val to: net.minecraft.server.level.ServerLevel, val arrived: net.minecraft.world.phys.Vec3,
+) : GameEvent

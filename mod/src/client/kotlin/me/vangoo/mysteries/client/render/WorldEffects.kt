@@ -50,14 +50,17 @@ object WorldEffects : HudElement {
         // and read the ground's depth, copied before anything else is drawn over it.
         LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register { if (beams.isNotEmpty() && !ShaderPacks.inUse) LightShaft.captureDepth() }
         LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register(SpiritSky::draw)
+        LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register(SpiritSea::draw)
+        LevelRenderEvents.COLLECT_SUBMITS.register(SpiritSea::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Doors::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Peepholes::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Paper::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(PrivateSight::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Strands::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(SpiritThreads::submit)
         // Bent air reads the frame's colour once the solid entities are in it; it is drawn with the translucent ones.
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || MindDragon.bending || Echoes.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || MindDragon.bending || Echoes.bending || Doors.bending || Peepholes.bending || Tricks.bending || Crystal.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
         LevelRenderEvents.COLLECT_SUBMITS.register(AirShots::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Pendulums::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Edicts::submit)
@@ -70,7 +73,19 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(MindSigns::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(MindDragon::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(DreamLayer::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(SpiritVisions::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(DreamMiniature::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Crystal::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Stars::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Writings::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Rents::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Hidings::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Tricks::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Steps::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Cloth::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(TrickFog::submit)
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, modId("tricks"), Tricks)
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, modId("steps"), Steps)
         MindLens.register()
     }
 
@@ -81,6 +96,11 @@ object WorldEffects : HudElement {
             is WorldEffectPayload.Flash -> weigh(payload)
             is WorldEffectPayload.Door -> Doors.accept(payload)
             is WorldEffectPayload.Passage -> Doors.accept(payload)
+            is WorldEffectPayload.Jolt -> Doors.accept(payload)
+            is WorldEffectPayload.Shut -> Doors.accept(payload)
+            is WorldEffectPayload.Step -> Steps.accept(payload)
+            is WorldEffectPayload.Charges -> Steps.accept(payload)
+            is WorldEffectPayload.Peephole -> Peepholes.accept(payload)
             is WorldEffectPayload.Sheet -> Paper.accept(payload)
             is WorldEffectPayload.Effigy -> Paper.accept(payload)
             is WorldEffectPayload.Words -> PrivateSight.accept(payload)
@@ -97,6 +117,20 @@ object WorldEffects : HudElement {
             is WorldEffectPayload.Scrutiny -> Recognitions.accept(payload)
             is WorldEffectPayload.Vision -> me.vangoo.mysteries.client.hud.DreamVision.accept(payload)
             is WorldEffectPayload.Bubble -> DreamLayer.accept(payload)
+            is WorldEffectPayload.Trick -> when (payload.kind) {
+                WorldEffectPayload.Trick.Kind.CURTAIN, WorldEffectPayload.Trick.Kind.RIP -> Cloth.accept(payload)
+                WorldEffectPayload.Trick.Kind.FOG, WorldEffectPayload.Trick.Kind.SCATTER -> TrickFog.accept(payload)
+                WorldEffectPayload.Trick.Kind.GLASS -> Steps.accept(payload)
+                WorldEffectPayload.Trick.Kind.SEALED, WorldEffectPayload.Trick.Kind.EYE -> Hidings.accept(payload)
+                else -> Tricks.accept(payload)
+            }
+            is WorldEffectPayload.Ball -> Crystal.accept(payload)
+            is WorldEffectPayload.Omen -> Crystal.accept(payload)
+            is WorldEffectPayload.Star -> Stars.accept(payload)
+            is WorldEffectPayload.Pattern -> Writings.accept(payload)
+            is WorldEffectPayload.Page -> Writings.accept(payload)
+            is WorldEffectPayload.Scars -> Rents.accept(payload)
+            is WorldEffectPayload.Current -> Tricks.accept(payload)
             is WorldEffectPayload.Mind -> when (payload.kind) {
                 WorldEffectPayload.Mind.Kind.LENS -> MindLens.accept(payload)
                 WorldEffectPayload.Mind.Kind.ECHO, WorldEffectPayload.Mind.Kind.MEMORY -> Echoes.accept(payload)
@@ -123,6 +157,7 @@ object WorldEffects : HudElement {
         if (Minecraft.getInstance().isPaused) return
         beams.removeAll { beam -> ++beam.age >= beam.ticks + BEAM_FADE_TICKS }
         Doors.tick()
+        Peepholes.tick()
         Paper.tick()
         PrivateSight.tick()
         Strands.tick()
@@ -143,12 +178,22 @@ object WorldEffects : HudElement {
         MindDragon.tick()
         DreamLayer.tick()
         DreamMiniature.tick()
+        Crystal.tick()
+        Stars.tick()
+        Writings.tick()
+        Rents.tick()
+        Hidings.tick()
+        Tricks.tick()
+        Steps.tick()
+        Cloth.tick()
+        TrickFog.tick()
         me.vangoo.mysteries.client.hud.DreamVision.tick()
     }
 
     fun clear() {
         beams.clear()
         Doors.clear()
+        Peepholes.clear()
         Paper.clear()
         PrivateSight.clear()
         Strands.clear()
@@ -167,6 +212,16 @@ object WorldEffects : HudElement {
         MindBody.clear()
         MindDragon.clear()
         DragonScales.clear()
+        DreamMiniature.clear()
+        Crystal.clear()
+        Stars.clear()
+        Writings.clear()
+        Rents.clear()
+        Hidings.clear()
+        Tricks.clear()
+        Steps.clear()
+        Cloth.clear()
+        TrickFog.clear()
         me.vangoo.mysteries.client.hud.DreamVision.clear()
         flash = 0f
         previousFlash = 0f

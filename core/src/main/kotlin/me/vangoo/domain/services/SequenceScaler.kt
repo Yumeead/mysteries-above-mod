@@ -23,6 +23,15 @@ object SequenceScaler {
         return 1.0 + powerLevel * strategy.percentPerLevel / 100.0
     }
 
+    /**
+     * How much of a power is there for someone at [sequence] when it is only learnt at [learnt]: all of it for its owner,
+     * [UNLEARNT_SHARE] for whoever holds it below that, off a Scribe's page or stolen. For powers whose numbers do not grow
+     * with the Sequence; those that do grow are weaker below by [calculateMultiplier] itself.
+     */
+    fun share(sequence: Int, learnt: Int): Double = if (sequence <= learnt) 1.0 else UNLEARNT_SHARE
+
+    const val UNLEARNT_SHARE = 0.6
+
     fun scaleSpiritualityLoss(maxSpirituality: Int, sequence: Int): Int {
         val power = 9 - sequence
 

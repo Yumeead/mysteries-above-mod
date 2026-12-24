@@ -16,6 +16,7 @@ out vec3 position;
 out vec3 into;
 out float depth;
 out float seconds;
+flat out int end;
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
@@ -26,6 +27,8 @@ void main() {
     local = UV0;
     // UV1: how deep the corridor runs, in 1/64 of a block.
     depth = float(UV1.x) / 64.0;
+    // UV1.y: what stands at the end — a glow (0), stars (1), the Spirit World's colours (2).
+    end = UV1.y;
     // UV2: seconds the door has stood (sent in sixteenths of a tick).
     seconds = float(UV2.x) / 320.0;
     // Relative to the camera: the eye is the origin.

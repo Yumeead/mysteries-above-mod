@@ -1,41 +1,59 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
+import com.mojang.authlib.GameProfile
 import me.vangoo.domain.valueobjects.AbilityIdentity
+import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
-import me.vangoo.mysteries.ability.session
-import me.vangoo.mysteries.ability.sustain
+import me.vangoo.mysteries.ability.context.Events
+import me.vangoo.mysteries.ability.context.Scheduling
+import me.vangoo.mysteries.ability.context.on
+import me.vangoo.mysteries.effect.ModParticles
+import me.vangoo.mysteries.entity.HumanEntity
+import me.vangoo.mysteries.event.IncomingDamage
+import me.vangoo.mysteries.event.MobTargeting
+import me.vangoo.mysteries.net.payload.WorldEffectPayload.Trick
+import me.vangoo.mysteries.pathways.death.Spirits
+import me.vangoo.mysteries.pathways.door.Diversions
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
-import net.minecraft.core.particles.ParticleTypes
+import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
-import net.minecraft.sounds.SoundSource
-import net.minecraft.world.effect.MobEffectInstance
-import net.minecraft.world.effect.MobEffects
+import net.minecraft.tags.DamageTypeTags
+import net.minecraft.util.ProblemReporter
+import net.minecraft.world.entity.EntitySpawnReason
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.EntityTypes
+import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.phys.AABB
+import net.minecraft.world.entity.Mob
+import net.minecraft.world.entity.decoration.Mannequin
+import net.minecraft.world.item.component.ResolvableProfile
+import net.minecraft.world.level.storage.TagValueInput
+import net.minecraft.world.level.storage.TagValueOutput
 import net.minecraft.world.phys.Vec3
 
 /**
- * Door, Seq. 8 (Trickster): **Vanishing Trick**.
+ * Door, Seq. 8 (Trickmaster): **Vanishing Trick**.
  *
- * The Trickster is yanked backwards, and where they were standing a moment ago a veil remains.
- * Whoever walks into it bogs down.
+ * Nobody sees the Trickmaster go, because while everyone is looking elsewhere somebody still stands in their place: the
+ * same face, the same clothes, finishing the same step. Two seconds later the clothes turn out to be empty. A blow
+ * scatters them at once.
  *
- * ## The dash is velocity, not a teleport
+ * ## Only while they look elsewhere
  *
- * [net.minecraft.world.entity.Entity.hurtMarked] is the same flag vanilla pushes a player with in
- * an explosion: without it the server would change the velocity on its side while the client
- * noticed nothing and pulled the player back on the next tick. A teleport instead of a dash would
- * eat the main thing: a dash can be interrupted by a wall, a teleport cannot.
+ * The trick has no strength of its own: with every eye on the Trickmaster the hand closes on nothing. It wants a
+ * distraction, their own or anybody's ([Diversions]) — the novel's tricks work in pairs, and this is the second half.
  *
- * ## The veil stays in place rather than travelling with the Trickster
+ * ## A real body for a decoy
  *
- * That is why the centre is remembered once, at cast time, and the session draws exactly there. A
- * veil tied to the caster would be smoke on their collar — i.e. it would hide nothing.
+ * The one left behind is a vanilla [Mannequin] with the player's profile and clothes. Mobs turn on it, arrows stick in
+ * it, the client draws it like any player, so there is nothing to tell it by except that it says nothing and does not
+ * turn round. It is [Spirits.EPHEMERAL]: one caught by a server stop never comes back from disk.
  */
 class EscapeTrick : ActiveAbility(AbilityIdentity.of("door_escape_trick")) {
 
@@ -46,69 +64,130 @@ class EscapeTrick : ActiveAbility(AbilityIdentity.of("door_escape_trick")) {
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Вас смикає назад, а на вашому місці лишається завіса диму.\n" +
-            "▪ Завіса тримається ${SMOKE_TICKS / TICKS_PER_SECOND} с у радіусі ${SMOKE_RADIUS} бл.\n" +
-            "▪ Хто в ній, той грузне (Сповільнення II)\n" +
+        "Ви вже там, куди дивились, а на старому місці досі хтось стоїть.\n" +
+            "▪ Діє лише коли всі відволіклись: одразу після Відволікання, вибуху, грому, рогу чи чужої сили поруч\n" +
+            "▪ Переносить на ${reach(sequence).toInt()} бл. у бік погляду\n" +
+            "▪ Двійник стоїть ${"${DECOY_TICKS / TICKS_PER_SECOND.toDouble()}".replace('.', ',')} с, істоти нападають на нього. Удар його розсипає\n" +
             "▪ Відкат ${COOLDOWN_SECONDS} с",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
-        val centre = context.origin.add(0.0, 1.0, 0.0)
+        val caster = context.caster
         val level = context.level
+        if (!Diversions.open(caster)) return AbilityOutcome.failed("Усі дивляться на вас")
 
-        // The dash backwards. The vertical component is small and constant: without it the player
-        // simply scrapes along the ground, with a large one they take off and take fall damage.
-        val back = Vec3(-context.look.x, 0.0, -context.look.z).let {
-            if (it.lengthSqr() < 1.0e-6) Vec3(0.0, 0.0, 0.0) else it.normalize().scale(PULL_STRENGTH)
+        val look = context.look
+        // A step back from the wall: the player does not fit exactly in its plane.
+        val aim = caster.pick(reach(context.sequence), 1f, false).location.subtract(look.scale(CLEARANCE))
+        val landing = safeSpot(level, aim) ?: return AbilityOutcome.failed("Там немає безпечного місця")
+        if (landing.distanceTo(context.origin) < CLOSEST) return AbilityOutcome.failed("Тут немає куди зникнути")
+
+        trick(caster, Trick(Trick.Kind.FOLD, landing, entity = caster.id, ticks = FOLD_TICKS))
+        // The sight folds shut first, and only then the body is elsewhere.
+        later(context.scheduling, FOLD_TICKS / 2) {
+            if (caster.isAlive && !caster.isRemoved && caster.level() === level) swap(context.scheduling, context.events, level, caster, landing)
         }
-        context.caster.setDeltaMovement(back.x, LIFT, back.z)
-        context.caster.hurtMarked = true
-
-        puff(level, centre)
-        level.playSound(
-            null, centre.x, centre.y, centre.z,
-            SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.4f, 0.6f,
-        )
-        level.playSound(
-            null, centre.x, centre.y, centre.z,
-            SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.6f, 1.8f,
-        )
-
-        context.session {
-            sustain(periodTicks = SMOKE_PERIOD_TICKS, durationTicks = SMOKE_TICKS) { trickster ->
-                val world = trickster.level() as? ServerLevel ?: return@sustain
-                world.sendParticles(
-                    ParticleTypes.LARGE_SMOKE,
-                    centre.x, centre.y, centre.z,
-                    25, 1.3, 0.6, 1.3, 0.0,
-                )
-                world.getEntitiesOfClass(
-                    LivingEntity::class.java,
-                    AABB.ofSize(centre, SMOKE_RADIUS * 2, SMOKE_RADIUS * 2, SMOKE_RADIUS * 2),
-                ) { it !== trickster && it.position().distanceToSqr(centre) <= SMOKE_RADIUS * SMOKE_RADIUS }
-                    .forEach { it.addEffect(MobEffectInstance(MobEffects.SLOWNESS, MIRE_TICKS, 1)) }
-            }
-        }
-
-        return AbilityOutcome.done("Вас там більше немає")
+        return AbilityOutcome.Done()
     }
 
-    /** The initial burst: four vanilla smokes, because one reads as a campfire rather than a veil. */
-    private fun puff(level: ServerLevel, centre: Vec3) {
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, centre.x, centre.y, centre.z, 120, 1.2, 1.0, 1.2, 0.02)
-        level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, centre.x, centre.y, centre.z, 80, 0.8, 1.5, 0.8, 0.01)
-        level.sendParticles(ParticleTypes.SQUID_INK, centre.x, centre.y, centre.z, 45, 0.7, 0.6, 0.7, 0.0)
-        level.sendParticles(ParticleTypes.DUST_PLUME, centre.x, centre.y, centre.z, 60, 1.5, 0.8, 1.5, 0.0)
+    /** [caster] is at [landing], and somebody with the same face still stands where they were. */
+    internal fun swap(scheduling: Scheduling, events: Events, level: ServerLevel, caster: LivingEntity, landing: Vec3) {
+        val from = caster.position()
+        val decoy = decoy(level, caster)
+        vault(scheduling, caster, landing)
+        sound(level, from, SoundEvents.BOOK_PAGE_TURN, 0.5f, 0.7f)
+        if (decoy != null) standIn(scheduling, events, level, caster, decoy)
     }
 
-    private companion object {
-        const val PULL_STRENGTH = 1.3
-        const val LIFT = 0.25
-        const val SMOKE_RADIUS = 2.5
-        const val COOLDOWN_SECONDS = 10
-        const val SMOKE_TICKS = 3 * TICKS_PER_SECOND
-        const val SMOKE_PERIOD_TICKS = 5
-        /** A little longer than the tick, so it does not let go between ticks. */
-        const val MIRE_TICKS = 20
+    /** What the body left behind does until it falls: finishes the step, draws the blows, gives itself away. */
+    private fun standIn(scheduling: Scheduling, events: Events, level: ServerLevel, caster: LivingEntity, decoy: LivingEntity) {
+        val stride = caster.knownMovement.multiply(1.0, 0.0, 1.0).let { if (it.length() > MAX_STRIDE) it.normalize().scale(MAX_STRIDE) else it }
+        level.getEntitiesOfClass(Mob::class.java, decoy.boundingBox.inflate(FOLLOWED)) { it.target === caster }.forEach { it.target = decoy }
+        events.on<MobTargeting>(DECOY_TICKS) { if (!decoy.isRemoved && it.target === caster) it.deny() }
+        events.on<IncomingDamage>(DECOY_TICKS + 1) { event ->
+            if (event.victim !== decoy) return@on
+            event.cancel()
+            // Fire that was on the body stays on its likeness: burning is no blow, and gives nobody away.
+            if (!decoy.isRemoved && !event.source.`is`(DamageTypeTags.IS_FIRE)) scatter(level, decoy)
+        }
+        lasting(scheduling, DECOY_TICKS, period = 1, end = { if (!decoy.isRemoved) collapse(level, decoy) }) { age ->
+            if (age <= STRIDE_TICKS) decoy.setDeltaMovement(stride.x, decoy.deltaMovement.y, stride.z)
+            !decoy.isRemoved
+        }
+    }
+
+    private fun decoy(level: ServerLevel, caster: LivingEntity): LivingEntity? {
+        // A person's face goes by their id: vanilla's own skin for it if they are no player.
+        val profile = when (caster) {
+            is ServerPlayer -> caster.gameProfile
+            is HumanEntity -> GameProfile(caster.uuid, "")
+            else -> return likeness(level, caster)
+        }
+        val decoy = Mannequin(EntityTypes.MANNEQUIN, level)
+        decoy.snapTo(caster.x, caster.y, caster.z, caster.yRot, caster.xRot)
+        decoy.setYBodyRot(caster.yBodyRot)
+        decoy.setYHeadRot(caster.yHeadRot)
+        decoy.setComponent(DataComponents.PROFILE, ResolvableProfile.createResolved(profile))
+        decoy.setHideDescription(true)
+        decoy.customName = caster.displayName
+        decoy.isCustomNameVisible = caster is ServerPlayer || caster.isCustomNameVisible
+        decoy.mainArm = caster.mainArm
+        decoy.pose = caster.pose
+        EquipmentSlot.entries.forEach { slot -> decoy.setItemSlot(slot, caster.getItemBySlot(slot).copy()) }
+        level.addFreshEntity(decoy)
+        decoy.addTag(Spirits.EPHEMERAL)
+        return decoy
+    }
+
+    /** A beast's stand-in is the same beast down to its scars, but with nobody in it: no will, and none of what the creature engine knows of it. */
+    private fun likeness(level: ServerLevel, caster: LivingEntity): LivingEntity? {
+        val out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, caster.registryAccess())
+        if (!caster.save(out)) return null
+        val tag = out.buildResult().also { it.remove("UUID"); it.remove("Tags"); it.remove(ATTACHMENTS) }
+        val input = TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag)
+        val copy = EntityType.loadEntityRecursive(input, level, EntitySpawnReason.LOAD) { it } as? Mob ?: return null
+        copy.isNoAi = true
+        copy.setYBodyRot(caster.yBodyRot)
+        copy.setYHeadRot(caster.yHeadRot)
+        level.addFreshEntity(copy)
+        copy.addTag(Spirits.EPHEMERAL)
+        return copy
+    }
+
+    /** Its time is up: there was nobody in the clothes. */
+    private fun collapse(level: ServerLevel, decoy: LivingEntity) {
+        trick(level, Trick(Trick.Kind.HUSK, decoy.position(), entity = decoy.id))
+        sound(level, decoy.position(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.8f, 0.6f)
+        decoy.discard()
+    }
+
+    /** It was struck: black scraps, and nobody there. */
+    private fun scatter(level: ServerLevel, decoy: LivingEntity) {
+        val middle = decoy.position().add(0.0, decoy.bbHeight * 0.55, 0.0)
+        level.sendParticles(ModParticles.scrap(BLACK), middle.x, middle.y, middle.z, 46, 0.22, 0.5, 0.22, 0.09)
+        level.sendParticles(ModParticles.scrap(LINING), middle.x, middle.y, middle.z, 10, 0.22, 0.5, 0.22, 0.09)
+        sound(level, decoy.position(), SoundEvents.WOOL_BREAK, 1f, 0.8f)
+        decoy.discard()
+    }
+
+    private fun reach(sequence: Sequence): Double = if (sequence.level <= FARTHER_FROM_SEQUENCE) FAR_REACH else NEAR_REACH
+
+    companion object {
+        private const val COOLDOWN_SECONDS = 10
+        private const val NEAR_REACH = 6.0
+        private const val FAR_REACH = 12.0
+        private const val FARTHER_FROM_SEQUENCE = 7
+        private const val CLEARANCE = 0.6
+        private const val CLOSEST = 1.5
+        private const val FOLD_TICKS = 5
+        /** Long enough to outlast the white of a flash ([Trick.WHITE_TICKS]): whoever was blinded must still find somebody there. */
+        const val DECOY_TICKS = 70
+        private const val STRIDE_TICKS = 10
+        private const val MAX_STRIDE = 0.28
+        private const val FOLLOWED = 32.0
+        /** Where Fabric keeps what mods attach to an entity. */
+        private const val ATTACHMENTS = "fabric:attachments"
+        private val BLACK = RgbColor.of(22, 20, 28)
+        private val LINING = RgbColor.of(86, 62, 120)
     }
 }

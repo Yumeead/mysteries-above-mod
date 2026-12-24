@@ -38,8 +38,9 @@ internal class LiveEffects(
     override fun beam(level: ServerLevel, from: Vec3, to: Vec3, durationTicks: Int, width: Float, color: RgbColor?, sourceWidth: Float) =
         beamShape(scheduling, level, from, to, color ?: pathwayColor, durationTicks, width, sourceWidth)
 
-    override fun flare(level: ServerLevel, at: BlockPos, durationTicks: Int, brightness: Int) =
+    override fun flare(level: ServerLevel, at: BlockPos, durationTicks: Int, brightness: Int) {
         flareShape(scheduling, level, at, durationTicks, brightness)
+    }
 
     override fun flash(level: ServerLevel, at: Vec3, radius: Double, strength: Float, color: RgbColor?) =
         flashShape(level, at, radius, strength, color ?: pathwayColor)

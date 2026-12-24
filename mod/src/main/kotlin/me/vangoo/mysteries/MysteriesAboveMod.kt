@@ -102,6 +102,8 @@ object MysteriesAboveMod : ModInitializer {
         me.vangoo.mysteries.pathways.justiciar.Prohibitions.install()
         me.vangoo.mysteries.pathways.justiciar.Dossiers.install()
         me.vangoo.mysteries.ability.Restraints.install()
+        // A peephole shows a room; it is not a way for a hand to reach into it.
+        me.vangoo.mysteries.pathways.door.abilities.Peepholes.install()
         // A Visionary's marks on a mind are synced to that mind's own client, so the attachment is made during init.
         me.vangoo.mysteries.pathways.visionary.Visionary.install()
         // The suns in a Seeker's eyes are synced to every client, so both sides must know the attachment.

@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.visionary.abilities
 
+import kotlin.math.roundToInt
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.domain.valueobjects.Sequence
@@ -351,7 +352,7 @@ class DreamTraversal : ActiveAbility(AbilityIdentity.of("visionary_dream_travers
     }
 
     private fun reach(sequence: Sequence): Int =
-        if (sequence.level >= 5) REACH else REACH * (1 shl (5 - sequence.level))
+        if (sequence.level >= LEARNT) (REACH * share(sequence, LEARNT)).roundToInt() else REACH * (1 shl (5 - sequence.level))
 
     companion object {
         /** Each Dreamwalker's way in: whose dream holds them now. */
@@ -372,6 +373,7 @@ class DreamTraversal : ActiveAbility(AbilityIdentity.of("visionary_dream_travers
         /** From the last dream the Dreamwalker was in (or where they set off), the next one is at most [reach] away. */
         fun beyondReach(anchor: Vec3, at: Vec3, reach: Double): Boolean = MindWorld.flat(anchor.x, anchor.z, at.x, at.z) > reach
 
+        private const val LEARNT = 5
         private const val REACH = 500
         private const val COST = 40
         private const val UPKEEP_PER_SECOND = 6

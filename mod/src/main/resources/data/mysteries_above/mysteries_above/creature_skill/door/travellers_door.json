@@ -1,0 +1,9 @@
+{
+  "power": "door_travellers_door",
+  "self": [
+    {
+      "type": "through_door",
+      "reach": 18
+    }
+  ]
+}

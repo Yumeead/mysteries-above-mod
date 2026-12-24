@@ -34,3 +34,20 @@ accessible	method	net/minecraft/client/renderer/rendertype/RenderType	create	(Lj
 # is read, the movement it asked for is set to nothing. The keys are a public field, the movement
 # vector a protected one; nothing in vanilla ever overrules the keyboard from outside.
 accessible	field	net/minecraft/client/player/ClientInput	moveVector	Lnet/minecraft/world/phys/Vec2;
+
+# Door, Seq. 9 (Apprentice) — a lock opens for the Apprentice and stays locked for everyone else: it gives way
+# only while the menu is being made. Vanilla asks the lock in several places (a double chest asks both halves), and
+# all of them read this one private field; nothing public changes it short of rewriting the chest's components.
+accessible	field	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	lockKey	Lnet/minecraft/world/LockCode;
+
+# Door, Seq. 8 (Trickmaster) — the body the Vanishing Trick leaves behind is a vanilla mannequin, and a mannequin says
+# "NPC" under its name unless it is told not to. The setter is private; the only other way is to read it from a tag.
+accessible	method	net/minecraft/world/entity/decoration/Mannequin	setHideDescription	(Z)V
+
+# The Spirit World (world/SpiritBearings) — a village's projection is the village's own houses, read off their templates
+# before a single chunk of it exists. Vanilla only ever hands out a template's blocks of one kind.
+accessible	field	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate	palettes	Ljava/util/List;
+
+# Door, Seq. 5 (Traveller) — an arrow caught in flight drops into the hand as the very item it was shot from, potion and all.
+# The arrow makes that item itself, for whoever picks it up off the ground; the method is protected.
+accessible	method	net/minecraft/world/entity/projectile/arrow/AbstractArrow	getPickupItem	()Lnet/minecraft/world/item/ItemStack;

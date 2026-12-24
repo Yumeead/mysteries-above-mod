@@ -4,15 +4,16 @@ import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.entities.PathwayGroup
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.mysteries.pathways.common.PhysicalEnhancement
+import me.vangoo.mysteries.pathways.common.RitualMagic
 import me.vangoo.mysteries.pathways.door.abilities.AntiDivination
 import me.vangoo.mysteries.pathways.door.abilities.Blink
-import me.vangoo.mysteries.pathways.door.abilities.Burning
+import me.vangoo.mysteries.pathways.door.abilities.PettyTricks
 import me.vangoo.mysteries.pathways.door.abilities.DecryptPatterns
 import me.vangoo.mysteries.pathways.door.abilities.DivinationArts
 import me.vangoo.mysteries.pathways.door.abilities.DoorOpening
-import me.vangoo.mysteries.pathways.door.abilities.ElectricShock
+import me.vangoo.mysteries.pathways.door.abilities.SleightOfHand
 import me.vangoo.mysteries.pathways.door.abilities.EscapeTrick
-import me.vangoo.mysteries.pathways.door.abilities.Flash
+import me.vangoo.mysteries.pathways.door.abilities.Distraction
 import me.vangoo.mysteries.pathways.door.abilities.Record
 import me.vangoo.mysteries.pathways.door.abilities.SpiritualIntuition
 import me.vangoo.mysteries.pathways.door.abilities.SpiritualVision
@@ -31,20 +32,20 @@ import net.minecraft.world.effect.MobEffects
  * | Seq. | what is shortened |
  * |---|---|
  * | 9 | the thickness of a wall — `Відкриття дверей` |
- * | 8 | the distance to an escape — `Спалах`, `Трюк зі зникненням` |
- * | 7 | the distance to someone's knowledge — `Мистецтво ворожіння`, `Духовне бачення` |
+ * | 8 | the distance to an escape — `Відволікання`, `Трюк зі зникненням`, `Дрібні фокуси`, `Спритні руки` |
+ * | 7 | the distance to someone's knowledge — `Астрологія`, `Духовне бачення` |
  * | 6 | the distance to someone's power — `Запис здібності`, `Розшифрування патернів` |
- * | 5 | distance itself — `Двері Мандрівника`, `Миттєвий крок` |
+ * | 5 | distance itself — `Двері Мандрівника`, `Миттєвий крок`, `Невидима рука` |
  *
  * **Filled for Seq. 9–5** — as much as the plugin filled.
  *
  * ## What is deliberately absent
  *
- * The plugin solved **every** question of choice with a chest menu: `Мистецтво ворожіння`
+ * The plugin solved **every** question of choice with a chest menu: divination
  * opened five submenus, `Запис` a list of nearby players' heads, `Двері Мандрівника` asked for
  * coordinates in chat. There is not a single menu here — and not because there are no screens
- * yet (phase 11), but because each of the three cases has an answer **made of items**: the tool
- * in hand chooses the way of divining, the gaze chooses the target to record, and a lodestone
+ * yet (phase 11), but because each of the three cases has an answer **in the world**: a star
+ * in the ball is chosen with the eyes, a power is recorded off the pattern under the gaze, and a lodestone
  * compass carries a coordinate the player has already earned. The same move `RitualMagic` made
  * with a real altar instead of `openChoiceMenu`.
  */
@@ -63,8 +64,8 @@ object Door {
         group = PathwayGroup.LordOfMysteries,
         sequenceNames = SEQUENCE_NAMES,
         roster = mapOf(
-            9 to listOf(DoorOpening()),
-            8 to listOf(Flash(), EscapeTrick(), Burning(), ElectricShock()),
+            9 to listOf(DoorOpening(), RitualMagic(AbilityIdentity.of("door_ritual_magic"))),
+            8 to listOf(Distraction(), EscapeTrick(), PettyTricks(), SleightOfHand()),
             7 to listOf(DivinationArts(), SpiritualVision(), SpiritualIntuition(), AntiDivination()),
             6 to listOf(
                 Record(),
@@ -77,7 +78,7 @@ object Door {
                     MobEffects.SPEED,
                 ),
             ),
-            5 to listOf(TravellersDoor(), Blink()),
+            5 to listOf(TravellersDoor(), Blink(), SleightOfHand(far = true)),
         ),
     )
 }

@@ -202,7 +202,7 @@ internal class CasesPage(
             "minecraft:overworld" -> tr("world.overworld").string
             "minecraft:the_nether" -> tr("world.nether").string
             "minecraft:the_end" -> tr("world.end").string
-            "$MOD_ID:spirit_world" -> tr("world.spirit").string
+            "$MOD_ID:spirit_sea" -> tr("world.spirit").string
             else -> dimension.substringAfter(':')
         }
         return "$world, ${pos.x} ${pos.y} ${pos.z}"

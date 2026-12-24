@@ -185,7 +185,8 @@ class ModPathwaysTest {
 
         // The roster is the only place a whole Sequence can silently stay empty: an ability
         // forgotten in the list is caught by neither the compiler nor the rest of the tests.
-        assertEquals(listOf(1, 4, 4, 3, 2), (9 downTo 5).map { door.abilitiesFor(it).size })
+        // One more at Seq. 5 than the plugin had: the Invisible Hand, the Trickmaster's own fingers grown long.
+        assertEquals(listOf(2, 4, 4, 3, 3), (9 downTo 5).map { door.abilitiesFor(it).size })
         assertTrue((4 downTo 0).all { door.abilitiesFor(it).isEmpty() }, "вище Посл. 5 плагін не піднімався")
     }
 

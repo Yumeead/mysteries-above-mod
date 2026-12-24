@@ -1,0 +1,10 @@
+{
+  "power": "door_burning",
+  "range": 8,
+  "windup": 10,
+  "self": [
+    {
+      "type": "slick"
+    }
+  ]
+}

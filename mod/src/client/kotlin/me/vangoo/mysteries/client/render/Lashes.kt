@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.entity.state.EntityRenderState
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
 import net.minecraft.client.renderer.rendertype.RenderTypes
+import net.minecraft.util.LightCoordsUtil
 import net.minecraft.world.entity.HumanoidArm
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.ItemStack
@@ -151,7 +152,7 @@ object Lashes {
      * One bolt from [a] to [b]: a jagged line [jag] blocks off the straight at most, with a fork or two, a dim
      * halo under a near-white core. [seed] fixes its shape; [strength] (0 → 1) its brightness.
      */
-    internal fun bolt(strokes: Strokes, a: Vec3, b: Vec3, seed: Long, strength: Float, rgb: Int, jag: Double, camera: Vec3, forks: Boolean = true) {
+    internal fun bolt(strokes: Strokes, a: Vec3, b: Vec3, seed: Long, strength: Float, rgb: Int, jag: Double, camera: Vec3, forks: Boolean = true, solid: Boolean = false) {
         if (strength <= 0f) return
         val random = Random(seed)
         val axis = b.subtract(a)
@@ -172,7 +173,9 @@ object Lashes {
             val near = nearFade(points[i], camera)
             if (near <= 0f) continue
             val thin = thinning(points[i], camera)
-            strokes.hot(points[i], points[i + 1], argbOf(rgb, HALO_ALPHA * strength * near), PIXEL * HALO_WIDTH * thin)
+            // Light only adds: over white iron by day it adds nothing, so there the halo is painted instead.
+            if (solid) strokes.cold(points[i], points[i + 1], argbOf(rgb, 0.85f * strength * near), LightCoordsUtil.FULL_BRIGHT, PIXEL * CORE_WIDTH * 2.2 * thin)
+            else strokes.hot(points[i], points[i + 1], argbOf(rgb, HALO_ALPHA * strength * near), PIXEL * HALO_WIDTH * thin)
             strokes.hot(points[i], points[i + 1], argbOf(coreRgb, strength * near), PIXEL * CORE_WIDTH * thin)
         }
         if (!forks) return

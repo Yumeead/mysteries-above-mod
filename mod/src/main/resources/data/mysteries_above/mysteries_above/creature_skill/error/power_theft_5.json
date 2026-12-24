@@ -1,4 +1,5 @@
 {
+  "power": "error_power_theft",
   "beyonders_only": true,
   "target": [
     {

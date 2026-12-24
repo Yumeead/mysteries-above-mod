@@ -117,7 +117,8 @@ class StanceGoal(private val mind: Mind, private val stance: Stance) : Goal() {
                     mind.strike(target)
                 }
             }
-            distance > stance.max -> mob.navigation.moveTo(target, APPROACH_SPEED)
+            // Behind a wall there is nothing to cast at: it looks for a way round, or comes up to the wall.
+            distance > stance.max || !mob.sensing.hasLineOfSight(target) -> mob.navigation.moveTo(target, APPROACH_SPEED)
             distance < stance.min -> backOff()
             else -> mob.navigation.stop()
         }

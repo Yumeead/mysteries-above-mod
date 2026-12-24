@@ -1,4 +1,5 @@
 {
+  "power": "justiciar_verdict",
   "target": [
     {
       "type": "damage",

@@ -91,11 +91,11 @@ class Awe : ActiveAbility(AbilityIdentity.of("visionary_awe")) {
             if (event.target.uuid == casterId && Psyche.has(event.mob, Psyche.Mark.AWE)) event.deny()
         }
 
+        val sequence = context.sequence
         context.session {
             try {
                 val watches = windup(WINDUP_TICKS, struck) ?: return@session
                 val owner = owner ?: return@session
-                val sequence = beyonder?.sequence ?: return@session
                 ticket.complete()
                 level.playSound(null, owner.x, owner.y, owner.z, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, ROAR_VOLUME, ROAR_PITCH)
                 mindSignature(level, owner.eyePosition)

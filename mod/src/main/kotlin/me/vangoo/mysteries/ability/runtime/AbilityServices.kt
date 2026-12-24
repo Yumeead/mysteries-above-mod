@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.ability.runtime
 
+import me.vangoo.mysteries.pathways.door.Patterns
 import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.ability.AbilityExecutor
 import me.vangoo.mysteries.beyonder.AbilityStatePump
@@ -8,11 +9,14 @@ import me.vangoo.mysteries.beyonder.BeyonderStore
 import me.vangoo.mysteries.beyonder.TheftRegistry
 import net.minecraft.network.chat.Component
 import me.vangoo.mysteries.event.AbilityCast
+import me.vangoo.mysteries.event.Commotion
 import me.vangoo.mysteries.event.EvidenceLog
 import me.vangoo.mysteries.event.GameEvent
 import me.vangoo.mysteries.event.GameEventBridge
 import me.vangoo.mysteries.event.IncomingDamage
 import me.vangoo.mysteries.event.MobTargeting
+import me.vangoo.mysteries.event.Teleported
+import me.vangoo.mysteries.pathways.door.Passages
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.pathways.common.SoulWard
 import me.vangoo.mysteries.pathways.death.Death
@@ -20,6 +24,7 @@ import me.vangoo.mysteries.pathways.death.Retinue
 import me.vangoo.mysteries.pathways.fool.Marionettes
 import me.vangoo.mysteries.pathways.fool.PaperWeaponHits
 import me.vangoo.mysteries.pathways.fool.RecentDamageLedger
+import me.vangoo.mysteries.pathways.door.Diversions
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import me.vangoo.mysteries.schedule.TickScheduler
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
@@ -113,6 +118,7 @@ object AbilityServices {
 
     fun bootstrap() {
         ServerLifecycleEvents.SERVER_STARTING.register { server = it }
+        ServerLifecycleEvents.SERVER_STOPPING.register { windDown() }
         ServerLifecycleEvents.SERVER_STOPPED.register { reset() }
 
         // Game → the mod's events. The hook search order and the mixins — see `GameEventBridge`.
@@ -214,6 +220,8 @@ object AbilityServices {
      */
     private fun publish(event: GameEvent) {
         if (event is AbilityCast) EvidenceLog.record(event)
+        if (event is Commotion) Diversions.record(event)
+        if (event is Teleported) Passages.record(event)
         if (event is IncomingDamage) {
             RecentDamageLedger.record(event)
             PaperWeaponHits.onDamage(event)
@@ -235,9 +243,23 @@ object AbilityServices {
         messaging.tell(theft.victimId, Component.literal("Ваша сила більше не в чужих руках, але ще не ваша"))
     }
 
+    /**
+     * Sessions end while there is still a world to end in, before it is saved. They put blocks and lights back, and in a
+     * closed world asking for a chunk waits for ever: the server used to hang on its way out.
+     *
+     * One farewell tick follows. Cancellation only takes a session out of its wait — unwinding the stack to its `finally`
+     * is dispatched into the queue, and without this tick the cleanup simply would not happen.
+     */
+    private fun windDown() {
+        scheduling.shutdown()
+        scheduler.advance()
+    }
+
     private fun reset() {
         GameEventBridge.reset()
         EvidenceLog.reset()
+        Passages.reset()
+        Patterns.reset()
         RecentDamageLedger.reset()
         TheftRegistry.reset()
         Marionettes.reset()
@@ -245,10 +267,6 @@ object AbilityServices {
         SoulWard.reset()
         events.clear()
         scheduling.shutdown()
-        // One farewell tick. Cancellation only takes a session out of its wait — unwinding the
-        // stack to its `finally` is dispatched into the queue, and without this tick the cleanup
-        // simply would not happen: this world will have no next tick.
-        scheduler.advance()
         scheduler.cancelAll()
         beyonders.online.map { it.playerId }.forEach { id ->
             cooldowns.forget(id)

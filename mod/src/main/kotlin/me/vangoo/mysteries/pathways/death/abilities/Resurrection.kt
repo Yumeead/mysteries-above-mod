@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.death.abilities
 
+import kotlin.math.roundToInt
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.domain.valueobjects.SpiritGuideLore
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.Mob
+import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.ResolvableProfile
@@ -57,6 +59,7 @@ class Resurrection : ActiveAbility(AbilityIdentity.of("death_resurrection")) {
         "Тіло, що лежить поруч, устає без волі й без життя: ходить за вами й б'є лише за наказом.\n" +
             "▪ Тіло в межах ${RAISE_RADIUS.toInt()} бл., лежить ${DeathTraces.CORPSE_TICKS / 1200} хв після смерті\n" +
             "▪ Устає тим, чим його зробила б сама смерть: утопленим, кадавром, зомбі-жителем, конем-зомбі…\n" +
+            (if (share(sequence, LEARNT) < 1.0) "▪ Смерть тримає його міцніше: здоров'я й удар слуги становлять ${(share(sequence, LEARNT) * 100).roundToInt()}% звичайних\n" else "") +
             "▪ Слуг загалом: до ${Retinue.cap(sequence)}\n" +
             "▪ Присід + застосування розпускає всіх",
     )
@@ -77,6 +80,7 @@ class Resurrection : ActiveAbility(AbilityIdentity.of("death_resurrection")) {
             ?: return AbilityOutcome.failed("Поблизу немає тіл")
 
         val servant = raise(context.level, corpse) ?: return AbilityOutcome.failed("Тіло не піддалось")
+        weaken(servant, share(sequence, LEARNT))
         corpse.raised = true
         Retinue.enroll(caster, servant)
 
@@ -86,6 +90,13 @@ class Resurrection : ActiveAbility(AbilityIdentity.of("death_resurrection")) {
         level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 0.5, at.z, 14, 0.3, 0.5, 0.3, 0.02)
         level.playSound(null, at.x, at.y, at.z, SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.HOSTILE, 0.9f, 0.5f)
         return AbilityOutcome.done("☠ ${corpse.name} встає з мертвих (${Retinue.size(caster)}/${Retinue.cap(sequence)})")
+    }
+
+    /** Raised off a page, the body is not wholly death's own: it stands and strikes with [share] of its strength. */
+    private fun weaken(servant: Mob, share: Double) {
+        if (share >= 1.0) return
+        for (part in listOf(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE)) servant.getAttribute(part)?.let { it.baseValue *= share }
+        servant.health = servant.maxHealth
     }
 
     private fun raise(level: ServerLevel, corpse: DeathTraces.Trace): Mob? {
@@ -119,6 +130,8 @@ class Resurrection : ActiveAbility(AbilityIdentity.of("death_resurrection")) {
     }
 
     private companion object {
+        const val LEARNT = 6
+
         /** The rite is done over the body: searching the whole neighbourhood is a necropolis, not a resurrection. */
         const val RAISE_RADIUS = 6.0
     }

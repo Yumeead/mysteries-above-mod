@@ -1,4 +1,5 @@
 {
+  "power": "justiciar_punishment",
   "target": [
     {
       "type": "damage",

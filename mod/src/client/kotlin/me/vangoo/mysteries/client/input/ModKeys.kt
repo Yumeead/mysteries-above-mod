@@ -3,6 +3,7 @@ package me.vangoo.mysteries.client.input
 import com.mojang.blaze3d.platform.InputConstants
 import me.vangoo.mysteries.MOD_ID
 import me.vangoo.domain.abilities.AbilityType
+import me.vangoo.mysteries.client.render.BookAbilityIcons
 import me.vangoo.mysteries.client.AbilityGroup
 import me.vangoo.mysteries.client.ClientOptions
 import me.vangoo.mysteries.client.HudMode
@@ -168,7 +169,8 @@ object ModKeys {
         while (PREV.consumeClick()) step--
         // Several presses in one tick become one request: the echo of the first has not arrived yet.
         if (step != 0) {
-            val ids = visible().filter { it.type != AbilityType.PERMANENT_PASSIVE }.map { it.identity }
+            // Pages of a notebook are for the wheel: a dozen of them would stand between two powers of one's own.
+            val ids = visible().filter { it.type != AbilityType.PERMANENT_PASSIVE && !BookAbilityIcons.isPage(it.identity) }.map { it.identity }
             ClientAbilityState.cycle(ids, ClientAbilityState.selected, step)?.let {
                 ModChannels.ABILITY_ACTION.sendToServer(AbilityActionPayload(Action.SELECT, it))
             }

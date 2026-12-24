@@ -1,30 +1,45 @@
 {
   "skills": [
     {
-      "skill": "mysteries_above:door/shock",
+      "skill": "mysteries_above:door/opening",
+      "cooldown": 160
+    },
+    {
+      "skill": "mysteries_above:door/frost",
       "cooldown": 160
     },
     {
       "skill": "mysteries_above:door/flash",
-      "cooldown": 200
-    },
-    {
-      "skill": "mysteries_above:door/burning",
       "cooldown": 240
     },
     {
-      "skill": "mysteries_above:door/seal",
-      "cooldown": 280
+      "skill": "mysteries_above:door/slick",
+      "cooldown": 300
+    },
+    {
+      "skill": "mysteries_above:door/shock",
+      "cooldown": 160
+    },
+    {
+      "skill": "mysteries_above:door/burning",
+      "cooldown": 200
     }
   ],
   "reactions": [
     {
+      "when": "near",
+      "skill": "mysteries_above:door/gust",
+      "cooldown": 220,
+      "distance": 3.5
+    },
+    {
       "when": "hurt",
       "skill": "mysteries_above:door/escape_trick",
-      "cooldown": 300
+      "cooldown": 400,
+      "below": 0.7
     }
   ],
-  "gcd": 120,
+  "gcd": 110,
   "range": 12,
   "stance": {
     "min": 5,
