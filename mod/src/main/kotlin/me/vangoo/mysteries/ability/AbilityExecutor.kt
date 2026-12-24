@@ -100,7 +100,7 @@ class AbilityExecutor(
                 return report(caster, CastReport.Resisted(chance))
             }
 
-            ability.cast(context)
+            Potency.from(caster.uuid, ability.identity.id) { ability.cast(context) }
         } catch (error: Exception) {
             log.error("Ability {} threw while casting", ability.identity, error)
             // The same settlement as on resistance: the cooldown is charged, the spirituality

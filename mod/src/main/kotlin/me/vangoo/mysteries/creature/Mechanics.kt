@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.creature
 
+import me.vangoo.mysteries.ability.Potency
 import com.mojang.serialization.Codec
 import com.mojang.serialization.DataResult
 import com.mojang.serialization.MapCodec
@@ -73,6 +74,11 @@ class Repertoire(level: ServerLevel, val kit: CreatureKit) {
 
 /** The technique lands: first on [caster] itself, then on everyone it reaches. */
 fun CreatureSkill.release(caster: LivingEntity, target: LivingEntity?, impact: Vec3, power: Float) {
+    val name = this.power?.id ?: return land(caster, target, impact, power)
+    Potency.from(caster.uuid, name) { land(caster, target, impact, power) }
+}
+
+private fun CreatureSkill.land(caster: LivingEntity, target: LivingEntity?, impact: Vec3, power: Float) {
     val cast = SkillCast(caster, target, impact, power)
     self.forEach { it.apply(cast, caster) }
     subjects(caster, target, impact).forEach { subject -> this.target.forEach { it.apply(cast, subject) } }
