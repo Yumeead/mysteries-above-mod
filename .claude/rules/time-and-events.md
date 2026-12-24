@@ -56,6 +56,8 @@ context.session {                       // key: player + this ability
 - **Що шлях тримає у світі поза здібностями** (гачки Fabric, події для всіх, стан сервера) — в одному `WorldHooks` на об'єкті шляху
   (`install`, `onEvent`, `reset`); спільне для шляхів — `CommonHooks`. Під'єднує `AbilityServices.attach` у `MysteriesAboveMod`, порядок
   там важить (чат, вхід гравця). У самі `AbilityServices` імен шляхів не вписувати.
+- ⚠ `server.tickCount` у новому світі того самого процесу починається з нуля, `scheduling.tick` біжить далі. Збережений строк у
+  `tickCount` без `reset` не спливе ніколи. Стан у полі здібності скидає `cleanUp()`, його кличе `ModPathways.reset`.
 - `AbilityServices`: поля, що посилаються одне на одне, мають явні типи, інакше рекурсія виведення.
 - ⚠ Тривалі сили кінчаються на `SERVER_STOPPING` (`AbilityServices.windDown`), а не на `SERVER_STOPPED`: у закритому світі `getBlockState` чекає чанк вічно, і сервер не виходить.
 

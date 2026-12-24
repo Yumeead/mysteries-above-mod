@@ -81,6 +81,8 @@ object Visionary : WorldHooks {
         MemoryMaps.install()
     }
 
+    override fun reset() = Alterations.reset()
+
     fun create(): Pathway = Pathway(
         name = NAME,
         group = PathwayGroup.GodAlmighty,

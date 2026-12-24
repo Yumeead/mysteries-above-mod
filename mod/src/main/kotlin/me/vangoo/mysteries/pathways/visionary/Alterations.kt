@@ -76,6 +76,12 @@ object Alterations {
     /** When each habit last fired: a flurry of blows is one tremble, not five. */
     private val lastFired = HashMap<UUID, Long>()
 
+    /** The next server counts its ticks from nought: a habit that fired late in the last one would never fire there. */
+    fun reset() {
+        dreading.clear()
+        lastFired.clear()
+    }
+
     fun install() {
         PLANTED
         ServerTickEvents.END_SERVER_TICK.register { server -> if (server.tickCount % SWEEP_PERIOD == 0) sweep(server) }

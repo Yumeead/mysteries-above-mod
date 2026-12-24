@@ -35,6 +35,12 @@ object Punishments {
     /** When each Judge last said that violators will be punished. */
     private val said = mutableMapOf<UUID, Int>()
 
+    /** Both are kept in the ticks of one server, and the next one counts from nought: an old mark would outlast its Paladin. */
+    fun reset() {
+        marks.clear()
+        said.clear()
+    }
+
     /** Whether [target] stands marked by [paladin] now. */
     fun marked(paladin: UUID, target: UUID, now: Int): Boolean = marks[target]?.let { it.first == paladin && it.second > now } ?: false
 

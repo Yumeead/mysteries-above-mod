@@ -69,6 +69,7 @@ object MysteriesAboveMod : ModInitializer {
 
         // Each pathway joins with everything it keeps in the world. The order is that of the hooks, and it matters: chat goes
         // to a bound soul, then to a worn puppet, then to a borrowed face, and only then to a telepath.
+        AbilityServices.attach(ModPathways)
         AbilityServices.attach(CommonHooks)
         AbilityServices.attach(Error)
         AbilityServices.attach(Fool)

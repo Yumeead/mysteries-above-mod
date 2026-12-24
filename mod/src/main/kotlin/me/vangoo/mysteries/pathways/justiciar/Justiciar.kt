@@ -88,4 +88,6 @@ object Justiciar : WorldHooks {
         Prohibitions.install()
         Dossiers.install()
     }
+
+    override fun reset() = Punishments.reset()
 }
