@@ -14,6 +14,7 @@ import me.vangoo.mysteries.event.EvidenceLog
 import me.vangoo.mysteries.event.CreatureCast
 import me.vangoo.mysteries.ability.Potency
 import me.vangoo.mysteries.pathways.whitetower.Scenes
+import me.vangoo.mysteries.pathways.whitetower.arts.Arts
 import me.vangoo.mysteries.event.GameEvent
 import me.vangoo.mysteries.event.GameEventBridge
 import me.vangoo.mysteries.event.IncomingDamage
@@ -132,6 +133,7 @@ object AbilityServices {
         EvidenceLog.install { scheduler.tick }
         Scenes.install { scheduler.tick }
         Potency.install()
+        Arts.install()
 
         // One mod tick: the scheduler first (sessions wake up), then the passives' tick.
         // The order is exactly this so that a passive sees the world after the sessions changed it.
@@ -267,6 +269,7 @@ object AbilityServices {
         GameEventBridge.reset()
         EvidenceLog.reset()
         Scenes.reset()
+        Arts.reset()
         Passages.reset()
         Patterns.reset()
         RecentDamageLedger.reset()

@@ -1,6 +1,8 @@
 package me.vangoo.mysteries.client.render
 
 import me.vangoo.mysteries.client.ClientOptions
+import me.vangoo.mysteries.client.render.arts.Shots
+import me.vangoo.mysteries.client.render.arts.Workshop
 import me.vangoo.mysteries.effect.BEAM_FADE_TICKS
 import me.vangoo.mysteries.effect.BEAM_REACH_TICKS
 import me.vangoo.mysteries.modId
@@ -86,7 +88,10 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(TrickFog::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(TowerSpike::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(SceneSpike::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Workshop::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Shots::submit)
         SceneSpike.install()
+        Workshop.install()
         HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, modId("tricks"), Tricks)
         HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, modId("steps"), Steps)
         MindLens.register()
@@ -161,6 +166,8 @@ object WorldEffects : HudElement {
         beams.removeAll { beam -> ++beam.age >= beam.ticks + BEAM_FADE_TICKS }
         TowerSpike.tick()
         SceneSpike.tick()
+        Workshop.tick()
+        Shots.tick()
         Doors.tick()
         Peepholes.tick()
         Paper.tick()
@@ -199,6 +206,8 @@ object WorldEffects : HudElement {
         beams.clear()
         TowerSpike.clear()
         SceneSpike.clear()
+        Workshop.clear()
+        Shots.clear()
         Doors.clear()
         Peepholes.clear()
         Paper.clear()

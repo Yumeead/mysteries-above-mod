@@ -20,7 +20,10 @@ import me.vangoo.mysteries.net.payload.SpiritVillagePayload
 import me.vangoo.mysteries.net.payload.ThreadSightPayload
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import me.vangoo.mysteries.net.payload.MiniaturePayload
+import me.vangoo.mysteries.net.payload.ArtPayload
 import me.vangoo.mysteries.net.payload.ScenePayload
+import me.vangoo.mysteries.net.payload.SpellPayload
+import me.vangoo.mysteries.net.payload.WorkshopPayload
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
@@ -104,8 +107,17 @@ object ModChannels {
     val MINIATURE: ClientboundChannel<MiniaturePayload> =
         clientbound(MiniaturePayload.TYPE, MiniaturePayload.CODEC)
 
+    /** The Master of Mysticism's workshop over a lectern: opened and finished… */
+    val WORKSHOP: ClientboundChannel<WorkshopPayload> =
+        clientbound(WorkshopPayload.TYPE, WorkshopPayload.CODEC)
 
+    /** …the spell that came off it… */
+    val SPELL: ServerboundChannel<SpellPayload> =
+        serverbound(SpellPayload.TYPE, SpellPayload.CODEC)
 
+    /** …and that spell in a fight, stage by stage. */
+    val ART: ClientboundChannel<ArtPayload> =
+        clientbound(ArtPayload.TYPE, ArtPayload.CODEC)
 
     /** What happened at a place, for the Detective to walk through. */
     val SCENE: ClientboundChannel<ScenePayload> =

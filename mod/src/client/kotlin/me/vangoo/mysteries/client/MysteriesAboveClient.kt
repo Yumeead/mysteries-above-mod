@@ -87,6 +87,8 @@ object MysteriesAboveClient : ClientModInitializer {
         ModChannels.DOSSIERS.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientDossiers.accept(payload) }
         ModChannels.RECOLLECTIONS.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientMemory.accept(payload) }
         ModChannels.MINIATURE.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.DreamMiniature.accept(payload) }
+        ModChannels.WORKSHOP.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.arts.Workshop.accept(payload) }
+        ModChannels.ART.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.arts.Shots.accept(payload) }
         ModChannels.SCENE.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.SceneSpike.accept(payload) }
         ModChannels.MEMORY_MAP.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientMemory.acceptMap(payload) }
         ModChannels.FACE_GALLERY.receiveOnClient { payload, context -> context.client().gui.setScreen(FaceGalleryScreen(payload)) }

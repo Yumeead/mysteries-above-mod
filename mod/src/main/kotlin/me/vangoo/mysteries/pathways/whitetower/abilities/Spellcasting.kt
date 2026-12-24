@@ -7,6 +7,7 @@ import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.effect.ModParticles
+import me.vangoo.mysteries.pathways.whitetower.arts.Arts
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.particles.ParticleOptions
@@ -84,6 +85,7 @@ class Spellcasting : ActiveAbility(AbilityIdentity.of("whitetower_spellcasting")
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
+        Arts.cast(context)?.let { return it }
         val text = bookInHand(context)
             ?: return AbilityOutcome.failed("У руках немає книги: заклинання треба спершу написати")
         val spell = Incantation.read(text) ?: return AbilityOutcome.failed(
