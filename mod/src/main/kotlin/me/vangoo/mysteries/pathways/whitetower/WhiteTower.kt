@@ -12,14 +12,13 @@ import me.vangoo.mysteries.pathways.whitetower.abilities.CrimeReconstruction
 import me.vangoo.mysteries.pathways.whitetower.abilities.Deduction
 import me.vangoo.mysteries.pathways.whitetower.abilities.EnhancedMind
 import me.vangoo.mysteries.pathways.whitetower.abilities.MirrorCurse
+import me.vangoo.mysteries.pathways.whitetower.abilities.Reading
 import me.vangoo.mysteries.pathways.whitetower.abilities.Spellcasting
 import net.minecraft.network.chat.Component
 
 /**
- * The pathway of the White Tower — knowledge, deduction, light.
- *
- * The first pathway of phase 08 and deliberately the smallest: 2,397 lines in the plugin against
- * Death's 6,735. The routine is worked out on something cheap.
+ * The pathway of the White Tower — knowledge, deduction, light. Being reworked by `docs/pathways/whitetower-rework-plan.md`:
+ * Seq. 9 is new, the rest is still the port. What the pathway knows of other powers is in [Library].
  *
  * **Filled for Seq. 9–5.** The plugin never went higher at all — not one of its twenty-two
  * pathways has a roster for Seq. 4–0. Writing those is a new game, not a port.
@@ -34,12 +33,19 @@ object WhiteTower {
         "Mysticism Magister", "Polymath", "Detective", "Student", "Reader",
     )
 
+    fun install() {
+        Library.install()
+        Keepsakes.install()
+        Unread.install()
+        Insight.install()
+    }
+
     fun create(): Pathway = Pathway(
         name = NAME,
         group = PathwayGroup.GodAlmighty,
         sequenceNames = SEQUENCE_NAMES,
         roster = mapOf(
-            9 to listOf(RitualMagic(), EnhancedMind()),
+            9 to listOf(RitualMagic(), Reading(), EnhancedMind()),
             8 to listOf(Deduction()),
             7 to listOf(
                 CombatProficiency(),

@@ -98,5 +98,27 @@
       { "name": "minecraft:block/amethyst/resonate4", "volume": 0.6, "pitch": 1.6 }
     ],
     "subtitle": "subtitles.mysteries_above.dream_chime"
+  },
+  "page_rustle": {
+    "sounds": [
+      { "name": "minecraft:item/book/open_flip1", "volume": 0.9, "pitch": 1.0 },
+      { "name": "minecraft:item/book/open_flip2", "volume": 0.9, "pitch": 1.0 },
+      { "name": "minecraft:item/book/open_flip3", "volume": 0.9, "pitch": 1.0 }
+    ],
+    "subtitle": "subtitles.mysteries_above.page_rustle"
+  },
+  "piece_click": {
+    "sounds": [
+      { "name": "minecraft:block/copper_bulb/toggle", "volume": 0.5, "pitch": 1.5 },
+      { "name": "minecraft:block/copper_bulb/toggle", "volume": 0.5, "pitch": 1.4 }
+    ],
+    "subtitle": "subtitles.mysteries_above.piece_click"
+  },
+  "brass_toll": {
+    "sounds": [
+      { "name": "minecraft:block/bell/bell_use01", "volume": 0.5, "pitch": 0.55 },
+      { "name": "minecraft:block/bell/bell_use02", "volume": 0.5, "pitch": 0.52 }
+    ],
+    "subtitle": "subtitles.mysteries_above.brass_toll"
   }
 }

@@ -25,6 +25,7 @@ import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.pathways.common.SoulWard
 import me.vangoo.mysteries.pathways.death.Death
 import me.vangoo.mysteries.pathways.death.Retinue
+import me.vangoo.mysteries.pathways.whitetower.Insight
 import me.vangoo.mysteries.pathways.fool.Marionettes
 import me.vangoo.mysteries.pathways.fool.PaperWeaponHits
 import me.vangoo.mysteries.pathways.fool.RecentDamageLedger
@@ -238,6 +239,8 @@ object AbilityServices {
         }
         // A servant has no will: whatever it tries to pick other than its ordered victim is refused.
         if (event is MobTargeting) Retinue.onTargeting(event)
+        // Nor does a frightened beast take whom it runs from for its prey.
+        if (event is MobTargeting) Insight.onTargeting(event)
         events.publish(event)
     }
 

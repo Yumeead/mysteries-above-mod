@@ -24,6 +24,7 @@ import me.vangoo.mysteries.creature.CreatureRegistries
 import me.vangoo.mysteries.creature.Creatures
 import net.minecraft.commands.arguments.IdentifierArgument
 import me.vangoo.mysteries.item.ModItems
+import me.vangoo.mysteries.item.Treatises
 import me.vangoo.mysteries.pathways.ModPathways
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
@@ -79,6 +80,9 @@ object MysteriesCommand {
                     Commands.literal("characteristic").requires(OPERATOR).then(
                         pathwayArgument().then(sequenceArgument().forPlayers(::characteristic)),
                     ),
+                )
+                .then(
+                    Commands.literal("treatise").requires(OPERATOR).then(pathwayArgument().forPlayers(::treatise)),
                 )
                 .then(
                     Commands.literal("mastery").requires(OPERATOR).then(
@@ -281,6 +285,15 @@ object MysteriesCommand {
 
         give(player, ModItems.characteristicOf(pathway.name, sequence.level))
         return done("видано Характеристику: ${pathway.name}, Посл. ${sequence.level}")
+    }
+
+    /** A treatise on the pathway, as one out of a chest: what is in it is chance's. */
+    private fun treatise(context: CommandContext<CommandSourceStack>, player: ServerPlayer): Reply {
+        val pathway = pathwayArgument(context)
+        val book = Treatises.write(pathway, player.random, deep = false) ?: return refused("Про цей шлях ще нічого не написано")
+
+        give(player, Treatises.of(book))
+        return done("видано трактат: ${pathway.name}")
     }
 
     /** Into the inventory, or at the feet when it is full — the item is never lost. */

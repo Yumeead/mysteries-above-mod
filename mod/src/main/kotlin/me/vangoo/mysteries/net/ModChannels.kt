@@ -23,6 +23,8 @@ import me.vangoo.mysteries.net.payload.MiniaturePayload
 import me.vangoo.mysteries.net.payload.ArtPayload
 import me.vangoo.mysteries.net.payload.ScenePayload
 import me.vangoo.mysteries.net.payload.SpellPayload
+import me.vangoo.mysteries.net.payload.TowerChoicePayload
+import me.vangoo.mysteries.net.payload.TowerPayload
 import me.vangoo.mysteries.net.payload.WorkshopPayload
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
@@ -106,6 +108,14 @@ object ModChannels {
     /** A home seen in a dream, as a snow globe over the dreamer's head: Telepathy, to the reader alone. */
     val MINIATURE: ClientboundChannel<MiniaturePayload> =
         clientbound(MiniaturePayload.TYPE, MiniaturePayload.CODEC)
+
+    /** What a mind of the White Tower knows and reads: the shelf, a thing taken apart, remembered chests, all the runes. */
+    val TOWER: ClientboundChannel<TowerPayload> =
+        clientbound(TowerPayload.TYPE, TowerPayload.CODEC)
+
+    /** …and the one thing out of what is read that they mean to use. */
+    val TOWER_CHOICE: ServerboundChannel<TowerChoicePayload> =
+        serverbound(TowerChoicePayload.TYPE, TowerChoicePayload.CODEC)
 
     /** The Master of Mysticism's workshop over a lectern: opened and finished… */
     val WORKSHOP: ClientboundChannel<WorkshopPayload> =

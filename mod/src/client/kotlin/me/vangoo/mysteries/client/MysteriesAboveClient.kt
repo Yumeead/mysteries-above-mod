@@ -39,6 +39,7 @@ import me.vangoo.mysteries.client.hud.BottomHud
 import me.vangoo.mysteries.client.input.ModKeys
 import me.vangoo.mysteries.client.net.receiveOnClient
 import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.TowerPayload
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
@@ -87,6 +88,13 @@ object MysteriesAboveClient : ClientModInitializer {
         ModChannels.DOSSIERS.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientDossiers.accept(payload) }
         ModChannels.RECOLLECTIONS.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientMemory.accept(payload) }
         ModChannels.MINIATURE.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.DreamMiniature.accept(payload) }
+        ModChannels.TOWER.receiveOnClient { payload, _ ->
+            when (payload) {
+                is TowerPayload.Shelf -> me.vangoo.mysteries.client.beyonder.ClientLibrary.accept(payload)
+                is TowerPayload.Runes -> me.vangoo.mysteries.client.render.RuneTablets.accept(payload)
+                else -> me.vangoo.mysteries.client.render.Readings.accept(payload)
+            }
+        }
         ModChannels.WORKSHOP.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.arts.Workshop.accept(payload) }
         ModChannels.ART.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.arts.Shots.accept(payload) }
         ModChannels.SCENE.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.SceneSpike.accept(payload) }
@@ -171,6 +179,7 @@ object MysteriesAboveClient : ClientModInitializer {
             DangerArrows.clear()
             me.vangoo.mysteries.client.beyonder.ClientDossiers.clear()
             me.vangoo.mysteries.client.beyonder.ClientMemory.clear()
+            me.vangoo.mysteries.client.beyonder.ClientLibrary.clear()
             me.vangoo.mysteries.client.render.SkinEyes.clear()
             PuppetSkins.masks.clear()
             WorldEffects.clear()
@@ -186,6 +195,7 @@ object MysteriesAboveClient : ClientModInitializer {
         MarionetteHud.register()
         BottomHud.register()
         me.vangoo.mysteries.client.render.InventorySkin.register()
+        me.vangoo.mysteries.client.render.RuneTablets.register()
         ModKeys.register()
 
         log.info("Mysteries Above: client side is up")

@@ -31,6 +31,11 @@ object ModComponents {
         it.persistent(CharacteristicData.CODEC).networkSynchronized(CharacteristicData.STREAM_CODEC)
     }
 
+    /** What a treatise tells of somebody's pathway (White Tower). */
+    val TREATISE: DataComponentType<TreatiseData> = register("treatise") {
+        it.persistent(TreatiseData.CODEC).networkSynchronized(TreatiseData.STREAM_CODEC)
+    }
+
     /** Which Oath this scroll is the original of (Sun, Seq. 6). */
     val OATH: DataComponentType<UUID> = register("oath") {
         it.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC)

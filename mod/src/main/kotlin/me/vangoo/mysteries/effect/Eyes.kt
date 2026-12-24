@@ -23,6 +23,9 @@ enum class EyeGlow(val texture: String) {
 
     /** Glassy, dull eyes: a mind someone else is in. */
     GLASSY("glassy_eyes"),
+
+    /** A thin rim of matt brass round the pupil: a mind of the White Tower is reading. */
+    TOWER("tower_eyes"),
 }
 
 /**

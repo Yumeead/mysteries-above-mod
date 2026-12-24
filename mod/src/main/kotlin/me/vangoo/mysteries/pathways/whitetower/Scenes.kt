@@ -139,6 +139,9 @@ object Scenes {
     private val setting = ArrayList<Triple<ServerPlayer, BlockPos, BlockItem>>()
     private var clock: () -> Long = { 0 }
 
+    /** The block [player] last used: what a menu open now stands on. */
+    fun touchedBy(player: ServerPlayer): BlockPos? = touched[player.uuid]
+
     fun install(tick: () -> Long) {
         clock = tick
         ServerEntityEvents.ENTITY_LOAD.register { entity, _ -> if (entity is LivingEntity && entity !is ServerPlayer && worthWatching(entity)) watched += entity }

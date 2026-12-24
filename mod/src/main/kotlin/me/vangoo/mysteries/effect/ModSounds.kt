@@ -59,6 +59,15 @@ object ModSounds {
     /** The Scribe's quill running over paper: a pattern taken down. */
     val QUILL: SoundEvent = event("quill")
 
+    /** A page turned by nobody: something unread is near, something new is known (White Tower). */
+    val PAGE_RUSTLE: SoundEvent = event("page_rustle")
+
+    /** A piece of a thing taken apart coming loose or sitting back: dry and small. */
+    val PIECE_CLICK: SoundEvent = event("piece_click")
+
+    /** Low brass: a conclusion. */
+    val BRASS_TOLL: SoundEvent = event("brass_toll")
+
     /** The Spirit World itself: a low endless swell that goes quiet as something there begins to look back. */
     val SPIRIT_SEA: SoundEvent = event("spirit_sea")
 

@@ -57,3 +57,10 @@ accessible	method	net/minecraft/world/entity/projectile/arrow/AbstractArrow	getP
 accessible	field	net/minecraft/client/renderer/rendertype/RenderType	state	Lnet/minecraft/client/renderer/rendertype/RenderSetup;
 accessible	field	net/minecraft/client/renderer/rendertype/RenderSetup	textures	Ljava/util/Map;
 accessible	class	net/minecraft/client/renderer/rendertype/RenderSetup$TextureBinding
+
+# White Tower, Seq. 9 (Reader) — an enchanting table hints at one enchantment of each offer; the Reader reads them all. The
+# list is made afresh from the menu's own seed, so asking for it changes nothing; the method is private.
+accessible	method	net/minecraft/world/inventory/EnchantmentMenu	getEnchantmentList	(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/ItemStack;II)Ljava/util/List;
+
+# White Tower, Seq. 9 (Reader) — what a creature is afraid of is written in its own goals, and only there.
+accessible	field	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	avoidClass	Ljava/lang/Class;

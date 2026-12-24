@@ -52,6 +52,9 @@ object ModItems {
         Item(properties.stacksTo(1).rarity(Rarity.EPIC).fireResistant())
     }
 
+    /** A book of somebody's pathway: which one and what is in it is said by [ModComponents.TREATISE]. */
+    val TREATISE: Item = register("treatise") { properties -> TreatiseItem(properties.stacksTo(1).rarity(Rarity.UNCOMMON)) }
+
     /** Forces the class to initialise before the registries close. */
     fun register() = Unit
 
