@@ -38,6 +38,9 @@ paths:
 | світло, якого не з'їдає імла й не ріже глибина | `SpiritVisions.GLOW` (під паком — програма `BASIC`) |
 | поява й розпад тіла шматками текстури | `RenderTypes.entityCutoutDissolve(текстура, маска)`, зразок — `MindDragon` |
 | небо виміру | власний прохід по відкритому небу, зразок — `SpiritSky`; сяйво на всі боки — `SpiritSea` |
+| річ, блок чи знак сили, розкладені на шматки або цілі | `Dismantle` (`draw`, `whole`, `sign`), фігура читання — `Readings` |
+| річ чи обрис крізь стіни | `Mesh.submit` або `Dismantle.whole(matter = RenderTypes::textSeeThrough)`, зразок — `Readings.chest` |
+| маленька гіпсова істота | `Casts.put` від `type.create(LOAD)`; дати їй `id = -1`, інакше 26.2 падає на `extractEntity` |
 | копія кадру чи глибини | `FrameCopy`, `SceneDepth` |
 | звук | `ModSounds` + `sounds.json`; своя подія навіть на ванільному `.ogg`: свій мікс і субтитр |
 
