@@ -186,6 +186,8 @@ object WornPuppets {
      */
     fun eject(owner: ServerPlayer, reason: Component? = null) {
         val possession = possessions.remove(owner.uuid) ?: return
+        // Out in the very tick it broke: the mark must not wait for the next possession.
+        broken -= owner.uuid
         val puppet = possession.puppet
         val vessel = possession.vessel
 

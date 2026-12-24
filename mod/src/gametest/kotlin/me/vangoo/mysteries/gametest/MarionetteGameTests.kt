@@ -5,6 +5,7 @@ import me.vangoo.mysteries.entity.MarionetteEntity.Order
 import me.vangoo.mysteries.entity.ModEntities
 import me.vangoo.mysteries.pathways.fool.Marionettes
 import me.vangoo.mysteries.pathways.fool.PuppetErrands
+import me.vangoo.mysteries.pathways.fool.WornPuppets
 import net.fabricmc.fabric.api.gametest.v1.GameTest
 import net.minecraft.core.BlockPos
 import net.minecraft.gametest.framework.GameTestHelper
@@ -136,6 +137,26 @@ class MarionetteGameTests {
         helper.succeedWhen {
             helper.expect(pig.lastHurtByMob === puppet, "стріли не влучили: у руці ${puppet.mainHandItem}, стріл ${puppet.capture?.inventory?.get(2)?.count}")
             helper.expect(puppet.distanceTo(pig) > 6f, "маріонетка підійшла, а не стріляла")
+        }
+    }
+
+    @GameTest(maxTicks = 60, skyAccess = true, padding = PADDING)
+    fun aPuppetBrokenAsItsOwnerLeavesItDoesNotSpoilTheNextPossession(helper: GameTestHelper) {
+        helper.floor()
+        val owner = helper.player(1, 1)
+        val pig = helper.mob(EntityTypes.PIG, 4, 4)
+        Marionettes.seize(owner, pig)
+        WornPuppets.possess(owner, pig)
+        // The puppet's last hit point goes, and in that same tick its owner is out of it: what quitting the game does.
+        owner.kill(helper.level)
+        helper.expect(owner.isAlive, "водій загинув замість маріонетки")
+        WornPuppets.eject(owner)
+        WornPuppets.possess(owner, pig)
+        helper.runAtTickTime(10) {
+            helper.expect(WornPuppets.isPossessing(owner.uuid), "наступне вселення обірвалось само")
+            helper.expect(pig.isAlive, "маріонетку вбито старою поломкою")
+            WornPuppets.eject(owner)
+            helper.succeed()
         }
     }
 
