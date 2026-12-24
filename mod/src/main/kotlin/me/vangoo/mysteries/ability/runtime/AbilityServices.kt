@@ -118,6 +118,7 @@ object AbilityServices {
 
     fun bootstrap() {
         ServerLifecycleEvents.SERVER_STARTING.register { server = it }
+        ServerLifecycleEvents.SERVER_STOPPING.register { windDown() }
         ServerLifecycleEvents.SERVER_STOPPED.register { reset() }
 
         // Game → the mod's events. The hook search order and the mixins — see `GameEventBridge`.
@@ -242,6 +243,18 @@ object AbilityServices {
         messaging.tell(theft.victimId, Component.literal("Ваша сила більше не в чужих руках, але ще не ваша"))
     }
 
+    /**
+     * Sessions end while there is still a world to end in, before it is saved. They put blocks and lights back, and in a
+     * closed world asking for a chunk waits for ever: the server used to hang on its way out.
+     *
+     * One farewell tick follows. Cancellation only takes a session out of its wait — unwinding the stack to its `finally`
+     * is dispatched into the queue, and without this tick the cleanup simply would not happen.
+     */
+    private fun windDown() {
+        scheduling.shutdown()
+        scheduler.advance()
+    }
+
     private fun reset() {
         GameEventBridge.reset()
         EvidenceLog.reset()
@@ -254,10 +267,6 @@ object AbilityServices {
         SoulWard.reset()
         events.clear()
         scheduling.shutdown()
-        // One farewell tick. Cancellation only takes a session out of its wait — unwinding the
-        // stack to its `finally` is dispatched into the queue, and without this tick the cleanup
-        // simply would not happen: this world will have no next tick.
-        scheduler.advance()
         scheduler.cancelAll()
         beyonders.online.map { it.playerId }.forEach { id ->
             cooldowns.forget(id)
