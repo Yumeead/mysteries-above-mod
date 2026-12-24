@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.schedule
 
+import me.vangoo.mysteries.ability.Potency
 import java.util.PriorityQueue
 import java.util.concurrent.ConcurrentLinkedQueue
 
@@ -72,12 +73,12 @@ class TickScheduler(private val onError: (String, Throwable) -> Unit = { _, _ ->
 
     /** Run as soon as possible: this very tick, if it is still draining the queue. */
     fun submit(block: () -> Unit): TaskHandle =
-        Entry(block, tick, periodTicks = 0).also { immediate += it }
+        Entry(Potency.carry(block), tick, periodTicks = 0).also { immediate += it }
 
     /** Once, after [delayTicks] ticks. Zero or less — this very tick. */
     fun after(delayTicks: Int, block: () -> Unit): TaskHandle {
         if (delayTicks <= 0) return submit(block)
-        val entry = Entry(block, tick + delayTicks, periodTicks = 0)
+        val entry = Entry(Potency.carry(block), tick + delayTicks, periodTicks = 0)
         synchronized(lock) { timed += entry }
         return entry
     }
@@ -85,7 +86,7 @@ class TickScheduler(private val onError: (String, Throwable) -> Unit = { _, _ ->
     /** Once every [periodTicks] ticks, the first time after [delayTicks]. */
     fun every(periodTicks: Int, delayTicks: Int = periodTicks, block: () -> Unit): TaskHandle {
         require(periodTicks > 0) { "Період повтору мусить бути додатним: $periodTicks" }
-        val entry = Entry(block, tick + maxOf(0, delayTicks), periodTicks)
+        val entry = Entry(Potency.carry(block), tick + maxOf(0, delayTicks), periodTicks)
         synchronized(lock) { timed += entry }
         return entry
     }

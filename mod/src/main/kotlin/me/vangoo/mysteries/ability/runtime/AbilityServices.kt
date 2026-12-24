@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component
 import me.vangoo.mysteries.event.AbilityCast
 import me.vangoo.mysteries.event.Commotion
 import me.vangoo.mysteries.event.EvidenceLog
+import me.vangoo.mysteries.ability.Potency
 import me.vangoo.mysteries.event.GameEvent
 import me.vangoo.mysteries.event.GameEventBridge
 import me.vangoo.mysteries.event.IncomingDamage
@@ -127,6 +128,7 @@ object AbilityServices {
         // Traces of what people do: the Cryptologist reads them, and a Beyonder's own work is
         // one of the kinds, so the record is fed from the same sink as the bus.
         EvidenceLog.install { scheduler.tick }
+        Potency.install()
 
         // One mod tick: the scheduler first (sessions wake up), then the passives' tick.
         // The order is exactly this so that a passive sees the world after the sessions changed it.
