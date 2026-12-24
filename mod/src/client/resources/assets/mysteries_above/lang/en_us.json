@@ -465,5 +465,17 @@
   "reading.mysteries_above.infested": "a silverfish inside",
   "subtitles.mysteries_above.page_rustle": "A page rustles",
   "subtitles.mysteries_above.piece_click": "A piece clicks",
-  "subtitles.mysteries_above.brass_toll": "Brass tolls"
+  "subtitles.mysteries_above.brass_toll": "Brass tolls",
+  "subtitles.mysteries_above.rite_wall": "A wall of spirituality closes",
+  "subtitles.mysteries_above.rite_wick": "A wick catches",
+  "subtitles.mysteries_above.rite_snuff": "A candle goes out",
+  "subtitles.mysteries_above.rite_prayer": "An offering burns",
+  "subtitles.mysteries_above.rite_answer": "Someone answers",
+  "subtitles.mysteries_above.rite_night": "The night answers",
+  "subtitles.mysteries_above.rite_storm": "The storm answers",
+  "subtitles.mysteries_above.rite_mist": "The mist answers",
+  "subtitles.mysteries_above.rite_fall": "The wall falls",
+  "subtitles.mysteries_above.rite_tear": "A rite is torn",
+  "subtitles.mysteries_above.rite_luck": "Luck brushes past",
+  "subtitles.mysteries_above.charm_break": "A charm cracks"
 }

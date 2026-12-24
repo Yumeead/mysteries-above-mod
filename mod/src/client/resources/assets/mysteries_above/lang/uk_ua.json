@@ -465,5 +465,17 @@
   "reading.mysteries_above.infested": "лусківниця всередині",
   "subtitles.mysteries_above.page_rustle": "Шелестить сторінка",
   "subtitles.mysteries_above.piece_click": "Клацає деталь",
-  "subtitles.mysteries_above.brass_toll": "Глухо дзвенить латунь"
+  "subtitles.mysteries_above.brass_toll": "Глухо дзвенить латунь",
+  "subtitles.mysteries_above.rite_wall": "Стіна духовності змикається",
+  "subtitles.mysteries_above.rite_wick": "Займається ґніт",
+  "subtitles.mysteries_above.rite_snuff": "Гасне свічка",
+  "subtitles.mysteries_above.rite_prayer": "Горить приношення",
+  "subtitles.mysteries_above.rite_answer": "Хтось відповідає",
+  "subtitles.mysteries_above.rite_night": "Відповідає ніч",
+  "subtitles.mysteries_above.rite_storm": "Відповідає буря",
+  "subtitles.mysteries_above.rite_mist": "Відповідає туман",
+  "subtitles.mysteries_above.rite_fall": "Стіна спадає",
+  "subtitles.mysteries_above.rite_tear": "Обряд обірвано",
+  "subtitles.mysteries_above.rite_luck": "Удача минає поруч",
+  "subtitles.mysteries_above.charm_break": "Тріскає оберіг"
 }
