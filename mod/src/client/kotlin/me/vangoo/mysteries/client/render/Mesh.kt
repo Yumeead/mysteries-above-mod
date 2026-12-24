@@ -75,8 +75,8 @@ internal class Mesh {
         return this
     }
 
-    /** [white] 0 → 1 washes it out; [tint] colours it; [alpha] is for materials that read it, the dissolving ones too. */
-    fun submit(poses: PoseStack, collector: OrderedSubmitNodeCollector, type: RenderType, light: Int, tint: Int = 0xFFFFFF, alpha: Float = 1f, white: Float = 0f) {
+    /** [only]: the faces whose first corner it says yes to. [white] 0 → 1 washes it out; [tint] colours it; [alpha] is for materials that read it, the dissolving ones too. */
+    fun submit(poses: PoseStack, collector: OrderedSubmitNodeCollector, type: RenderType, light: Int, tint: Int = 0xFFFFFF, alpha: Float = 1f, white: Float = 0f, only: ((Vector3f) -> Boolean)? = null) {
         if (quads.isEmpty() || alpha <= 0.004f) return
         val overlay = if (white <= 0f) OverlayTexture.NO_OVERLAY else OverlayTexture.pack(OverlayTexture.u(white), OverlayTexture.v(false))
         val a = (alpha.coerceIn(0f, 1f) * 255).toInt()
@@ -84,6 +84,7 @@ internal class Mesh {
             val p = Vector3f()
             val n = Vector3f()
             for (quad in quads) {
+                if (only != null && !only(quad.p[0])) continue
                 val color = ARGB.color(a, ARGB.multiply(quad.rgb or OPAQUE, tint or OPAQUE))
                 pose.transformNormal(quad.n, n).normalize()
                 for (k in 0..3) {

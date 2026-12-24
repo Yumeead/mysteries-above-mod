@@ -60,9 +60,12 @@ internal object Dismantle {
 
     /**
      * The whole thing at the pose's origin at [age] of [hang] ticks on show. [near] is the piece looked at, drawn towards
-     * the viewer, who stands along +z.
+     * the viewer, who stands along +z. [upon] is called for every piece with the poses at its middle, upright.
      */
-    fun draw(poses: PoseStack, collector: OrderedSubmitNodeCollector, thing: Parted, light: Int, age: Float, hang: Float, near: (Int) -> Float = { 0f }) {
+    fun draw(
+        poses: PoseStack, collector: OrderedSubmitNodeCollector, thing: Parted, light: Int, age: Float, hang: Float,
+        near: (Int) -> Float = { 0f }, upon: ((Int) -> Unit)? = null,
+    ) {
         val n = thing.pieces.size
         val white = if (age < PALE) smooth(age / PALE) * 0.55f else 0.55f * (1 - smooth((age - PALE - 4) / 10f)) + 0.35f * smooth((age - hang + 2) / 4f) * (1 - smooth((age - hang - 6) / 8f))
         val opened = smooth((age - PALE) / 14f) * (1 - smooth((age - hang) / 12f))
@@ -84,9 +87,28 @@ internal object Dismantle {
             poses.scale(grown, grown, grown)
             poses.translate(-m.x, -m.y, -m.z)
             for ((skin, mesh) in piece.skins) mesh.submit(poses, collector, RenderTypes.entityCutout(skin), light, white = white)
+            if (upon != null) {
+                poses.translate(m.x, m.y, m.z)
+                poses.mulPose(Axis.ZP.rotationDegrees(-thing.lean * opened))
+                upon(i)
+            }
             poses.popPose()
         }
         poses.popPose()
+    }
+
+    /** The thing in one piece, washed out by [white]; [brass] 0 → 1 has risen over it from below, pixel by pixel. */
+    fun whole(
+        poses: PoseStack, collector: OrderedSubmitNodeCollector, thing: Parted, light: Int, white: Float, brass: Float = 0f,
+        tint: Int = 0xFFFFFF, alpha: Float = 1f, matter: (Identifier) -> RenderType = RenderTypes::entityCutout,
+    ) {
+        val line = brass * 1.3f - 0.65f
+        // A ragged edge: every column of pixels is a little ahead of the next or behind it.
+        val covered = { p: Vector3f -> p.y + (((p.x * 16).toInt() * 5 + (p.z * 16).toInt() * 3) and 3) * 0.045f - 0.07f < line }
+        for (piece in thing.pieces) for ((skin, mesh) in piece.skins) {
+            if (brass < 1f) mesh.submit(poses, collector, matter(skin), light, tint, alpha, white, if (brass <= 0f) null else ({ !covered(it) }))
+            if (brass > 0f) mesh.submit(poses, collector, matter(Plaster.BRASS), light, tint, alpha, only = if (brass >= 1f) null else covered)
+        }
     }
 
     /** The pieces thrown about: [set] of each, 0 → 1, is how far it has been turned into its place. */
