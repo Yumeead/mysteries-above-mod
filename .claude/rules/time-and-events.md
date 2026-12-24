@@ -46,6 +46,7 @@ context.session {                       // key: player + this ability
 - `AbilityCast` публікує `AbilityExecutor` після касту, що не повернув `Failed`. Прийом істоти з полем `power` — `CreatureCast`.
 - Є ще `ProjectileLaunched`, `ProhibitionViolated`; весь список — `mysteries/event`.
 - `AbilityServices`: поля, що посилаються одне на одне, мають явні типи, інакше рекурсія виведення.
+- ⚠ Тривалі сили кінчаються на `SERVER_STOPPING` (`AbilityServices.windDown`), а не на `SERVER_STOPPED`: у закритому світі `getBlockState` чекає чанк вічно, і сервер не виходить.
 
 ## Міксини
 

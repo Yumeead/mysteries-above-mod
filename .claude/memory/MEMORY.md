@@ -1,4 +1,4 @@
 - [Перевірка у грі на двох клієнтах](in-game-verification-with-two-clients.md) — the user judges by playing; give a checklist, defer what dev cannot show
 - [Resumed session: re-read files first](resumed-session-reread-files-first.md) — an interrupted session may have changed files since your earlier Read
 - [Visionary rework](visionary-rework-plan.md) — merged into main 22.12.2026; with the reading shown on the body; full two-client play still to do
-- [Door rework](door-rework-plan.md) — plan approved 22.12.2026 (all of §10); on `spike/door-phase0` (not merged): phases 0-5 built, 0-4 played; phase 5 (Spirit World, 23.12.2026) and the reworked Two Faces not played yet
+- [Door rework](door-rework-plan.md) — plan approved 22.12.2026 (all of §10); merged into main 24.12.2026: phases 0-7 built, 0-4 played; the reworked phase 5, phases 6 and 7, the reworked Two Faces and the weaker copies of Record not played yet

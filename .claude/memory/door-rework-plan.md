@@ -1,6 +1,6 @@
 ---
 name: door-rework-plan
-description: "Door rework (Seq. 9-5 and the Spirit World): plan written and approved 22.12.2026; phases 0-5 built; phase 5 (Spirit World) 23.12.2026 not played yet; phase 4 (Seq. 6) built 23.12.2026; phases 2 and 3 played on two clients 23.12.2026; phase 4 too; the reworked Two Faces not confirmed"
+description: "Door rework (Seq. 9-5 and the Spirit World): plan written and approved 22.12.2026; phases 0-7 built; phases 5 (rework), 6 (Seq. 5) and 7 (creatures, 24.12.2026) not played yet; phase 4 (Seq. 6) built 23.12.2026; phases 2 and 3 played on two clients 23.12.2026; phase 4 too; the reworked Two Faces not confirmed"
 metadata:
   node_type: memory
   type: project
@@ -28,7 +28,13 @@ Astrologer has met (built the same day, not played yet). Phase 4 (Seq. 6, patter
 Phase 5 (the Spirit World: sea, bearings, island, Eye, jellyfish, castle) was asked for and built on 23.12.2026, checked by frames, vanilla and
 Iris. The user played it the same day and asked for: no skulls on the jellyfish, no figures at the edge of the eye (deleted), a voxel Reinette by
 Blockbench's guide, castles off the villages, fast flight without lag, a longer stay. All reworked the same day (table in the plan's journal);
-the rework is not played yet and nothing of phase 5 is committed. Phase 6 only when asked.
+the rework is committed and not played yet.
+Phase 6 (Seq. 5: three steps, chase, doors to a lodestone, the glass under a Prohibition, the Invisible Hand) was asked for and built on 23.12.2026,
+checked by frames, vanilla and Iris; not played.
+Phase 7 (the tricks in creatures' hands, Vulkan, two icons) was asked for and built on 24.12.2026; not played. The branch was merged into main the same day at the user's request.
+The same day the copies of Record were made to follow the wiki: as strong as whoever showed the power, hard powers always weaker. The user was told that Wind Flight
+grows dearer with the Sequence though its comment says cheaper, and chose to leave it for now. The phase closes only when the
+user has played it and agreed.
 Making the peephole a wheel mode instead of a crouch was offered and not taken up. What was decided on the way is in the plan's «Журнал».
 
 The user rejected the first Spirit World look (pixel squares, sharp-edged sheets) the same day: it must be rendered like the Mind World's

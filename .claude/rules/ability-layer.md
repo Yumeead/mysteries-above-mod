@@ -23,6 +23,7 @@ paths:
 - Сила, що гасне сама, — `ActiveAbility` + сесія, не тогл: тогл зсередини не вимкнути.
 - Тривала сила бере `spiritualityCost = 0` і платить `periodicCost`: інакше вимкнення коштувало б грошей.
 - Ціна росте вже в касті — `payUpkeep` за надлишок, бо `authorize` читає найдешевшу форму.
+- ⚠ Послідовність для сили — `context.sequence`, узята **до** сесії, а не `beyonder?.sequence` у ній: на сторінці Писаря вони різні.
 - Тогл може бути щитом: `Beyonders.isToggled(id, ability)`.
 - Код мода поза здібністю бере ті самі сервіси з `AbilityServices`. `player.sendSystemMessage` прямо — лише в `ServerMessaging`.
 
