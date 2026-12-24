@@ -36,6 +36,11 @@ object ModComponents {
         it.persistent(TreatiseData.CODEC).networkSynchronized(TreatiseData.STREAM_CODEC)
     }
 
+    /** Whose power is caught in this charm: the id of a realm of rites. */
+    val CHARM: DataComponentType<String> = register("charm") {
+        it.persistent(com.mojang.serialization.Codec.STRING).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8)
+    }
+
     /** Which Oath this scroll is the original of (Sun, Seq. 6). */
     val OATH: DataComponentType<UUID> = register("oath") {
         it.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC)

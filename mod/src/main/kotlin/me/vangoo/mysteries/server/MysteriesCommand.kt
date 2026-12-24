@@ -1,5 +1,7 @@
 package me.vangoo.mysteries.server
 
+import me.vangoo.domain.rituals.RiteDomain
+import me.vangoo.mysteries.item.Charms
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.builder.ArgumentBuilder
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
@@ -83,6 +85,13 @@ object MysteriesCommand {
                 )
                 .then(
                     Commands.literal("treatise").requires(OPERATOR).then(pathwayArgument().forPlayers(::treatise)),
+                )
+                .then(
+                    Commands.literal("charm").requires(OPERATOR).then(
+                        Commands.argument("domain", StringArgumentType.word())
+                            .suggests { _, into -> RiteDomain.entries.forEach { into.suggest(it.id) }; into.buildFuture() }
+                            .forPlayers(::charm),
+                    ),
                 )
                 .then(
                     Commands.literal("mastery").requires(OPERATOR).then(
@@ -294,6 +303,13 @@ object MysteriesCommand {
 
         give(player, Treatises.of(book))
         return done("видано трактат: ${pathway.name}")
+    }
+
+    /** Three charms of a realm, as a rite would give them. */
+    private fun charm(context: CommandContext<CommandSourceStack>, player: ServerPlayer): Reply {
+        val domain = RiteDomain.byId(StringArgumentType.getString(context, "domain")) ?: return refused("Такої царини немає")
+        give(player, Charms.of(domain, 3))
+        return done("видано обереги: ${domain.id}")
     }
 
     /** Into the inventory, or at the feet when it is full — the item is never lost. */

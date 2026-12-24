@@ -21,6 +21,7 @@ import me.vangoo.mysteries.net.payload.ThreadSightPayload
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import me.vangoo.mysteries.net.payload.MiniaturePayload
 import me.vangoo.mysteries.net.payload.ArtPayload
+import me.vangoo.mysteries.net.payload.RitePayload
 import me.vangoo.mysteries.net.payload.ScenePayload
 import me.vangoo.mysteries.net.payload.SpellPayload
 import me.vangoo.mysteries.net.payload.TowerChoicePayload
@@ -116,6 +117,10 @@ object ModChannels {
     /** …and the one thing out of what is read that they mean to use. */
     val TOWER_CHOICE: ServerboundChannel<TowerChoicePayload> =
         serverbound(TowerChoicePayload.TYPE, TowerChoicePayload.CODEC)
+
+    /** A rite as everybody near sees it, and what answers it. */
+    val RITE: ClientboundChannel<RitePayload> =
+        clientbound(RitePayload.TYPE, RitePayload.CODEC)
 
     /** The Master of Mysticism's workshop over a lectern: opened and finished… */
     val WORKSHOP: ClientboundChannel<WorkshopPayload> =

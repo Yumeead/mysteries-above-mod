@@ -55,6 +55,9 @@ object ModItems {
     /** A book of somebody's pathway: which one and what is in it is said by [ModComponents.TREATISE]. */
     val TREATISE: Item = register("treatise") { properties -> TreatiseItem(properties.stacksTo(1).rarity(Rarity.UNCOMMON)) }
 
+    /** A drop of a realm's power in a slip of metal: which realm is said by [ModComponents.CHARM]. */
+    val CHARM: Item = register("charm") { properties -> CharmItem(properties.stacksTo(16).rarity(Rarity.UNCOMMON)) }
+
     /** Forces the class to initialise before the registries close. */
     fun register() = Unit
 

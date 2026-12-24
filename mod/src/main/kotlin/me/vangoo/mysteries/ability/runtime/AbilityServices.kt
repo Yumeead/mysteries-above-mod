@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.ability.runtime
 
+import me.vangoo.mysteries.item.Charms
 import me.vangoo.mysteries.pathways.door.Patterns
 import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.ability.AbilityExecutor
@@ -241,6 +242,7 @@ object AbilityServices {
         if (event is MobTargeting) Retinue.onTargeting(event)
         // Nor does a frightened beast take whom it runs from for its prey.
         if (event is MobTargeting) Insight.onTargeting(event)
+        Charms.onEvent(event)
         events.publish(event)
     }
 
@@ -273,6 +275,7 @@ object AbilityServices {
         EvidenceLog.reset()
         Scenes.reset()
         Arts.reset()
+        Charms.reset()
         Passages.reset()
         Patterns.reset()
         RecentDamageLedger.reset()

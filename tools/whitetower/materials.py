@@ -95,6 +95,7 @@ def frost(side=16):
     return img
 
 
-for name, img in (("plaster", plaster()), ("brass", brass()), ("shards", shards()), ("grain", grain()), ("frost", frost())):
-    img.save(os.path.join(OUT, name + ".png"))
-    print(name, img.size)
+if __name__ == "__main__":
+    for name, img in (("plaster", plaster()), ("brass", brass()), ("shards", shards()), ("grain", grain()), ("frost", frost())):
+        img.save(os.path.join(OUT, name + ".png"))
+        print(name, img.size)
