@@ -13,6 +13,10 @@
       },
       {
         "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TowerRiteGameTests"
+      },
+      {
+        "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.TowerSpikeGameTests"
       },
       {
@@ -88,6 +92,10 @@
       {
         "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.TowerReaderClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TowerRiteClientGameTest"
       },
       {
         "adapter": "kotlin",
