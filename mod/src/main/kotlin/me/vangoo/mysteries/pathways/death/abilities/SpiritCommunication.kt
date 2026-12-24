@@ -125,8 +125,9 @@ class SpiritCommunication : ActiveAbility(AbilityIdentity.of("death_spirit_commu
     private fun lead(context: CastContext, list: MutableList<Bound>) {
         val ownerId = context.caster.uuid
         val scheduling = context.scheduling
-        val beyonders = context.beyonders
         val messaging = context.messaging
+
+        val sequence = context.sequence
 
         // Every blow of the owner is an order: the spirit already holding that victim keeps holding
         // it longer, otherwise the first free spirit takes it.
@@ -134,7 +135,6 @@ class SpiritCommunication : ActiveAbility(AbilityIdentity.of("death_spirit_commu
             if (damage.attacker?.uuid != ownerId) return@on
             val victim = damage.victim
             if (victim.uuid == ownerId || list.any { it.vex === victim }) return@on
-            val sequence = beyonders.of(ownerId)?.sequence ?: return@on
             val until = scheduling.tick + GravediggerLore.graspSeconds(sequence) * TICKS_PER_SECOND
             list.firstOrNull { it.victimId == victim.uuid }?.let { it.until = until; return@on }
             val free = list.firstOrNull { it.victimId == null || it.until <= scheduling.tick } ?: return@on

@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.fool.abilities
 
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 import me.vangoo.domain.valueobjects.AbilityIdentity
@@ -62,7 +63,8 @@ class Shapeshifting : ActiveAbility(AbilityIdentity.of("fool_shapeshifting")) {
     /** Nothing up front: the whole price is the upkeep, so taking the mask off is always free. */
     override val spiritualityCost: Int = 0
 
-    override fun periodicCost(sequence: Sequence): Int = COST_PER_SECOND
+    /** Off a page it is held with more effort, and so for less time. */
+    override fun periodicCost(sequence: Sequence): Int = (COST_PER_SECOND / share(sequence, LEARNT)).roundToInt()
 
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
@@ -70,7 +72,7 @@ class Shapeshifting : ActiveAbility(AbilityIdentity.of("fool_shapeshifting")) {
         "Носите обличчя будь-кого, кого бачили: інші бачать чуже ім'я та скін.\n" +
             "▪ Погляд на гравця (до ${RANGE.toInt()} бл.) знімає його обличчя одразу; без цілі відкриває галерею побачених облич\n" +
             "▪ Без обмеження часу; шкода личину не знімає, у повідомленнях гри теж чуже ім'я\n" +
-            "▪ Витрата $COST_PER_SECOND духовності/с; повторний каст знімає личину",
+            "▪ Витрата ${periodicCost(sequence)} духовності/с; повторний каст знімає личину",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
@@ -170,6 +172,7 @@ class Shapeshifting : ActiveAbility(AbilityIdentity.of("fool_shapeshifting")) {
     }
 
     private companion object {
+        const val LEARNT = 6
         const val COST_PER_SECOND = 20
         const val COOLDOWN_SECONDS = 10
         const val RANGE = 16.0

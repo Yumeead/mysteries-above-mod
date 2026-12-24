@@ -109,6 +109,7 @@ class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
         val level = context.level
         val flame = Vec3.atBottomCenterOf(candle).add(0.0, FLAME_HEIGHT, 0.0)
 
+        val sequence = context.sequence
         context.session {
             try {
                 // The flame sways and grows; whoever watches it long enough is taken by it.
@@ -125,7 +126,6 @@ class Telepathy : ActiveAbility(AbilityIdentity.of("visionary_telepathy")) {
                     if (target !is ServerPlayer || watches(target, flame)) watched += STEP_TICKS
                 }
                 val caster = owner ?: return@session
-                val sequence = beyonder?.sequence ?: return@session
                 ticket.complete()
                 if (!caster.isCreative) caster.inventory.clearOrCountMatchingItems({ it.`is`(Items.GLOWSTONE_DUST) }, 1, caster.inventory)
                 Restraints.hold(target, CONSENT_TICKS + DREAM_TICKS)

@@ -96,11 +96,11 @@ class BattleHypnotism : ActiveAbility(AbilityIdentity.of("visionary_battle_hypno
         val events = context.events
         val level = context.level
 
+        val sequence = context.sequence
         context.session {
             try {
                 val watch = windup(WINDUP_TICKS, listOf(target))?.single() ?: return@session
                 val owner = owner ?: return@session
-                val sequence = beyonder?.sequence ?: return@session
                 ticket.complete()
                 mindRipple(level, owner, target)
                 waitTicks(Mind.RIPPLE_TICKS)
@@ -213,7 +213,7 @@ class BattleHypnotism : ActiveAbility(AbilityIdentity.of("visionary_battle_hypno
         awoken.values.removeIf { server.tickCount - it >= IMMUNE_TICKS }
     }
 
-    private fun trance(sequence: Sequence): Int = (BASE_SECONDS + (SEQUENCE - sequence.level)).coerceIn(BASE_SECONDS, MAX_SECONDS) * TICKS_PER_SECOND
+    private fun trance(sequence: Sequence): Int = (BASE_SECONDS + (SEQUENCE - sequence.level)).coerceIn(BASE_SECONDS, MAX_SECONDS).let { (it * share(sequence, SEQUENCE)).roundToInt() } * TICKS_PER_SECOND
 
     private companion object {
         const val AVOID = "avoid"

@@ -39,14 +39,17 @@ class ThunderVoice : ActiveAbility(AbilityIdentity.of("tyrant_thunder_voice")) {
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ваш голос летить блискавкою крізь будь-які перепони й на будь-якій відстані.\n" +
+        (if (share(sequence, LEARNT) < 1.0) "Ваш голос летить блискавкою крізь будь-які перепони, але меж світу не переходить.\n"
+        else "Ваш голос летить блискавкою крізь будь-які перепони й на будь-якій відстані.\n") +
             "▪ Напишіть послання й оберіть адресата\n" +
             "▪ Гуркіт чують усі поруч, слова лише адресат",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
         val caster = context.caster
-        val targets = context.level.server.playerList.players.filter { it.uuid != caster.uuid }
+        // Off a page the voice is not strong enough to leave the world it was raised in.
+        val here = share(context.sequence, LEARNT) < 1.0
+        val targets = context.level.server.playerList.players.filter { it.uuid != caster.uuid && (!here || it.level() === context.level) }
         if (targets.isEmpty()) {
             return AbilityOutcome.failed("Нікого кликати, ви самі в цьому світі")
         }
@@ -66,6 +69,10 @@ class ThunderVoice : ActiveAbility(AbilityIdentity.of("tyrant_thunder_voice")) {
             val target = server.playerList.getPlayer(targetIds[index])
             if (target == null) {
                 messaging.tell(casterId, Component.literal("${names[index].string} більше не в мережі"))
+                return@offer
+            }
+            if (here && target.level() !== speaker.level()) {
+                messaging.tell(casterId, Component.literal("${names[index].string} уже в іншому світі, голос туди не сягає"))
                 return@offer
             }
 
@@ -101,6 +108,7 @@ class ThunderVoice : ActiveAbility(AbilityIdentity.of("tyrant_thunder_voice")) {
     }
 
     private companion object {
+        const val LEARNT = 5
         const val COOLDOWN_SECONDS = 30
         const val RISE_TICKS = 24
     }

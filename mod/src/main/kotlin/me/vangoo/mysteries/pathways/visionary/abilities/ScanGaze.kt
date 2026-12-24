@@ -77,6 +77,7 @@ class ScanGaze : ActiveAbility(AbilityIdentity.of("visionary_scan_gaze")) {
         val targetId = target.uuid
         mindLens(context.caster, Mind.Lens.FOCUS, HOLD_TICKS + LENS_AFTER_TICKS, target)
 
+        val sequence = context.sequence
         context.session {
             // The gaze is held a second; looking away breaks it, and the reading was never paid for.
             repeat(HOLD_TICKS / HOLD_CHECK) {
@@ -89,7 +90,6 @@ class ScanGaze : ActiveAbility(AbilityIdentity.of("visionary_scan_gaze")) {
                 }
             }
             val reader = owner ?: return@session
-            val sequence = beyonder?.sequence ?: return@session
             ticket.complete()
             read(reader, target, beyonders, sequence, indirect = false)
         }
@@ -104,12 +104,12 @@ class ScanGaze : ActiveAbility(AbilityIdentity.of("visionary_scan_gaze")) {
         }
         val beyonders = context.beyonders
         val messaging = context.messaging
+        val sequence = context.sequence
         context.session {
             var watching: UUID? = null
             var watched = 0
             val readAt = HashMap<UUID, Long>()
             val end = sustain(periodTicks = HOLD_CHECK, upkeep = periodicCost) { reader ->
-                val sequence = beyonder?.sequence ?: return@sustain
                 val seen = LiveTargeting(reader).lookingAt(RANGE)
                 val target = seen ?: remembered(reader, beyonders)
                 if (target?.uuid != watching) {

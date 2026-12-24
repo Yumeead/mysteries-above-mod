@@ -32,12 +32,27 @@ object Notebook {
     }
 
     /**
-     * The Sequence a copy works at in the hands of [scribe]. A low power is one step below their own, and never below where
-     * it is first learnt; a high one is a beginner's, which by [me.vangoo.domain.services.SequenceScaler] is some 60 % of it.
+     * The Sequence a copy works at. It is [owner]'s power that is copied, so it is their strength that counts and not the
+     * Scribe's: a Seq. 7 power shown by a Seq. 5 comes off the page as a Seq. 6 one. A low power is one step below its
+     * owner, and never below where it is first learnt. Of a high one a third of the owner's steps is left, which by
+     * [me.vangoo.domain.services.SequenceScaler] is over half of the power (a little under it only for the strongest demigods), and always below where it is learnt: that
+     * is how a power whose numbers do not grow knows it is a copy ([me.vangoo.domain.services.SequenceScaler.share]).
      */
-    fun strength(scribe: Sequence, level: Int): Sequence =
-        if (isHigh(level)) Sequence.starter() else Sequence((scribe.level + 1).coerceAtMost(level))
+    fun strength(owner: Sequence, level: Int): Sequence =
+        if (isHigh(level)) Sequence((WEAKEST - (WEAKEST - owner.level + 1) / 3).coerceAtLeast(level + 1))
+        else Sequence((owner.level + 1).coerceAtMost(level))
+
+    /** What is kept of a page over a restart: the power on it and the Sequence of whoever showed it. */
+    fun saved(page: AbilityIdentity, owner: Sequence): String = page.id + OWNER_MARK + owner.level
+
+    /** The Sequence written on a [saved] page; the pages written before it was kept have none. */
+    fun ownerOf(saved: String): Sequence? = saved.substringAfter(OWNER_MARK, "").toIntOrNull()?.takeIf { it in 0..WEAKEST }?.let(::Sequence)
+
+    /** The identity in a [saved] page. */
+    fun identityOf(saved: String): String = saved.substringBefore(OWNER_MARK)
 
     private const val SCRIBE = 6
+    private const val WEAKEST = Pathway.SEQUENCE_COUNT - 1
+    private const val OWNER_MARK = '@'
     private const val HIGH = 6
 }

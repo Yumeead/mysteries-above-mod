@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.error.abilities
 
+import kotlin.math.roundToInt
 import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
@@ -63,7 +64,7 @@ class TheftOfHeavenlySecrets : ActiveAbility(AbilityIdentity.of("error_theft_of_
         "Ви видаєте себе за чужого, і чуже небо відповідає вам як своєму.\n" +
             "▪ Потрібен вівтар: щонайменше $MIN_CANDLES запалених свічок навколо\n" +
             "▪ І приношення на землі: зілля того шляху, за чийого ви себе видаєте\n" +
-            "▪ На ${HOLD_TICKS / TICKS_PER_SECOND / 60} хв ви отримуєте його найнижчі сили й ритуальну магію\n" +
+            "▪ На ${hold(sequence) / TICKS_PER_SECOND / 60} хв ви отримуєте його найнижчі сили й ритуальну магію\n" +
             "▪ Другий каст, поки личина тримається, її зриває\n" +
             "▪ Відкат $COOLDOWN_SECONDS с",
     )
@@ -114,6 +115,7 @@ class TheftOfHeavenlySecrets : ActiveAbility(AbilityIdentity.of("error_theft_of_
         val granted = borrowed.abilitiesFor(NOVICE_SEQUENCE) + RitualMagic()
         val beyonder = context.beyonder
         val messaging = context.messaging
+        val hold = hold(context.sequence)
         val level = context.level
         val mote = ModParticles.mote(context.effects.pathwayColor)
 
@@ -126,7 +128,7 @@ class TheftOfHeavenlySecrets : ActiveAbility(AbilityIdentity.of("error_theft_of_
         context.session {
             try {
                 var elapsed = 0
-                while (elapsed < HOLD_TICKS) {
+                while (elapsed < hold) {
                     val wearer: ServerPlayer = owner ?: break
                     level.sendParticles(
                         mote, wearer.x, wearer.y + 1.0, wearer.z, 3, 0.4, 0.6, 0.4, 0.0,
@@ -141,7 +143,11 @@ class TheftOfHeavenlySecrets : ActiveAbility(AbilityIdentity.of("error_theft_of_
         }
     }
 
+    /** Off a page the disguise wears thin sooner. */
+    private fun hold(sequence: Sequence): Int = (HOLD_TICKS * share(sequence, LEARNT)).roundToInt()
+
     private companion object {
+        const val LEARNT = 5
         const val COOLDOWN_SECONDS = 600
         const val MIN_CANDLES = 4
         const val HOLD_TICKS = 10 * 60 * TICKS_PER_SECOND

@@ -66,9 +66,9 @@ class SpiritVision : ActiveAbility(IDENTITY) {
         val messaging = context.messaging
         val at = context.origin
         context.level.playSound(null, at.x, at.y, at.z, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS, 0.8f, 0.7f)
+        val sequence = context.sequence
         context.session {
             val end = sustain(periodTicks = SCAN_TICKS, upkeep = periodicCost) { player ->
-                val sequence = beyonder?.sequence ?: return@sustain
                 reveal(player, sequence)
                 report(player, sequence)?.let { messaging.actionBar(player, it) }
             }

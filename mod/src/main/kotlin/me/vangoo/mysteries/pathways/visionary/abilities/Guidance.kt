@@ -71,7 +71,7 @@ class Guidance : ActiveAbility(AbilityIdentity.of("visionary_guidance")) {
         "Веде сплячого його ж сном, і той сам видає свої таємниці. Або лікує його розум.\n" +
             "▪ Лише всередині сну, у Мандрах снами\n" +
             "▪ Таємниці: кожне застосування відкриває сон у сні, на рівень глибше. Перший показує, що при ньому, " +
-            "другий дім і ендер-скриню, третій місце смерті\n" +
+            "другий дім і ендер-скриню" + (if (deepest(sequence) == DEEPEST) ", третій місце смерті" else "; глибше вам не зайти") + "\n" +
             "▪ Що глибше, то легше розбудити; прокинувшись, сплячий викидає вас у Море\n" +
             "▪ Лікування: знімає навіяне й видозміни, повертає багато глузду\n" +
             "▪ Відкат $COOLDOWN_SECONDS с",
@@ -91,7 +91,7 @@ class Guidance : ActiveAbility(AbilityIdentity.of("visionary_guidance")) {
         }
 
         val depth = (depths[caster.uuid]?.takeIf { it.first == dreamer.uuid }?.second ?: 0) + 1
-        if (depth > DEEPEST) return AbilityOutcome.failed("Глибше цей сон не сягає")
+        if (depth > deepest(context.sequence)) return AbilityOutcome.failed("Глибше цей сон не сягає")
         depths[caster.uuid] = dreamer.uuid to depth
 
         val heart = MindWorld.bubbleOf(dreamer)
@@ -107,11 +107,14 @@ class Guidance : ActiveAbility(AbilityIdentity.of("visionary_guidance")) {
         return AbilityOutcome.Done()
     }
 
+    /** Off a page the last dream within the dream stays shut. */
+    private fun deepest(sequence: Sequence): Int = (DEEPEST * share(sequence, LEARNT)).roundToInt()
+
     private fun heal(context: CastContext, caster: ServerPlayer, dreamer: LivingEntity) {
         Psyche.cure(dreamer)
         Alterations.clear(dreamer)
         val below = gap(context.beyonders, context.sequence, dreamer).coerceIn(0, MAX_GAP)
-        context.beyonders.of(dreamer.uuid)?.decreaseSanityLoss(HEAL_SANITY + SANITY_PER_GAP * below)
+        context.beyonders.of(dreamer.uuid)?.decreaseSanityLoss(((HEAL_SANITY + SANITY_PER_GAP * below) * share(context.sequence, LEARNT)).roundToInt())
         mindAura(caster, caster, PathwayBranding.liquidOf(Visionary.NAME), RINGS, HEAL_TICKS)
         privateSound(caster, caster.eyePosition, ModSounds.MIND_PULSE, 0.6f, 0.7f)
     }
@@ -182,6 +185,7 @@ class Guidance : ActiveAbility(AbilityIdentity.of("visionary_guidance")) {
         const val HEAL = "heal"
         const val COST = 80
         const val COOLDOWN_SECONDS = 20
+        const val LEARNT = 5
         const val DEEPEST = 3
         const val INNER_SHRINK = 0.45
         const val ARC_STEP = 24f

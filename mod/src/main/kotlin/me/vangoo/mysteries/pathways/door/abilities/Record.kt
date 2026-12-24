@@ -65,7 +65,8 @@ class Record : ActiveAbility(IDENTITY) {
     override fun description(sequence: Sequence): Component = Component.literal(
         "Ви бачите чужу силу, записуєте її й раз застосовуєте як свою.\n" +
             "▪ Гляньте на візерунок, доки він не розсипався: це ${Pattern.TICKS / TICKS_PER_SECOND} с\n" +
-            "▪ Силу Посл. 9-7 копія повторює майже вповні, силу Посл. 6-5 десь на 60%\n" +
+            "▪ Копія слабша за оригінал: сила Посл. 9-7 майже повна, від сили Посл. 6-5 лишається трохи більше половини\n" +
+            "▪ Що сильніший власник, то сильніша й копія; кращий запис тієї самої сили замінює гірший\n" +
             "▪ У зошиті від 6 до 10 простих сторінок і від 2 до 4 складних; зайва витісняє найстарішу\n" +
             "▪ Візерунок сильнішого за вас може розпливтися чорнилом",
     )
@@ -73,8 +74,9 @@ class Record : ActiveAbility(IDENTITY) {
     override fun cast(context: CastContext): AbilityOutcome {
         val scribe = context.caster
         val pattern = Patterns.under(scribe) ?: return AbilityOutcome.failed("Перед вами немає візерунка чужої сили")
-        val page = Page(pattern.power)
-        if (context.beyonder.abilityBy(page.identity) != null) return AbilityOutcome.failed("Ця сила вже є у вашому зошиті")
+        val page = Page(pattern.power, Sequence(pattern.sequence))
+        val old = context.beyonder.abilityBy(page.identity) as? Page
+        if (old != null && !old.yieldsTo(page)) return AbilityOutcome.failed("Ця сила вже є у вашому зошиті")
         Patterns.take(scribe, pattern)
 
         val written = Patterns.chance(scribe, pattern).rollSuccess()
@@ -85,7 +87,8 @@ class Record : ActiveAbility(IDENTITY) {
         sound(scribe, ModSounds.QUILL)
         val owner = scribe.uuid
         if (written) {
-            makeRoom(context, page)
+            // The same power from a stronger hand: written over the old page, not beside it.
+            if (old != null) context.beyonder.remove(old.identity) else makeRoom(context, page)
             context.beyonder.grantOffPathway(page)
         }
         context.scheduling.after(Sheet.FOLD) {
@@ -117,11 +120,12 @@ class Record : ActiveAbility(IDENTITY) {
      *
      * A wrapper round the very power it records, not a copy of it. The identity is its own, so cooldowns, modes and sessions
      * of the page never mix with those of the same power if the Scribe has it too. What the power is told of the world is
-     * [Copied]: a weaker Sequence, and the mode picked for the page.
+     * [Copied]: a weaker Sequence, reckoned from [owner]'s, who showed it, and the mode picked for the page. So a power asks
+     * its strength of the context and never of the Beyonder: the Scribe's own Sequence is not what is on the paper.
      *
      * A page belongs to one notebook, so unlike any other ability it may keep a state: is it burning.
      */
-    internal class Page(private val inner: ActiveAbility) : ActiveAbility(AbilityIdentity.of(Notebook.PAGE_PREFIX + inner.identity.id)) {
+    internal class Page(private val inner: ActiveAbility, private val owner: Sequence) : ActiveAbility(AbilityIdentity.of(Notebook.PAGE_PREFIX + inner.identity.id)) {
 
         private val level = Notebook.levelOf(inner.identity)
         val high: Boolean get() = Notebook.isHigh(level)
@@ -138,18 +142,23 @@ class Record : ActiveAbility(IDENTITY) {
 
         private var turn = 0
 
-        private fun strength(own: Sequence) = Notebook.strength(own, level)
+        private val strength = Notebook.strength(owner, level)
+
+        val saved: String get() = Notebook.saved(identity, owner)
+
+        /** Whether a new record of the same power is worth more, and this one is not in use. */
+        fun yieldsTo(other: Page): Boolean = !burning && !open && other.strength.level < strength.level
 
         override val displayName: Component = Component.literal("${inner.displayName.string} (запис)")
         override val spiritualityCost: Int get() = inner.spiritualityCost
-        override fun cooldownSeconds(sequence: Sequence): Int = inner.cooldownSeconds(strength(sequence))
-        override fun periodicCost(sequence: Sequence): Int = inner.periodicCost(strength(sequence))
-        override fun modes(sequence: Sequence): List<AbilityMode> = inner.modes(strength(sequence))
+        override fun cooldownSeconds(sequence: Sequence): Int = inner.cooldownSeconds(strength)
+        override fun periodicCost(sequence: Sequence): Int = inner.periodicCost(strength)
+        override fun modes(sequence: Sequence): List<AbilityMode> = inner.modes(strength)
         override val castsWhileRestrained: Boolean get() = inner.castsWhileRestrained
         override val icon: ItemStack get() = ItemStack(Items.WRITTEN_BOOK)
 
         override fun description(sequence: Sequence): Component = Component.literal(
-            "Сторінка зошита: згорить, щойно ви застосуєте силу.\n" + inner.description(strength(sequence)).string,
+            "Сторінка зошита: згорить, щойно ви застосуєте силу.\n" + inner.description(strength).string,
         )
 
         override fun canCast(context: CastContext): Boolean = inner.canCast(copied(context))
@@ -157,13 +166,13 @@ class Record : ActiveAbility(IDENTITY) {
         override fun contestedTarget(context: CastContext): LivingEntity? = inner.contestedTarget(copied(context))
 
         override fun switchMode(context: AbilityContext): Boolean =
-            open && inner.switchMode(Switched(context, strength(context.sequence), modesOf(context)))
+            open && inner.switchMode(Switched(context, strength, modesOf(context)))
 
-        private fun copied(context: CastContext): CastContext = Copied(context, strength(context.sequence), modesOf(context))
+        private fun copied(context: CastContext): CastContext = Copied(context, strength, modesOf(context))
 
         /** The mode picked for the page, told to the power as its own. */
         private fun modesOf(context: AbilityContext) = AbilityModes().also { modes ->
-            context.modes.of(context.caster.uuid, this, context.sequence)?.let { modes.select(context.caster.uuid, inner, strength(context.sequence), it.id) }
+            context.modes.of(context.caster.uuid, this, context.sequence)?.let { modes.select(context.caster.uuid, inner, strength, it.id) }
         }
 
         override fun cast(context: CastContext): AbilityOutcome {
@@ -249,10 +258,16 @@ class Record : ActiveAbility(IDENTITY) {
         /** A page worth saving: one whose power has already come out of it is not. */
         fun isPage(spec: AbilitySpec): Boolean = spec is Page && !spec.spent
 
+        /** The pages worth saving, as [page] reads them back. */
+        fun pagesOf(abilities: Collection<AbilitySpec>): List<String> = abilities.filter(::isPage).map { (it as Page).saved }
+
         /** A saved page, written again round whatever power it records: the notebook outlives a restart. */
         fun page(identity: AbilityIdentity): AbilitySpec? {
-            val recorded = Notebook.source(identity.id).takeIf { it != identity.id } ?: return null
-            return ModPathways.ability(AbilityIdentity.of(recorded))?.takeIf(::isRecordable)?.let { Page(it as ActiveAbility) }
+            val page = Notebook.identityOf(identity.id)
+            val recorded = AbilityIdentity.of(Notebook.source(page).takeIf { it != page } ?: return null)
+            val power = ModPathways.ability(recorded)?.takeIf(::isRecordable) as? ActiveAbility ?: return null
+            // An old page does not say who showed it: someone who had only just learnt it, then.
+            return Page(power, Notebook.ownerOf(identity.id) ?: Sequence(Notebook.levelOf(recorded)))
         }
 
         /**
@@ -269,6 +284,8 @@ class Record : ActiveAbility(IDENTITY) {
             "whitetower_spellcasting",
             // It walks into a body of the caster's own, and keeps their powers, pages and all, until they come back.
             "fool_marionette_possession",
+            // The dead live on in the Gatekeeper's body after the cast; with the page burnt there would be no letting them out.
+            "death_internal_underworld",
         )
 
         private fun sound(at: LivingEntity, sound: SoundEvent, volume: Float = 0.8f, pitch: Float = 1f) =

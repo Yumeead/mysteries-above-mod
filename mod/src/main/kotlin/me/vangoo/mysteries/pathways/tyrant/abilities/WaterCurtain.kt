@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.tyrant.abilities
 
+import kotlin.math.roundToInt
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
@@ -32,7 +33,7 @@ class WaterCurtain : ActiveAbility(AbilityIdentity.of("tyrant_water_curtain")) {
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Піднімає перед вами стіну води на ${DURATION_TICKS / 20} с: вона поглинає чужі снаряди, " +
+        "Піднімає перед вами стіну води на ${duration(sequence) / 20} с: вона поглинає чужі снаряди, " +
             "гасить полум'я й дає Опір II усім, хто стоїть за нею.",
     )
 
@@ -47,11 +48,12 @@ class WaterCurtain : ActiveAbility(AbilityIdentity.of("tyrant_water_curtain")) {
         context.level.playSound(null, wall.x, wall.y, wall.z, SoundEvents.AMBIENT_UNDERWATER_ENTER, SoundSource.PLAYERS, 1.0f, 1.1f)
 
         val half = WIDTH / 2.0
+        val duration = duration(context.sequence)
         var tick = 0
         lateinit var handle: TaskHandle
         handle = context.scheduling.every(1) {
             tick++
-            if (tick > DURATION_TICKS) return@every handle.cancel()
+            if (tick > duration) return@every handle.cancel()
 
             val box = AABB(wall.x - half, wall.y, wall.z - half, wall.x + half, wall.y + HEIGHT, wall.z + half)
             for (entity in context.level.getEntitiesOfClass(net.minecraft.world.entity.Entity::class.java, box)) {
@@ -83,7 +85,10 @@ class WaterCurtain : ActiveAbility(AbilityIdentity.of("tyrant_water_curtain")) {
         }
     }
 
+    private fun duration(sequence: Sequence): Int = (DURATION_TICKS * share(sequence, LEARNT)).roundToInt()
+
     private companion object {
+        const val LEARNT = 5
         const val WIDTH = 5.0
         const val HEIGHT = 3.0
         const val DISTANCE = 2.5

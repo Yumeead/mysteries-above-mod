@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest
 import net.minecraft.commands.arguments.EntityAnchorArgument
 import net.minecraft.gametest.framework.GameTestHelper
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Mob
 import net.minecraft.world.phys.Vec3
@@ -131,6 +132,62 @@ class DoorScribeGameTests {
             helper.assertTrue(!has(scribe, page), "зупинена сила лишила сторінку")
             done(helper, scribe)
         }
+    }
+
+    /** The page is worth what its owner was worth, whoever reads it: also in the part of the power that comes later. */
+    @GameTest(maxTicks = 120, skyAccess = true)
+    fun scribePageIsAsStrongAsItsOwnerWas(helper: GameTestHelper) {
+        val scribe = beyonder(helper, 4, 3, "Door", 5, "scribe-strong")
+        val mine = AbilityServices.beyonders.of(scribe.uuid)!!
+        mine.grantOffPathway(Record.page(AbilityIdentity.of("door_recorded_visionary_appeasement@7"))!!)
+        mine.increaseSanityLoss(50)
+        val before = mine.sanityLoss.scale
+        turn(scribe, scribe.eyePosition.add(0.0, 0.0, -5.0))
+        performed(helper, scribe, "door_recorded_visionary_appeasement")
+        helper.runAfterDelay(Page.RELEASE + 50L) {
+            // 10 x 1.3 of a Seq. 7; the Scribe's own Seq. 5 would have made it 16.
+            helper.assertTrue(before - mine.sanityLoss.scale == 13, "копія повернула ${before - mine.sanityLoss.scale} глузду, а не 13")
+            done(helper, scribe)
+        }
+    }
+
+    /** A hard power whose numbers do not grow with the Sequence is weaker off a page all the same. */
+    @GameTest(maxTicks = 80, skyAccess = true)
+    fun scribeHardPageIsWeakerThanThePower(helper: GameTestHelper) {
+        val scribe = beyonder(helper, 4, 3, "Door", 6, "scribe-runner")
+        val sailor = beyonder(helper, 4, 9, "Tyrant", 6, "scribe-sailor")
+        AbilityServices.beyonders.of(scribe.uuid)!!.grantOffPathway(Record.page(AbilityIdentity.of("door_recorded_tyrant_wind_sprint@6"))!!)
+        performed(helper, sailor, "tyrant_wind_sprint")
+        performed(helper, scribe, "door_recorded_tyrant_wind_sprint")
+        helper.runAfterDelay(Page.RELEASE + 10L) {
+            val speeds = listOf(sailor, scribe).map { it.getEffect(MobEffects.SPEED)?.amplifier }
+            helper.assertTrue(speeds == listOf(2, 1), "швидкість власника й копії: $speeds")
+            done(helper, scribe, sailor)
+        }
+    }
+
+    /** The same power from a stronger hand is written over the weak page; from a weaker one it is not written at all. */
+    @GameTest(maxTicks = 60, skyAccess = true)
+    fun scribeWritesABetterPageOverAWorse(helper: GameTestHelper) {
+        val scribe = beyonder(helper, 4, 3, "Door", 6, "scribe-again")
+        val donor = beyonder(helper, 4, 9, "Sun", 7, "scribe-better")
+        val mine = AbilityServices.beyonders.of(scribe.uuid)!!
+        fun pages() = Record.pagesOf(mine.abilities)
+        fun shown() {
+            turn(donor, scribe.eyePosition)
+            turn(scribe, donor.eyePosition)
+            // The first song is still in the air.
+            AbilityServices.scheduling.stopAll(donor.uuid)
+            performed(helper, donor, SINGING)
+            gaze(scribe, donor)
+        }
+        mine.grantOffPathway(Record.page(AbilityIdentity.of("door_recorded_$SINGING@9"))!!)
+        shown()
+        performed(helper, scribe, RECORD)
+        helper.assertTrue(pages() == listOf("door_recorded_$SINGING@7"), "сильніший запис не замінив слабшого: ${pages()}")
+        shown()
+        helper.assertTrue(cast(scribe, RECORD).failed, "такий самий запис зроблено вдруге")
+        done(helper, scribe, donor)
     }
 
     /** Alone in the world, a Scribe learns from wild Beyonders. */

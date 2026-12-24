@@ -78,7 +78,7 @@ object BeyonderStore {
         mastery = beyonder.mastery.value,
         spirituality = beyonder.spirituality.current,
         sanityLoss = beyonder.sanityLoss.scale,
-        pages = beyonder.abilities.filter(Record::isPage).map { it.identity.id },
+        pages = Record.pagesOf(beyonder.abilities),
     )
 
     fun restore(player: ServerPlayer, saved: Saved): Beyonder? {

@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.tyrant.abilities
 
+import kotlin.math.roundToInt
 import me.vangoo.domain.services.SequenceScaler
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
@@ -46,7 +47,8 @@ class WindFlight : ActiveAbility(AbilityIdentity.of("tyrant_wind_flight")) {
 
     /** The stronger the Beyonder, the cheaper the wind holds them: same duration, less spirituality. */
     override fun periodicCost(sequence: Sequence): Int =
-        scale(BASE_PERIODIC_COST, sequence, SequenceScaler.ScalingStrategy.MODERATE)
+        // Off a page the wind holds worse, so the same flight costs more.
+        (scale(BASE_PERIODIC_COST, sequence, SequenceScaler.ScalingStrategy.MODERATE) / share(sequence, LEARNT)).roundToInt()
 
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
@@ -136,6 +138,7 @@ class WindFlight : ActiveAbility(AbilityIdentity.of("tyrant_wind_flight")) {
 
     private companion object {
         /** Seq. 6 ~= 35/s, Seq. 5 ~= 32/s, Seq. 0 ~= 22/s. */
+        const val LEARNT = 6
         const val BASE_PERIODIC_COST = 50
         const val COOLDOWN_SECONDS = 3
         /** Over ten seconds so the effect does not lapse between upkeep beats. */

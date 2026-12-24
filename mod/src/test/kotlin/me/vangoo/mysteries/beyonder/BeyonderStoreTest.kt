@@ -36,7 +36,7 @@ class BeyonderStoreTest {
         beyonder.setMastery(Mastery.of(42.5))
         beyonder.increaseSanityLoss(12)
         val donor = sun.abilitiesFor(9).first { it is ActiveAbility }
-        val page = Record.page(AbilityIdentity.of("door_recorded_${donor.identity.id}"))!!
+        val page = Record.page(AbilityIdentity.of("door_recorded_${donor.identity.id}@8"))!!
         assertTrue(beyonder.grantOffPathway(page))
 
         val saved = BeyonderStore.snapshot(beyonder)
@@ -47,7 +47,7 @@ class BeyonderStoreTest {
         assertEquals("Sun", back.pathway)
         assertEquals(7, back.sequence)
         assertEquals(42.5, back.mastery)
-        assertEquals(listOf(page.identity.id), back.pages)
+        assertEquals(listOf("${page.identity.id}@8"), back.pages)
         assertEquals(page.identity, Record.page(AbilityIdentity.of(back.pages.single()))!!.identity)
     }
 
@@ -55,7 +55,7 @@ class BeyonderStoreTest {
     @DisplayName("Зошит повертається в тому ж порядку: найстаріша сторінка лишається найстарішою")
     fun theNotebookKeepsItsOrder() {
         val beyonder = Beyonder(UUID.randomUUID(), Sequence.of(6), ModPathways.byName("Door")!!)
-        val written = listOf("tyrant_wrath", "sun_singing", "fool_air_bullet", "door_blink").map { "door_recorded_$it" }
+        val written = listOf("tyrant_wrath", "sun_singing", "fool_air_bullet", "door_blink").map { "door_recorded_$it@5" }
         written.forEach { assertTrue(beyonder.grantOffPathway(Record.page(AbilityIdentity.of(it))!!), it) }
 
         assertEquals(written, BeyonderStore.snapshot(beyonder).pages)

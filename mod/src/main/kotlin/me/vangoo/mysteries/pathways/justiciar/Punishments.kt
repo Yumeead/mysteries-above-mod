@@ -23,7 +23,7 @@ import java.util.UUID
  *
  * - the Paladin shines with a dawn-like light (everyone sees it), and in the target's own eyes grows taller;
  * - unseen shackles close on the target's feet: it moves stiffly;
- * - the Paladin's blows land on it [BLOW_FACTOR] as hard.
+ * - the Paladin's blows land on it harder by [BLOW_BONUS], or by a share of it if the mark is off a page.
  */
 object Punishments {
 
@@ -39,7 +39,7 @@ object Punishments {
     fun marked(paladin: UUID, target: UUID, now: Int): Boolean = marks[target]?.let { it.first == paladin && it.second > now } ?: false
 
     /** [paladin] marks [target]. Marking someone already marked by them only lets the mark run on. */
-    fun mark(paladin: ServerPlayer, target: LivingEntity, color: RgbColor) {
+    fun mark(paladin: ServerPlayer, target: LivingEntity, color: RgbColor, share: Double = 1.0) {
         val level = paladin.level()
         val now = level.server.tickCount
         val renewed = marked(paladin.uuid, target.uuid, now)
@@ -55,7 +55,7 @@ object Punishments {
         AbilityServices.events.scopeOf(paladinId, IDENTITY).on<IncomingDamage>(MARK_TICKS) { damage ->
             if (damage.attacker?.uuid != paladinId || damage.victim.uuid != targetId) return@on
             if (!marked(paladinId, targetId, damage.victim.level().server?.tickCount ?: return@on)) return@on
-            damage.scale(BLOW_FACTOR)
+            damage.scale(1.0 + BLOW_BONUS * share)
         }
     }
 
@@ -81,7 +81,7 @@ object Punishments {
     }
 
     val MARK_TICKS: Int get() = WorldEffectPayload.Lash.Shape.MARK.life
-    private const val BLOW_FACTOR = 1.5
+    const val BLOW_BONUS = 0.5
     private const val WORD_COLOR = 0xF2C14E
     private const val WORD_TICKS = 40
     private const val SAID_EVERY_TICKS = 60

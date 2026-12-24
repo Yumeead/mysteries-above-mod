@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.death.abilities
 
+import kotlin.math.roundToInt
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.domain.valueobjects.SpiritGuideLore
@@ -61,7 +62,7 @@ class SpiritPact : ActiveAbility(AbilityIdentity.of("death_spirit_pact")) {
         "Ваші слуги слухають, куди ви дивитесь, коли наказуєте.\n" +
             "▪ На істоту: убити; на свого слугу: відпустити його; на землю: стерегти місце; у небо: за мною\n" +
             "▪ Присід: сховати слуг у тінях або повернути\n" +
-            "▪ Вільний дух чи істота Світу Духів упритул (${CLAIM_RANGE.toInt()} бл.): домовитись за ${SpiritGuideLore.LIVING_SHADOW_COST} духовності, стає слугою",
+            "▪ Вільний дух чи істота Світу Духів упритул (${CLAIM_RANGE.toInt()} бл.): домовитись від ${dearer(SpiritGuideLore.LIVING_SHADOW_COST, sequence)} духовності, стає слугою",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
@@ -117,7 +118,7 @@ class SpiritPact : ActiveAbility(AbilityIdentity.of("death_spirit_pact")) {
     private fun pact(context: CastContext, spirit: Mob): AbilityOutcome {
         val caster = context.caster
         if (Retinue.room(caster, context.sequence) == 0) return AbilityOutcome.failed("Слуг уже стільки, скільки ви втримаєте")
-        val price = priceOf(spirit)
+        val price = dearer(priceOf(spirit), context.sequence)
         if (!context.payBranch(price, SpiritGuideLore.pactCooldownSeconds(context.sequence))) {
             return AbilityOutcome.failed("Недостатньо духовності, щоб домовитись: потрібно $price")
         }
@@ -127,6 +128,9 @@ class SpiritPact : ActiveAbility(AbilityIdentity.of("death_spirit_pact")) {
         context.level.playSound(null, spirit.x, spirit.y, spirit.z, SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.0f, 0.5f)
         return AbilityOutcome.done("☠ Дух погодився вам служити (${Retinue.size(caster)}/${Retinue.cap(context.sequence)})")
     }
+
+    /** A spirit hears that the words are someone else's, and asks more for them. */
+    private fun dearer(price: Int, sequence: Sequence): Int = (price / share(sequence, LEARNT)).roundToInt()
 
     /**
      * What a being asks for its service: the plugin's four prices for the four it named, and for
@@ -141,6 +145,7 @@ class SpiritPact : ActiveAbility(AbilityIdentity.of("death_spirit_pact")) {
     }
 
     private companion object {
+        const val LEARNT = 6
         const val PRICE_PER_HEALTH = 0.6f
 
         /** A pact is a conversation at arm's length, not a spell across a field. */

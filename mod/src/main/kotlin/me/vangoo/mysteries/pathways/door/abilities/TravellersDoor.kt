@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
+import kotlin.math.roundToInt
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.domain.valueobjects.Sequence
@@ -116,7 +117,8 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
 
     override val spiritualityCost: Int = 300
 
-    override fun periodicCost(sequence: Sequence): Int = UPKEEP_PER_SECOND
+    /** Off a page the bond with the spirit world is weaker, so the same journey costs more and ends sooner. */
+    override fun periodicCost(sequence: Sequence): Int = (UPKEEP_PER_SECOND / share(sequence, LEARNT)).roundToInt()
 
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
@@ -124,7 +126,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Двері, у які треба увійти. Стоять ${DOOR_TICKS / TICKS_PER_SECOND} с, а після вас ще ${FOLLOW_TICKS / TICKS_PER_SECOND} с: хто встиг слідом, той із вами.\n" +
-            "▪ Ведуть у духовний світ. Там витрата $UPKEEP_PER_SECOND духовності/с, удар рукою відчиняє двері назад\n" +
+            "▪ Ведуть у духовний світ. Там витрата ${periodicCost(sequence)} духовності/с, удар рукою відчиняє двері назад\n" +
             "▪ Море гасне, коли духовності лишилось на ${EBB_SECONDS} с. Не дивіться на тамтешніх мешканців довше кількох секунд\n" +
             "▪ Погоня: з відкритим Духовним баченням погляньте на шрам, і двері поведуть туди, куди пройшов утікач, до ${CHASE_REACH.toInt()} бл. Він почує клац\n" +
             "▪ Присівши з компасом лодестона: двері до нього\n" +
@@ -433,7 +435,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
                     }
                     // Reckoned by what the last second took, so it holds whatever feeds them; a cast is not a leak.
                     val left = beyonder?.spirituality?.current ?: 0
-                    val ends = left - UPKEEP_PER_SECOND < (had - left).coerceAtMost(UPKEEP_PER_SECOND) * EBB_SECONDS
+                    val ends = left - periodicCost < (had - left).coerceAtMost(periodicCost) * EBB_SECONDS
                     if (ends != ebbing) SpiritBearings.ebb(party.mapNotNull(server.playerList::getPlayer), ends)
                     ebbing = ends
                     had = left
@@ -612,6 +614,7 @@ class TravellersDoor : ActiveAbility(AbilityIdentity.of("door_travellers_door"))
         const val COOLDOWN_SECONDS = 50
         /** A Traveller regains six to nine a second: below that one would never have to leave. */
         const val UPKEEP_PER_SECOND = 14
+        const val LEARNT = 5
         const val EBB_SECONDS = SpiritMarkPayload.EBB_TICKS / TICKS_PER_SECOND
 
         /** How long the door waits for whoever will step into it. */

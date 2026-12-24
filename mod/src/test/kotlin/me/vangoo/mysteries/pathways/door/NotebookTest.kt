@@ -30,15 +30,6 @@ class NotebookTest {
     }
 
     @Test
-    fun `a copy is weaker than its writer, and a hard one is a beginner's`() {
-        assertEquals(7, Notebook.strength(Sequence(6), 9).level)
-        assertEquals(6, Notebook.strength(Sequence(5), 7).level)
-        assertEquals(9, Notebook.strength(Sequence(5), 5).level)
-        // Never below where the power is learnt at all.
-        assertEquals(7, Notebook.strength(Sequence(9), 7).level)
-    }
-
-    @Test
     fun `a page is the same power as its source`() {
         assertEquals("door_blink", Notebook.source("door_recorded_door_blink"))
         assertEquals("door_blink", Notebook.source("door_blink"))
