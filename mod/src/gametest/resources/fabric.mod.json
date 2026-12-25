@@ -21,6 +21,10 @@
       },
       {
         "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TowerPolymathGameTests"
+      },
+      {
+        "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.CreatureGameTests"
       },
       {
@@ -108,6 +112,10 @@
       {
         "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.TowerStudentClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TowerPolymathClientGameTest"
       },
       {
         "adapter": "kotlin",
