@@ -2,4 +2,4 @@
 - [Resumed session: re-read files first](resumed-session-reread-files-first.md) — an interrupted session may have changed files since your earlier Read
 - [Visionary rework](visionary-rework-plan.md) — merged into main 22.12.2026; with the reading shown on the body; full two-client play still to do
 - [Door rework](door-rework-plan.md) — plan approved 22.12.2026 (all of §10); merged into main 24.12.2026: phases 0-7 built, 0-4 played; the reworked phase 5, phases 6 and 7, the reworked Two Faces and the weaker copies of Record not played yet
-- [White Tower rework](whitetower-rework-plan.md) — plan approved 24.12.2026; phases 0 (spikes), 1 (Seq. 9: Reading, Library) and 2 (rites, charms) built, none played; Mystic Arts (Seq. 5) matters most to the user and has its own design file
+- [White Tower rework](whitetower-rework-plan.md) — plan approved 24.12.2026; phases 0 (spikes), 1 (Seq. 9: Reading, Library) 2 (rites, charms) and 3 (Seq. 8-7: Deduction, Reconstruction) built; phase 3 played 25.12.2026, imprints and Deduction redone after it, the redone look not played; Mystic Arts (Seq. 5) matters most to the user and has its own design file
