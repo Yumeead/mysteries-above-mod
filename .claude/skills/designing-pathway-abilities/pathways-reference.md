@@ -144,7 +144,7 @@ Knowledge-seeker: read the world, deduce from it, then rewrite the rules of a sp
 |----|------|-------------|---|
 | 9 | Reader | enhanced mind, ritual magic | `RitualMagic` (common), `EnhancedMind` |
 | 8 | Student | study a target, learn its weak point | `Deduction` |
-| 7 | Detective | reconstruct events, agility, combat training | `CombatProficiency` + `PhysicalEnhancement` (common), `Agility`, `CrimeReconstruction` |
+| 7 | Detective | reconstruct events, agility, combat training | `CombatProficiency` (common), `Agility`, `CrimeReconstruction` |
 | 6 | Polymath | know a bit of everything - borrow another's power | `Analysis` |
 | 5 | Mysticism Magister | compose spells, mirror curse | `Spellcasting`, `MirrorCurse` |
 | 4 | Prophet | foresee/prophesy events | — |

@@ -43,7 +43,7 @@ object BookAbilityIcons {
         "tyrant_storm_heart", "tyrant_abyssal_dominion", "tyrant_lightning_strike", "tyrant_lightning_bolt_arrow",
         "tyrant_thunder_voice", "tyrant_singing", "tyrant_sea_tongue", "tyrant_water_curtain",
         "tyrant_corrosive_deluge", "tyrant_slick_water", "tyrant_wind_binding",
-        "whitetower_enhanced_mind", "whitetower_deduction", "whitetower_agility", "whitetower_physical_enhancement",
+        "whitetower_enhanced_mind", "whitetower_deduction", "whitetower_agility",
         "whitetower_crime_reconstruction", "whitetower_analysis", "whitetower_spellcasting", "whitetower_mirror_curse",
     ).associateWith { modId("ability/$it") }
 
@@ -193,7 +193,7 @@ object BookAbilityIcons {
     private val families = mapOf(
         "lyre" to "sun_singing tyrant_singing tyrant_thunder_voice",
         "eye" to "sun_evil_detection death_death_sight death_eye_of_death death_spirit_perception death_spirit_vision door_spiritual_vision error_observation fool_danger_intuition fool_spirit_vision fool_thread_sight justiciar_arbiters_gaze justiciar_intuition justiciar_recognition visionary_intent_reader visionary_scan_gaze visionary_sharp_vision",
-        "hand" to "sun_physical_enhancement death_physique door_invisible_hand door_physical_enhancement error_physique justiciar_physique tyrant_physique tyrant_raging_blow tyrant_wind_imbued_hands visionary_physical_enhancement whitetower_physical_enhancement",
+        "hand" to "sun_physical_enhancement death_physique door_invisible_hand door_physical_enhancement error_physique justiciar_physique tyrant_physique tyrant_raging_blow tyrant_wind_imbued_hands visionary_physical_enhancement",
         "bolt" to "tyrant_lightning_bolt_arrow tyrant_lightning_strike tyrant_storm_heart tyrant_wrath",
         "flame" to "door_burning fool_burning fool_flame_jump sun_fire_of_light",
         "wave" to "sun_holy_wave tyrant_abyssal_dominion tyrant_azure_wave tyrant_corrosive_deluge tyrant_pressure_wave tyrant_sea_memory tyrant_sea_tongue tyrant_slick_water tyrant_water_control tyrant_water_curtain tyrant_water_film",

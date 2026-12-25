@@ -11,7 +11,6 @@ import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.entities.PathwayGroup
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.mysteries.pathways.common.CombatProficiency
-import me.vangoo.mysteries.pathways.common.PhysicalEnhancement
 import me.vangoo.mysteries.pathways.common.RitualMagic
 import me.vangoo.mysteries.pathways.whitetower.abilities.Agility
 import me.vangoo.mysteries.pathways.whitetower.abilities.Analysis
@@ -21,7 +20,6 @@ import me.vangoo.mysteries.pathways.whitetower.abilities.EnhancedMind
 import me.vangoo.mysteries.pathways.whitetower.abilities.MirrorCurse
 import me.vangoo.mysteries.pathways.whitetower.abilities.Reading
 import me.vangoo.mysteries.pathways.whitetower.abilities.Spellcasting
-import net.minecraft.network.chat.Component
 
 /**
  * The pathway of the White Tower — knowledge, deduction, light. Being reworked by `docs/pathways/whitetower-rework-plan.md`:
@@ -73,12 +71,6 @@ object WhiteTower : WorldHooks {
             7 to listOf(
                 CombatProficiency(),
                 Agility(),
-                PhysicalEnhancement(
-                    identity = AbilityIdentity.of("whitetower_physical_enhancement"),
-                    displayName = Component.literal("Фізичні посилення"),
-                    flavour = "Роки над книгами не зробили вас слабким, навпаки.",
-                    hearts = 3,
-                ),
                 CrimeReconstruction(),
             ),
             6 to listOf(Analysis()),
