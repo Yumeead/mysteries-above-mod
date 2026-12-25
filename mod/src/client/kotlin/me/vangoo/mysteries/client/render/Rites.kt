@@ -35,6 +35,10 @@ import kotlin.math.sin
  * flames in the colours of their candles, the offering that burns, the words that run round the wall, and whoever answers.
  *
  * The server tells the state over and over ([Frame]); here it is only eased and given a body.
+ *
+ * Whoever leads it is shown the next step by the rite itself and never told: a low wave runs along the ground where the wall is
+ * still to be drawn, sparks rise from the wick that waits for the gaze, flames cower while one stirs in prayer, and
+ * the flame to be put out reaches for the one who lit it.
  */
 object Rites {
 
@@ -52,6 +56,10 @@ object Rites {
         var progressWas = told.progress
         var heat = FloatArray(told.flames.size) { told.flames[it].let { f -> if (f.lit) 1f else 0f } }
         var heatWas = heat.copyOf()
+        /** The prayer stands still because whoever prays does not. */
+        var stirred = false
+        var cower = 0f
+        var cowerWas = 0f
         val glyphs: List<FormattedCharSequence> by lazy { letters(told) }
     }
 
@@ -67,6 +75,7 @@ object Rites {
                     rite.progress = payload.progress
                     rite.progressWas = payload.progress
                 }
+                rite.stirred = payload.stage == Stage.PRAYER && rite.told.stage == Stage.PRAYER && payload.progress <= rite.told.progress
                 rite.told = payload
                 rite.silent = 0
                 if (payload.stage != Stage.WALL && rite.closed < 0) rite.closed = 0
@@ -99,6 +108,8 @@ object Rites {
             rite.swept += (rite.told.swept - rite.swept) * 0.5f
             rite.progressWas = rite.progress
             rite.progress += (rite.told.progress - rite.progress) * 0.5f
+            rite.cowerWas = rite.cower
+            rite.cower += ((if (rite.stirred) 1f else 0f) - rite.cower) * 0.3f
             rite.heatWas = rite.heat.copyOf()
             for ((i, flame) in rite.told.flames.withIndex()) if (i < rite.heat.size) rite.heat[i] += ((if (flame.lit) 1f else 0f) - rite.heat[i]) * 0.3f
             if (rite.gone >= 0) rite.gone++
@@ -128,6 +139,7 @@ object Rites {
             answer(context, rite, partial)
             words(context, rite, partial)
             if (rite.told.radius > 0f) wall(context, rite, partial)
+            if (rite.gone < 0 && leads(rite)) shallows(context, rite, partial)
         }
         RiteSights.submit(context)
         LastSights.submit(context)
@@ -215,24 +227,63 @@ object Rites {
         poses.popPose()
     }
 
+    private fun leads(rite: Shown): Boolean = Minecraft.getInstance().player?.id == rite.told.caster
+
+    /**
+     * Where the wall is still to be drawn, for whoever draws it: its film lies low along the ground, and a wave runs in it the
+     * way the blade is to go; before the first step, both ways from it.
+     */
+    private fun shallows(context: LevelRenderContext, rite: Shown, partial: Float) {
+        val told = rite.told
+        if (told.stage != Stage.WALL) return
+        val time = rite.age + partial
+        val swept = Mth.lerp(partial, rite.sweptWas, rite.swept)
+        film(context, told.at, told.radius, told.color, (time * 0.22f).toInt(), 0f, told.from) { turn, up ->
+            // How far ahead of the blade it is, whichever way that goes.
+            val ahead = if (abs(swept) < 0.12f) minOf(turn, TAU - turn) else (if (swept < 0) TAU - turn else turn) - abs(swept)
+            if (ahead < 0f) return@film 0f
+            val here = smooth((time - ahead * 5f) / 8f)
+            val wave = smooth(1 - abs(Mth.positiveModulo(ahead - time * 0.13f + 1f, 2.1f) - 1f) / 0.7f)
+            // Ankle deep, and the crest of the wave to the knee.
+            here * (0.22f + 0.78f * wave) * (1 - up / (0.09f + 0.13f * wave)).coerceIn(0f, 1f)
+        }
+    }
+
     // ── The flames ──────────────────────────────────────────────────────────
 
     private fun flames(context: LevelRenderContext, rite: Shown, partial: Float) {
         val told = rite.told
         val time = rite.age + partial
+        val cower = Mth.lerp(partial, rite.cowerWas, rite.cower)
+        val leads = leads(rite)
+        /** The candle whose turn it is. */
+        val next = when (told.stage) {
+            Stage.CANDLES -> told.flames.indexOfFirst { !it.lit }
+            Stage.FAREWELL -> told.flames.indexOfLast { it.lit }
+            else -> -1
+        }
         val pull = when (told.stage) {
-            Stage.PRAYER -> smooth(Mth.lerp(partial, rite.progressWas, rite.progress) * 3f)
+            Stage.PRAYER -> smooth(Mth.lerp(partial, rite.progressWas, rite.progress) * 3f) * (1 - cower)
             Stage.ANSWER -> 1 - smooth((rite.staged + partial) / 20f)
             else -> 0f
         }
         for ((i, flame) in told.flames.withIndex()) {
             val lit = Mth.lerp(partial, rite.heatWas.getOrElse(i) { 0f }, rite.heat.getOrElse(i) { 0f }) * if (rite.gone >= 0) (1 - rite.gone / 8f).coerceAtLeast(0f) else 1f
             val mesh = Mesh()
+            val calls = leads && i == next && rite.gone < 0
+            if (calls && told.stage == Stage.CANDLES) beckon(mesh, time, flame.color, smooth((rite.staged + partial) / 10f) * (1 - flame.heat))
             if (flame.lit || lit > 0.05f) {
-                // Being looked out, it sinks to the wick.
-                val size = lit * if (told.stage == Stage.FAREWELL) 1 - flame.heat * 0.75f else 1f
-                val lean = told.altar.add(0.0, 0.9, 0.0).subtract(flame.at)
-                burn(mesh, time + i * 17, size, flame.color, Vector3f(lean.x.toFloat(), lean.y.toFloat(), lean.z.toFloat()).mul(pull * 0.62f), pull)
+                // Being looked out, it sinks to the wick; cowering, it shivers there.
+                val sinks = if (told.stage == Stage.FAREWELL) 1 - flame.heat * 0.75f else 1 - cower * (0.62f + 0.13f * sin(time * 2.3f + i * 2))
+                if (calls) {
+                    // It reaches for whoever has to take leave of it, and falls back, and again.
+                    val reach = smooth(0.5f + 0.5f * sin(time * 0.16f)) * smooth((rite.staged + partial) / 14f) * (1 - flame.heat)
+                    val to = context.levelState().cameraRenderState.pos.subtract(flame.at).normalize()
+                    burn(mesh, time + i * 17, lit * sinks * (1 + 0.35f * reach), flame.color, Vector3f(to.x.toFloat(), 0.25f, to.z.toFloat()).mul(0.5f * reach), 0.5f * reach)
+                } else {
+                    val lean = told.altar.add(0.0, 0.9, 0.0).subtract(flame.at)
+                    burn(mesh, time + i * 17, lit * sinks, flame.color, Vector3f(lean.x.toFloat(), lean.y.toFloat(), lean.z.toFloat()).mul(pull * 0.62f), pull)
+                }
             } else if (flame.heat > 0f) {
                 // Spirituality rubbed into the wick: a grain of its colour that swells till it catches.
                 val glow = flame.heat
@@ -244,6 +295,18 @@ object Rites {
                 }
             }
             put(context, mesh, flame.at)
+        }
+    }
+
+    /** The wick that waits: it smoulders and breathes, and sparks of its colour go up from it one after another. */
+    private fun beckon(mesh: Mesh, time: Float, colour: Int, here: Float) {
+        if (here <= 0.02f) return
+        val pale = ARGB.linearLerp(0.45f, colour or OPAQUE, -1) and 0xFFFFFF
+        mesh.speck(0f, -0.02f, 0f, (0.085f + 0.035f * sin(time * 0.25f)) * here, pale, glow = true)
+        for (k in 0 until SPARKS) {
+            val t = Mth.positiveModulo(time * 0.022f + k / SPARKS.toFloat(), 1f)
+            val turn = time * 0.05f + k * 2.4f
+            mesh.speck(cos(turn) * 0.07f * t, 0.04f + 0.62f * t, sin(turn) * 0.07f * t, 0.085f * sin(t * PI.toFloat()) * here, if (k % 2 == 0) pale else colour, glow = true)
         }
     }
 
@@ -504,6 +567,7 @@ object Rites {
     private val OUTSIDE = listOf(SoundSource.AMBIENT, SoundSource.WEATHER, SoundSource.BLOCKS, SoundSource.HOSTILE, SoundSource.NEUTRAL, SoundSource.RECORDS)
     private const val OPAQUE = 0xFF000000.toInt()
     private const val TAU = (PI * 2).toFloat()
+    private const val SPARKS = 6
     private const val COLS = 48
     private const val ROWS = 12
     private const val FALL = 26

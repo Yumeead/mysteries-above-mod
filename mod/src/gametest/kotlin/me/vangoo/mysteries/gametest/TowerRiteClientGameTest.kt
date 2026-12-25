@@ -111,7 +111,7 @@ class TowerRiteClientGameTest : FabricClientGameTest {
              * Leads the rite of [who] by the server's hand, tick by tick; at every stage frames are taken at [frames] of it (its
              * ticks). [until]: the stage to stop before.
              */
-            fun lead(name: String, who: String, site: Site, frames: Map<Stage, List<Int>>, until: Stage? = null, fast: Boolean = false, after: (Stage, Int) -> Unit = { _, _ -> }) {
+            fun lead(name: String, who: String, site: Site, frames: Map<Stage, List<Int>>, until: Stage? = null, fast: Boolean = false, dawdle: Int = 0, after: (Stage, Int) -> Unit = { _, _ -> }) {
                 fun <T> led(act: (ServerPlayer) -> T): T = server.computeOnServer<T, Throwable> { s -> act(s.playerList.players.first { (it.gameProfile.name == MATE) == (who == MATE) }) }
                 led { it.ready(); it.yRot = if (site.way > 0) 0f else 180f; println("RITE CAST ${AbilityRequests.cast(it, RITE)}") }
                 var stage: Stage? = null
@@ -122,7 +122,9 @@ class TowerRiteClientGameTest : FabricClientGameTest {
                         val level = player.level()
                         fun lit(pos: BlockPos) = level.getBlockState(pos).let { it.block is AbstractCandleBlock && AbstractCandleBlock.isLit(it) }
                         fun turnTo(pos: BlockPos) = player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atLowerCornerOf(pos).add(0.5, 0.42, 0.5))
-                        when (at) {
+                        // Whoever does not know what comes next looks at the altar and waits.
+                        if (at == stage && age < dawdle && at != Stage.PRAYER) player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3(home.x, home.y + if (at == Stage.WALL) 1.0 else 0.5, home.z + site.z + site.way * 3))
+                        else when (at) {
                             Stage.WALL -> { val yaw = player.yRot + if (fast) 16f else 7f; player.connection.teleport(player.x, player.y, player.z, yaw, 8f); player.yRot = yaw }
                             Stage.CANDLES -> site.wicks.firstOrNull { !lit(it) }?.let(::turnTo)
                             Stage.PRAYER, Stage.ANSWER -> player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3(home.x, home.y + 1.25, home.z + site.z + site.way * 3))
@@ -156,6 +158,18 @@ class TowerRiteClientGameTest : FabricClientGameTest {
                     if (first) series("afar-fall", 3, 8, 13, 19) else context.waitTicks(28)
                     site.clear()
                 }
+            }
+            // What the rite shows of its next step to the one who leads it.
+            scene("guide") {
+                me { it.connection.teleport(home.x, home.y, home.z, 0f, 12f) }
+                val site = Site(0, 1, RiteDomain.STORM)
+                site.build("diamond")
+                context.waitTicks(4)
+                lead("guide", "me", site, mapOf(Stage.WALL to listOf(6, 14, 22, 40, 60), Stage.CANDLES to listOf(6, 14, 22, 30, 45), Stage.PRAYER to listOf(10, 24, 29, 34, 46), Stage.FAREWELL to listOf(5, 14, 24, 34, 50)), dawdle = 26) { stage, age ->
+                    if (stage == Stage.PRAYER && age in 14..32) me { it.connection.teleport(it.x + if (age % 2 == 0) 0.12 else -0.12, it.y, it.z, it.yRot, it.xRot) }
+                }
+                context.waitTicks(20)
+                site.clear()
             }
             scene("torn") {
                 watch()

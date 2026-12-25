@@ -387,8 +387,8 @@ internal class Ceremony(
         const val STRAY = 3.8
         const val AUDIENCE = 72.0
 
-        /** The most of a turn one tick may add, degrees: a flick of the wrist draws no wall. */
-        private const val TURN = 9f
+        /** The most of a turn one tick may add, degrees: a flick of the wrist draws no wall, but the film must not lag behind an ordinary turn. */
+        private const val TURN = 15f
         private const val ROUND = 345f
         private const val DWELL = 12f
         private const val INSISTED = 24
