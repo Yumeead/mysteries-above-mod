@@ -104,10 +104,11 @@ if (providers.gradleProperty("iris").isPresent) {
 }
 
 // `-Ponly=fool` runs only the game tests with that word in their name, server and client alike, so a
-// run does not wait through every other scene first. The server filter is vanilla's test selector.
+// run does not wait through every other scene first. The server filter is vanilla's test selector
+// and takes one word: of a list, `-Ponly=tower_detective,tower_student`, it is the first, and the client takes them all.
 providers.gradleProperty("only").orNull?.lowercase()?.let { only ->
     tasks.withType<JavaExec>().matching { it.name == "runGameTest" }.configureEach {
-        systemProperty("fabric-api.gametest.filter", "*:*$only*")
+        systemProperty("fabric-api.gametest.filter", "*:*${only.substringBefore(",")}*")
     }
     tasks.withType<JavaExec>().matching { it.name == "runClientGameTest" }.configureEach {
         systemProperty("mysteries.gametest.only", only)
