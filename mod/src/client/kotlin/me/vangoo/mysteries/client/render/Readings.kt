@@ -82,27 +82,45 @@ object Readings {
         val worded get() = tablet && fact.kind != Kind.POWER
     }
 
-    private class Open(val payload: Reading, val part: Dismantle.Parted?, val facts: List<Shown>) {
+    /** Which way from the eye something hangs, and how near, of [REACH]: it goes where the eye goes, but does not turn with it. */
+    internal open class Hover(var aim: Vec3) {
+        var aimWas = aim
+        var scale = 1f
+        var scaleWas = 1f
+        private var chases = false
+        fun aim(partial: Float): Vec3 = aimWas.lerp(aim, partial.toDouble()).normalize()
+        fun scale(partial: Float): Float = scaleWas + (scale - scaleWas) * partial
+
+        /** It hangs still while one looks about in it, comes after a gaze gone [limit] off it, and shrinks before what stands too near: a wall, the [beside] body itself. */
+        fun follow(player: LocalPlayer, look: Vec3, limit: Float, beside: AABB? = null, first: Boolean = false) {
+            aimWas = aim
+            scaleWas = scale
+            val off = acos(look.dot(aim).coerceIn(-1.0, 1.0))
+            chases = off > if (chases) CAUGHT else limit
+            if (chases) aim = aim.lerp(look, 0.25).let { if (it.lengthSqr() < 0.01) look else it.normalize() }
+            val eye = player.eyePosition
+            val end = eye.add(aim.scale(REACH + ARMS))
+            val wall = player.level().clip(ClipContext(eye, end, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player)).location.distanceTo(eye)
+            // A body has arms besides its box, and holds them out.
+            val room = (minOf(wall - ROOM, (beside?.clip(eye, end)?.orElse(null)?.distanceTo(eye) ?: (REACH * 2)) - ARMS) / REACH).toFloat().coerceIn(LEAST, 1f)
+            scale += (room - scale) * if (first) 1f else 0.3f
+        }
+    }
+
+    private class Open(val payload: Reading, val part: Dismantle.Parted?, val facts: List<Shown>) :
+        Hover(Minecraft.getInstance().player?.let { payload.at.subtract(it.eyePosition).normalize() } ?: Vec3(0.0, 0.0, 1.0)) {
         var age = 0
         var hang = payload.hang.toFloat()
         val near = FloatArray(part?.pieces?.size ?: 0)
         val nearWas = FloatArray(near.size)
         /** Where the body was last, or where the pieces hang: it may be gone before they are home. */
         var middle = payload.at
-        /** Which way from the reader's eye all of it hangs, and how near, of [REACH]: it goes where they go, but does not turn with their head. */
-        var aim = Minecraft.getInstance().player?.let { payload.at.subtract(it.eyePosition).normalize() } ?: Vec3(0.0, 0.0, 1.0)
-        var aimWas = aim
-        var scale = 1f
-        var scaleWas = 1f
         /** How far the thing itself is; one held up before the eyes has nowhere to go home to. */
         val away = Minecraft.getInstance().player?.let { payload.at.distanceTo(it.eyePosition) } ?: REACH
         val own = payload.entity < 0 && !payload.stack.isEmpty && away < REACH + 0.2
         var gazed: Shown? = null
-        var chases = false
         /** Past so wide an angle nothing of it is before the eyes any more, and it comes after them. */
         val limit get() = atan2(facts.maxOfOrNull { hypot(it.x, it.y) } ?: 0f, REACH.toFloat()) + STRAY
-        fun aim(partial: Float): Vec3 = aimWas.lerp(aim, partial.toDouble()).normalize()
-        fun scale(partial: Float): Float = scaleWas + (scale - scaleWas) * partial
         val beside get() = part == null
         /** The thing itself is no more: its pieces do not come home. */
         var lost = false
@@ -242,7 +260,7 @@ object Readings {
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return
         val look = player.lookAngle
-        follow(o, player, look)
+        o.follow(player, look, o.limit, if (o.beside) player.level().getEntity(o.payload.entity)?.boundingBox else null, o.age <= 1)
         o.middle = middle(o, 1f)
         // The gaze on the plane the facts lie in.
         val plane = Facing(o.aim, Vec3.ZERO)
@@ -281,22 +299,6 @@ object Readings {
         if (o.age in 12..24 step 3) sound(ModSounds.PIECE_CLICK, o.middle, 0.5f, 1.1f + (o.age - 12) * 0.03f)
         if (o.age - o.hang.toInt() in 2..11 && o.age % 3 == 0) sound(ModSounds.PIECE_CLICK, o.middle, 0.4f, 0.95f)
         if (o.payload.danger && o.age < o.hang && eyes(o).any { EYES + it * EYE_STEP == o.age }) sound(ModSounds.BRASS_TOLL, o.middle, 0.35f, 0.6f)
-    }
-
-    /** It hangs still while one looks about in it, comes after a gaze that has gone, and shrinks before what stands too near: a wall, the body itself. */
-    private fun follow(o: Open, player: LocalPlayer, look: Vec3) {
-        o.aimWas = o.aim
-        o.scaleWas = o.scale
-        val off = acos(look.dot(o.aim).coerceIn(-1.0, 1.0))
-        o.chases = off > if (o.chases) CAUGHT else o.limit
-        if (o.chases) o.aim = o.aim.lerp(look, 0.25).let { if (it.lengthSqr() < 0.01) look else it.normalize() }
-        val eye = player.eyePosition
-        val end = eye.add(o.aim.scale(REACH + ARMS))
-        val wall = player.level().clip(ClipContext(eye, end, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player)).location.distanceTo(eye)
-        val body = if (o.beside) player.level().getEntity(o.payload.entity)?.boundingBox?.clip(eye, end)?.orElse(null)?.distanceTo(eye) else null
-        // A body has arms besides its box, and holds them out.
-        val room = (minOf(wall - ROOM, (body ?: REACH * 2) - ARMS) / REACH).toFloat().coerceIn(LEAST, 1f)
-        o.scale += (room - o.scale) * if (o.age <= 1) 1f else 0.3f
     }
 
     /** Where the thing is now: a body in its place; a thing comes up before the eyes to be taken apart, and goes back when it is done. */
@@ -345,7 +347,7 @@ object Readings {
 
     private fun eyes(o: Open): IntRange = 0 until (if (o.part != null) o.part.pieces.size else o.facts.size).coerceAtMost(6)
 
-    private fun sound(event: SoundEvent, at: Vec3, volume: Float, pitch: Float) =
+    internal fun sound(event: SoundEvent, at: Vec3, volume: Float, pitch: Float) =
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance(event, SoundSource.PLAYERS, volume, pitch, RandomSource.create(), at.x, at.y, at.z))
 
     fun clear() {
@@ -367,7 +369,7 @@ object Readings {
     }
 
     /** The poses stand at [at], turned to the eye, or [way]: x to its right, +z to it. */
-    private inline fun facing(context: LevelRenderContext, at: Vec3, tilt: Boolean, way: Vec3? = null, draw: (PoseStack, Int) -> Unit) {
+    internal inline fun facing(context: LevelRenderContext, at: Vec3, tilt: Boolean, way: Vec3? = null, draw: (PoseStack, Int) -> Unit) {
         val level = Minecraft.getInstance().level ?: return
         val from = context.levelState().cameraRenderState.pos.subtract(at)
         val to = way ?: from
@@ -555,7 +557,7 @@ object Readings {
     }
 
     /** An eye of plaster and brass, opening as lids do; the pupil keeps to whoever looks. */
-    private fun eye(context: LevelRenderContext, poses: PoseStack, light: Int, age: Float, index: Int, hang: Float, size: Float) {
+    internal fun eye(context: LevelRenderContext, poses: PoseStack, light: Int, age: Float, index: Int, hang: Float, size: Float) {
         val since = age - EYES - index * EYE_STEP
         val blink = 1 - 0.9f * smooth(1 - abs(((age + index * 23) % 64) - 32) / 2.2f)
         val open = Dismantle.back(since / 7f) * (1 - smooth((age - hang) / 5f)) * (if (since > 20) blink else 1f)
@@ -658,10 +660,10 @@ object Readings {
     private val SHARD = Mesh().box(-0.042f, -0.037f, -0.02f, 0.042f, 0.037f, 0.02f, 64f)
 
     /** The recess a sign lies in, as on the shelf's page. */
-    private val HOLLOW = Mesh().box(-0.53f, -0.53f, -0.05f, 0.53f, 0.53f, -0.02f, 64f)
+    internal val HOLLOW = Mesh().box(-0.53f, -0.53f, -0.05f, 0.53f, 0.53f, -0.02f, 64f)
 
     /** The brass seam round whatever is a power. */
-    private val RIM = Mesh().apply {
+    internal val RIM = Mesh().apply {
         val (o, i, z) = Triple(0.6f, 0.53f, 0.05f)
         box(-o, -o, -z, o, -i, z, 16f).box(-o, i, -z, o, o, z, 16f).box(-o, -i, -z, -i, i, z, 16f).box(i, -i, -z, o, i, z, 16f)
     }
@@ -696,7 +698,7 @@ object Readings {
     private const val STEP = 0.36f
     private const val TEXT = 0.0095f
     /** The facts hang so far from the eye; the thing itself comes no nearer than a little behind them. */
-    private const val REACH = 1.7
+    internal const val REACH = 1.7
     private const val BEFORE = 2.1
     /** What is left between them and whatever is behind, and the least they shrink to. */
     private const val ROOM = 0.25
@@ -714,18 +716,18 @@ object Readings {
     private const val STEEP = -0.6
     private const val IVORY = 0xF6EEDC
     private const val INK = 0x4A3820
-    private const val DARK = 0x3A312A
+    internal const val DARK = 0x3A312A
     /** Ink on brass. */
     private const val DEEP = 0x20150A
     /** Plaster under it comes out as brass. */
     private const val BRASS = 0xE0A94A
     private val SIDES = intArrayOf(-1, 1)
     private const val SOOT = 0x2B2422
-    private const val LEAST_LIGHT = 9
+    internal const val LEAST_LIGHT = 9
     private const val GONE = 34
     private const val SIGN = 40
     /** How far to the side of a reading a chest behind it is no longer in its way. */
     private const val SHADE = 0.75
-    private const val EYES = 28
+    internal const val EYES = 28
     private const val EYE_STEP = 7
 }
