@@ -119,6 +119,10 @@
       },
       {
         "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.DreadClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.IconsClientGameTest"
       },
       {

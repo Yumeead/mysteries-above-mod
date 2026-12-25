@@ -188,7 +188,11 @@ class TowerPolymathClientGameTest : FabricClientGameTest {
             context.waitTicks(8)
             on { me, _ -> me.removeAllEffects(); me.lookAt(EntityAnchorArgument.Anchor.EYES, me.eyePosition.add(0.0, 0.0, 6.0)) }
             cast(true, "whitetower_analysis")
-            series("danger", 16, 24, 34, 48, 62)
+            // What it threatens with is told by the edges of the screen, and they go with the rest of the HUD.
+            hud(true)
+            series("danger", 16, 30)
+            solve("danger")
+            series("danger-paid", 2, 5, 9, 15, 25)
             context.waitTicks(80)
 
             // The book and the wheel.

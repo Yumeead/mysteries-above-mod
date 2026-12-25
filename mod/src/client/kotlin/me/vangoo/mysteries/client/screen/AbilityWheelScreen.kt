@@ -8,6 +8,7 @@ import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.client.ClientOptions
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState
 import me.vangoo.mysteries.client.beyonder.ClientMarionettes
+import me.vangoo.mysteries.client.hud.Dread
 import me.vangoo.mysteries.client.hud.SpiritualityHud
 import me.vangoo.mysteries.client.input.ModKeys
 import me.vangoo.mysteries.client.render.UiTheme
@@ -260,9 +261,11 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
         if (option.get() != radius) option.set(radius)
         if (radius >= 1) graphics.blurBeforeThisStratum()
         graphics.fill(0, 0, width, height, UiTheme.argb(UiTheme.PANEL, DARKEN * shown))
+        Dread.draw(graphics, minecraft.deltaTracker)
     }
 
     override fun removed() {
+        Dread.weigh(null)
         if (ownBlur >= 0) minecraft.options.menuBackgroundBlurriness().set(ownBlur)
     }
 
@@ -607,6 +610,7 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
      * and description; or, on the threads ring, the hovered puppet's card. Nothing hovered, nothing.
      */
     private fun updateCaption() {
+        Dread.weigh(hoveredEntry())
         if (tab == Tab.THREADS) {
             caption = emptyList()
             puppetInfo = hoveredPuppet()?.let(::infoOf)

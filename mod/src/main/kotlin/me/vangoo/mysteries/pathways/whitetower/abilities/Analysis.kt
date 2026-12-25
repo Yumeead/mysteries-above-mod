@@ -16,6 +16,7 @@ import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.item.ModComponents
 import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.SanityThreatPayload
 import me.vangoo.mysteries.net.payload.TowerChoicePayload
 import me.vangoo.mysteries.net.payload.TowerPayload
 import me.vangoo.mysteries.net.payload.TowerPayload.Fact
@@ -104,6 +105,8 @@ class Analysis : ActiveAbility(IDENTITY) {
         val danger = work.gap >= ABOVE
         val pending = context.cast
         works[caster.uuid] = work
+        fun threaten(reader: ServerPlayer) = SanityThreatPayload.over(reader, if (danger) PRICE * work.gap else 0, work.set.countOneBits().toFloat() / work.all.countOneBits())
+        threaten(caster)
         context.session {
             var end = Puzzled.End.KEPT
             try {
@@ -117,6 +120,8 @@ class Analysis : ActiveAbility(IDENTITY) {
                         if (work.set and (1 shl piece) != 0) return@let
                         work.last = tick
                         work.set = work.set or (1 shl piece)
+                        // The nearer the whole, the nearer the price.
+                        if (danger) threaten(reader)
                         if (!pending.isComplete) pending.complete()
                     }
                     if (work.set != work.all) continue
@@ -132,6 +137,7 @@ class Analysis : ActiveAbility(IDENTITY) {
                     if (!replaced) {
                         works.remove(ownerId)
                         Eyes.dim(it)
+                        if (danger) SanityThreatPayload.lift(it)
                         ModChannels.TOWER.sendTo(listOf(it), Puzzled(end))
                     }
                 }

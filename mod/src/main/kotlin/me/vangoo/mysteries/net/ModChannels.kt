@@ -23,6 +23,7 @@ import me.vangoo.mysteries.net.payload.MiniaturePayload
 import me.vangoo.mysteries.net.payload.ArtPayload
 import me.vangoo.mysteries.net.payload.RitePayload
 import me.vangoo.mysteries.net.payload.CrimePayload
+import me.vangoo.mysteries.net.payload.SanityThreatPayload
 import me.vangoo.mysteries.net.payload.SceneClockPayload
 import me.vangoo.mysteries.net.payload.SpellPayload
 import me.vangoo.mysteries.net.payload.TowerChoicePayload
@@ -163,6 +164,10 @@ object ModChannels {
     /** A threat the Seer feels coming: an arrow around the crosshair turns towards it. */
     val DANGER: ClientboundChannel<DangerPayload> =
         clientbound(DangerPayload.TYPE, DangerPayload.CODEC)
+
+    /** What the player is about will cost them sanity, and can still be left. */
+    val SANITY_THREAT: ClientboundChannel<SanityThreatPayload> =
+        clientbound(SanityThreatPayload.TYPE, SanityThreatPayload.CODEC)
 
     /** A power that did not come: the fizzle at the hand, and the reason for those who want it. */
     val HINT: ClientboundChannel<HintPayload> =

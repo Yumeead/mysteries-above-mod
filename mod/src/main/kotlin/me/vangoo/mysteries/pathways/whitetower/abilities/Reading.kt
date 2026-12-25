@@ -13,6 +13,7 @@ import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.item.ModComponents
 import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.SanityThreatPayload
 import me.vangoo.mysteries.net.payload.TowerPayload
 import me.vangoo.mysteries.net.payload.TowerPayload.Fact
 import me.vangoo.mysteries.net.payload.TowerPayload.Fact.Grip
@@ -98,6 +99,8 @@ class Reading : ActiveAbility(IDENTITY) {
         val body = target.body
 
         choices.remove(context.caster.uuid)
+        // Of a reading this one takes the place of.
+        SanityThreatPayload.lift(context.caster)
         context.session {
             var whole = false
             var settled = false
@@ -105,6 +108,7 @@ class Reading : ActiveAbility(IDENTITY) {
             fun settle(reader: ServerPlayer) {
                 if (settled || !danger && !learns) return
                 settled = true
+                if (danger) SanityThreatPayload.lift(reader)
                 take(reader, answer)
                 if (danger) beyonder?.increaseSanityLoss(PRICE * gap)
                 AbilityServices.statePump.markDirty(reader.uuid)
@@ -122,7 +126,8 @@ class Reading : ActiveAbility(IDENTITY) {
                     if (tick == OPEN) {
                         pending.complete()
                         Library.quench(reader, listOf(target.name))
-                        if (!danger) settle(reader)
+                        // Until the end of it one can still look away.
+                        if (danger) SanityThreatPayload.over(reader, PRICE * gap, ticks = HANG - OPEN) else settle(reader)
                         if (target.own) recall(reader, target.stack)
                     }
                     if (tick == HANG && danger) settle(reader)
@@ -147,6 +152,7 @@ class Reading : ActiveAbility(IDENTITY) {
                 val replaced = !isActive && AbilityServices.scheduling.sessionOf(ownerId, IDENTITY) != null
                 if (!replaced) owner?.let {
                     Eyes.dim(it)
+                    if (danger) SanityThreatPayload.lift(it)
                     if (!whole) ModChannels.TOWER.sendTo(listOf(it), TowerPayload.Shut)
                 }
             }

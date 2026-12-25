@@ -135,6 +135,7 @@ object AbilityServices {
         ServerTickEvents.END_SERVER_TICK.register { s ->
             scheduler.advance()
             passives.tick(scheduler.tick)
+            beyonders.online.forEach { statePump.observeSanity(it.playerId) }
             // Spirituality regenerates once a second — the regeneration rates are stated in
             // exactly those units (`SpiritualityCalculator.REGEN_RATES` — points per second).
             if (scheduler.tick % TICKS_PER_SECOND == 0L) {

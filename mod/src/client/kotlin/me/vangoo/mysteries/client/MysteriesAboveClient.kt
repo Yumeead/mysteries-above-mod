@@ -29,6 +29,7 @@ import me.vangoo.mysteries.client.render.WorldEffects
 import me.vangoo.mysteries.client.hud.DangerArrows
 import me.vangoo.mysteries.client.render.PuppetSkins
 import me.vangoo.mysteries.client.screen.FaceGalleryScreen
+import me.vangoo.mysteries.client.hud.Dread
 import me.vangoo.mysteries.client.hud.HintHud
 import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.entity.ModEntities
@@ -84,6 +85,7 @@ object MysteriesAboveClient : ClientModInitializer {
         ModChannels.HINT.receiveOnClient { payload, _ -> HintHud.accept(payload) }
         ModChannels.SPIRIT_VILLAGE.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.SpiritVisions.accept(payload) }
         ModChannels.SPIRIT_MARK.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.SpiritVisions.accept(payload) }
+        ModChannels.SANITY_THREAT.receiveOnClient { payload, _ -> Dread.accept(payload) }
         ModChannels.DANGER.receiveOnClient { payload, _ -> DangerArrows.accept(payload) }
         ModChannels.DOSSIERS.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientDossiers.accept(payload) }
         ModChannels.RECOLLECTIONS.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientMemory.accept(payload) }
@@ -120,6 +122,7 @@ object MysteriesAboveClient : ClientModInitializer {
             ClientAbilityState.tick()
             // The whisper and the screen chain are derived from the state just updated, so they
             // come right after it rather than as a separate subscription with an undefined order.
+            Dread.tick()
             SanityAmbience.tick()
             SpiritThreads.tick()
             HintHud.tick()
@@ -184,6 +187,7 @@ object MysteriesAboveClient : ClientModInitializer {
             ClientAbilityState.clear()
             ClientMarionettes.clear()
             SanityAmbience.clear()
+            Dread.clear()
             SpiritThreads.clear()
             CreatureMoves.clear()
             HintHud.clear()
@@ -198,6 +202,7 @@ object MysteriesAboveClient : ClientModInitializer {
         }
 
         SpiritualityHud.register()
+        Dread.register()
         HintHud.register()
         DangerArrows.register()
         me.vangoo.mysteries.client.hud.DreamVision.register()
