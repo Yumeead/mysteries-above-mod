@@ -107,8 +107,24 @@ class TowerReaderClientGameTest : FabricClientGameTest {
                 here("run summon minecraft:$mob ~ ~ ~3 {NoAI:1b,Silent:1b,Rotation:[180f,0f],equipment:{head:{id:\"minecraft:leather_helmet\",count:1}}}")
                 context.waitTicks(6)
                 look(home.add(0.0, 1.2, 3.0)); cast(); series(mob, 14, 20, 30, 60)
-                if (n == 0) { look(home.add(0.72, 1.3, 3.0)); context.waitTicks(8); shot("zombie-gaze") }
+                if (n == 0) { gaze(Kind.FEAR); context.waitTicks(8); shot("zombie-gaze") }
                 server.runCommand("tp @e[type=$mob] ~ -200 ~")
+                rest()
+            }
+            // Far off, at arm's length, and one that has run aside: the choice hangs before the reader all the same.
+            for ((name, z) in listOf("far" to 7.0, "close" to 1.3)) {
+                here("run summon minecraft:zombie ~ ~ ~$z {NoAI:1b,Silent:1b,Rotation:[180f,0f],equipment:{head:{id:\"minecraft:leather_helmet\",count:1}}}")
+                context.waitTicks(6)
+                look(home.add(0.0, 1.2, z)); cast(); series("zombie-$name", 18, 24, 34)
+                if (name == "far") {
+                    server.runCommand("execute as @e[type=zombie] at @s run tp @s ~4 ~ ~-2")
+                    me { it.connection.teleport(home.x - 1.5, home.y, home.z, it.yRot, it.xRot) }
+                    context.waitTicks(4); gaze(Kind.DROP); context.waitTicks(16); shot("zombie-aside")
+                    me { it.connection.teleport(home.x, home.y, home.z, 90f, 0f) }
+                    context.waitTicks(14); shot("zombie-turned")
+                    look(home.add(0.0, 1.2, 3.0))
+                }
+                server.runCommand("tp @e[type=zombie] ~ -200 ~")
                 rest()
             }
             // A wild Beyonder, whose powers are blank until met.

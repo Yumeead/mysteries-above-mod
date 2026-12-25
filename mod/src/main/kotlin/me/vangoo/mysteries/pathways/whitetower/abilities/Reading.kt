@@ -17,8 +17,8 @@ import me.vangoo.mysteries.net.payload.TowerPayload
 import me.vangoo.mysteries.net.payload.TowerPayload.Fact
 import me.vangoo.mysteries.net.payload.TowerPayload.Fact.Grip
 import me.vangoo.mysteries.net.payload.TowerPayload.Reading.Companion.HANG
+import me.vangoo.mysteries.net.payload.TowerPayload.Reading.Companion.HOME
 import me.vangoo.mysteries.net.payload.TowerPayload.Reading.Companion.OPEN
-import me.vangoo.mysteries.net.payload.TowerPayload.Reading.Companion.TICKS
 import me.vangoo.mysteries.pathways.whitetower.Insight
 import me.vangoo.mysteries.pathways.whitetower.Keepsakes
 import me.vangoo.mysteries.pathways.whitetower.Library
@@ -54,7 +54,7 @@ import kotlin.math.sin
  * |---|---|
  * | 0 → [OPEN] | a rim of brass in the eyes; the thing pales and its pieces part. Looking away costs nothing |
  * | [OPEN] | it is read: the price is taken, what is safe to know goes on the shelf ([Library]) |
- * | → [HANG] | the row hangs before the eyes, the piece looked at comes nearer |
+ * | → `hang` | the facts hang round the reader, wherever they go; the one looked at comes nearer |
  * | [HANG] | what is two Sequences above the reader has been looking back all this while; not to have looked away is to know it, and to pay for it |
  *
  * Only the reader sees any of it, but for the brass in their eyes.
@@ -111,13 +111,14 @@ class Reading : ActiveAbility(IDENTITY) {
             }
             try {
                 owner?.let { Eyes.light(it, EyeGlow.TOWER) }
-                for (tick in 1..TICKS + LINGER) {
+                val last = shown.hang + HOME
+                for (tick in 1..last + LINGER) {
                     waitTicks(1)
                     val reader = owner ?: return@session
                     val at = if (body != null && target.stack.isEmpty) body.boundingBox.center else target.at
                     val gone = body != null && (body.isRemoved || body.level() !== reader.level())
                     val watched = tick < OPEN || danger && tick < HANG
-                    if (watched && (gone || !faces(reader, at))) return@session
+                    if (watched && (gone || !faces(reader, at, if (tick < OPEN) LEAVES else AVERTED))) return@session
                     if (tick == OPEN) {
                         pending.complete()
                         Library.quench(reader, listOf(target.name))
@@ -125,7 +126,7 @@ class Reading : ActiveAbility(IDENTITY) {
                         if (target.own) recall(reader, target.stack)
                     }
                     if (tick == HANG && danger) settle(reader)
-                    if (tick == TICKS) {
+                    if (tick == last) {
                         Eyes.dim(reader)
                         whole = true
                     }
@@ -166,9 +167,9 @@ class Reading : ActiveAbility(IDENTITY) {
         if (chests.isNotEmpty()) ModChannels.TOWER.sendTo(listOf(reader), TowerPayload.Found(stack.copyWithCount(1), chests))
     }
 
-    private fun faces(reader: ServerPlayer, at: Vec3): Boolean {
+    private fun faces(reader: ServerPlayer, at: Vec3, leaves: Double): Boolean {
         val to = at.subtract(reader.eyePosition)
-        return to.length() < RANGE * 1.6 && (to.length() < 0.7 || to.normalize().dot(reader.getViewVector(1f)) > LEAVES)
+        return to.length() < RANGE * 1.6 && (to.length() < 0.7 || to.normalize().dot(reader.getViewVector(1f)) > leaves)
     }
 
     // ── What is looked at ───────────────────────────────────────────────────
@@ -243,6 +244,8 @@ class Reading : ActiveAbility(IDENTITY) {
         private const val ROOM = 0.35
         /** The cosine past which the eyes have left it. */
         private const val LEAVES = 0.8
+        /** The same once the facts hang round the reader: to look at the outermost of them is not to look away. */
+        private const val AVERTED = 0.68
         /** Knowledge so many Sequences above the reader looks back. */
         private const val ABOVE = 2
         /** Sanity, for every Sequence between. */

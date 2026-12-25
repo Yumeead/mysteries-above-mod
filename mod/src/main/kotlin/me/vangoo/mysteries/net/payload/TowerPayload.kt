@@ -22,15 +22,20 @@ sealed interface TowerPayload : CustomPacketPayload {
 
     /**
      * A thing comes apart at [at] and says its nature in [facts]. [stack] or [block] (a state's id, 0 for none) is the thing
-     * itself; with neither it is a body, [entity], and the facts stand round it. [danger]: what is in it looks back.
+     * itself; with neither it is a body, [entity]. The facts always hang before the reader's own eyes. [danger]: what is in it looks back.
      */
     data class Reading(val entity: Int, val at: Vec3, val stack: ItemStack, val block: Int, val facts: List<Fact>, val danger: Boolean) : TowerPayload {
+        /** When all of it begins to go home: where there is something to choose there is time to choose. */
+        val hang: Int get() = if (facts.any { it.grip != Fact.Grip.NONE }) CHOICE else HANG
+
         companion object {
             /** The whitening and the parting; before this the gaze may still leave, and nothing was read. */
             const val OPEN = 20
-            /** The pieces begin to come home. */
+            /** What is too high for the reader has been looked at long enough to be known. */
             const val HANG = 100
-            const val TICKS = 124
+            const val CHOICE = 180
+            /** From the last look till the pieces are home. */
+            const val HOME = 24
         }
     }
 

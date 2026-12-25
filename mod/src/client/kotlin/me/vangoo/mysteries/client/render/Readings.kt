@@ -14,6 +14,7 @@ import me.vangoo.mysteries.net.payload.TowerPayload.Reading
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
+import net.minecraft.client.player.LocalPlayer
 import net.minecraft.client.renderer.entity.state.EntityRenderState
 import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
@@ -29,14 +30,16 @@ import net.minecraft.util.FormattedCharSequence
 import net.minecraft.util.LightCoordsUtil
 import net.minecraft.util.RandomSource
 import net.minecraft.world.entity.EntitySpawnReason
+import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.ChestBlock
 import net.minecraft.world.level.block.state.properties.ChestType
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
-import org.joml.Vector3f
 import kotlin.math.abs
+import kotlin.math.acos
 import kotlin.math.atan2
+import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -45,7 +48,7 @@ import kotlin.math.sqrt
  *
  * | figure | |
  * |---|---|
- * | a reading | the thing parts into its pieces ([Dismantle]); what it is comes out of its middle, each fact to its place: what it is made of in a row beneath, its enchantments as tablets beside. A body stays whole: its fears stand to the left of it, what it drops to the right, its powers over its head |
+ * | a reading | the thing comes up to the reader and parts into its pieces ([Dismantle]); what it is comes out of its middle, each fact to its place: what it is made of in a row beneath, its enchantments as tablets beside. A body stays whole: its fears stand to the left of it, what it drops to the right, its powers over its head |
  * | knowledge too high | eyes of brass open on the pieces, one after another, and look at whoever reads |
  * | a power learnt | its sign comes from whoever used it to the reader, taking on colour |
  * | a fact held by the gaze | brass rises over it from below, and what it is gives way to what will be done with it. Full, it leaves the row for where it belongs: the reader, the body, the block; a curse breaks |
@@ -81,18 +84,30 @@ object Readings {
 
     private class Open(val payload: Reading, val part: Dismantle.Parted?, val facts: List<Shown>) {
         var age = 0
-        var hang = Reading.HANG.toFloat()
+        var hang = payload.hang.toFloat()
         val near = FloatArray(part?.pieces?.size ?: 0)
         val nearWas = FloatArray(near.size)
-        /** Where the body was last: it may be gone before the pieces are home. */
+        /** Where the body was last, or where the pieces hang: it may be gone before they are home. */
         var middle = payload.at
+        /** Which way from the reader's eye all of it hangs, and how near, of [REACH]: it goes where they go, but does not turn with their head. */
+        var aim = Minecraft.getInstance().player?.let { payload.at.subtract(it.eyePosition).normalize() } ?: Vec3(0.0, 0.0, 1.0)
+        var aimWas = aim
+        var scale = 1f
+        var scaleWas = 1f
+        /** How far the thing itself is; one held up before the eyes has nowhere to go home to. */
+        val away = Minecraft.getInstance().player?.let { payload.at.distanceTo(it.eyePosition) } ?: REACH
+        val own = payload.entity < 0 && !payload.stack.isEmpty && away < REACH + 0.2
+        var gazed: Shown? = null
+        var chases = false
+        /** Past so wide an angle nothing of it is before the eyes any more, and it comes after them. */
+        val limit get() = atan2(facts.maxOfOrNull { hypot(it.x, it.y) } ?: 0f, REACH.toFloat()) + STRAY
+        fun aim(partial: Float): Vec3 = aimWas.lerp(aim, partial.toDouble()).normalize()
+        fun scale(partial: Float): Float = scaleWas + (scale - scaleWas) * partial
         val beside get() = part == null
         /** The thing itself is no more: its pieces do not come home. */
         var lost = false
         /** A block is bulky, an item is a leaf. */
         val size = if (payload.block != 0) 0.44f else 0.62f
-        /** What stands round a body stands before it, or its own arms would hide it. */
-        val before = if (beside) 0.55f else 0.05f
     }
 
     private class Sign(val power: String, val from: Vec3, val spent: Boolean) { var age = 0 }
@@ -144,7 +159,8 @@ object Readings {
         }
         val facts = payload.facts.map { shown(it, payload.block != 0) }
         val open = Open(payload, part, facts)
-        if (payload.stack.isEmpty && payload.block == 0) round(payload, facts) else under(facts, if (payload.block != 0) -0.58f else -0.74f)
+        // Read at one's feet, the row goes over the thing: beneath it there is no more room to look down.
+        if (open.beside) round(facts) else under(facts, (if (payload.block != 0) -0.58f else -0.74f) * if (open.aim.y < STEEP) -1 else 1)
         sound(ModSounds.PAGE_RUSTLE, payload.at, 0.35f, 1.3f)
         return open
     }
@@ -189,22 +205,19 @@ object Readings {
     private fun under(facts: List<Shown>, beneath: Float) {
         val (worded, things) = facts.partition { it.worded }
         things.forEachIndexed { i, it -> it.x = (i - (things.size - 1) / 2f) * STEP; it.y = beneath }
-        worded.forEachIndexed { i, it -> it.x = 0.78f + it.wide * TEXT / 2; it.y = ((worded.size - 1) / 2f - i) * 0.2f }
+        worded.forEachIndexed { i, it -> it.x = 0.6f + it.wide * TEXT / 2; it.y = ((worded.size - 1) / 2f - i) * 0.2f }
     }
 
-    /** Round a body: fears to the left, drops to the right, powers over the head. */
-    private fun round(payload: Reading, facts: List<Shown>) {
-        val body = Minecraft.getInstance().level?.getEntity(payload.entity)
-        val half = (body?.bbWidth ?: 0.6f) / 2 + 0.42f
-        val top = (body?.bbHeight ?: 1.8f) / 2
-        fun column(of: List<Shown>, x: Float) = of.forEachIndexed { i, it -> it.x = x; it.y = top * 0.35f + ((of.size - 1) / 2f - i) * STEP * 1.15f }
-        column(facts.filter { it.fact.kind == Kind.FEAR }, -half)
-        column(facts.filter { it.fact.kind == Kind.DROP }, half)
+    /** A body: fears to the left, drops to the right, powers above, and between them room to see it. */
+    private fun round(facts: List<Shown>) {
+        fun column(of: List<Shown>, x: Float) = of.onEachIndexed { i, it -> it.x = x; it.y = ((of.size - 1) / 2f - i) * WIDE }
+        val sides = column(facts.filter { it.fact.kind == Kind.FEAR }, -ASIDE) + column(facts.filter { it.fact.kind == Kind.DROP }, ASIDE)
+        val top = (sides.maxOfOrNull { it.y } ?: 0f) + WIDE
         val powers = facts.filter { it.fact.kind == Kind.POWER }
         powers.forEachIndexed { i, it ->
             val a = i - (powers.size - 1) / 2f
-            it.x = a * STEP * 1.1f
-            it.y = top + 0.42f - a * a * 0.035f
+            it.x = a * WIDE
+            it.y = top - a * a * 0.035f
         }
     }
 
@@ -227,15 +240,23 @@ object Readings {
     private fun tick(o: Open) {
         o.age++
         val mc = Minecraft.getInstance()
-        if (o.beside) mc.level?.getEntity(o.payload.entity)?.let { o.middle = it.boundingBox.center }
         val player = mc.player ?: return
         val look = player.lookAngle
-        fun off(x: Float, y: Float): Double {
-            val to = spot(o, x, y, player.eyePosition).subtract(player.eyePosition)
-            return if (to.dot(look) <= 0) 9.0 else to.normalize().cross(look).length() * to.length()
+        follow(o, player, look)
+        o.middle = middle(o, 1f)
+        // The gaze on the plane the facts lie in.
+        val plane = Facing(o.aim, Vec3.ZERO)
+        val ahead = look.dot(o.aim)
+        val (gx, gy) = (look.dot(plane.right) / ahead * REACH).toFloat() to (look.dot(plane.up) / ahead * REACH).toFloat()
+        /** Under 1: it is this one that is meant. The one already looked at lets go last. */
+        fun off(it: Shown): Float {
+            val aside = abs(gx - it.x)
+            val far = if (it.worded) hypot((aside - it.wide * TEXT / 2).coerceAtLeast(0f), gy - it.y) / 0.16f else hypot(aside, gy - it.y) / CATCH
+            return if (it === o.gazed) far * 0.75f else far
         }
         val steady = o.age > 18 && o.age < o.hang
-        val gazed = if (steady) o.facts.minByOrNull { off(it.x, it.y) }?.takeIf { off(it.x, it.y) < if (it.worded) 0.09 + it.wide * TEXT / 2 else 0.17 } else null
+        val gazed = if (steady && ahead > 0.2) o.facts.minByOrNull(::off)?.takeIf { off(it) < 1f } else null
+        o.gazed = gazed
         for (it in o.facts) {
             it.nearWas = it.near
             it.near += ((if (it === gazed) 1f else 0f) - it.near) * 0.35f
@@ -252,9 +273,9 @@ object Readings {
         val part = o.part ?: return
         for (i in o.near.indices) {
             o.nearWas[i] = o.near[i]
-            val along = (i - (o.near.size - 1) / 2f) * 0.42f * o.size
+            val along = (i - (o.near.size - 1) / 2f) * 0.42f * o.size * (REACH / o.middle.distanceTo(player.eyePosition).coerceAtLeast(0.5)).toFloat()
             val upright = abs(part.axis.x) < 0.9f
-            val on = steady && gazed == null && off(if (upright) 0f else along, if (upright) along else 0f) < 0.12
+            val on = steady && gazed == null && ahead > 0.2 && hypot(gx - if (upright) 0f else along, gy - if (upright) along else 0f) < 0.12f
             o.near[i] += ((if (on) 1f else 0f) - o.near[i]) * 0.3f
         }
         if (o.age in 12..24 step 3) sound(ModSounds.PIECE_CLICK, o.middle, 0.5f, 1.1f + (o.age - 12) * 0.03f)
@@ -262,14 +283,44 @@ object Readings {
         if (o.payload.danger && o.age < o.hang && eyes(o).any { EYES + it * EYE_STEP == o.age }) sound(ModSounds.BRASS_TOLL, o.middle, 0.35f, 0.6f)
     }
 
-    /** A place in the row, in the world: what stands before the middle must be looked for before it. */
-    private fun spot(o: Open, x: Float, y: Float, eye: Vec3): Vec3 =
-        Facing(o.middle, eye).let { o.middle.add(it.right.scale(x.toDouble())).add(it.up.scale(y.toDouble())).add(it.toward.scale(o.before.toDouble())) }
+    /** It hangs still while one looks about in it, comes after a gaze that has gone, and shrinks before what stands too near: a wall, the body itself. */
+    private fun follow(o: Open, player: LocalPlayer, look: Vec3) {
+        o.aimWas = o.aim
+        o.scaleWas = o.scale
+        val off = acos(look.dot(o.aim).coerceIn(-1.0, 1.0))
+        o.chases = off > if (o.chases) CAUGHT else o.limit
+        if (o.chases) o.aim = o.aim.lerp(look, 0.25).let { if (it.lengthSqr() < 0.01) look else it.normalize() }
+        val eye = player.eyePosition
+        val end = eye.add(o.aim.scale(REACH + ARMS))
+        val wall = player.level().clip(ClipContext(eye, end, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player)).location.distanceTo(eye)
+        val body = if (o.beside) player.level().getEntity(o.payload.entity)?.boundingBox?.clip(eye, end)?.orElse(null)?.distanceTo(eye) else null
+        // A body has arms besides its box, and holds them out.
+        val room = (minOf(wall - ROOM, (body ?: REACH * 2) - ARMS) / REACH).toFloat().coerceIn(LEAST, 1f)
+        o.scale += (room - o.scale) * if (o.age <= 1) 1f else 0.3f
+    }
+
+    /** Where the thing is now: a body in its place; a thing comes up before the eyes to be taken apart, and goes back when it is done. */
+    private fun middle(o: Open, partial: Float): Vec3 {
+        val mc = Minecraft.getInstance()
+        if (o.beside) return mc.level?.getEntity(o.payload.entity)?.let { it.getPosition(partial).add(0.0, it.bbHeight / 2.0, 0.0) } ?: o.middle
+        val eye = mc.player?.getEyePosition(partial) ?: return o.middle
+        val age = o.age + partial
+        val near = eye.add(o.aim(partial).scale(minOf(o.away, BEFORE) * o.scale(partial)))
+        if (o.own) return near
+        return o.payload.at.lerp(near, (smooth(age / 12f) * (1 - smooth((age - o.hang - 6) / 12f))).toDouble())
+    }
+
+    /** A place among the facts, in the world: things all as far from the eye, tablets on one plane, like lines of a page. */
+    private fun spot(aim: Vec3, scale: Float, it: Shown, eye: Vec3): Vec3 {
+        val plane = Facing(aim, Vec3.ZERO)
+        val to = aim.scale(REACH).add(plane.right.scale(it.x.toDouble())).add(plane.up.scale(it.y.toDouble()))
+        return eye.add((if (it.worded) to else to.normalize().scale(REACH)).scale(scale.toDouble()))
+    }
 
     /** Where the first fact of [kind] that something can be done with hangs now; for the client tests, whose gaze has to find it. */
     fun whereabouts(kind: Kind, bad: Boolean): Vec3? {
         val (o, eye) = (open ?: return null) to (Minecraft.getInstance().player?.eyePosition ?: return null)
-        return o.facts.firstOrNull { it.fact.kind == kind && it.fact.grip != Fact.Grip.NONE && it.fact.bad == bad }?.let { spot(o, it.x, it.y, eye) }
+        return o.facts.firstOrNull { it.fact.kind == kind && it.fact.grip != Fact.Grip.NONE && it.fact.bad == bad }?.let { spot(o.aim, o.scale, it, eye) }
     }
 
     /** The gaze upon one fact: brass climbs over it while it is looked at, runs off as soon as it is not, and full, it is asked for. */
@@ -279,7 +330,8 @@ object Readings {
         if (!gazed) it.asked = false
         val climbing = gazed && !it.asked && o === open && it.near > 0.6f
         if (!climbing) {
-            it.held = (it.held - 0.12f).coerceAtLeast(0f)
+            // A slip of the eye does not undo it.
+            it.held = (it.held - 0.04f).coerceAtLeast(0f)
             return
         }
         it.held = (it.held + 1f / it.fact.grip.ticks).coerceAtMost(1f)
@@ -314,13 +366,14 @@ object Readings {
         for (chest in chests.asReversed()) chest(context, chest, partial)
     }
 
-    /** The poses stand at [at], turned to the eye: x to its right, +z to it. */
-    private inline fun facing(context: LevelRenderContext, at: Vec3, tilt: Boolean, draw: (PoseStack, Int) -> Unit) {
+    /** The poses stand at [at], turned to the eye, or [way]: x to its right, +z to it. */
+    private inline fun facing(context: LevelRenderContext, at: Vec3, tilt: Boolean, way: Vec3? = null, draw: (PoseStack, Int) -> Unit) {
         val level = Minecraft.getInstance().level ?: return
-        val to = context.levelState().cameraRenderState.pos.subtract(at)
+        val from = context.levelState().cameraRenderState.pos.subtract(at)
+        val to = way ?: from
         val poses = context.poseStack()
         poses.pushPose()
-        poses.translate(-to.x, -to.y, -to.z)
+        poses.translate(-from.x, -from.y, -from.z)
         poses.mulPose(Axis.YP.rotation(atan2(to.x, to.z).toFloat()))
         if (tilt) poses.mulPose(Axis.XP.rotation(-atan2(to.y, sqrt(to.x * to.x + to.z * to.z)).toFloat()))
         val here = LightCoordsUtil.getLightCoords(level, BlockPos.containing(at))
@@ -330,13 +383,13 @@ object Readings {
 
     private fun reading(context: LevelRenderContext, o: Open, partial: Float) {
         val age = o.age + partial
-        val mc = Minecraft.getInstance()
-        val body = if (o.beside) mc.level?.getEntity(o.payload.entity) else null
-        val at = body?.getPosition(partial)?.add(0.0, body.bbHeight / 2.0, 0.0) ?: o.middle
+        val eye = Minecraft.getInstance().player?.getEyePosition(partial) ?: return
+        val at = middle(o, partial)
         val collector = context.submitNodeCollector()
         facing(context, at, true) { poses, light ->
             o.part?.let { part ->
-                val grown = o.size * Dismantle.back(age / 9f) * (1 - smooth((age - o.hang - (if (o.lost) 0 else 12)) / 9f))
+                // As large to the eye beside its facts however near all of it had to come.
+                val grown = o.size * (at.distanceTo(eye) / minOf(o.away, REACH)).toFloat().coerceIn(0.2f, 1f) * Dismantle.back(age / 9f) * (1 - smooth((age - o.hang - (if (o.lost) 0 else 12)) / 9f))
                 if (grown > 0.01f) {
                     poses.pushPose()
                     poses.scale(grown, grown, grown)
@@ -352,30 +405,36 @@ object Readings {
                     poses.popPose()
                 }
             }
-            val away = at.distanceTo(context.levelState().cameraRenderState.pos).toFloat()
-            o.facts.forEachIndexed { i, it -> fact(context, poses, light, o, it, i, age, partial, away) }
         }
+        o.facts.forEachIndexed { i, it -> fact(context, o, it, i, age, partial, at, eye) }
     }
 
-    private fun fact(context: LevelRenderContext, poses: PoseStack, light: Int, o: Open, it: Shown, index: Int, age: Float, partial: Float, away: Float) {
+    /** One fact, from [middle] of the thing to its place before [eye], and to wherever it is used. */
+    private fun fact(context: LevelRenderContext, o: Open, it: Shown, index: Int, age: Float, partial: Float, middle: Vec3, eye: Vec3) {
         val taken = it.taken >= 0
         // Out of the middle of the thing and back into it, the last out the first home.
         val out = Dismantle.back((age - 13 - index * 2.5f) / 9f) * (if (taken) 1f else 1 - smooth((age - o.hang - (o.facts.size - 1 - index) * 1.5f) / 8f))
         if (out <= 0.02f) return
         val near = it.nearWas + (it.near - it.nearWas) * partial
         val known = it.knownWas + (it.known - it.knownWas) * partial
-        poses.pushPose()
         val held = if (taken) 1f else it.heldWas + (it.held - it.heldWas) * partial
-        if (taken && it.fact.bad && it.worded) return shatter(context, poses, light, o, it, age - it.taken)
+        val aim = o.aim(partial)
+        val scale = o.scale(partial)
+        val place = middle.lerp(spot(aim, scale, it, eye), out.toDouble()).lerp(eye, 0.09 * near)
+        if (taken && it.fact.bad && it.worded) {
+            facing(context, place, true, aim.reverse()) { poses, light -> poses.scale(scale, scale, scale); shatter(context, poses, light, it, age - it.taken) }
+            return
+        }
         // Used, it gathers itself and goes where it belongs.
         val go = if (taken) ((age - it.taken - 5) / 14f).coerceIn(0f, 1f).let { t -> t * t } else 0f
-        if (go >= 1f) { poses.popPose(); return }
-        val home = home(o, it, away)
-        poses.translate(
-            it.x * out + (home.x - it.x) * go,
-            it.y * out + 0.012f * sin(age * 0.06f + index * 1.7f) + (home.y - it.y) * go + 0.35f * sin(go * 3.14159f),
-            0.16f * near + o.before + (home.z - o.before) * go,
-        )
+        if (go >= 1f) return
+        val at = place.lerp(home(o, it, middle, eye, aim), go.toDouble()).add(0.0, (0.012f * sin(age * 0.06f + index * 1.7f) + 0.35f * sin(go * 3.14159f)).toDouble(), 0.0)
+        val size = 1 + (scale - 1) * out.coerceAtMost(1f)
+        facing(context, at, true, if (it.worded) aim.reverse() else null) { poses, light -> poses.scale(size, size, size); figure(context, poses, light, o, it, index, age, out, near, known, held, go) }
+    }
+
+    private fun figure(context: LevelRenderContext, poses: PoseStack, light: Int, o: Open, it: Shown, index: Int, age: Float, out: Float, near: Float, known: Float, held: Float, go: Float) {
+        val taken = it.taken >= 0
         val swell = (1 + 0.12f * held + (if (taken) 0.2f * sin(((age - it.taken) / 6f).coerceIn(0f, 1f) * 3.14159f) else 0f)) * (1 - 0.85f * go)
         val size = (if (o.beside) SMALL_BESIDE else SMALL) * out.coerceAtMost(1f) * (1 + 0.3f * near) * swell
         when {
@@ -418,15 +477,17 @@ object Readings {
         val told = smooth((held - 0.12f) / 0.16f)
         // A little beast is thicker than a sign, and its name stands clear of it and of the next one.
         if (it.doll != null) poses.translate(0f, 0f, 0.2f)
-        val line = if (it.y > 0.3f && o.beside && it.fact.kind == Kind.POWER) size * 0.62f + 0.09f else -size * 0.62f - 0.02f
-        if (!it.worded && near > 0.12f && told < 0.5f) words(context, poses, it.name, it.wide, line, near * (1 - told * 2))
-        if (!it.worded && it.deed != null && !taken && told >= 0.5f) words(context, poses, it.deed, it.deedWide, line, told * 2 - 1)
-        poses.popPose()
+        // In a column the name stands outside it, clear of the next one and of the body; in a row, beneath or above.
+        val column = o.beside && it.fact.kind != Kind.POWER
+        val line = if (column) 0.035f else if (o.beside) size * 0.62f + 0.09f else -size * 0.62f - 0.02f
+        fun aside(wide: Int) = if (column) (if (it.x < 0) -1 else 1) * (size * 0.62f + 0.05f + wide * TEXT / 2) else 0f
+        if (!it.worded && near > 0.12f && told < 0.5f) words(context, poses, it.name, it.wide, aside(it.wide), line, near * (1 - told * 2))
+        if (!it.worded && it.deed != null && !taken && told >= 0.5f) words(context, poses, it.deed, it.deedWide, aside(it.deedWide), line, told * 2 - 1)
     }
 
-    private fun words(context: LevelRenderContext, poses: PoseStack, text: FormattedCharSequence, wide: Int, y: Float, alpha: Float) {
+    private fun words(context: LevelRenderContext, poses: PoseStack, text: FormattedCharSequence, wide: Int, x: Float, y: Float, alpha: Float) {
         poses.pushPose()
-        poses.translate(0f, y, 0.02f)
+        poses.translate(x, y, 0.02f)
         poses.scale(TEXT, -TEXT, TEXT)
         val color = ((alpha.coerceIn(0.12f, 1f)) * 255).toInt() shl 24 or IVORY
         context.submitNodeCollector().submitText(poses, -wide / 2f, 0f, text, true, Font.DisplayMode.NORMAL, LightCoordsUtil.FULL_BRIGHT, color, 0, 0)
@@ -464,17 +525,17 @@ object Readings {
         poses.popPose()
     }
 
-    /** Where a fact goes once it is used, from the middle of the reading: x to the right, z to the eye. */
-    private fun home(o: Open, it: Shown, away: Float): Vector3f = when {
-        it.fact.kind == Kind.DROP && o.beside -> Vector3f(0f, 0f, 0f)
-        it.fact.kind == Kind.DROP -> Vector3f(0f, -0.5f, -0.9f)
+    /** Where a fact goes once it is used: into the body, the block, the thing on the floor, or to the reader. */
+    private fun home(o: Open, it: Shown, middle: Vec3, eye: Vec3, aim: Vec3): Vec3 = when {
+        it.fact.kind == Kind.DROP && o.beside -> middle
+        it.fact.kind == Kind.DROP -> o.payload.at.add(o.payload.at.subtract(eye).normalize().scale(0.9)).add(0.0, -0.5, 0.0)
         // A thing lies under its own reading; one's own is at hand.
-        it.fact.kind == Kind.MATTER && o.payload.entity > 0 -> Vector3f(it.x * 0.4f, -0.85f, 0f)
-        else -> Vector3f(0f, -0.42f, away - 0.7f)
+        it.fact.kind == Kind.MATTER && o.payload.entity > 0 -> o.payload.at.add(0.0, -0.85, 0.0)
+        else -> eye.add(aim.scale(0.7)).add(0.0, -0.42, 0.0)
     }
 
-    /** A curse breaks: the black plate goes to pieces, and they fall. Leaves [poses] as it was before the fact. */
-    private fun shatter(context: LevelRenderContext, poses: PoseStack, light: Int, o: Open, it: Shown, since: Float) {
+    /** A curse breaks: the black plate goes to pieces, and they fall. */
+    private fun shatter(context: LevelRenderContext, poses: PoseStack, light: Int, it: Shown, since: Float) {
         val half = it.wide * TEXT / 2 + 0.05f
         val count = (half * 2 / 0.09f).toInt().coerceIn(4, 14)
         val left = 1 - smooth((since - 8) / 12f)
@@ -484,14 +545,13 @@ object Readings {
             val y = if (i % 2 == 0) 0.039f else -0.039f
             val t = (since - 2 - r.nextFloat() * 2).coerceAtLeast(0f)
             poses.pushPose()
-            poses.translate(it.x + x + (r.nextFloat() - 0.5f) * 0.05f * t, it.y + y + 0.012f * t - 0.0042f * t * t, o.before + 0.16f + 0.012f * r.nextFloat() * t)
+            poses.translate(x + (r.nextFloat() - 0.5f) * 0.05f * t, y + 0.012f * t - 0.0042f * t * t, 0.012f * r.nextFloat() * t)
             poses.mulPose(Axis.ZP.rotationDegrees((r.nextFloat() - 0.5f) * 30f * t))
             poses.mulPose(Axis.XP.rotationDegrees((r.nextFloat() - 0.5f) * 40f * t))
             poses.scale(left, left, left)
             SHARD.submit(poses, context.submitNodeCollector(), RenderTypes.entityCutout(if (i % 5 == 0) Plaster.BRASS else Plaster.PLAIN), light, tint = if (i % 5 == 0) 0xFFFFFF else SOOT)
             poses.popPose()
         }
-        poses.popPose()
     }
 
     /** An eye of plaster and brass, opening as lids do; the pupil keeps to whoever looks. */
@@ -635,6 +695,23 @@ object Readings {
     private const val SMALL_BESIDE = 0.3f
     private const val STEP = 0.36f
     private const val TEXT = 0.0095f
+    /** The facts hang so far from the eye; the thing itself comes no nearer than a little behind them. */
+    private const val REACH = 1.7
+    private const val BEFORE = 2.1
+    /** What is left between them and whatever is behind, and the least they shrink to. */
+    private const val ROOM = 0.25
+    private const val ARMS = 0.7
+    private const val LEAST = 0.3f
+    /** Round a body: how far to the side, and from one to the next. */
+    private const val ASIDE = 0.72f
+    private const val WIDE = 0.44f
+    /** A gaze so near a fact is meant for it: more than half the way to the next. */
+    private const val CATCH = 0.27f
+    /** Radians past the outermost fact. */
+    private const val STRAY = 0.3f
+    /** Radians off the gaze at which it has caught up. */
+    private const val CAUGHT = 0.12f
+    private const val STEEP = -0.6
     private const val IVORY = 0xF6EEDC
     private const val INK = 0x4A3820
     private const val DARK = 0x3A312A
