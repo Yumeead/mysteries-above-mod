@@ -124,7 +124,8 @@ class TowerPolymathGameTests {
         fun roll(): Mob = Creatures.spawn(helper.level, Creatures.creatureKey(modId("wild_beyonder")), helper.at(4, 10))!!
         var wild = roll()
         var tries = 0
-        while (wild.getAttached(Creatures.PERSONA)!!.let { it.sequence != 7 || it.pathway !in setOf("Sun", "Tyrant") } && tries++ < 400) { wild.discard(); wild = roll() }
+        // A Tyrant's blow asks for rage first, and a copy of it that comes to nothing teaches nothing.
+        while (wild.getAttached(Creatures.PERSONA)!!.let { it.sequence != 7 || it.pathway != "Sun" } && tries++ < 600) { wild.discard(); wild = roll() }
         helper.runAfterDelay(3) { wild.hurtServer(helper.level, helper.level.damageSources().playerAttack(seer), 1f) }
         var power: String? = null
         var placed = 0
@@ -149,14 +150,18 @@ class TowerPolymathGameTests {
                 helper.assertTrue(power in Library.ready(seer) && copy(seer, power!!) != null, "зрозуміла сила не напоготові: ${Library.ready(seer)}")
                 Restraints.release(seer)
                 Imitation.fate(seer, null)
-                // A blow would knock it out of the hands: that has a test of its own.
+                // A blow would knock it out of the hands (that has a test of its own), and one already on its way lands later; and
+                // whoever has run far off is out of its reach.
                 wild.setNoAi(true)
-                turn(seer, wild.position().add(0.0, 0.3, 0.0))
-                helper.assertTrue(performed(seer, IMITATION), "не повторити щойно побаченого")
-                helper.runAfterDelay(60) {
-                    helper.assertTrue(Library.practice(seer, power!!) > 0, "проба нічого не навчила: $power")
-                    wild.discard()
-                    done(helper, seer)
+                wild.snapTo(seer.x, seer.y, seer.z + 6)
+                helper.runAfterDelay(40) {
+                    turn(seer, wild.position().add(0.0, 0.3, 0.0))
+                    helper.assertTrue(performed(seer, IMITATION), "не повторити щойно побаченого")
+                    helper.runAfterDelay(60) {
+                        helper.assertTrue(Library.practice(seer, power!!) > 0, "проба нічого не навчила: $power; приціл ${seer.pick(20.0, 1f, false).let { "${it.type} ${it.location.subtract(seer.position())}" }}, дикий ${wild.position().subtract(seer.position())}, здоров'я ${seer.health}, удар ${seer.lastHurtByMob}, час ${helper.level.overworldClockTime}")
+                        wild.discard()
+                        done(helper, seer)
+                    }
                 }
             } else if (t % 5 == 0L) Analysis.place(seer, placed++ % Puzzle.pieces(power!!))
         }
