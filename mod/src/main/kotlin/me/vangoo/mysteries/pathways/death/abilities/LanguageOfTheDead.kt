@@ -20,7 +20,7 @@ import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.core.registries.Registries
 import net.minecraft.network.chat.Component
@@ -218,7 +218,7 @@ class LanguageOfTheDead : ActiveAbility(AbilityIdentity.of("death_language_of_th
         fun install() {
             // Attachment types register lazily — at mod init, here, never in a unit test that has no Fabric mixins.
             RIPPED
-            ServerPlayConnectionEvents.JOIN.register { handler, _, _ -> restore(handler.player, null) }
+            ServerPlayerEvents.JOIN.register { player -> restore(player, null) }
         }
     }
 }

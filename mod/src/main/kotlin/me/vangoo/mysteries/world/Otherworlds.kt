@@ -5,7 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder
 import me.vangoo.mysteries.modId
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.Identifier
@@ -141,7 +141,8 @@ object Otherworlds {
     /** A player who left the game on the far side comes back home on the next join. */
     fun install() {
         HOME
-        ServerPlayConnectionEvents.JOIN.register { handler, _, _ -> comeHome(handler.player) }
+        // Not the network's JOIN: that comes before the player is put into their world, and one moved then ends up in two.
+        ServerPlayerEvents.JOIN.register(::comeHome)
     }
 
     /** What a join does: a player found in a world beyond goes home; one found home forgets the way back. */

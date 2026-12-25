@@ -46,6 +46,9 @@ context.session {                       // key: player + this ability
 
 ## Події
 
+- ⚠ **Переносити гравця після входу — лише в `ServerPlayerEvents.JOIN`.** `ServerPlayConnectionEvents.JOIN` приходить раніше, ніж гра ставить
+  гравця у світ: перенесений там опиняється у двох вимірах, і наступний перехід валить сервер (25.12.2026, тест `doorrejoin`).
+
 Здібність слухає `context.events` (`on<IncomingDamage>` тощо), рантайм мода — Fabric напряму. Подія без жодної
 здібності-підписника не потрібна.
 

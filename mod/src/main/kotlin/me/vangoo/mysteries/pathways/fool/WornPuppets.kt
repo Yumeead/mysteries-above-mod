@@ -19,7 +19,7 @@ import me.vangoo.mysteries.pathways.ModPathways
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents
 import net.minecraft.core.registries.Registries
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceKey
@@ -331,7 +331,7 @@ object WornPuppets {
         }
 
         // A crash mid-possession: the stash is still on the player, and it goes back first thing.
-        ServerPlayConnectionEvents.JOIN.register { handler, _, _ -> restoreStashed(handler.player) }
+        ServerPlayerEvents.JOIN.register(::restoreStashed)
 
         // Before the player list is saved, not after.
         ServerLifecycleEvents.SERVER_STOPPING.register { server ->

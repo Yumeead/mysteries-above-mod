@@ -27,7 +27,7 @@ import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.network.chat.Component
@@ -508,7 +508,7 @@ object Dreams {
 
     fun install() {
         RETURN
-        ServerPlayConnectionEvents.JOIN.register { handler, _, _ -> wake(handler.player) }
+        ServerPlayerEvents.JOIN.register(::wake)
     }
 
     /** Out of bed and away, unseen, looking at [toward]. */
