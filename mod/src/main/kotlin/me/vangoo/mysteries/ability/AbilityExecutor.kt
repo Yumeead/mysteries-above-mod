@@ -7,6 +7,7 @@ import me.vangoo.mysteries.beyonder.TheftRegistry
 import me.vangoo.domain.abilities.CastTicket
 import me.vangoo.domain.PathwayBranding
 import me.vangoo.domain.entities.Beyonder
+import me.vangoo.domain.entities.Pathway
 import me.vangoo.mysteries.effect.ward
 import me.vangoo.domain.valueobjects.SanityPenalty
 import me.vangoo.domain.valueobjects.SequenceBasedSuccessChance
@@ -161,7 +162,7 @@ class AbilityExecutor(
      * The Sequence-based resistance roll. Only another Beyonder resists: an ordinary creature
      * has nothing to put up. Returns the chance if the target held out.
      */
-    private fun contest(
+    internal fun contest(
         context: CastContext,
         ability: ActiveAbility,
     ): SequenceBasedSuccessChance? {
@@ -169,7 +170,7 @@ class AbilityExecutor(
         val defender = beyonders.of(target.uuid) ?: return null
 
         val chance = SequenceBasedSuccessChance(
-            casterSequence = context.beyonder.sequenceLevel,
+            casterSequence = (context.beyonder.sequenceLevel - Potency.edge(context.caster.uuid, target.uuid)).coerceIn(0, Pathway.SEQUENCE_COUNT - 1),
             targetSequence = defender.sequenceLevel,
         )
         if (chance.rollSuccess()) return null

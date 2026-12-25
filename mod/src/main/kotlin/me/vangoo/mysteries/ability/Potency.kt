@@ -28,7 +28,13 @@ object Potency {
     /** What share of [power] of the caster reaches a body: 1 for whoever is not ready for it. */
     var guard: (body: LivingEntity, caster: UUID, power: String) -> Double = { _, _, _ -> 1.0 }
 
+    /** By how many Sequences the first stands higher against the second than they are, and against nobody else (White Tower, Analysis). */
+    var edge: (caster: UUID, target: UUID) -> Int = { _, _ -> 0 }
+
     fun <T> at(share: Double, block: () -> T): T = with(share, origin, block)
+
+    /** Whether what runs now is [power] of [caster] itself. */
+    fun isOf(caster: UUID, power: String): Boolean = origin?.let { it.caster == caster && it.power == power } ?: false
 
     /** [block] is [power] at work, and so is whatever it puts off till later. */
     fun <T> from(caster: UUID, power: String, block: () -> T): T = with(share, Origin(caster, power), block)
