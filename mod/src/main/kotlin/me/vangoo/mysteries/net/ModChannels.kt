@@ -27,6 +27,7 @@ import me.vangoo.mysteries.net.payload.SceneClockPayload
 import me.vangoo.mysteries.net.payload.SpellPayload
 import me.vangoo.mysteries.net.payload.TowerChoicePayload
 import me.vangoo.mysteries.net.payload.TowerPayload
+import me.vangoo.mysteries.net.payload.TowerReadyPayload
 import me.vangoo.mysteries.net.payload.WorkshopPayload
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
@@ -118,6 +119,10 @@ object ModChannels {
     /** …and the one thing out of what is read that they mean to use. */
     val TOWER_CHOICE: ServerboundChannel<TowerChoicePayload> =
         serverbound(TowerChoicePayload.TYPE, TowerChoicePayload.CODEC)
+
+    /** …and, from the book, the power they mean to hold ready for imitation, or no longer. */
+    val TOWER_READY: ServerboundChannel<TowerReadyPayload> =
+        serverbound(TowerReadyPayload.TYPE, TowerReadyPayload.CODEC)
 
     /** A rite as everybody near sees it, and what answers it. */
     val RITE: ClientboundChannel<RitePayload> =

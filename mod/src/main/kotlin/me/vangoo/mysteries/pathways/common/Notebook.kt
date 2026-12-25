@@ -14,8 +14,13 @@ object Notebook {
 
     const val PAGE_PREFIX = "door_recorded_"
 
-    /** The power itself behind [id], whether it is cast by its owner or off a page: a law and a trace mean both. */
-    fun source(id: String): String = id.removePrefix(PAGE_PREFIX)
+    /** What a Polymath of the White Tower has put together out of a power taken apart ([me.vangoo.mysteries.pathways.whitetower.abilities.Imitation]). */
+    const val IMITATION_PREFIX = "whitetower_imitated_"
+
+    fun isImitation(id: String): Boolean = id.startsWith(IMITATION_PREFIX)
+
+    /** The power itself behind [id], whether it is cast by its owner, off a page or by an imitator: a law and a trace mean all of them. */
+    fun source(id: String): String = id.removePrefix(PAGE_PREFIX).removePrefix(IMITATION_PREFIX)
 
     /** The Sequence a power first comes at, on whichever pathway has it. */
     fun levelOf(power: AbilityIdentity): Int = (Pathway.SEQUENCE_COUNT - 1 downTo 0).firstOrNull { level ->

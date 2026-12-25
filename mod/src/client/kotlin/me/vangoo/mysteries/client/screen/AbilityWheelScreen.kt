@@ -571,7 +571,7 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
     private fun pagesOf(): List<Page> {
         val named = ClientOptions.groups.size > 1
         val built = ClientOptions.groups.flatMapIndexed { index, group ->
-            val chunks = ModKeys.visible(group).filterNot { BookAbilityIcons.isPage(it.identity) }.chunked(WheelLayout.PAGE_SIZE)
+            val chunks = ModKeys.visible(group).filterNot { BookAbilityIcons.isCopy(it.identity) }.chunked(WheelLayout.PAGE_SIZE)
             chunks.mapIndexed { n, chunk ->
                 val parts = buildList {
                     if (named) add(groupTitle(group).string)
@@ -584,7 +584,7 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
     }
 
     private fun notebookOf(): List<Page> {
-        val chunks = ClientAbilityState.entries.filter { BookAbilityIcons.isPage(it.identity) }.chunked(WheelLayout.PAGE_SIZE)
+        val chunks = ClientAbilityState.entries.filter { BookAbilityIcons.isCopy(it.identity) }.chunked(WheelLayout.PAGE_SIZE)
         return chunks.mapIndexed { n, chunk -> Page(0, chunk, if (chunks.size > 1) Component.literal("${n + 1}/${chunks.size}") else null) }
     }
 
@@ -981,8 +981,8 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
         val top = centerY + y
         ClientOptions.wheelSkin.body(graphics, left, top, alpha * if (switchHover) 1f else SWITCH_IDLE)
         val next = nextTab()
-        val own = entries.filterNot { BookAbilityIcons.isPage(it.identity) }
-        if (next != Tab.ABILITIES) graphics.item(if (next == Tab.THREADS) THREAD_ICON else NOTEBOOK_ICON, left + (CARD - 16) / 2, top + (CARD - 16) / 2)
+        val own = entries.filterNot { BookAbilityIcons.isCopy(it.identity) }
+        if (next != Tab.ABILITIES) graphics.item(if (next == Tab.THREADS) THREAD_ICON else if (entries.any { Notebook.isImitation(it.identity) }) LIBRARY_ICON else NOTEBOOK_ICON, left + (CARD - 16) / 2, top + (CARD - 16) / 2)
         else (own.firstOrNull { it.identity == ClientAbilityState.selected } ?: own.firstOrNull())?.let { entry ->
             if (!BookAbilityIcons.drawTexture(graphics, entry.identity, left + ICON_INSET, top + ICON_INSET, ICON, alpha)) {
                 graphics.item(entry.icon, left + (CARD - 16) / 2, top + (CARD - 16) / 2)
@@ -1204,6 +1204,7 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
         /** What lies the other way: the threads, or the Scribe's notebook. */
         val THREAD_ICON: ItemStack by lazy { ItemStack(Items.STRING) }
         val NOTEBOOK_ICON: ItemStack by lazy { ItemStack(Items.WRITABLE_BOOK) }
+        val LIBRARY_ICON: ItemStack by lazy { ItemStack(Items.BOOKSHELF) }
 
         /** The order of [MarionetteStatePayload.Entry.equipment]. */
         val SHOWN_SLOTS = listOf(EquipmentSlot.MAINHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)

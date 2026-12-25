@@ -95,6 +95,12 @@ object MysteriesAboveClient : ClientModInitializer {
                 is TowerPayload.Clue -> me.vangoo.mysteries.client.render.Deductions.accept(payload)
                 is TowerPayload.Noticed -> me.vangoo.mysteries.client.render.Observations.accept(payload)
                 is TowerPayload.Missing -> me.vangoo.mysteries.client.render.Observations.accept(payload)
+                is TowerPayload.Heap -> me.vangoo.mysteries.client.render.Puzzles.accept(payload)
+                is TowerPayload.Puzzle -> me.vangoo.mysteries.client.render.Puzzles.accept(payload)
+                is TowerPayload.Puzzled -> me.vangoo.mysteries.client.render.Puzzles.accept(payload)
+                is TowerPayload.Undone -> me.vangoo.mysteries.client.render.Puzzles.accept(payload)
+                is TowerPayload.Making -> me.vangoo.mysteries.client.render.Imitations.accept(payload)
+                is TowerPayload.Made -> me.vangoo.mysteries.client.render.Imitations.accept(payload)
                 else -> me.vangoo.mysteries.client.render.Readings.accept(payload)
             }
         }

@@ -6,19 +6,27 @@ import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.ability.Ability
+import me.vangoo.mysteries.client.beyonder.ClientAbilityState
 import me.vangoo.mysteries.client.beyonder.ClientLibrary
+import me.vangoo.mysteries.client.net.sendToServer
 import me.vangoo.mysteries.client.render.GrimoireSkin
 import me.vangoo.mysteries.client.render.Plaster
 import me.vangoo.mysteries.client.render.PowerSign
 import me.vangoo.mysteries.client.render.UiTheme
 import me.vangoo.mysteries.client.render.blend
 import me.vangoo.mysteries.client.render.smooth
+import me.vangoo.mysteries.effect.ModSounds
+import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.TowerReadyPayload
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.whitetower.Library
 import me.vangoo.mysteries.pathways.whitetower.Library.Degree
+import me.vangoo.mysteries.pathways.whitetower.abilities.Imitation
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
 
@@ -28,6 +36,9 @@ import net.minecraft.util.FormattedCharSequence
  * Left, twenty-two spines, one to a pathway. A pathway nothing is known of is a thin blank cast; the more is known, the
  * thicker the volume, and the brass on it grows. Right, the volume open: a recess in plaster for every power of the pathway,
  * by Sequences. Empty: never met. A pale cast: seen. Half in colour: understood. In full colour and brass: one's own.
+ *
+ * A Polymath has a row of eight more beneath the bookcase: the powers held ready for imitation. A click on an understood
+ * power puts it there, or takes it away.
  *
  * No number is written anywhere: how much there is left to learn is seen by the empty places.
  */
@@ -42,12 +53,14 @@ internal class ShelfPage(private val font: Font) {
     private class Recess(val power: String, val x: Int, val y: Int)
 
     private var cx = 0; private var cy = 0; private var lw = 0; private var rx = 0; private var rw = 0; private var ch = 0
-    private var built: Map<String, Degree>? = null
+    private var built: Any? = null
     private var spines: List<Spine> = emptyList()
     private var recesses: List<Recess> = emptyList()
     private var rows: List<Pair<FormattedCharSequence, Int>> = emptyList()
     private var empty: List<FormattedCharSequence> = emptyList()
     private var opened = 0
+    /** What the row of the ready takes off the bookcase. */
+    private var low = 0
     private var scroll = 0
     private var over = 0
 
@@ -58,11 +71,14 @@ internal class ShelfPage(private val font: Font) {
 
     fun tick() {
         opened++
-        if (built !== ClientLibrary.powers) rebuild()
+        if (built != state()) rebuild()
     }
 
+    private fun state() = Triple(ClientLibrary.powers, ClientLibrary.ready, ClientAbilityState.roster?.sequence)
+
     private fun rebuild() {
-        built = ClientLibrary.powers
+        built = state()
+        low = if ((ClientAbilityState.roster?.sequence?.level ?: 9) <= 6) READY_ROW else 0
         spines = ModPathways.all.map { pathway ->
             Spine(pathway, (9 downTo 0).flatMap { pathway.abilitiesFor(it) }.filter(Library::shelved).map { it.identity.id }.distinct())
         }
@@ -77,8 +93,8 @@ internal class ShelfPage(private val font: Font) {
     }
 
     /** The top of the [board]-th board, and the room over it. */
-    private fun boardAt(board: Int) = if (board == 0) cy + ch / 2 - 1 else cy + ch - 10
-    private fun room() = ch / 2 - 14
+    private fun boardAt(board: Int) = if (board == 0) cy + (ch - low) / 2 - 1 else cy + ch - low - 10
+    private fun room() = (ch - low) / 2 - 14
 
     private fun open() {
         val spine = spines.firstOrNull { it.pathway.name == chosen }
@@ -114,6 +130,13 @@ internal class ShelfPage(private val font: Font) {
     }
 
     fun click(x: Int, y: Int) {
+        (readyAt(x, y) ?: recesses.firstOrNull { within(it, x, y) }?.power)?.let { power ->
+            val put = power !in ClientLibrary.ready
+            if (low == 0 || put && (ClientLibrary.powers[power] ?: Degree.SEEN) < Degree.UNDERSTOOD) return
+            ModChannels.TOWER_READY.sendToServer(TowerReadyPayload(power))
+            Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(ModSounds.PIECE_CLICK, if (put) 1.2f else 0.8f))
+            return
+        }
         val spine = spineAt(x, y)?.takeIf { it.known > 0 } ?: return
         if (spine.pathway.name == chosen) return
         chosen = spine.pathway.name
@@ -121,6 +144,13 @@ internal class ShelfPage(private val font: Font) {
         scroll = 0
         open()
     }
+
+    private fun within(it: Recess, x: Int, y: Int) = y >= cy + TOP && y < cy + ch - 3 && x in it.x until it.x + HOLE && y in it.y until it.y + HOLE
+
+    private fun readyX(i: Int) = cx + (lw - Library.READY * CELL + CELL - HOLE) / 2 + i * CELL
+    private fun readyY() = cy + ch - low - 1
+    private fun readyAt(x: Int, y: Int): String? =
+        if (low == 0) null else ClientLibrary.ready.withIndex().firstOrNull { (i, _) -> x in readyX(i) until readyX(i) + HOLE && y in readyY() until readyY() + HOLE }?.value
 
     private fun spineAt(x: Int, y: Int): Spine? = spines.firstOrNull { x in it.x..it.x + it.wide && y in it.floor - room()..it.floor }
 
@@ -137,18 +167,22 @@ internal class ShelfPage(private val font: Font) {
         } else page(graphics, spine)
 
         if (over != null) graphics.setTooltipForNextFrame(font, if (over.known > 0) title(over) else tr("blank"), mouseX, mouseY)
-        recesses.firstOrNull { mouseY >= cy + TOP && mouseY < cy + ch - 3 && mouseX in it.x until it.x + HOLE && mouseY in it.y until it.y + HOLE }?.let { recess ->
-            val degree = ClientLibrary.powers[recess.power] ?: return@let
-            val name = (nameOf(recess.power) ?: return@let).copy().withStyle { it.withColor(accent(spine!!)) }
+        if (low > 0) for (i in 0 until Library.READY) {
+            val power = ClientLibrary.ready.getOrNull(i)
+            if (power == null) hollow(graphics, readyX(i), readyY()) else recess(graphics, Recess(power, readyX(i), readyY()), 1f)
+        }
+        (readyAt(mouseX, mouseY) ?: recesses.firstOrNull { within(it, mouseX, mouseY) }?.power)?.let { power ->
+            val degree = ClientLibrary.powers[power] ?: return@let
+            val name = (nameOf(power) ?: return@let).copy().withStyle { it.withColor(GrimoireSkin.readableAccent(PathwayBranding.liquidOf(Imitation.pathwayOf(power)?.name ?: "").packed)) }
             // What a power truly does is told only by a power understood.
-            val told = if (degree == Degree.SEEN) emptyList() else font.split(describe(recess.power), 210)
+            val told = if (degree == Degree.SEEN) emptyList() else font.split(describe(power), 210)
             graphics.setTooltipForNextFrame(font, listOf(name.visualOrderText) + told, mouseX, mouseY)
         }
     }
 
     /** Boards of plaster on a dark back, brass along their edges. */
     private fun case(graphics: GuiGraphicsExtractor) {
-        val (x, y, w, h) = listOf(cx + 5, cy + 5, lw - 10, ch - 10)
+        val (x, y, w, h) = listOf(cx + 5, cy + 5, lw - 10, ch - low - 10)
         graphics.fill(x, y, x + w, y + h, BACK)
         fun board(bx: Int, by: Int, bw: Int, bh: Int) = graphics.blit(RenderPipelines.GUI_TEXTURED, Plaster.PLAIN, bx, by, bx % 64f, by % 64f, bw, bh, bw, bh, 64, 64, DIM)
         board(x, y, w, 4); board(x, y, 4, h); board(x + w - 4, y, 4, h)
@@ -205,23 +239,32 @@ internal class ShelfPage(private val font: Font) {
     private fun recess(graphics: GuiGraphicsExtractor, it: Recess, shown: Float) {
         val degree = ClientLibrary.powers[it.power]
         val (x, y) = it.x to it.y
-        graphics.fill(x, y, x + HOLE, y + HOLE, HOLLOW)
-        graphics.fill(x, y, x + HOLE, y + 1, 0xFF0B0908.toInt())
-        graphics.fill(x, y, x + 1, y + HOLE, 0xFF0B0908.toInt())
-        graphics.fill(x + 1, y + HOLE - 1, x + HOLE, y + HOLE, 0xFF4A4239.toInt())
-        graphics.fill(x + HOLE - 1, y + 1, x + HOLE, y + HOLE, 0xFF4A4239.toInt())
+        hollow(graphics, x, y)
         if (degree == null) return
         if (degree == Degree.MASTERED) {
             brass(graphics, x, y, HOLE, 1); brass(graphics, x, y + HOLE - 1, HOLE, 1); brass(graphics, x, y, 1, HOLE); brass(graphics, x + HOLE - 1, y, 1, HOLE)
         }
         for (cell in PowerSign.of(it.power).cells) {
-            // The colour of what is understood has risen halfway up the cast.
-            val coloured = when (degree) { Degree.SEEN -> false; Degree.UNDERSTOOD -> cell.y >= 8; Degree.MASTERED -> true }
+            // The colour of what is understood has risen halfway up the cast, and imitation raises it the rest of the way.
+            val coloured = when (degree) { Degree.SEEN -> false; Degree.UNDERSTOOD -> cell.y >= 8 - 7 * (ClientLibrary.practice[it.power] ?: 0f); Degree.MASTERED -> true }
             val grey = ((cell.rgb shr 16 and 255) + (cell.rgb shr 8 and 255) + (cell.rgb and 255)) / 3 / 255f
             val rgb = if (coloured) cell.rgb else blend(0xA3977F, 0xF4ECDA, grey)
             graphics.fill(x + 2 + cell.x, y + 2 + cell.y, x + 3 + cell.x, y + 3 + cell.y, 0x8C000000.toInt())
             graphics.fill(x + 1 + cell.x, y + 1 + cell.y, x + 2 + cell.x, y + 2 + cell.y, UiTheme.argb(rgb, shown))
         }
+        // A ribbon marks what is held ready.
+        if (low > 0 && it.power in ClientLibrary.ready && it.y != readyY()) {
+            graphics.fill(x + HOLE - 6, y - 1, x + HOLE - 3, y + 6, 0xFFB5322E.toInt())
+            graphics.fill(x + HOLE - 5, y + 5, x + HOLE - 4, y + 6, HOLLOW)
+        }
+    }
+
+    private fun hollow(graphics: GuiGraphicsExtractor, x: Int, y: Int) {
+        graphics.fill(x, y, x + HOLE, y + HOLE, HOLLOW)
+        graphics.fill(x, y, x + HOLE, y + 1, 0xFF0B0908.toInt())
+        graphics.fill(x, y, x + 1, y + HOLE, 0xFF0B0908.toInt())
+        graphics.fill(x + 1, y + HOLE - 1, x + HOLE, y + HOLE, 0xFF4A4239.toInt())
+        graphics.fill(x + HOLE - 1, y + 1, x + HOLE, y + HOLE, 0xFF4A4239.toInt())
     }
 
     private fun title(spine: Spine): Component = Component.translatable("book.$MOD_ID.pathway.${spine.pathway.name.lowercase()}")
@@ -244,6 +287,7 @@ internal class ShelfPage(private val font: Font) {
         private const val CELL = 20
         private const val LABEL = 84
         private const val TOP = 31
+        private const val READY_ROW = 24
         private val BACK = 0xFF1C1713.toInt()
         private val HOLLOW = 0xFF15110E.toInt()
         private val DIM = 0xFFB9B0A2.toInt()

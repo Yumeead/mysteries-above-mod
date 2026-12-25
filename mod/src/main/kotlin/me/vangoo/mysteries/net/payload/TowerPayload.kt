@@ -1,9 +1,13 @@
 package me.vangoo.mysteries.net.payload
 
+import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.mysteries.modId
+import me.vangoo.mysteries.pathways.common.Notebook
+import me.vangoo.mysteries.pathways.whitetower.Library
 import me.vangoo.mysteries.pathways.whitetower.Library.Degree
 import me.vangoo.mysteries.pathways.whitetower.Weakness
 import net.minecraft.core.BlockPos
+import net.minecraft.core.registries.Registries
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentSerialization
@@ -11,15 +15,17 @@ import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.component.ResolvableProfile
 import net.minecraft.world.phys.Vec3
+import java.util.Optional
 
 /** Server → client: what a mind of the White Tower sees and nobody beside it does (plan, §4 and §7). */
 sealed interface TowerPayload : CustomPacketPayload {
 
     override fun type(): CustomPacketPayload.Type<TowerPayload> = TYPE
 
-    /** The whole Library: which powers are known and how well. */
-    data class Shelf(val powers: Map<String, Degree>) : TowerPayload
+    /** The whole Library: which powers are known and how well, which are held [ready], and how far [practice] has come, in hundredths. */
+    data class Shelf(val powers: Map<String, Degree>, val ready: List<String> = emptyList(), val practice: Map<String, Int> = emptyMap()) : TowerPayload
 
     /**
      * A thing comes apart at [at] and says its nature in [facts]. [stack] or [block] (a state's id, 0 for none) is the thing
@@ -120,6 +126,83 @@ sealed interface TowerPayload : CustomPacketPayload {
     /** What somebody took out of the menu [menu], by its slots. */
     data class Missing(val menu: Int, val things: List<Pair<Int, ItemStack>>) : TowerPayload
 
+    // ── Analysis ────────────────────────────────────────────────────────────
+
+    /** The sign of [power], just used, falls to pieces over [body]. [foreign]: nothing of its pathway is understood yet. */
+    data class Heap(val body: Int, val power: String, val foreign: Boolean) : TowerPayload {
+        companion object {
+            const val TICKS = 60
+        }
+    }
+
+    /**
+     * The pieces of [power]'s sign come from [from], or from over [body], before the eyes of whoever takes it apart, and
+     * there are [ticks] to look each into its place; those in [set] are there already. [danger]: they look back.
+     */
+    data class Puzzle(val body: Int, val power: String, val from: Vec3, val set: Int, val ticks: Int, val danger: Boolean, val foreign: Boolean) : TowerPayload {
+        companion object {
+            /** It comes whole, so that it is seen what it is, and only then falls to pieces. */
+            const val OPEN = 20
+            /** How long the gaze stays on a piece till it turns into its place. */
+            const val HOLD = 8
+
+            /** Into how many pieces a power comes apart: the harder it is learnt, the more. */
+            fun pieces(power: String): Int = when (Notebook.levelOf(AbilityIdentity.of(power))) { in 8..9 -> 4; 7 -> 5; else -> 6 }
+        }
+    }
+
+    /** The taking-apart is over. */
+    data class Puzzled(val end: End) : TowerPayload {
+        enum class End {
+            SOLVED,
+            /** Not all of it; what is set waits for the next time. */
+            KEPT,
+            /** The eyes were averted in time. */
+            SHUT,
+        }
+    }
+
+    /** To everybody: [body] has been seen through by its own [power], and is the weaker for it for [ticks]. */
+    data class Undone(val body: Int, val power: String, val ticks: Int) : TowerPayload
+
+    // ── Imitation ───────────────────────────────────────────────────────────
+
+    /**
+     * To everybody: [caster] puts [power] together between their palms in [ticks]. [seams], 0 to 1, is how wide the brass
+     * between its pieces shows; [crooked]: the last piece will not sit as it should. [source] is whom it was taken from.
+     */
+    data class Making(val caster: Int, val power: String, val ticks: Int, val seams: Float, val crooked: Boolean, val source: Optional<Library.Source>) : TowerPayload {
+        companion object {
+            /** What share of the time the last piece is in at: what is left of it there is to see how it sits, and to let go. */
+            const val WHOLE = 0.72f
+        }
+    }
+
+    /** What came of it, [at] the place it left from and along [yaw] and [pitch]; [other] is the power that came out instead. */
+    data class Made(val caster: Int, val end: End, val at: Vec3, val yaw: Float, val pitch: Float, val other: String = "") : TowerPayload {
+        enum class End {
+            /** It goes out as it should. */
+            OUT,
+            INWARD,
+            ASKEW,
+            /** It stays hanging where it was made, and goes off later. */
+            LATE,
+            OTHER,
+            CRUMBLED,
+            /** A blow knocked it out of the hands. */
+            STRUCK,
+            /** Nothing for it to work on: it folds up again. */
+            BACK,
+            /** It went into the book in the hand. */
+            WRITTEN,
+        }
+
+        companion object {
+            /** How long after it was made a late one goes off. */
+            const val LATE = 40
+        }
+    }
+
     companion object {
         val TYPE: CustomPacketPayload.Type<TowerPayload> = CustomPacketPayload.Type(modId("tower"))
 
@@ -130,7 +213,15 @@ sealed interface TowerPayload : CustomPacketPayload {
             ByteBufCodecs.VAR_INT.map({ entries[it.coerceIn(0, entries.size - 1)] }, { it.ordinal })
 
         private val SHELF: StreamCodec<RegistryFriendlyByteBuf, Shelf> = ByteBufCodecs.map(::HashMap, ByteBufCodecs.STRING_UTF8, of(Degree.entries), 1024)
-            .map({ Shelf(it) }, { HashMap(it.powers) }).cast()
+            
+            .let { powers ->
+                StreamCodec.composite(
+                    powers, { HashMap(it.powers) },
+                    ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(16)), Shelf::ready,
+                    ByteBufCodecs.map(::HashMap, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT, 1024), { HashMap(it.practice) },
+                    ::Shelf,
+                )
+            }.cast()
 
         private val FACT: StreamCodec<RegistryFriendlyByteBuf, Fact> = StreamCodec.composite(
             of(Fact.Kind.entries), Fact::kind,
@@ -179,6 +270,33 @@ sealed interface TowerPayload : CustomPacketPayload {
         private val MISSING: StreamCodec<RegistryFriendlyByteBuf, Missing> =
             StreamCodec.composite(ByteBufCodecs.VAR_INT, Missing::menu, TAKEN.apply(ByteBufCodecs.list(MAX_FOUND)), Missing::things, ::Missing)
 
+        private val HEAP: StreamCodec<RegistryFriendlyByteBuf, Heap> =
+            StreamCodec.composite(ByteBufCodecs.VAR_INT, Heap::body, ByteBufCodecs.STRING_UTF8, Heap::power, ByteBufCodecs.BOOL, Heap::foreign, ::Heap)
+
+        private val PUZZLE: StreamCodec<RegistryFriendlyByteBuf, Puzzle> = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, Puzzle::body, ByteBufCodecs.STRING_UTF8, Puzzle::power, Vec3.STREAM_CODEC, Puzzle::from, ByteBufCodecs.VAR_INT, Puzzle::set,
+            ByteBufCodecs.VAR_INT, Puzzle::ticks, ByteBufCodecs.BOOL, Puzzle::danger, ByteBufCodecs.BOOL, Puzzle::foreign, ::Puzzle,
+        )
+
+        private val PUZZLED: StreamCodec<RegistryFriendlyByteBuf, Puzzled> = of(Puzzled.End.entries).map(::Puzzled, Puzzled::end).cast()
+
+        private val UNDONE: StreamCodec<RegistryFriendlyByteBuf, Undone> =
+            StreamCodec.composite(ByteBufCodecs.VAR_INT, Undone::body, ByteBufCodecs.STRING_UTF8, Undone::power, ByteBufCodecs.VAR_INT, Undone::ticks, ::Undone)
+
+        private val SOURCE: StreamCodec<RegistryFriendlyByteBuf, Library.Source> = StreamCodec.composite(
+            ByteBufCodecs.registry(Registries.ENTITY_TYPE), Library.Source::type, ByteBufCodecs.optional(ResolvableProfile.STREAM_CODEC), Library.Source::face, Library::Source,
+        )
+
+        private val MAKING: StreamCodec<RegistryFriendlyByteBuf, Making> = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, Making::caster, ByteBufCodecs.STRING_UTF8, Making::power, ByteBufCodecs.VAR_INT, Making::ticks,
+            ByteBufCodecs.FLOAT, Making::seams, ByteBufCodecs.BOOL, Making::crooked, ByteBufCodecs.optional(SOURCE), Making::source, ::Making,
+        )
+
+        private val MADE: StreamCodec<RegistryFriendlyByteBuf, Made> = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, Made::caster, of(Made.End.entries), Made::end, Vec3.STREAM_CODEC, Made::at,
+            ByteBufCodecs.FLOAT, Made::yaw, ByteBufCodecs.FLOAT, Made::pitch, ByteBufCodecs.STRING_UTF8, Made::other, ::Made,
+        )
+
         val CODEC: StreamCodec<RegistryFriendlyByteBuf, TowerPayload> = StreamCodec.of(
             { buffer, payload ->
                 when (payload) {
@@ -192,6 +310,12 @@ sealed interface TowerPayload : CustomPacketPayload {
                     is Clue -> { buffer.writeByte(7); CLUE.encode(buffer, payload) }
                     is Noticed -> { buffer.writeByte(8); NOTICED.encode(buffer, payload) }
                     is Missing -> { buffer.writeByte(9); MISSING.encode(buffer, payload) }
+                    is Heap -> { buffer.writeByte(10); HEAP.encode(buffer, payload) }
+                    is Puzzle -> { buffer.writeByte(11); PUZZLE.encode(buffer, payload) }
+                    is Puzzled -> { buffer.writeByte(12); PUZZLED.encode(buffer, payload) }
+                    is Undone -> { buffer.writeByte(13); UNDONE.encode(buffer, payload) }
+                    is Making -> { buffer.writeByte(14); MAKING.encode(buffer, payload) }
+                    is Made -> { buffer.writeByte(15); MADE.encode(buffer, payload) }
                 }
             },
             { buffer ->
@@ -206,6 +330,12 @@ sealed interface TowerPayload : CustomPacketPayload {
                     7 -> CLUE.decode(buffer)
                     8 -> NOTICED.decode(buffer)
                     9 -> MISSING.decode(buffer)
+                    10 -> HEAP.decode(buffer)
+                    11 -> PUZZLE.decode(buffer)
+                    12 -> PUZZLED.decode(buffer)
+                    13 -> UNDONE.decode(buffer)
+                    14 -> MAKING.decode(buffer)
+                    15 -> MADE.decode(buffer)
                     else -> throw IllegalArgumentException("Unknown tower payload $kind")
                 }
             },
@@ -213,13 +343,29 @@ sealed interface TowerPayload : CustomPacketPayload {
     }
 }
 
-/** The gaze has held one fact of the open reading long enough: the reader wants to make use of it. */
-data class TowerChoicePayload(val index: Int) : CustomPacketPayload {
+/**
+ * The gaze has held one fact of the open reading long enough: the reader wants to make use of it. With [piece] it is a piece of
+ * the sign being taken apart ([TowerPayload.Puzzle]) that has turned into its place, or, [AVERTED], the eyes that have left it.
+ */
+data class TowerChoicePayload(val index: Int, val piece: Boolean = false) : CustomPacketPayload {
 
     override fun type(): CustomPacketPayload.Type<TowerChoicePayload> = TYPE
 
     companion object {
         val TYPE: CustomPacketPayload.Type<TowerChoicePayload> = CustomPacketPayload.Type(modId("tower_choice"))
-        val CODEC: StreamCodec<RegistryFriendlyByteBuf, TowerChoicePayload> = ByteBufCodecs.VAR_INT.map(::TowerChoicePayload, TowerChoicePayload::index).cast()
+        val CODEC: StreamCodec<RegistryFriendlyByteBuf, TowerChoicePayload> = 
+            StreamCodec.composite(ByteBufCodecs.VAR_INT, TowerChoicePayload::index, ByteBufCodecs.BOOL, TowerChoicePayload::piece, ::TowerChoicePayload).cast()
+        const val AVERTED = -1
+    }
+}
+
+/** From the book: hold [power] ready for imitation, or, if it is, no longer. */
+data class TowerReadyPayload(val power: String) : CustomPacketPayload {
+
+    override fun type(): CustomPacketPayload.Type<TowerReadyPayload> = TYPE
+
+    companion object {
+        val TYPE: CustomPacketPayload.Type<TowerReadyPayload> = CustomPacketPayload.Type(modId("tower_ready"))
+        val CODEC: StreamCodec<RegistryFriendlyByteBuf, TowerReadyPayload> = ByteBufCodecs.stringUtf8(128).map(::TowerReadyPayload, TowerReadyPayload::power).cast()
     }
 }

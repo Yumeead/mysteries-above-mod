@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder
 import me.vangoo.domain.abilities.AbilitySpec
 import me.vangoo.domain.abilities.AbilityType
 import me.vangoo.domain.services.MasteryProgressionCalculator
+import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.effect.privateSound
@@ -13,12 +14,16 @@ import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.TowerPayload
 import me.vangoo.mysteries.pathways.common.Notebook
+import me.vangoo.mysteries.pathways.whitetower.abilities.Imitation
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.item.component.ResolvableProfile
+import java.util.Optional
 
 /**
  * The White Tower's Library (plan, §4): which powers of the world its owner knows, and how well. The later Sequences fight
@@ -32,15 +37,37 @@ object Library {
     /** How well a power is known; each next one holds the ones before it. */
     enum class Degree { SEEN, UNDERSTOOD, MASTERED }
 
-    private class Shelf(val powers: Map<String, Degree>, val read: Set<String>)
+    /** Whom a power was taken from: they stand in the eyes of whoever imitates it. */
+    data class Source(val type: EntityType<*>, val face: Optional<ResolvableProfile>)
+
+    /**
+     * [pieces]: which pieces of a power's sign Analysis has set so far, as bits. [practice]: how much its imitations have
+     * taught, to [MASTERY]. [ready]: the powers held ready for imitation. [sources]: whom each was taken from.
+     */
+    private data class Shelf(
+        val powers: Map<String, Degree> = emptyMap(), val read: Set<String> = emptySet(), val pieces: Map<String, Int> = emptyMap(),
+        val practice: Map<String, Int> = emptyMap(), val ready: List<String> = emptyList(), val sources: Map<String, Source> = emptyMap(),
+    )
 
     private val DEGREE: Codec<Degree> = Codec.STRING.xmap({ name -> Degree.entries.firstOrNull { it.name.equals(name, true) } ?: Degree.SEEN }, { it.name.lowercase() })
 
-    private val CODEC: Codec<Shelf> = RecordCodecBuilder.create { row ->
+    private val SOURCE: Codec<Source> = RecordCodecBuilder.create { row ->
         row.group(
-            Codec.unboundedMap(Codec.STRING, DEGREE).fieldOf("powers").forGetter(Shelf::powers),
+            BuiltInRegistries.ENTITY_TYPE.byNameCodec().fieldOf("type").forGetter(Source::type),
+            ResolvableProfile.CODEC.optionalFieldOf("face").forGetter(Source::face),
+        ).apply(row, ::Source)
+    }
+
+    private val CODEC: Codec<Shelf> = RecordCodecBuilder.create { row ->
+        fun <T> named(of: Codec<T>) = Codec.unboundedMap(Codec.STRING, of)
+        row.group(
+            named(DEGREE).fieldOf("powers").forGetter(Shelf::powers),
             Codec.STRING.listOf().fieldOf("read").forGetter { it.read.toList() },
-        ).apply(row) { powers, read -> Shelf(powers, read.toSet()) }
+            named(Codec.INT).optionalFieldOf("pieces", emptyMap()).forGetter(Shelf::pieces),
+            named(Codec.INT).optionalFieldOf("practice", emptyMap()).forGetter(Shelf::practice),
+            Codec.STRING.listOf().optionalFieldOf("ready", emptyList()).forGetter(Shelf::ready),
+            named(SOURCE).optionalFieldOf("sources", emptyMap()).forGetter(Shelf::sources),
+        ).apply(row) { powers, read, pieces, practice, ready, sources -> Shelf(powers, read.toSet(), pieces, practice, ready, sources) }
     }
 
     /** Lazy, and touched in [install]: Fabric registers attachments through a mixin, unit tests have none. */
@@ -50,6 +77,7 @@ object Library {
 
     fun install() {
         SHELF
+        ModChannels.TOWER_READY.receiveOnServer { payload, context -> hold(context.player(), payload.power) }
         ServerPlayConnectionEvents.JOIN.register { handler, _, _ -> if (belongsTo(handler.player)) sync(handler.player) }
     }
 
@@ -61,8 +89,9 @@ object Library {
     /** Everything on the shelf, one's own powers among it: those are mastered. */
     fun of(player: ServerPlayer): Map<String, Degree> {
         val own = AbilityServices.beyonders.of(player.uuid)?.takeIf { it.pathway.name == WhiteTower.NAME }?.abilities.orEmpty()
-        return player.getAttached(SHELF)?.powers.orEmpty() +
-            own.filter(::shelved).associate { Notebook.source(it.identity.id) to Degree.MASTERED }
+        // What one only imitates is off the pathway, and is known no better for being held ready.
+        return shelf(player).powers +
+            own.filter { shelved(it) && !Notebook.isImitation(it.identity.id) }.associate { Notebook.source(it.identity.id) to Degree.MASTERED }
     }
 
     fun holds(player: ServerPlayer, book: TreatiseData): Boolean {
@@ -76,10 +105,15 @@ object Library {
         val shelf = of(player)
         val better = powers.filter { (power, degree) -> shelf[power]?.let { it < degree } ?: true }
         if (better.isEmpty()) return emptyList()
-        val old = player.getAttached(SHELF)
-        player.setAttached(SHELF, Shelf(old?.powers.orEmpty() + better, old?.read.orEmpty()))
+        val understood = better.filterValues { it >= Degree.UNDERSTOOD }.keys
+        change(player) { old ->
+            // The first ones understood are held ready by themselves: an empty ring would teach nobody what it is for.
+            val ready = old.ready + understood.filter { it !in old.ready && Imitation.copyable(it) }
+            old.copy(powers = old.powers + better, ready = ready.take(READY), pieces = old.pieces - understood)
+        }
         quench(player, better.keys.map { "power/$it" })
         sync(player)
+        if (understood.isNotEmpty()) Imitation.refresh(player)
         return better.keys.toList()
     }
 
@@ -88,11 +122,10 @@ object Library {
      * the potion as a power of that price would. A reward and nothing else: nobody is punished for not reading.
      */
     fun quench(player: ServerPlayer, things: Collection<String>): Boolean {
-        val old = player.getAttached(SHELF)
-        val fresh = things.toSet() - old?.read.orEmpty()
+        val fresh = things.toSet() - shelf(player).read
         if (fresh.isEmpty()) return false
         val beyonder = AbilityServices.beyonders.of(player.uuid)?.takeIf { it.pathway.name == WhiteTower.NAME } ?: return false
-        player.setAttached(SHELF, Shelf(old?.powers.orEmpty(), old?.read.orEmpty() + fresh))
+        change(player) { it.copy(read = it.read + fresh) }
         beyonder.setSpirituality(beyonder.spirituality.increment(SIP * fresh.size))
         beyonder.setMastery(beyonder.mastery.add(MasteryProgressionCalculator.calculateMasteryGain(SIP * fresh.size, beyonder.sequence)))
         AbilityServices.statePump.markDirty(player.uuid)
@@ -101,12 +134,60 @@ object Library {
     }
 
     /** Whether [player] has ever read a creature such as [body]. */
-    fun hasRead(player: ServerPlayer, body: Entity): Boolean = nameOf(body) in player.getAttached(SHELF)?.read.orEmpty()
+    fun hasRead(player: ServerPlayer, body: Entity): Boolean = nameOf(body) in shelf(player).read
 
     /** What a kind of creature is called among the things read. */
     fun nameOf(body: Entity): String = "entity/" + BuiltInRegistries.ENTITY_TYPE.getKey(body.type)
 
-    fun sync(player: ServerPlayer) = ModChannels.TOWER.sendTo(listOf(player), TowerPayload.Shelf(of(player)))
+    // ── What Analysis and Imitation keep here ───────────────────────────────
+
+    private fun shelf(player: ServerPlayer): Shelf = player.getAttached(SHELF) ?: Shelf()
+    private fun change(player: ServerPlayer, how: (Shelf) -> Shelf) { player.setAttached(SHELF, how(shelf(player))) }
+
+    /** The pieces of [power]'s sign already in their places. */
+    fun pieces(player: ServerPlayer, power: String): Int = shelf(player).pieces[power] ?: 0
+    fun keep(player: ServerPlayer, power: String, pieces: Int) = change(player) { it.copy(pieces = if (pieces == 0) it.pieces - power else it.pieces + (power to pieces)) }
+
+    fun sourceOf(player: ServerPlayer, power: String): Source? = shelf(player).sources[power]
+    fun takenFrom(player: ServerPlayer, power: String, source: Source) = change(player) { it.copy(sources = it.sources + (power to source)) }
+
+    fun ready(player: ServerPlayer): List<String> = shelf(player).ready
+
+    /** Puts [power] among those held ready, or away from them. Of a full row nothing is pushed out: which to give up is the owner's to say. */
+    fun hold(player: ServerPlayer, power: String) {
+        if (!belongsTo(player)) return
+        val ready = ready(player)
+        if (power in ready) change(player) { it.copy(ready = ready - power) }
+        else if (ready.size < READY && (of(player)[power] ?: return) >= Degree.UNDERSTOOD && Imitation.copyable(power)) change(player) { it.copy(ready = ready + power) }
+        else return
+        sync(player)
+        Imitation.refresh(player)
+    }
+
+    /** How far the imitations of [power] have come towards mastering it, 0 to 1. */
+    fun practice(player: ServerPlayer, power: String): Double =
+        if (of(player)[power] == Degree.MASTERED) 1.0 else ((shelf(player).practice[power] ?: 0) / mastery(power).toDouble()).coerceAtMost(1.0)
+
+    /** One more imitation of [power] is behind, and has taught [much]. `true`: it is mastered by it. */
+    fun practise(player: ServerPlayer, power: String, much: Int): Boolean {
+        if (of(player)[power] != Degree.UNDERSTOOD) return false
+        val now = (shelf(player).practice[power] ?: 0) + much
+        change(player) { it.copy(practice = it.practice + (power to now)) }
+        if (now >= mastery(power)) return learn(player, mapOf(power to Degree.MASTERED)).isNotEmpty()
+        sync(player)
+        return false
+    }
+
+    private fun mastery(power: String) = if (Notebook.isHigh(Notebook.levelOf(AbilityIdentity.of(power)))) MASTERY * 5 / 3 else MASTERY
+
+    fun sync(player: ServerPlayer) = ModChannels.TOWER.sendTo(
+        listOf(player), TowerPayload.Shelf(of(player), ready(player), shelf(player).practice.mapValues { (power, _) -> (practice(player, power) * 100).toInt() }),
+    )
+
+    /** How many powers are held ready at once. */
+    const val READY = 8
+    /** How much practice makes a master; the powers of the middle Sequences take more. */
+    private const val MASTERY = 12
 
     /** What one new thing is worth, in spirituality; a little over the price of reading it. */
     private const val SIP = 12

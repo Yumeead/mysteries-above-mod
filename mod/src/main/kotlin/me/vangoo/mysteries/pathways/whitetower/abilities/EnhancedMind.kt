@@ -60,17 +60,21 @@ class EnhancedMind :
 
     override fun onActivate(context: AbilityContext) {
         val owner = context.caster.uuid
-        fun notice(body: LivingEntity, power: AbilitySpec?) {
+        fun notice(body: LivingEntity, power: AbilitySpec?, sequence: Int, real: Boolean = true) {
             if (body.uuid == owner || power == null || !Library.shelved(power)) return
             val reader = AbilityServices.playerOf(owner) ?: return
             val id = Notebook.source(power.identity.id)
-            if (sees(reader, body) && Library.learn(reader, mapOf(id to Degree.SEEN)).isNotEmpty()) {
+            if (!sees(reader, body)) return
+            val fresh = Library.learn(reader, mapOf(id to Degree.SEEN)).isNotEmpty()
+            // A Polymath gets it in pieces instead, and to work on; there is nothing to take apart in what a fellow has just put together.
+            if (!(real && Analysis.heap(reader, body, id, sequence)) && fresh) {
                 ModChannels.TOWER.sendTo(listOf(reader), TowerPayload.Learned(id, body.eyePosition.add(0.0, 0.7, 0.0)))
             }
         }
-        context.events.on<AbilityCast> { notice(it.caster, ModPathways.ability(AbilityIdentity.of(Notebook.source(it.spec.identity.id)))) }
-        context.events.on<CreatureCast> { notice(it.caster, ModPathways.ability(it.power)) }
+        context.events.on<AbilityCast> { notice(it.caster, ModPathways.ability(AbilityIdentity.of(Notebook.source(it.spec.identity.id))), AbilityServices.beyonders.of(it.caster.uuid)?.sequenceLevel ?: LEAST, !Notebook.isImitation(it.spec.identity.id)) }
+        context.events.on<CreatureCast> { notice(it.caster, ModPathways.ability(it.power), it.sequence) }
         Library.sync(context.caster)
+        Imitation.refresh(context.caster)
     }
 
     override fun onDeactivate(context: AbilityContext) {
@@ -83,7 +87,11 @@ class EnhancedMind :
         val reader = context.caster
         Keepsakes.watch(reader)
         val now = context.level.server.tickCount
-        if ((now + reader.id) % LISTEN < 2) Unread.listen(reader)
+        if ((now + reader.id) % LISTEN < 2) {
+            Unread.listen(reader)
+            // An ascension, a fall or an operator may have changed what may be held ready.
+            Imitation.refresh(reader)
+        }
         if (context.sequence.level <= OBSERVES) {
             if ((now + reader.id) % LOOK < 2) Observation.look(reader)
             Observation.chest(reader)
@@ -111,6 +119,7 @@ class EnhancedMind :
         /** A little wider than the screen: the corner of the eye counts. */
         const val SIGHT = 0.5
         const val LISTEN = 40
+        const val LEAST = 9
         const val LOOK = 20
         /** From this Sequence on. */
         const val OBSERVES = 8

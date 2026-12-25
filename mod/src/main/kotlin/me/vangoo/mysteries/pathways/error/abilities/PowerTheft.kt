@@ -11,6 +11,7 @@ import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.beyonder.TheftRegistry
 import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.event.EvidenceLog
+import me.vangoo.mysteries.pathways.common.Notebook
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
@@ -151,7 +152,8 @@ class PowerTheft : ActiveAbility(AbilityIdentity.of("error_power_theft")) {
      * already written down by the evidence log the Cryptologist reads.
      */
     private fun choosePower(owned: List<AbilitySpec>, seen: List<EvidenceLog.Entry>): AbilitySpec? {
-        val active = owned.filter { it.type == AbilityType.ACTIVE }
+        // An imitation is only somebody's own understanding of a power: there is nothing in it to take.
+        val active = owned.filter { it.type == AbilityType.ACTIVE && !Notebook.isImitation(it.identity.id) }
         if (active.isEmpty()) return null
         val witnessed = seen.asReversed().firstNotNullOfOrNull { trace ->
             active.firstOrNull { it.identity.id == trace.detail }

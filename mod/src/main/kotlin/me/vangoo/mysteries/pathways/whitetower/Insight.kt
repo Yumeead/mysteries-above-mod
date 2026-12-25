@@ -13,6 +13,7 @@ import me.vangoo.mysteries.net.payload.TowerPayload
 import me.vangoo.mysteries.net.payload.TowerPayload.Fact
 import me.vangoo.mysteries.net.payload.TowerPayload.Fact.Kind
 import me.vangoo.mysteries.pathways.common.Notebook
+import me.vangoo.mysteries.pathways.whitetower.abilities.Analysis
 import me.vangoo.mysteries.pathways.whitetower.abilities.Reading
 import me.vangoo.mysteries.schedule.TaskHandle
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
@@ -94,8 +95,10 @@ object Insight {
 
     fun install() {
         KNACK
-        Potency.guard = ::share
-        ModChannels.TOWER_CHOICE.receiveOnServer { payload, context -> Reading.choose(context.player(), payload.index) }
+        Potency.guard = { body, caster, power -> share(body, caster, power) * Analysis.reaches(body, caster) }
+        ModChannels.TOWER_CHOICE.receiveOnServer { payload, context ->
+            if (payload.piece) Analysis.place(context.player(), payload.index) else Reading.choose(context.player(), payload.index)
+        }
         ServerPlayConnectionEvents.DISCONNECT.register { handler, _ ->
             wards.remove(handler.player.uuid)
             wholes.remove(handler.player.uuid)

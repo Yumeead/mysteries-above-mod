@@ -17,13 +17,14 @@ import me.vangoo.mysteries.pathways.whitetower.abilities.Analysis
 import me.vangoo.mysteries.pathways.whitetower.abilities.CrimeReconstruction
 import me.vangoo.mysteries.pathways.whitetower.abilities.Deduction
 import me.vangoo.mysteries.pathways.whitetower.abilities.EnhancedMind
+import me.vangoo.mysteries.pathways.whitetower.abilities.Imitation
 import me.vangoo.mysteries.pathways.whitetower.abilities.MirrorCurse
 import me.vangoo.mysteries.pathways.whitetower.abilities.Reading
 import me.vangoo.mysteries.pathways.whitetower.abilities.Spellcasting
 
 /**
  * The pathway of the White Tower — knowledge, deduction, light. Being reworked by `docs/pathways/whitetower-rework-plan.md`:
- * Seq. 9–7 are new, the rest is still the port. What the pathway knows of other powers is in [Library].
+ * Seq. 9–6 are new, the rest is still the port. What the pathway knows of other powers is in [Library].
  *
  * **Filled for Seq. 9–5.** The plugin never went higher at all — not one of its twenty-two
  * pathways has a roster for Seq. 4–0. Writing those is a new game, not a port.
@@ -47,6 +48,7 @@ object WhiteTower : WorldHooks {
         Insight.install()
         CrimeReconstruction.install()
         Observation.install()
+        Analysis.install()
     }
 
     override fun onEvent(event: GameEvent) {
@@ -60,6 +62,8 @@ object WhiteTower : WorldHooks {
         Scenes.reset()
         CrimeReconstruction.reset()
         Deduction.reset()
+        Analysis.reset()
+        Imitation.reset()
         Arts.reset()
     }
 
@@ -75,7 +79,7 @@ object WhiteTower : WorldHooks {
                 Agility(),
                 CrimeReconstruction(),
             ),
-            6 to listOf(Analysis()),
+            6 to listOf(Analysis(), Imitation()),
             5 to listOf(Spellcasting(), MirrorCurse()),
         ),
     )

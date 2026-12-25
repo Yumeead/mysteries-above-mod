@@ -278,11 +278,13 @@ class Record : ActiveAbility(IDENTITY) {
          * power that lives by being owned: the Spectator's memory gathers faces all along, and a page would come to it empty.
          */
         fun isRecordable(spec: AbilitySpec): Boolean =
-            spec is ActiveAbility && spec !is Page && spec !is Ticking && spec.identity.id !in FORBIDDEN
+            spec is ActiveAbility && spec !is Page && spec !is Ticking && spec.identity.id !in FORBIDDEN && !Notebook.isImitation(spec.identity.id)
 
         private val FORBIDDEN = setOf(
             "door_record",
             "whitetower_analysis",
+            // Empty without a Library behind it.
+            "whitetower_imitation",
             "whitetower_spellcasting",
             // It walks into a body of the caster's own, and keeps their powers, pages and all, until they come back.
             "fool_marionette_possession",

@@ -65,7 +65,7 @@ class Deduction : ActiveAbility(IDENTITY) {
             "▪ Повертається спиною: спина. Удар ззаду завдає подвійної шкоди\n" +
             "▪ Отримує рану: голова. Удар приголомшує на ${STUN / TICKS_PER_SECOND} с й обриває те, до чого готувалися\n" +
             "▪ Слабке місце тримається ${WEAK / TICKS_PER_SECOND} с, стежите за ціллю $SECONDS с, до ${RANGE.toInt()} бл.\n" +
-            "▪ Один доказ готовий одразу, якщо ви вже читали таку істоту або впізнали цю людину в Реконструкції",
+            "▪ Один доказ готовий одразу, якщо ви вже читали таку істоту або впізнали цю людину в Реконструкції, чи щойно розібрали її силу",
     )
 
     override fun contestedTarget(context: CastContext): LivingEntity? = context.targeting.lookingAt(RANGE)
@@ -93,7 +93,8 @@ class Deduction : ActiveAbility(IDENTITY) {
         val study = Study(body)
         val casterId = context.caster.uuid
         val knows = if (body is Player) CrimeReconstruction.knows(context.caster, body.uuid) else Library.hasRead(context.caster, body)
-        if (knows) study.caught += null
+        // Whose power has been taken apart is known through it.
+        if (knows || Analysis.sawThrough(casterId, body.uuid)) study.caught += null
 
         val blow = context.events.on<IncomingDamage>(durationTicks = SECONDS * TICKS_PER_SECOND) { damage ->
             if (damage.victim === body && damage.attacker?.uuid == casterId) strike(study, damage, context.scheduling.tick)

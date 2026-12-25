@@ -75,6 +75,9 @@ internal class Mesh {
         return this
     }
 
+    /** Its lowest and its highest corner. */
+    fun height(): Pair<Float, Float> = quads.minOf { q -> q.p.minOf { it.y } } to quads.maxOf { q -> q.p.maxOf { it.y } }
+
     /** [only]: the faces whose first corner it says yes to. [white] 0 → 1 washes it out; [tint] colours it; [alpha] is for materials that read it, the dissolving ones too. */
     fun submit(poses: PoseStack, collector: OrderedSubmitNodeCollector, type: RenderType, light: Int, tint: Int = 0xFFFFFF, alpha: Float = 1f, white: Float = 0f, only: ((Vector3f) -> Boolean)? = null) {
         if (quads.isEmpty() || alpha <= 0.004f) return

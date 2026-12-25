@@ -123,12 +123,15 @@ object Deductions {
 
     /** The end of vanilla's extraction: the look rides on the state, and so whatever is drawn from it agrees. */
     @JvmStatic
-    fun extract(entity: LivingEntity, state: LivingEntityRenderState, partial: Float) =
+    fun extract(entity: LivingEntity, state: LivingEntityRenderState, partial: Float) {
+        Imitations.extract(entity, state, partial)
         state.setData(BENT, broken[entity.id]?.let { Bent(it.part, it.at(partial), it.age + partial) })
+    }
 
     /** After any model has taken its own pose: the parts go by their names, so a zombie's arms drop as a player's do. */
     @JvmStatic
     fun bend(model: Model<*>, state: Any?) {
+        Imitations.bend(model, state)
         val bent = (state as? LivingEntityRenderState)?.getData(BENT) ?: return
         val root = model.root()
         fun part(name: String, act: (ModelPart) -> Unit) { if (root.hasChild(name)) act(root.getChild(name)) }

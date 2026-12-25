@@ -83,7 +83,7 @@ object BookAbilityIcons {
             .firstNotNullOfOrNull { it[identity] }
 
     fun texture(identity: String, pathway: String? = ClientAbilityState.roster?.pathwayId): Identifier? =
-        if (isPage(identity)) source(Notebook.source(identity)) else when (pathway) {
+        if (isCopy(identity)) source(Notebook.source(identity)) else when (pathway) {
             "Fool" -> foolOverrides[identity]
             "Door" -> doorOverrides[identity]
             "Sun" -> sunOverrides[identity]
@@ -97,15 +97,15 @@ object BookAbilityIcons {
     fun drawTexture(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, size: Int, alpha: Float = 1f): Boolean {
         val texture = texture(identity)
         if (texture == null) {
-            if (!isPage(identity)) return false
+            if (!isCopy(identity)) return false
             graphics.fill(x, y, x + size, y + size, UiTheme.argb(0x0B2A33, alpha))
             engrave(graphics, identity, x, y, 0x5FD3E4, size, alpha)
-            leaf(graphics, x, y, size, alpha)
+            edge(graphics, identity, x, y, size, alpha)
             return true
         }
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, texture, x, y, size, size, UiTheme.argb(0xFFFFFF, alpha))
-        if (isPage(identity)) {
-            leaf(graphics, x, y, size, alpha)
+        if (isCopy(identity)) {
+            edge(graphics, identity, x, y, size, alpha)
             return true
         }
         // Keep the common bevel one GUI pixel wide at every display size.
@@ -120,6 +120,28 @@ object BookAbilityIcons {
 
     /** Whether this is a page of the Scribe's notebook: it shows the power written on it, on paper. */
     fun isPage(identity: String): Boolean = identity.startsWith(Notebook.PAGE_PREFIX)
+
+    /** Somebody else's power in one's own hands: a page, or what a Polymath of the White Tower holds ready for imitation. */
+    fun isCopy(identity: String): Boolean = isPage(identity) || Notebook.isImitation(identity)
+
+    private fun edge(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, size: Int, alpha: Float) =
+        if (isPage(identity)) leaf(graphics, x, y, size, alpha) else seams(graphics, x, y, size, alpha)
+
+    /** Put together: brass round it, and the ends of the seams that go in from every side. */
+    private fun seams(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, alpha: Float) {
+        val brass = UiTheme.argb(0xE0A94A, alpha)
+        val shade = UiTheme.argb(0x6E4A1C, alpha)
+        graphics.outline(x, y, size, size, shade)
+        graphics.outline(x + 1, y + 1, size - 2, size - 2, brass)
+        val deep = size / 6
+        val (third, far) = size / 3 to size - size / 3
+        graphics.fill(x + third, y + 2, x + third + 1, y + 2 + deep, brass)
+        graphics.fill(x + third, y + 1 + deep, x + third + deep / 2 + 1, y + 2 + deep, brass)
+        graphics.fill(x + far, y + size - 2 - deep, x + far + 1, y + size - 2, brass)
+        graphics.fill(x + far - deep / 2, y + size - 2 - deep, x + far, y + size - 1 - deep, brass)
+        graphics.fill(x + 2, y + far, x + 2 + deep, y + far + 1, brass)
+        graphics.fill(x + size - 2 - deep, y + third, x + size - 2, y + third + 1, brass)
+    }
 
     /** Paper round an icon, with its lower corner turned up. */
     private fun leaf(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, alpha: Float) {
@@ -193,7 +215,7 @@ object BookAbilityIcons {
     private val families = mapOf(
         "lyre" to "sun_singing tyrant_singing tyrant_thunder_voice",
         "eye" to "sun_evil_detection death_death_sight death_eye_of_death death_spirit_perception death_spirit_vision door_spiritual_vision error_observation fool_danger_intuition fool_spirit_vision fool_thread_sight justiciar_arbiters_gaze justiciar_intuition justiciar_recognition visionary_intent_reader visionary_scan_gaze visionary_sharp_vision",
-        "hand" to "sun_physical_enhancement death_physique door_invisible_hand door_physical_enhancement error_physique justiciar_physique tyrant_physique tyrant_raging_blow tyrant_wind_imbued_hands visionary_physical_enhancement",
+        "hand" to "whitetower_imitation sun_physical_enhancement death_physique door_invisible_hand door_physical_enhancement error_physique justiciar_physique tyrant_physique tyrant_raging_blow tyrant_wind_imbued_hands visionary_physical_enhancement",
         "bolt" to "tyrant_lightning_bolt_arrow tyrant_lightning_strike tyrant_storm_heart tyrant_wrath",
         "flame" to "door_burning fool_burning fool_flame_jump sun_fire_of_light",
         "wave" to "sun_holy_wave tyrant_abyssal_dominion tyrant_azure_wave tyrant_corrosive_deluge tyrant_pressure_wave tyrant_sea_memory tyrant_sea_tongue tyrant_slick_water tyrant_water_control tyrant_water_curtain tyrant_water_film",
@@ -229,7 +251,7 @@ object BookAbilityIcons {
 
     fun symbol(identity: String): String = abilities[identity] ?: when {
         identity.startsWith("error_conceptual_") -> "dagger"
-        isPage(identity) -> symbol(Notebook.source(identity))
+        isCopy(identity) -> symbol(Notebook.source(identity))
         else -> "star"
     }
 
