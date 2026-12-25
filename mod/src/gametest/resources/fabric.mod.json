@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "mysteries_above_gametest",
   "version": "1.0.0",
-  "name": "Mysteries Above — game tests",
+  "name": "Mysteries Above â€” game tests",
   "description": "A real world for what a unit test cannot reach: creature minds on living bodies, loot, and every power of every pathway.",
   "environment": "*",
   "entrypoints": {
@@ -14,6 +14,10 @@
       {
         "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.TowerRiteGameTests"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TowerDetectiveGameTests"
       },
       {
         "adapter": "kotlin",
@@ -104,6 +108,10 @@
       {
         "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.TowerSceneClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TowerStudentClientGameTest"
       },
       {
         "adapter": "kotlin",

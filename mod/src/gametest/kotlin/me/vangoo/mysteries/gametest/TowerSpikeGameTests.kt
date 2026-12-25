@@ -1,6 +1,5 @@
 package me.vangoo.mysteries.gametest
 
-import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.domain.valueobjects.Spirituality
@@ -19,22 +18,15 @@ import me.vangoo.mysteries.beyonder.Ascension
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.pathways.door.abilities.Record
-import me.vangoo.mysteries.pathways.whitetower.Scenes
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.gametest.v1.GameTest
-import net.minecraft.core.BlockPos
 import net.minecraft.gametest.framework.GameTestHelper
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.ai.attributes.Attributes
-import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
-import net.minecraft.world.level.block.Blocks
-import net.minecraft.world.level.block.entity.ChestBlockEntity
-import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.Vec3
 import java.io.File
 import java.util.UUID
@@ -195,83 +187,6 @@ class TowerSpikeGameTests {
             for (e in ours) println("TOWER BENT $name ${e.message.formattedMessage}: ${e.thrown} @ ${e.thrown?.stackTrace?.firstOrNull { "me.vangoo" in it.className }}")
             if (ours.isNotEmpty()) helper.fail("$name: ${ours.size} збоїв")
             scene.clear()
-            helper.succeed()
-        }
-    }
-
-    /** Twenty players for ten minutes and a hundred villagers beside them: what a sample costs, and what it all weighs. */
-    @GameTest(maxTicks = 200, skyAccess = true, padding = 64)
-    fun towerRecordCost(helper: GameTestHelper) {
-        helper.floor()
-        val players = (0 until 20).map { helper.player(it % 7, it / 7, "witness-$it") }
-        val villagers = (0 until 100).map { helper.spawn(EntityTypes.VILLAGER, BlockPos(it % 7, 1, it / 7 % 7)).also { v -> v.setNoAi(true) } }
-        helper.runAfterDelay(5) {
-            val start = AbilityServices.scheduler.tick + 1_000_000L
-            val runtime = Runtime.getRuntime()
-            fun used(): Long { repeat(3) { System.gc() }; return runtime.totalMemory() - runtime.freeMemory() }
-            val before = used()
-            val all = helper.level.server.playerList.players
-            var worst = 0L
-            var sum = 0L
-            for (n in 0 until 6000) {
-                val t = System.nanoTime()
-                Scenes.sample(all, start + n * Scenes.STEP)
-                val took = System.nanoTime() - t
-                sum += took
-                if (n > 500) worst = maxOf(worst, took)
-            }
-            val weight = used() - before
-            val near = players.first().position()
-            val t = System.nanoTime()
-            val found = Scenes.passing(helper.level, near, 16.0, start + 6000, start + 6400)
-            val ask = System.nanoTime() - t
-            println("TOWER RECORD players=${all.size} villagers=${villagers.size} sample avg=${sum / 6000 / 1000} us worst=${worst / 1000} us weight=${weight / 1024} KiB frames=${found.values.sumOf { it.size }} ask=${ask / 1000} us")
-            // A minute of that crowd round one spot, as the Detective's client would get it. The clock here is a made-up one, so the frames are counted from it.
-            val dense = Scenes.passing(helper.level, near, 14.0, start + 6000, start + 7200)
-            println("TOWER RECORD minute: actors=${dense.size} frames=${dense.values.sumOf { it.size }} bytes~${dense.values.sumOf { it.size } * 17}")
-            Scenes.forget(start + 1_000_000)
-            players.forEach { helper.level.server.playerList.remove(it) }
-            helper.succeed()
-        }
-    }
-
-    /** A thief at a chest, a kill and a broken block: does the record know who, what and where. */
-    @GameTest(maxTicks = 100, skyAccess = true, padding = 64)
-    fun towerRecordTheft(helper: GameTestHelper) {
-        helper.floor()
-        val thief = helper.player(2, 2, "thief")
-        val pos = BlockPos(3, 1, 3)
-        helper.setBlock(pos, Blocks.CHEST)
-        val chest = helper.level.getBlockEntity(helper.absolutePos(pos)) as ChestBlockEntity
-        chest.setItem(0, ItemStack(Items.DIAMOND, 5))
-        chest.setItem(1, ItemStack(Items.BREAD, 3))
-        val villager = helper.spawn(EntityTypes.VILLAGER, BlockPos(4, 1, 2))
-        helper.runAfterDelay(6) {
-            val at = helper.absolutePos(pos)
-            thief.gameMode.useItemOn(thief, helper.level, ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND, BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false))
-        }
-        helper.runAfterDelay(10) {
-            helper.assertTrue(thief.containerMenu !== thief.inventoryMenu, "скриня не відкрилась")
-            // The diamonds go by shift-click; the bread is only moved about inside.
-            thief.containerMenu.clicked(0, 0, ContainerInput.QUICK_MOVE, thief)
-            thief.containerMenu.clicked(1, 0, ContainerInput.PICKUP, thief)
-            thief.containerMenu.clicked(9, 0, ContainerInput.PICKUP, thief)
-        }
-        helper.runAfterDelay(14) { thief.closeContainer() }
-        helper.runAfterDelay(18) { villager.hurtServer(helper.level, thief.damageSources().playerAttack(thief), 100f) }
-        helper.runAfterDelay(22) {
-            thief.setGameMode(net.minecraft.world.level.GameType.CREATIVE)
-            thief.gameMode.destroyBlock(helper.absolutePos(BlockPos(1, 0, 1)))
-        }
-        helper.runAfterDelay(30) {
-            val seen = Scenes.near(helper.level, thief.position(), 8.0)
-            val told = seen.map { "${it.kind} ${it.actor?.name} ${it.victim?.name ?: ""} ${it.item} ${it.block ?: ""}" }
-            println("TOWER THEFT $told")
-            val took = seen.filter { it.kind == Scenes.Kind.TOOK }
-            helper.assertTrue(took.size == 1 && took[0].item.`is`(Items.DIAMOND) && took[0].item.count == 5 && took[0].actor?.name == "thief", "взяте: $told")
-            helper.assertTrue(seen.any { it.kind == Scenes.Kind.DEATH && it.actor?.name == "thief" }, "смерть: $told")
-            helper.assertTrue(seen.any { it.kind == Scenes.Kind.BROKE }, "зламане: $told")
-            helper.level.server.playerList.remove(thief)
             helper.succeed()
         }
     }
