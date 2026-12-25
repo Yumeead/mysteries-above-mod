@@ -96,7 +96,6 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(TrickFog::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Readings::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Rites::submit)
-        LevelRenderEvents.COLLECT_SUBMITS.register(TowerSpike::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Crimes::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Deductions::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Observations::submit)
@@ -179,7 +178,6 @@ object WorldEffects : HudElement {
         beams.removeAll { beam -> ++beam.age >= beam.ticks + BEAM_FADE_TICKS }
         Readings.tick()
         Rites.tick()
-        TowerSpike.tick()
         Crimes.tick()
         Deductions.tick()
         Observations.tick()
@@ -223,7 +221,6 @@ object WorldEffects : HudElement {
         beams.clear()
         Readings.clear()
         Rites.clear()
-        TowerSpike.clear()
         Crimes.clear()
         Deductions.clear()
         Observations.clear()
