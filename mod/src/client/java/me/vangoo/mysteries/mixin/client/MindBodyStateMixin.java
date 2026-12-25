@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.mixin.client;
 
+import me.vangoo.mysteries.client.render.Deductions;
 import me.vangoo.mysteries.client.render.MindBody;
 import me.vangoo.mysteries.client.render.Steps;
 import me.vangoo.mysteries.client.render.Tricks;
@@ -21,5 +22,6 @@ abstract class MindBodyStateMixin {
         MindBody.extract(entity, state, partial);
         Tricks.extract(entity, state, partial);
         Steps.extract(entity, state, partial);
+        Deductions.extract(entity, state, partial);
     }
 }

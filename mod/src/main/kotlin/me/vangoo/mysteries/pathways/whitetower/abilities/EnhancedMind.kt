@@ -16,6 +16,7 @@ import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.pathways.whitetower.Keepsakes
 import me.vangoo.mysteries.pathways.whitetower.Library
+import me.vangoo.mysteries.pathways.whitetower.Observation
 import me.vangoo.mysteries.pathways.whitetower.Library.Degree
 import me.vangoo.mysteries.pathways.whitetower.Unread
 import net.minecraft.network.chat.Component
@@ -25,16 +26,17 @@ import net.minecraft.world.inventory.EnchantmentMenu
 import net.minecraft.world.item.enchantment.Enchantment
 
 /**
- * White Tower, Seq. 9 (Reader): **Enhanced Mind** (plan, §7.2).
+ * White Tower, Seq. 9 (Reader): **Enhanced Mind** (plan, §7.2–7.3).
  *
  * Nothing slips past a Reader, and nothing is forgotten:
  *
  * - a power used before their eyes is recognised, and its sign comes to them ([Library]);
  * - what lay in every chest they once shut is remembered ([Keepsakes]): [Reading] a thing in the hand shows where there is more;
  * - an enchanting table's runes are words to them, all of them;
- * - a book nobody has read calls ([Unread]).
+ * - a book nobody has read calls ([Unread]);
+ * - from Seq. 8 a trap and a hiding place pale before they are stepped on, and a robbed chest shows what lay in it ([Observation]).
  *
- * No numbers and no line above the hotbar: each of the four is met where the thing itself is. Seeing hearts and Sequences is
+ * No numbers and no line above the hotbar: each of them is met where the thing itself is. Seeing hearts and Sequences is
  * the Visionary's; what a thing is by nature is asked with [Reading].
  */
 class EnhancedMind :
@@ -50,7 +52,10 @@ class EnhancedMind :
             "▪ Сила, застосована у вас на очах, стає на полицю Бібліотеки\n" +
             "▪ Пам'ятаєте вміст усіх скринь, у які заглядали: прочитайте річ у руці й побачите, де лежить така сама\n" +
             "▪ Руни на столі зачарування для вас звичайні слова\n" +
-            "▪ Непрочитаний трактат поруч шелестить сторінками",
+            "▪ Непрочитаний трактат поруч шелестить сторінками" +
+            if (sequence.level > OBSERVES) "" else
+                "\n▪ Пастки, заражений камінь і підозрілий пісок за 8 бл. біліють, щойно потраплять вам на очі\n" +
+                    "▪ В обкраденій скрині видно, що там лежало",
     )
 
     override fun onActivate(context: AbilityContext) {
@@ -71,6 +76,7 @@ class EnhancedMind :
     override fun onDeactivate(context: AbilityContext) {
         Keepsakes.forget(context.caster.uuid)
         Unread.forget(context.caster.uuid)
+        Observation.forget(context.caster.uuid)
     }
 
     override fun tick(context: AbilityContext) {
@@ -78,6 +84,10 @@ class EnhancedMind :
         Keepsakes.watch(reader)
         val now = context.level.server.tickCount
         if ((now + reader.id) % LISTEN < 2) Unread.listen(reader)
+        if (context.sequence.level <= OBSERVES) {
+            if ((now + reader.id) % LOOK < 2) Observation.look(reader)
+            Observation.chest(reader)
+        }
         if (now % 4 < 2) (reader.containerMenu as? EnchantmentMenu)?.let { runes(reader, it) }
     }
 
@@ -101,5 +111,8 @@ class EnhancedMind :
         /** A little wider than the screen: the corner of the eye counts. */
         const val SIGHT = 0.5
         const val LISTEN = 40
+        const val LOOK = 20
+        /** From this Sequence on. */
+        const val OBSERVES = 8
     }
 }

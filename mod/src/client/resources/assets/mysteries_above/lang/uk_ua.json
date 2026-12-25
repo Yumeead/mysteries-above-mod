@@ -467,6 +467,8 @@
   "subtitles.mysteries_above.piece_click": "Клацає деталь",
   "subtitles.mysteries_above.plaster_crack": "Тріскає гіпс",
   "subtitles.mysteries_above.dust_run": "Сиплеться пил",
+  "observation.mysteries_above.lay.many": "Тут лежало: %s, %s шт.",
+  "observation.mysteries_above.lay": "Тут лежало: %s",
   "subtitles.mysteries_above.brass_toll": "Глухо дзвенить латунь",
   "item.mysteries_above.charm": "Оберіг",
   "item.mysteries_above.charm.night": "Оберіг ночі",

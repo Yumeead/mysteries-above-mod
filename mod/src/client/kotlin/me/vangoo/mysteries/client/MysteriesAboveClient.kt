@@ -92,6 +92,9 @@ object MysteriesAboveClient : ClientModInitializer {
             when (payload) {
                 is TowerPayload.Shelf -> me.vangoo.mysteries.client.beyonder.ClientLibrary.accept(payload)
                 is TowerPayload.Runes -> me.vangoo.mysteries.client.render.RuneTablets.accept(payload)
+                is TowerPayload.Clue -> me.vangoo.mysteries.client.render.Deductions.accept(payload)
+                is TowerPayload.Noticed -> me.vangoo.mysteries.client.render.Observations.accept(payload)
+                is TowerPayload.Missing -> me.vangoo.mysteries.client.render.Observations.accept(payload)
                 else -> me.vangoo.mysteries.client.render.Readings.accept(payload)
             }
         }

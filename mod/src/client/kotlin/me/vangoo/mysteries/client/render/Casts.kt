@@ -112,6 +112,7 @@ object Casts {
                 to.submitCustomGeometry(poses, RenderTypes.entityCutoutDissolve(of, SHARDS)) { pose, buffer ->
                     @Suppress("UNCHECKED_CAST")
                     (model as Model<S>).setupAnim(state)
+                    Deductions.bend(model, state)
                     val stack = PoseStack()
                     stack.last().set(pose)
                     model.renderToBuffer(stack, look.spot?.let { Patching(buffer, it) } ?: Rising(buffer, look, share), light, OverlayTexture.NO_OVERLAY, tone)

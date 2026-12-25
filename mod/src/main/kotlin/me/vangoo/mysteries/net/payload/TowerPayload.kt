@@ -2,6 +2,7 @@ package me.vangoo.mysteries.net.payload
 
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.pathways.whitetower.Library.Degree
+import me.vangoo.mysteries.pathways.whitetower.Weakness
 import net.minecraft.core.BlockPos
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.chat.Component
@@ -96,6 +97,29 @@ sealed interface TowerPayload : CustomPacketPayload {
     /** Everything each of the enchanting table's three offers would give. */
     data class Runes(val offers: List<List<Component>>) : TowerPayload
 
+    /** Deduction: what a body has given away, [part] by part. [CRACKED][Stage.CRACKED] alone is told to everybody. */
+    data class Clue(val body: Int, val part: Weakness, val stage: Stage, val count: Int) : TowerPayload {
+        enum class Stage {
+            /** The study begins; [count] clues are known already. */
+            STUDIED,
+            SHOWN,
+            /** Looked at in time: the clue takes place [count] over the head. */
+            CAUGHT,
+            /** Gone unseen, or the weak place has closed. */
+            FADED,
+            WEAK,
+            /** Struck: the part does not obey for [count] ticks. */
+            CRACKED,
+            OVER,
+        }
+    }
+
+    /** Places that are not what they seem: they pale for a moment. */
+    data class Noticed(val places: List<BlockPos>) : TowerPayload
+
+    /** What somebody took out of the menu [menu], by its slots. */
+    data class Missing(val menu: Int, val things: List<Pair<Int, ItemStack>>) : TowerPayload
+
     companion object {
         val TYPE: CustomPacketPayload.Type<TowerPayload> = CustomPacketPayload.Type(modId("tower"))
 
@@ -143,6 +167,18 @@ sealed interface TowerPayload : CustomPacketPayload {
         private val RUNES: StreamCodec<RegistryFriendlyByteBuf, Runes> =
             ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list(16)).apply(ByteBufCodecs.list(3)).map(::Runes, Runes::offers)
 
+        private val CLUE: StreamCodec<RegistryFriendlyByteBuf, Clue> =
+            StreamCodec.composite(ByteBufCodecs.VAR_INT, Clue::body, of(Weakness.entries), Clue::part, of(Clue.Stage.entries), Clue::stage, ByteBufCodecs.VAR_INT, Clue::count, ::Clue)
+
+        private val NOTICED: StreamCodec<RegistryFriendlyByteBuf, Noticed> =
+            BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_FOUND)).map(::Noticed, Noticed::places).cast()
+
+        private val TAKEN: StreamCodec<RegistryFriendlyByteBuf, Pair<Int, ItemStack>> =
+            StreamCodec.composite(ByteBufCodecs.VAR_INT, { it.first }, ItemStack.OPTIONAL_STREAM_CODEC, { it.second }, ::Pair)
+
+        private val MISSING: StreamCodec<RegistryFriendlyByteBuf, Missing> =
+            StreamCodec.composite(ByteBufCodecs.VAR_INT, Missing::menu, TAKEN.apply(ByteBufCodecs.list(MAX_FOUND)), Missing::things, ::Missing)
+
         val CODEC: StreamCodec<RegistryFriendlyByteBuf, TowerPayload> = StreamCodec.of(
             { buffer, payload ->
                 when (payload) {
@@ -153,6 +189,9 @@ sealed interface TowerPayload : CustomPacketPayload {
                     is Found -> { buffer.writeByte(4); FOUND.encode(buffer, payload) }
                     is Runes -> { buffer.writeByte(5); RUNES.encode(buffer, payload) }
                     is Chosen -> { buffer.writeByte(6); CHOSEN.encode(buffer, payload) }
+                    is Clue -> { buffer.writeByte(7); CLUE.encode(buffer, payload) }
+                    is Noticed -> { buffer.writeByte(8); NOTICED.encode(buffer, payload) }
+                    is Missing -> { buffer.writeByte(9); MISSING.encode(buffer, payload) }
                 }
             },
             { buffer ->
@@ -164,6 +203,9 @@ sealed interface TowerPayload : CustomPacketPayload {
                     4 -> FOUND.decode(buffer)
                     5 -> RUNES.decode(buffer)
                     6 -> CHOSEN.decode(buffer)
+                    7 -> CLUE.decode(buffer)
+                    8 -> NOTICED.decode(buffer)
+                    9 -> MISSING.decode(buffer)
                     else -> throw IllegalArgumentException("Unknown tower payload $kind")
                 }
             },

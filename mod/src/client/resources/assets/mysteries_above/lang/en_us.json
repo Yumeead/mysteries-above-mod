@@ -467,6 +467,8 @@
   "subtitles.mysteries_above.piece_click": "A piece clicks",
   "subtitles.mysteries_above.plaster_crack": "Plaster cracks",
   "subtitles.mysteries_above.dust_run": "Dust runs",
+  "observation.mysteries_above.lay.many": "Here lay: %s, %s",
+  "observation.mysteries_above.lay": "Here lay: %s",
   "subtitles.mysteries_above.brass_toll": "Brass tolls",
   "item.mysteries_above.charm": "Charm",
   "item.mysteries_above.charm.night": "Charm of Night",

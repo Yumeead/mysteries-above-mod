@@ -90,6 +90,7 @@ object MysteriesAboveMod : ModInitializer {
         AbilityServices.attach(Sun)
         AbilityServices.attach(Justiciar)
         Restraints.install()
+        me.vangoo.mysteries.ability.Numbness.install()
         AbilityServices.attach(Door)
         AbilityServices.attach(Visionary)
         AbilityServices.attach(WhiteTower)

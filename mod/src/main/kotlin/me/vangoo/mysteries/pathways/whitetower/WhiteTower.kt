@@ -23,7 +23,7 @@ import me.vangoo.mysteries.pathways.whitetower.abilities.Spellcasting
 
 /**
  * The pathway of the White Tower — knowledge, deduction, light. Being reworked by `docs/pathways/whitetower-rework-plan.md`:
- * Seq. 9 and 7 are new, the rest is still the port. What the pathway knows of other powers is in [Library].
+ * Seq. 9–7 are new, the rest is still the port. What the pathway knows of other powers is in [Library].
  *
  * **Filled for Seq. 9–5.** The plugin never went higher at all — not one of its twenty-two
  * pathways has a roster for Seq. 4–0. Writing those is a new game, not a port.
@@ -46,6 +46,7 @@ object WhiteTower : WorldHooks {
         Unread.install()
         Insight.install()
         CrimeReconstruction.install()
+        Observation.install()
     }
 
     override fun onEvent(event: GameEvent) {
@@ -58,6 +59,7 @@ object WhiteTower : WorldHooks {
     override fun reset() {
         Scenes.reset()
         CrimeReconstruction.reset()
+        Deduction.reset()
         Arts.reset()
     }
 

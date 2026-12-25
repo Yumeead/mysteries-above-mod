@@ -26,7 +26,10 @@
     "TumbleEyeMixin",
     "MindBodyStateMixin",
     "MindBodyHumanoidMixin",
-    "MindBodyVillagerMixin"
+    "MindBodyVillagerMixin",
+    "BentModelMixin",
+    "BentPartsMixin",
+    "DroopingHandsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

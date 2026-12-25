@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.creature
 
+import me.vangoo.mysteries.ability.Numbness
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.event.CreatureCast
 import me.vangoo.domain.creatures.BossPhases
@@ -196,6 +197,7 @@ class Mind(
     fun combatTick() {
         val target = mob.target ?: return
         val kit = kit ?: return
+        if (Numbness.isNumb(mob, Numbness.Limb.HANDS)) return
         if (channel != null || now < pausedUntil) return
 
         val distanceSq = mob.distanceToSqr(target)
@@ -222,12 +224,18 @@ class Mind(
     /** A tick of winding up: face the mark, show it, and land when the time comes. */
     fun channelTick() {
         val wound = channel ?: return
+        if (Numbness.isNumb(mob, Numbness.Limb.HANDS)) return interrupt()
         mob.lookControl.setLookAt(wound.impact.x, wound.impact.y + 1.0, wound.impact.z)
         if ((wound.releaseAt - now) % TELEGRAPH_EVERY == 0L) wound.skill.telegraph?.at(level, wound.impact)
         if (now >= wound.releaseAt) {
             channel = null
             release(wound.skill, wound.target, wound.impact)
         }
+    }
+
+    /** What was being wound up comes to nothing. */
+    fun interrupt() {
+        channel = null
     }
 
     fun release(skill: CreatureSkill, target: LivingEntity?, impact: Vec3) = skill.release(mob, target, impact, power)

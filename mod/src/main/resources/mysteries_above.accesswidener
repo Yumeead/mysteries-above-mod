@@ -64,3 +64,8 @@ accessible	method	net/minecraft/world/inventory/EnchantmentMenu	getEnchantmentLi
 
 # White Tower, Seq. 9 (Reader) — what a creature is afraid of is written in its own goals, and only there.
 accessible	field	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	avoidClass	Ljava/lang/Class;
+
+# White Tower, Seq. 8 (Student) — what was stolen out of a chest still shows in its empty places, and only the screen knows
+# where on it its slots are.
+accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	leftPos	I
+accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	topPos	I
