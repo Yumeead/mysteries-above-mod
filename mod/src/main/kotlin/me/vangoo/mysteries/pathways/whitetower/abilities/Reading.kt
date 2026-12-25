@@ -187,7 +187,7 @@ class Reading : ActiveAbility(IDENTITY) {
         }
         context.targeting.lookingAt(RANGE)?.let { body ->
             if (!body.mainHandItem.isEmpty && atHand(caster, body)) return thing(context, body.mainHandItem, handOf(body).lerp(caster.eyePosition, 0.25), body)
-            return Target("entity/" + BuiltInRegistries.ENTITY_TYPE.getKey(body.type), Nature.of(body, caster), body.boundingBox.center, body = body)
+            return Target(Library.nameOf(body), Nature.of(body, caster), body.boundingBox.center, body = body)
         }
         val hit = (caster.pick(RANGE, 1f, false) as? BlockHitResult)?.takeIf { it.type == HitResult.Type.BLOCK }
             ?: return if (held.isEmpty) null else thing(context, held, open, own = true)

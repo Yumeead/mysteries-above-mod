@@ -22,6 +22,7 @@ import net.minecraft.client.resources.model.geometry.BakedQuad
 import net.minecraft.client.model.geom.builders.UVPair
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
+import net.minecraft.util.Mth
 import net.minecraft.util.ARGB
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.ItemDisplayContext
@@ -42,15 +43,20 @@ object Casts {
      * How a cast looks this frame. [grown] 0 → 1 raises it from the feet up, chip by chip, and takes it down the same way;
      * [known] lets its own colours through the plaster, and [loot] those of what it holds; [tall] is how far up it goes, in
      * its own blocks. [pinch] pulls the surface out at one point, as cloth is pulled.
+     * With a [patch] there is plaster on one place of the body and nowhere else.
      */
     class Look(
         val grown: Float = 1f, val known: Float = 0f, val tall: Float = 2f, val tint: Int = 0xFFFFFF, val pinch: Pinch? = null,
-        val plaster: Boolean = true, val loot: Boolean = false,
+        val plaster: Boolean = true, val loot: Boolean = false, val patch: Patch? = null,
     ) {
         internal var foot = 0f
         internal var height = 1f
         internal var pull: Pinch? = null
+        internal var spot: Patch? = null
     }
+
+    /** What lies within [radius] of [at], in the body's own blocks, its feet at nought. */
+    class Patch(val at: Vector3f, val radius: Float)
 
     /** The surface within [radius] of [at] is drawn out by [by]; all in the body's own blocks, its feet at nought. */
     class Pinch(val at: Vector3f, val by: Vector3f, val radius: Float)
@@ -71,6 +77,7 @@ object Casts {
         look.foot = space.transformPosition(0f, 0f, 0f, Vector3f()).y
         look.height = space.transformPosition(0f, look.tall, 0f, Vector3f()).y - look.foot
         look.pull = look.pinch?.let { Pinch(space.transformPosition(it.at, Vector3f()), space.transformDirection(it.by, Vector3f()), it.radius * space.transformDirection(0f, 1f, 0f, Vector3f()).length()) }
+        look.spot = look.patch?.let { Patch(space.transformPosition(it.at, Vector3f()), it.radius * space.transformDirection(0f, 1f, 0f, Vector3f()).length()) }
         // Its own place is not where it is drawn, and a flame or a shadow must not look for it there.
         Minecraft.getInstance().entityRenderDispatcher.submit(state, view, 0.0, 0.0, 0.0, poses, Plasterer(collector, look))
     }
@@ -107,7 +114,7 @@ object Casts {
                     (model as Model<S>).setupAnim(state)
                     val stack = PoseStack()
                     stack.last().set(pose)
-                    model.renderToBuffer(stack, Rising(buffer, look, share), light, OverlayTexture.NO_OVERLAY, tone)
+                    model.renderToBuffer(stack, look.spot?.let { Patching(buffer, it) } ?: Rising(buffer, look, share), light, OverlayTexture.NO_OVERLAY, tone)
                 }
             }
             if (look.plaster) pass(inner, Plaster.of(texture), 1f, ARGB.opaque(look.tint))
@@ -120,7 +127,7 @@ object Casts {
             for ((sprite, faces) in quads.groupBy { it.materialInfo().sprite() }) {
                 val plaster = Plaster.of(sprite.contents().name().withPath { "textures/$it.png" })
                 inner.submitCustomGeometry(poses, RenderTypes.entityCutoutDissolve(plaster, SHARDS)) { pose, buffer ->
-                    val out = Rising(buffer, look, 1f)
+                    val out = look.spot?.let { Patching(buffer, it) } ?: Rising(buffer, look, 1f)
                     for (quad in faces) for (k in 0..3) {
                         val p = pose.pose().transformPosition(Vector3f(quad.position(k)))
                         val n = pose.transformNormal(quad.direction().unitVec3f, Vector3f())
@@ -134,7 +141,7 @@ object Casts {
         override fun submitNameTag(poses: PoseStack, at: Vec3?, offset: Int, name: Component, seeThrough: Boolean, light: Int, camera: CameraRenderState) = Unit
         override fun submitText(poses: PoseStack, x: Float, y: Float, text: FormattedCharSequence, shadow: Boolean, mode: net.minecraft.client.gui.Font.DisplayMode, light: Int, color: Int, background: Int, outline: Int) = Unit
         override fun submitFlame(poses: PoseStack, state: EntityRenderState, turn: Quaternionf) { if (look.grown >= 1f) inner.submitFlame(poses, state, turn) }
-        override fun submitShadow(poses: PoseStack, radius: Float, pieces: List<EntityRenderState.ShadowPiece>) { if (look.grown > 0.5f) inner.submitShadow(poses, radius, pieces) }
+        override fun submitShadow(poses: PoseStack, radius: Float, pieces: List<EntityRenderState.ShadowPiece>) { if (look.grown > 0.5f && look.spot == null) inner.submitShadow(poses, radius, pieces) }
     }
 
     /** Vertices on their way to the buffer: what is not raised yet is given to the mask, what is pinched is drawn out. */
@@ -153,6 +160,37 @@ object Casts {
                 }
             }
             inner.addVertex(px, py, pz, ARGB.color(alpha, color), u, v, overlay, light, nx, ny, nz)
+        }
+    }
+
+    /** A patch of plaster: every face is cut small, or the few corners of a body would smear it from the hand over to the chest. */
+    private class Patching(private val inner: VertexConsumer, private val patch: Patch) : VertexConsumer by inner {
+        private val corners = Array(4) { FloatArray(5) }
+        private var held = 0
+
+        override fun addVertex(x: Float, y: Float, z: Float, color: Int, u: Float, v: Float, overlay: Int, light: Int, nx: Float, ny: Float, nz: Float) {
+            corners[held].let { it[0] = x; it[1] = y; it[2] = z; it[3] = u; it[4] = v }
+            if (++held < 4) return
+            held = 0
+            val points = Array((CUTS + 1) * (CUTS + 1)) { n ->
+                val (a, b) = n % (CUTS + 1) / CUTS.toFloat() to n / (CUTS + 1) / CUTS.toFloat()
+                FloatArray(6).also { p ->
+                    for (i in 0..4) p[i] = Mth.lerp(b, Mth.lerp(a, corners[0][i], corners[1][i]), Mth.lerp(a, corners[3][i], corners[2][i]))
+                    p[5] = ((1 - patch.at.distance(p[0], p[1], p[2]) / patch.radius) * 2.2f).coerceIn(0f, 1f)
+                }
+            }
+            for (row in 0 until CUTS) for (column in 0 until CUTS) {
+                val at = row * (CUTS + 1) + column
+                val face = intArrayOf(at, at + 1, at + CUTS + 2, at + CUTS + 1)
+                if (face.all { points[it][5] <= 0f }) continue
+                // Off the skin along its own normal: a body merely scaled up sinks into itself wherever a limb swings back.
+                for (n in face) points[n].let { inner.addVertex(it[0] + nx * LIFT, it[1] + ny * LIFT, it[2] + nz * LIFT, ARGB.color((it[5] * 255).toInt(), color), it[3], it[4], overlay, light, nx, ny, nz) }
+            }
+        }
+
+        private companion object {
+            const val CUTS = 6
+            const val LIFT = 0.012f
         }
     }
 

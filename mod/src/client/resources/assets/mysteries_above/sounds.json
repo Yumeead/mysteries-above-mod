@@ -114,6 +114,22 @@
     ],
     "subtitle": "subtitles.mysteries_above.piece_click"
   },
+  "plaster_crack": {
+    "sounds": [
+      { "name": "minecraft:block/decorated_pot/shatter1", "volume": 0.8, "pitch": 1.25 },
+      { "name": "minecraft:block/decorated_pot/shatter3", "volume": 0.8, "pitch": 1.2 },
+      { "name": "minecraft:block/calcite/break2", "volume": 1.0, "pitch": 0.9 }
+    ],
+    "subtitle": "subtitles.mysteries_above.plaster_crack"
+  },
+  "dust_run": {
+    "sounds": [
+      { "name": "minecraft:step/sand1", "volume": 0.8, "pitch": 0.7 },
+      { "name": "minecraft:step/sand3", "volume": 0.8, "pitch": 0.75 },
+      { "name": "minecraft:step/sand5", "volume": 0.8, "pitch": 0.65 }
+    ],
+    "subtitle": "subtitles.mysteries_above.dust_run"
+  },
   "brass_toll": {
     "sounds": [
       { "name": "minecraft:block/bell/bell_use01", "volume": 0.5, "pitch": 0.55 },

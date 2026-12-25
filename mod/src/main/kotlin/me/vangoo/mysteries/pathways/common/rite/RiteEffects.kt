@@ -164,7 +164,7 @@ internal object RiteEffects {
 
     /** Whoever hides from divination is there, but as plaster without a face. */
     private fun faceless(scene: ScenePayload, ids: List<UUID>): ScenePayload =
-        scene.copy(actors = scene.actors.mapIndexed { i, actor -> if (AntiDivination.hides(ids[i])) ScenePayload.Actor(actor.type, Optional.empty(), actor.things, actor.ticks, actor.places, actor.rest) else actor })
+        scene.copy(actors = scene.actors.mapIndexed { i, actor -> if (AntiDivination.hides(ids[i])) actor.faceless() else actor })
 
     fun passed(level: ServerLevel, at: Vec3, asker: UUID): List<Pair<Scenes.Track, Scenes.Frame>> {
         val now = AbilityServices.scheduling.tick
@@ -175,7 +175,7 @@ internal object RiteEffects {
     private fun mirror(ceremony: Ceremony, viewer: ServerPlayer) {
         val seen = passed(ceremony.level, ceremony.altar, ceremony.owner)
         val faces = seen.map { (track, frame) ->
-            RitePayload.Face(track.type, Optional.ofNullable(track.face), frame.things.map { track.things.getOrNull(it.toInt() and 0xFF) ?: ItemStack.EMPTY }, AntiDivination.hides(track.id))
+            RitePayload.Face(track.type, Optional.ofNullable(track.faceAt(frame.tick)), frame.things.map { track.things.getOrNull(it.toInt() and 0xFF) ?: ItemStack.EMPTY }, AntiDivination.hides(track.id))
         }
         val to = viewer.position().subtract(ceremony.altar)
         ceremony.tell(RitePayload.Mirror(ceremony.altar, Mth.atan2(to.z, to.x).toFloat(), faces))

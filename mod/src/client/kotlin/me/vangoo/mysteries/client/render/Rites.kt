@@ -122,7 +122,7 @@ object Rites {
     private fun listen() {
         val me = Minecraft.getInstance().player
         val inside = me != null && shown.values.any { it.gone < 0 && it.closed >= 0 && it.told.radius > 0f && me.position().distanceTo(it.told.at) < it.told.radius }
-        val goal = if (inside) HUSHED else 1f
+        val goal = if (inside || Crimes.isLed) HUSHED else 1f
         if (abs(goal - hush) < 0.01f) return
         hush = Mth.approach(hush, goal, 0.06f)
         mute()

@@ -16,7 +16,9 @@ import me.vangoo.mysteries.pathways.common.Notebook
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.entity.Entity
 
 /**
  * The White Tower's Library (plan, §4): which powers of the world its owner knows, and how well. The later Sequences fight
@@ -97,6 +99,12 @@ object Library {
         privateSound(player, player.eyePosition, ModSounds.PAGE_RUSTLE, 0.5f, 1.15f)
         return true
     }
+
+    /** Whether [player] has ever read a creature such as [body]. */
+    fun hasRead(player: ServerPlayer, body: Entity): Boolean = nameOf(body) in player.getAttached(SHELF)?.read.orEmpty()
+
+    /** What a kind of creature is called among the things read. */
+    fun nameOf(body: Entity): String = "entity/" + BuiltInRegistries.ENTITY_TYPE.getKey(body.type)
 
     fun sync(player: ServerPlayer) = ModChannels.TOWER.sendTo(listOf(player), TowerPayload.Shelf(of(player)))
 

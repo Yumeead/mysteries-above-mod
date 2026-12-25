@@ -82,7 +82,7 @@ object LastSights {
         val s = shown ?: return
         val partial = Minecraft.getInstance().deltaTracker.getGameTimeDeltaPartialTick(false)
         val now = (s.age + partial - DARK / 2f).coerceIn(0f, s.length.toFloat())
-        s.cast.submit(context, now, 1f, skip = s.who) { if (it == s.slayer) smooth((now - (s.length - 46)) / 22f) else 0f }
+        s.cast.submit(context, now, 1f, skip = s.who) { n -> SceneCast.Guise(if (n == s.slayer) smooth((now - (s.length - 46)) / 22f) else 0f, s.cast.scene.actors[n].face.orElse(null)) }
     }
 
     /** The lids: they open on it, tremble, and shut for good. */

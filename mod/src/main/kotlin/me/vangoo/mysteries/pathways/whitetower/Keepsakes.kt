@@ -91,7 +91,7 @@ object Keepsakes {
     }
 
     /** Both halves of a large chest are one chest. */
-    private fun whole(level: ServerLevel, at: BlockPos): BlockPos {
+    internal fun whole(level: ServerLevel, at: BlockPos): BlockPos {
         val state = level.getBlockState(at)
         if (state.block !is ChestBlock || state.getValue(ChestBlock.TYPE) != ChestType.RIGHT) return at.immutable()
         return ChestBlock.getConnectedBlockPos(at, state).immutable()

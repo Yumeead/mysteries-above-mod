@@ -22,7 +22,8 @@ import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import me.vangoo.mysteries.net.payload.MiniaturePayload
 import me.vangoo.mysteries.net.payload.ArtPayload
 import me.vangoo.mysteries.net.payload.RitePayload
-import me.vangoo.mysteries.net.payload.ScenePayload
+import me.vangoo.mysteries.net.payload.CrimePayload
+import me.vangoo.mysteries.net.payload.SceneClockPayload
 import me.vangoo.mysteries.net.payload.SpellPayload
 import me.vangoo.mysteries.net.payload.TowerChoicePayload
 import me.vangoo.mysteries.net.payload.TowerPayload
@@ -134,9 +135,13 @@ object ModChannels {
     val ART: ClientboundChannel<ArtPayload> =
         clientbound(ArtPayload.TYPE, ArtPayload.CODEC)
 
-    /** What happened at a place, for the Detective to walk through. */
-    val SCENE: ClientboundChannel<ScenePayload> =
-        clientbound(ScenePayload.TYPE, ScenePayload.CODEC)
+    /** What happened at a place, for the Detective to walk through before everybody near… */
+    val SCENE: ClientboundChannel<CrimePayload> =
+        clientbound(CrimePayload.TYPE, CrimePayload.CODEC)
+
+    /** …by the wheel of their own mouse. */
+    val SCENE_CLOCK: ServerboundChannel<SceneClockPayload> =
+        serverbound(SceneClockPayload.TYPE, SceneClockPayload.CODEC)
 
     /** What one steers by in the Spirit World: the projection of a real village, once as one flies near it… */
     val SPIRIT_VILLAGE: ClientboundChannel<SpiritVillagePayload> =

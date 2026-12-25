@@ -57,7 +57,7 @@ paths:
 - Розмиття — раз на кадр, а екран малюється після HUD: з HUD розмивати лише без відкритого екрана. Радіус бере з
   налаштування `menuBackgroundBlurriness`: колесо веде його й повертає в `removed()`.
 - HUD — `HudElementRegistry`, не міксин. Ховається за відкритим екраном і F1.
-- Прокрутка: `ClientHotbarScrollEvents.ALLOW` дає насічку до зміни слота, `false` лишає пояс на місці (зразок — `SceneSpike`). Нитки
+- Прокрутка: `ClientHotbarScrollEvents.ALLOW` дає насічку до зміни слота, `false` лишає пояс на місці (зразок — `Crimes`). Нитки
   Маріонетиста ще міряють її старим способом, різницею слотів.
 - Обидві кнопки миші собі: `ClientTickEvents.START_CLIENT_TICK`, вичерпати `consumeClick()` і `setDown(false)`. Так ловиться й клац
   порожньою рукою в повітря, якого `UseItemCallback` не бачить (зразок — `arts/Workshop`).

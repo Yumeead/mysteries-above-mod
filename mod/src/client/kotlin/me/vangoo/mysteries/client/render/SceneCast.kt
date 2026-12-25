@@ -8,39 +8,43 @@ import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
-import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.core.BlockPos
-import net.minecraft.sounds.SoundEvents
-import net.minecraft.sounds.SoundSource
 import net.minecraft.util.LightCoordsUtil
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.EntitySpawnReason
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.entity.Pose
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.component.ResolvableProfile
 import net.minecraft.world.entity.decoration.Mannequin
-import net.minecraft.world.level.EmptyBlockGetter
-import net.minecraft.world.level.block.Block
 import net.minecraft.world.phys.Vec3
-import kotlin.math.abs
 
 /**
  * The bodies of a [ScenePayload], stood in plaster as they stood at any moment of it: whoever plays a scene moves the clock
- * and calls [submit]. Shared by the reconstruction and by the last sight of the dead.
+ * and calls [submit]. Shared by the reconstruction and by the last sight of the dead. [episodes] are the stretches the
+ * scene is put together of: between two of them a cast falls and rises again where it is next.
  */
-internal class SceneCast(val scene: ScenePayload, level: ClientLevel) {
+internal class SceneCast(val scene: ScenePayload, level: ClientLevel, private val episodes: List<IntRange> = listOf(0..scene.length)) {
 
     class Actor(val body: LivingEntity, val told: ScenePayload.Actor) {
         /** How far it had walked by each frame: legs follow the way and not the clock, so they go backwards with it. */
         val walked = FloatArray(told.ticks.size)
         init {
-            for (i in 1 until walked.size) walked[i] = walked[i - 1] + Mth.sqrt(sq(told.places[i * 3] - told.places[i * 3 - 3]) + sq(told.places[i * 3 + 2] - told.places[i * 3 - 1])) / ScenePayload.FINE.toFloat()
+            for (i in 1 until walked.size) walked[i] = walked[i - 1] + told.place(i).subtract(told.place(i - 1)).horizontalDistance().toFloat()
         }
-        private fun sq(d: Int) = (d * d).toFloat()
-        fun at(i: Int) = Vec3(told.places[i * 3] / ScenePayload.FINE, told.places[i * 3 + 1] / ScenePayload.FINE, told.places[i * 3 + 2] / ScenePayload.FINE)
         fun rest(i: Int, k: Int): Byte = told.rest[i * ScenePayload.REST + k]
-        fun marked(i: Int, mark: Int) = rest(i, 3).toInt() and mark != 0
+        fun marked(i: Int, mark: Int) = told.marks(i) and mark != 0
     }
+
+    /**
+     * How one cast is to look: [known], how much of its own colour it has got back, with a [face] if it is a person;
+     * [held], how far the brass of a gaze has climbed it; [blurred]: it hides from divination.
+     */
+    class Guise(val known: Float = 0f, val face: ResolvableProfile? = null, val held: Float = 0f, val blurred: Boolean = false)
+
+    /** A body at one moment: [run] and [frame] of its way, how much of it stands, and where. */
+    class Pose(val run: IntRange, val frame: Int, val share: Float, val grown: Float, val at: Vec3)
 
     val actors: List<Actor?> = scene.actors.map { told ->
         val body = if (told.type == EntityTypes.PLAYER) Mannequin.create(EntityTypes.MANNEQUIN, level) else told.type.create(level, EntitySpawnReason.COMMAND) as? LivingEntity
@@ -50,17 +54,39 @@ internal class SceneCast(val scene: ScenePayload, level: ClientLevel) {
     /** Where actor [n] is and looks at [now]: place, turn of the head, pitch. */
     fun eye(n: Int, now: Float): Triple<Vec3, Float, Float>? {
         val actor = actors.getOrNull(n) ?: return null
-        val ticks = actor.told.ticks
-        val found = ticks.binarySearch(now.toInt())
-        val i = (if (found >= 0) found else -found - 2).coerceIn(0, ticks.size - 1)
-        val j = minOf(i + 1, ticks.size - 1)
-        val k = if (i == j) 0f else ((now - ticks[i]) / (ticks[j] - ticks[i])).coerceIn(0f, 1f)
-        fun turn(part: Int) = Mth.rotLerp(k, Mth.unpackDegrees(actor.rest(i, part)), Mth.unpackDegrees(actor.rest(j, part)))
-        return Triple(scene.at.add(actor.at(i).lerp(actor.at(j), k.toDouble())), turn(1), turn(2))
+        val pose = pose(n, now) ?: return null
+        fun turn(part: Int) = turn(actor, pose, part)
+        return Triple(pose.at, turn(1), turn(2))
     }
 
-    /** [open] 0 → 1 of them all; [skip] is not drawn; [known]: how much of their own colour each has got back. */
-    fun submit(context: LevelRenderContext, now: Float, open: Float, skip: Int = -1, known: (Int) -> Float = { 0f }) {
+    private fun turn(actor: Actor, pose: Pose, part: Int): Float =
+        Mth.rotLerp(pose.share, Mth.unpackDegrees(actor.rest(pose.frame, part)), Mth.unpackDegrees(actor.rest(minOf(pose.frame + 1, pose.run.last), part)))
+
+    /** How actor [n] stands at [now], or `null`: not there. */
+    fun pose(n: Int, now: Float): Pose? {
+        val told = actors.getOrNull(n)?.told ?: return null
+        var best: IntRange? = null
+        var grown = 0f
+        for ((k, run) in told.runs.withIndex()) {
+            val (from, to) = told.ticks[run.first] to told.ticks[run.last]
+            if (now < from - FALL || now > to + FALL) continue
+            /** The neighbour in the next episode: near enough, it does not fall to the ground on the way there. */
+            fun floor(other: IntRange?, mine: Int, its: Int) = if (other != null && told.place(mine).distanceTo(told.place(its)) < NEAR) KNEES else 0f
+            val rise = if (episodes.any { from - it.first in 0..SLACK }) told.runs.getOrNull(k - 1).let { floor(it, run.first, it?.last ?: 0) }.let { it + (1 - it) * smooth((now - from + FALL) / FALL) } else smooth((now - from) / 6f)
+            val fall = if (episodes.any { it.last - to in 0..SLACK }) told.runs.getOrNull(k + 1).let { floor(it, run.last, it?.first ?: 0) }.let { it + (1 - it) * smooth((to + FALL - now) / FALL) } else smooth((to - now) / 6f)
+            val both = minOf(rise, fall)
+            if (both > grown) { grown = both; best = run }
+        }
+        val run = best ?: return null
+        val time = now.coerceIn(told.ticks[run.first].toFloat(), told.ticks[run.last].toFloat())
+        val i = told.frame(run, time)
+        val j = minOf(i + 1, run.last)
+        val share = if (i == j) 0f else ((time - told.ticks[i]) / (told.ticks[j] - told.ticks[i])).coerceIn(0f, 1f)
+        return Pose(run, i, share, grown, scene.at.add(told.place(i).lerp(told.place(j), share.toDouble())))
+    }
+
+    /** [open] 0 → 1 of them all; [skip] is not drawn; [yields]: what comes too near the eye crumbles before it. */
+    fun submit(context: LevelRenderContext, now: Float, open: Float, skip: Int = -1, yields: Boolean = false, guise: (Int) -> Guise = { Guise() }) {
         val level = Minecraft.getInstance().level ?: return
         val view = context.levelState().cameraRenderState
         val poses = context.poseStack()
@@ -68,41 +94,60 @@ internal class SceneCast(val scene: ScenePayload, level: ClientLevel) {
         val thefts = scene.moments.filter { it.kind == Scenes.Kind.TOOK.ordinal }
         for ((n, actor) in actors.withIndex()) {
             if (actor == null || n == skip) continue
-            val ticks = actor.told.ticks
-            // It walks into the circle out of dust and out of it into dust.
-            val there = open * smooth((now - ticks.first()) / 6f + if (ticks.first() < 6) 1f else 0f) * smooth((ticks.last() - now) / 6f + if (ticks.last() > scene.length - 6) 1f else 0f)
+            val pose = pose(n, now) ?: continue
+            val (i, at) = pose.frame to pose.at
+            if (actor.marked(i, Scenes.UNSEEN)) continue
+            val look = guise(n)
+            var there = open * pose.grown
+            if (yields) there *= smooth((at.subtract(view.pos).horizontalDistance().toFloat() - 0.4f) / 0.6f)
+            if (look.blurred) there *= 0.66f + 0.07f * kotlin.math.sin(now * 0.11f + n)
             if (there <= 0.01f) continue
-            val found = ticks.binarySearch(now.toInt())
-            val i = (if (found >= 0) found else -found - 2).coerceIn(0, ticks.size - 1)
-            val j = minOf(i + 1, ticks.size - 1)
-            val k = if (i == j) 0f else ((now - ticks[i]) / (ticks[j] - ticks[i])).coerceIn(0f, 1f)
-            val at = scene.at.add(actor.at(i).lerp(actor.at(j), k.toDouble()))
-            fun turn(part: Int) = Mth.rotLerp(k, Mth.unpackDegrees(actor.rest(i, part)), Mth.unpackDegrees(actor.rest(j, part)))
+            val j = minOf(i + 1, pose.run.last)
             for ((slot, equipment) in Scenes.SLOTS.withIndex()) {
                 val thing = actor.rest(i, 4 + slot).toInt()
-                actor.body.setItemSlot(equipment, actor.told.things.getOrNull(thing) ?: net.minecraft.world.item.ItemStack.EMPTY)
+                actor.body.setItemSlot(equipment, actor.told.things.getOrNull(thing)?.takeIf { !look.blurred } ?: ItemStack.EMPTY)
             }
             // What was taken is seen as it was, in the hand that took it.
-            val loot = thefts.firstOrNull { it.actor == n && now >= it.tick - 14 && now < it.tick + 80 }
-            loot?.let { actor.body.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, it.item) }
-            val state = Rents.figure(actor.body, at, actor.told.face.orElse(null).takeIf { known(n) > 0f }) as? LivingEntityRenderState ?: continue
-            state.bodyRot = turn(0)
-            state.yRot = Mth.wrapDegrees(turn(1) - turn(0))
-            state.xRot = turn(2)
-            state.walkAnimationPos = Mth.lerp(k, actor.walked[i], actor.walked[j]) * 1.6f
+            val loot = thefts.firstOrNull { it.actor == n && now >= it.tick + IN_HAND && now < it.tick + 90 && !look.blurred }
+            loot?.let { actor.body.setItemSlot(EquipmentSlot.MAINHAND, it.item) }
+            val state = Rents.figure(actor.body, at, look.face.takeIf { look.known > 0f }) as? LivingEntityRenderState ?: continue
+            state.bodyRot = turn(actor, pose, 0)
+            state.yRot = Mth.wrapDegrees(turn(actor, pose, 1) - state.bodyRot)
+            state.xRot = turn(actor, pose, 2)
+            state.walkAnimationPos = Mth.lerp(pose.share, actor.walked[i], actor.walked[j]) * 1.6f
             state.walkAnimationSpeed = ((actor.walked[j] - actor.walked[i]) * 3.2f).coerceAtMost(1f)
             state.lightCoords = LightCoordsUtil.getLightCoords(level, BlockPos.containing(at.add(0.0, 0.5, 0.0)))
             var dying = i
-            while (dying > 0 && actor.marked(dying, Scenes.DEAD) && actor.marked(dying - 1, Scenes.DEAD)) dying--
-            state.deathTime = if (actor.marked(i, Scenes.DEAD)) (now - ticks[dying]).coerceIn(0f, 20f) else 0f
+            while (dying > pose.run.first && actor.marked(dying, Scenes.DEAD) && actor.marked(dying - 1, Scenes.DEAD)) dying--
+            state.deathTime = if (actor.marked(i, Scenes.DEAD)) (now - actor.told.ticks[dying]).coerceIn(0f, 20f) else 0f
             if (state is HumanoidRenderState) state.isCrouching = actor.marked(i, Scenes.CROUCHED)
-            if (actor.marked(i, Scenes.CROUCHED)) state.pose = Pose.CROUCHING
+            if (actor.marked(i, Scenes.CROUCHED)) state.pose = net.minecraft.world.entity.Pose.CROUCHING
             if (state is ArmedEntityRenderState && actor.marked(i, Scenes.SWUNG)) {
                 var from = i
-                while (from > 0 && actor.marked(from - 1, Scenes.SWUNG)) from--
-                state.attackTime = ((now - ticks[from]) / 6f).mod(1f)
+                while (from > pose.run.first && actor.marked(from - 1, Scenes.SWUNG)) from--
+                state.attackTime = ((now - actor.told.ticks[from]) / 6f).mod(1f)
             }
-            Casts.draw(poses, collector, view, state, at, Casts.Look(grown = there, known = known(n), tall = actor.body.bbHeight, loot = loot != null))
+            val tall = actor.body.bbHeight
+            Casts.draw(poses, collector, view, state, at, Casts.Look(grown = there, known = look.known, tall = tall, loot = loot != null && there > 0.5f))
+            if (look.held <= 0f) continue
+            // A second cast over the first, poured of brass from the feet up.
+            poses.pushPose()
+            poses.translate(at.x - view.pos.x, at.y - view.pos.y - tall * 0.012, at.z - view.pos.z)
+            poses.scale(1.03f, 1.03f, 1.03f)
+            Casts.put(poses, collector, view, state, Casts.Look(grown = look.held * there, tall = tall, tint = BRASS))
+            poses.popPose()
         }
+    }
+
+    companion object {
+        /** Plaster under it comes out as brass. */
+        const val BRASS = 0xE0A94A
+        /** A thing taken is shown over the chest first, and is in the hand this long after. */
+        const val IN_HAND = 13
+        private const val FALL = 8f
+        private const val SLACK = 4
+        private const val NEAR = 3.0
+        /** How much of a cast is left standing between two episodes it is in. */
+        private const val KNEES = 0.3f
     }
 }

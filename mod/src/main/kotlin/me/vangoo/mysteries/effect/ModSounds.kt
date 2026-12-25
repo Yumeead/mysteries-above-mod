@@ -65,6 +65,12 @@ object ModSounds {
     /** A piece of a thing taken apart coming loose or sitting back: dry and small. */
     val PIECE_CLICK: SoundEvent = event("piece_click")
 
+    /** Plaster gives way: a weak place struck, a cast that cannot be known. */
+    val PLASTER_CRACK: SoundEvent = event("plaster_crack")
+
+    /** Dust running together over a floor, or back into it. */
+    val DUST_RUN: SoundEvent = event("dust_run")
+
     /** Low brass: a conclusion. */
     val BRASS_TOLL: SoundEvent = event("brass_toll")
 
