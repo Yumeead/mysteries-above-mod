@@ -109,7 +109,7 @@ object SanityAmbience {
         // Sanity has just been paid: one heavy beat, and the heart misses the next.
         Dread.takeStroke()?.let {
             untilBeat = MISSED_TICKS
-            beat(minecraft, 0.7f, 0.5f + 0.5f * it)
+            beat(minecraft, 0.85f, 0.8f + 0.2f * it)
             return
         }
 
@@ -149,7 +149,7 @@ object SanityAmbience {
     private val GREY_SIGHT = listOf("death_spirit_vision", "death_eye_of_death")
 
     private const val WHISPER_VOLUME = 0.6f
-    private const val HEARTBEAT_VOLUME = 0.8f
+    private const val HEARTBEAT_VOLUME = 0.9f
     private const val MIN_PITCH = 0.85f
     private const val PITCH_SPREAD = 0.3f
 

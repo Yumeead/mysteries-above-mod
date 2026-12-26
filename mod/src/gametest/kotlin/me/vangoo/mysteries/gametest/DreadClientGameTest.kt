@@ -6,11 +6,14 @@ import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.client.hud.Dread
 import me.vangoo.mysteries.client.render.WheelLayout
+import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.net.payload.SanityThreatPayload
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.client.sounds.SoundEventListener
 import net.minecraft.server.level.ServerPlayer
 import org.lwjgl.glfw.GLFW
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** The edges of the sight and the heart while a deed threatens the mind, and when it is paid for. */
 @Suppress("UnstableApiUsage")
@@ -28,6 +31,11 @@ class DreadClientGameTest : FabricClientGameTest {
             fun period(): Int? = context.computeOnClient<Int?, Throwable> { Dread.beatPeriod() }
             fun lose(player: ServerPlayer, amount: Int) = AbilityServices.beyonders.of(player.uuid)!!.increaseSanityLoss(amount)
 
+            // What the sound engine really was given to play, and how loud with the file's own volume.
+            val heard = CopyOnWriteArrayList<Float>()
+            val ear = SoundEventListener { sound, _, _ -> if (sound.identifier == ModSounds.HEARTBEAT.location()) heard += sound.volume }
+            context.runOnClient<Throwable> { it.soundManager.addListener(ear) }
+
             check(period() == null) { "Серце б'ється без причини" }
             // Something looks back, comes nearer, and is paid for.
             on { SanityThreatPayload.over(it, 16, ticks = 80) }
@@ -36,10 +44,14 @@ class DreadClientGameTest : FabricClientGameTest {
             series("threat-late", 20, 40, 50)
             val late = period()
             check(early != null && late != null && late < early) { "Серце не пришвидшилось: $early, $late" }
+            check(heard.size >= 3 && heard.all { it >= 0.7f }) { "Серця під загрозою не чути: $heard" }
+            heard.clear()
             on { lose(it, 12); SanityThreatPayload.lift(it) }
             series("paid", 2, 4, 7, 11, 16, 24)
             context.waitTicks(20)
             check(period() == null) { "Серце не заспокоїлось" }
+            check(heard.isNotEmpty() && heard.first() >= 0.9f) { "Удару розплати не чути: $heard" }
+            context.runOnClient<Throwable> { it.soundManager.removeListener(ear) }
 
             // Held as it is, it is not still: the vessels sway, and every beat runs along them.
             on { SanityThreatPayload.over(it, 16, 0.8f) }

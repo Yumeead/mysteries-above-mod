@@ -10,10 +10,10 @@
   },
   "heartbeat": {
     "sounds": [
-      { "name": "minecraft:mob/warden/heartbeat_1", "volume": 0.55, "pitch": 0.85 },
-      { "name": "minecraft:mob/warden/heartbeat_2", "volume": 0.55, "pitch": 0.82 },
-      { "name": "minecraft:mob/warden/heartbeat_3", "volume": 0.55, "pitch": 0.88 },
-      { "name": "minecraft:mob/warden/heartbeat_4", "volume": 0.55, "pitch": 0.80 }
+      { "name": "minecraft:mob/warden/heartbeat_1" },
+      { "name": "minecraft:mob/warden/heartbeat_2" },
+      { "name": "minecraft:mob/warden/heartbeat_3" },
+      { "name": "minecraft:mob/warden/heartbeat_4" }
     ],
     "subtitle": "subtitles.mysteries_above.heartbeat"
   },

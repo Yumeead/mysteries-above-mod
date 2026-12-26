@@ -84,8 +84,8 @@ object Dread : HudElement {
     /** How long from beat to beat under a threat; `null`: there is none. */
     fun beatPeriod(): Int? = if (level < 0.08f) null else (SLOW + (FAST - SLOW) * level).toInt()
 
-    /** How loud the hurrying heart is. */
-    val loudness: Float get() = 0.35f + 0.5f * level
+    /** How loud the hurrying heart is. The sound is nearly all below 150 Hz: any quieter, and it is not heard at all. */
+    val loudness: Float get() = 0.7f + 0.3f * level
 
     fun beat() {
         pulse = 1f
