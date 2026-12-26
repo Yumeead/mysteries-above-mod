@@ -105,6 +105,7 @@ object MysteriesAboveClient : ClientModInitializer {
                 is TowerPayload.Undone -> me.vangoo.mysteries.client.render.Tracing.accept(payload)
                 is TowerPayload.Making -> me.vangoo.mysteries.client.render.Imitations.accept(payload)
                 is TowerPayload.Made -> me.vangoo.mysteries.client.render.Imitations.accept(payload)
+                is TowerPayload.Mirror -> me.vangoo.mysteries.client.render.Mirrors.accept(payload)
                 else -> me.vangoo.mysteries.client.render.Readings.accept(payload)
             }
         }

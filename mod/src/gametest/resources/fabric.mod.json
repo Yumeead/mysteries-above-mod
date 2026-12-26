@@ -107,6 +107,10 @@
       },
       {
         "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TowerMirrorClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.TowerSceneClientGameTest"
       },
       {

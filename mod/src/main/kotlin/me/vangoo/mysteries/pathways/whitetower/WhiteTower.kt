@@ -49,6 +49,7 @@ object WhiteTower : WorldHooks {
         CrimeReconstruction.install()
         Observation.install()
         Analysis.install()
+        MirrorCurse.install()
     }
 
     override fun onEvent(event: GameEvent) {
@@ -65,6 +66,7 @@ object WhiteTower : WorldHooks {
         Analysis.reset()
         Imitation.reset()
         Arts.reset()
+        MirrorCurse.reset()
     }
 
     fun create(): Pathway = Pathway(

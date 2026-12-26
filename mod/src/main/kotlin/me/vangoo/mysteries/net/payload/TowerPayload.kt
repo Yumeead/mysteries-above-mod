@@ -207,6 +207,22 @@ sealed interface TowerPayload : CustomPacketPayload {
         }
     }
 
+    /** To everybody: the mirror in the hand of [caster] with [body] in it, and the [wounds] it can be pulled by. */
+    data class Mirror(val caster: Int, val body: Int, val stage: Stage, val wounds: List<Wound>) : TowerPayload {
+        enum class Stage {
+            SHOWN,
+            PINCHED,
+            PULLED,
+            /** Folded up again: nothing came of it. */
+            AWAY,
+            /** Cracked in two. */
+            BROKEN,
+        }
+
+        /** [much] of it, from [side] (degrees off where the body faces) and so [high] on it, 0 to 1. */
+        data class Wound(val much: Float, val side: Float, val high: Float)
+    }
+
     companion object {
         val TYPE: CustomPacketPayload.Type<TowerPayload> = CustomPacketPayload.Type(modId("tower"))
 
@@ -297,6 +313,12 @@ sealed interface TowerPayload : CustomPacketPayload {
             ByteBufCodecs.FLOAT, Made::yaw, ByteBufCodecs.FLOAT, Made::pitch, ByteBufCodecs.STRING_UTF8, Made::other, ::Made,
         )
 
+        private val MIRROR: StreamCodec<RegistryFriendlyByteBuf, Mirror> = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, Mirror::caster, ByteBufCodecs.VAR_INT, Mirror::body, of(Mirror.Stage.entries), Mirror::stage,
+            StreamCodec.composite(ByteBufCodecs.FLOAT, Mirror.Wound::much, ByteBufCodecs.FLOAT, Mirror.Wound::side, ByteBufCodecs.FLOAT, Mirror.Wound::high, Mirror::Wound).apply(ByteBufCodecs.list(16)), Mirror::wounds,
+            ::Mirror,
+        )
+
         val CODEC: StreamCodec<RegistryFriendlyByteBuf, TowerPayload> = StreamCodec.of(
             { buffer, payload ->
                 when (payload) {
@@ -316,6 +338,7 @@ sealed interface TowerPayload : CustomPacketPayload {
                     is Undone -> { buffer.writeByte(13); UNDONE.encode(buffer, payload) }
                     is Making -> { buffer.writeByte(14); MAKING.encode(buffer, payload) }
                     is Made -> { buffer.writeByte(15); MADE.encode(buffer, payload) }
+                    is Mirror -> { buffer.writeByte(18); MIRROR.encode(buffer, payload) }
                 }
             },
             { buffer ->
@@ -336,6 +359,7 @@ sealed interface TowerPayload : CustomPacketPayload {
                     13 -> UNDONE.decode(buffer)
                     14 -> MAKING.decode(buffer)
                     15 -> MADE.decode(buffer)
+                    18 -> MIRROR.decode(buffer)
                     else -> throw IllegalArgumentException("Unknown tower payload $kind")
                 }
             },

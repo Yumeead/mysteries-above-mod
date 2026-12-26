@@ -131,6 +131,7 @@ object Deductions {
     @JvmStatic
     fun bend(model: Model<*>, state: Any?) {
         Imitations.bend(model, state)
+        Mirrors.bend(model, state)
         val bent = (state as? LivingEntityRenderState)?.getData(BENT) ?: return
         val root = model.root()
         fun part(name: String, act: (ModelPart) -> Unit) { if (root.hasChild(name)) act(root.getChild(name)) }
