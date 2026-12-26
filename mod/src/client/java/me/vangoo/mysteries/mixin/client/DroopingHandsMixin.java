@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import me.vangoo.mysteries.client.render.Currents;
 import me.vangoo.mysteries.client.render.Deductions;
 import me.vangoo.mysteries.client.render.Mirrors;
+import me.vangoo.mysteries.client.render.arts.Shots;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -25,6 +26,7 @@ abstract class DroopingHandsMixin {
         }
         poses.pushPose();
         Deductions.droop(poses);
+        Shots.thrust(poses);
     }
 
     @Inject(method = "submitHandsWithItems", at = @At("RETURN"), require = 1)

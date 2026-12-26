@@ -29,6 +29,8 @@ import me.vangoo.mysteries.net.payload.TowerPayload.Making
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.pathways.door.abilities.Record
+import me.vangoo.domain.spells.Bend
+import me.vangoo.mysteries.pathways.whitetower.arts.Repertoire
 import me.vangoo.mysteries.pathways.whitetower.Library
 import me.vangoo.mysteries.pathways.whitetower.Library.Degree
 import me.vangoo.mysteries.pathways.whitetower.Mutation
@@ -248,6 +250,8 @@ class Imitation : ActiveAbility(IDENTITY) {
             val stance = Stance(caster)
             when (work.mutation) {
                 Mutation.INWARD -> {
+                    // What turned on its maker has shown how a thing is turned: no other way teaches it.
+                    Repertoire.find(caster, Bend.INVERT)
                     show(caster, Made.End.INWARD)
                     ceiling(context, caster)
                     wrong(context, caster, inner, Stance(stance.at, stance.yaw, 90f), caster)

@@ -1,6 +1,7 @@
 package me.vangoo.mysteries.pathways.whitetower
 
 import me.vangoo.mysteries.pathways.whitetower.arts.Arts
+import me.vangoo.mysteries.event.IncomingDamage
 import me.vangoo.mysteries.event.MobTargeting
 import me.vangoo.mysteries.event.GameEvent
 import me.vangoo.mysteries.event.CreatureCast
@@ -54,6 +55,7 @@ object WhiteTower : WorldHooks {
 
     override fun onEvent(event: GameEvent) {
         if (event is AbilityCast) Scenes.record(event)
+        if (event is IncomingDamage) Arts.onEvent(event)
         if (event is CreatureCast) Scenes.record(event)
         // A frightened beast does not take whom it runs from for its prey.
         if (event is MobTargeting) Insight.onTargeting(event)

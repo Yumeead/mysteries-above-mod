@@ -1,6 +1,7 @@
 package me.vangoo.mysteries.client.render
 
 import me.vangoo.mysteries.client.ClientOptions
+import me.vangoo.mysteries.client.render.arts.Drawings
 import me.vangoo.mysteries.client.render.arts.Shots
 import me.vangoo.mysteries.client.render.arts.Workshop
 import me.vangoo.mysteries.effect.BEAM_FADE_TICKS
@@ -58,7 +59,7 @@ object WorldEffects : HudElement {
         HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, modId("flash"), this)
         // The shafts go in with the rest of the frame's geometry, after the entities and particles —
         // and read the ground's depth, copied before anything else is drawn over it.
-        LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register { if (beams.isNotEmpty() && !ShaderPacks.inUse) LightShaft.captureDepth() }
+        LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register { if ((beams.isNotEmpty() || Shots.shining || Workshop.shining) && !ShaderPacks.inUse) LightShaft.captureDepth() }
         LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register(SpiritSky::draw)
         LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register(SpiritSea::draw)
         LevelRenderEvents.COLLECT_SUBMITS.register(SpiritSea::submit)
@@ -70,7 +71,7 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Strands::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(SpiritThreads::submit)
         // Bent air reads the frame's colour once the solid entities are in it; it is drawn with the translucent ones.
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || MindDragon.bending || Echoes.bending || Doors.bending || Peepholes.bending || Tricks.bending || Crystal.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || MindDragon.bending || Echoes.bending || Doors.bending || Peepholes.bending || Tricks.bending || Crystal.bending || Shots.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
         LevelRenderEvents.COLLECT_SUBMITS.register(AirShots::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Pendulums::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Edicts::submit)
@@ -104,10 +105,12 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Imitations::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Workshop::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Shots::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Drawings::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Mirrors::submit)
         Crimes.install()
         Observations.install()
         Workshop.install()
+        me.vangoo.mysteries.client.render.arts.ConjuredRenderer.install()
         HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, modId("tricks"), Tricks)
         HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, modId("steps"), Steps)
         MindLens.register()
@@ -190,6 +193,7 @@ object WorldEffects : HudElement {
         Currents.tick()
         Workshop.tick()
         Shots.tick()
+        Drawings.tick()
         Mirrors.tick()
         Doors.tick()
         Peepholes.tick()
@@ -237,6 +241,7 @@ object WorldEffects : HudElement {
         Currents.clear()
         Workshop.clear()
         Shots.clear()
+        Drawings.clear()
         Mirrors.clear()
         Doors.clear()
         Peepholes.clear()

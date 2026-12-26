@@ -24,6 +24,7 @@ import me.vangoo.mysteries.net.payload.TowerPayload.Used
 import me.vangoo.mysteries.net.payload.TowerPayload.Trace
 import me.vangoo.mysteries.net.payload.TowerPayload.Traced
 import me.vangoo.mysteries.pathways.common.Notebook
+import me.vangoo.mysteries.pathways.whitetower.arts.Sources
 import me.vangoo.mysteries.pathways.whitetower.Library
 import me.vangoo.mysteries.pathways.whitetower.Library.Degree
 import me.vangoo.mysteries.pathways.whitetower.Nature
@@ -100,7 +101,7 @@ class Analysis : ActiveAbility(IDENTITY) {
         val (work, from) = if (pile != null) {
             piles[caster.uuid]?.remove(pile)
             work(caster, context.sequence, pile.power, pile.body, true, pile.level, RUSH) to pile.body.eyePosition.add(0.0, 0.7, 0.0)
-        } else calm(context) ?: return AbilityOutcome.failed("Сила ще не показала себе. Дочекайтесь, доки її застосують")
+        } else calm(context) ?: return Sources.draw(context) ?: AbilityOutcome.failed("Сила ще не показала себе. Дочекайтесь, доки її застосують")
         if (work == null) return AbilityOutcome.failed("Тут вам уже все зрозуміло")
 
         val danger = work.gap >= ABOVE

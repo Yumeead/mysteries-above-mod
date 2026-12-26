@@ -2,6 +2,7 @@ package me.vangoo.mysteries.mixin.client;
 
 import me.vangoo.mysteries.client.render.Currents;
 import me.vangoo.mysteries.client.render.Mirrors;
+import me.vangoo.mysteries.client.render.arts.Shots;
 import me.vangoo.mysteries.client.render.Deductions;
 import me.vangoo.mysteries.client.render.MindBody;
 import me.vangoo.mysteries.client.render.Steps;
@@ -27,5 +28,6 @@ abstract class MindBodyStateMixin {
         Deductions.extract(entity, state, partial);
         Currents.extract(entity, state, partial);
         Mirrors.extract(entity, state, partial);
+        Shots.extract(entity, state, partial);
     }
 }

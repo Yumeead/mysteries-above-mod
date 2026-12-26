@@ -105,6 +105,8 @@ object MysteriesAboveClient : ClientModInitializer {
                 is TowerPayload.Undone -> me.vangoo.mysteries.client.render.Tracing.accept(payload)
                 is TowerPayload.Making -> me.vangoo.mysteries.client.render.Imitations.accept(payload)
                 is TowerPayload.Made -> me.vangoo.mysteries.client.render.Imitations.accept(payload)
+                is TowerPayload.Arts -> me.vangoo.mysteries.client.beyonder.ClientArts.accept(payload)
+                is TowerPayload.Drawn -> me.vangoo.mysteries.client.render.arts.Drawings.accept(payload)
                 is TowerPayload.Mirror -> me.vangoo.mysteries.client.render.Mirrors.accept(payload)
                 else -> me.vangoo.mysteries.client.render.Readings.accept(payload)
             }
@@ -203,6 +205,7 @@ object MysteriesAboveClient : ClientModInitializer {
             me.vangoo.mysteries.client.beyonder.ClientDossiers.clear()
             me.vangoo.mysteries.client.beyonder.ClientMemory.clear()
             me.vangoo.mysteries.client.beyonder.ClientLibrary.clear()
+            me.vangoo.mysteries.client.beyonder.ClientArts.clear()
             me.vangoo.mysteries.client.render.SkinEyes.clear()
             PuppetSkins.masks.clear()
             WorldEffects.clear()

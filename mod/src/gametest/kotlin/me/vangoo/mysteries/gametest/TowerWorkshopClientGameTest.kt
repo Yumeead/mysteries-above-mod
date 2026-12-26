@@ -1,11 +1,14 @@
 package me.vangoo.mysteries.gametest
 
+import me.vangoo.domain.spells.Detail
+import me.vangoo.domain.spells.Essence
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Spirituality
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.client.render.WorldEffects
 import me.vangoo.mysteries.client.render.arts.Workshop
+import me.vangoo.mysteries.pathways.whitetower.arts.Repertoire
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.world.phys.Vec3
@@ -13,8 +16,8 @@ import org.lwjgl.glfw.GLFW
 import kotlin.math.atan2
 
 /**
- * Phase 0 of the White Tower plan: the first slice of the Mystic Arts played through by hand. A lectern is opened, things
- * are looked at, taken, carried and set, the theatre plays them, the book is shut and the spell thrown.
+ * The workshop of the Mystic Arts played through by hand: a lectern is opened, details are looked at, taken, carried and set,
+ * pressed into an alloy and joined by a knee; the theatre plays whatever stands there, and the book is shut on it.
  * The screenshots land in `mod/build/run/clientGameTest/screenshots`.
  */
 @Suppress("UnstableApiUsage")
@@ -28,7 +31,7 @@ class TowerWorkshopClientGameTest : FabricClientGameTest {
             for (line in listOf(
                 "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "time set noon", "gamemode creative @a",
                 "fill ~-12 ~-1 ~-8 ~12 ~-1 ~20 minecraft:spruce_planks", "fill ~-12 ~ ~-8 ~12 ~6 ~20 minecraft:air",
-                "fill ~-5 ~ ~5 ~5 ~4 ~5 minecraft:bookshelf",
+                "fill ~-5 ~ ~5 ~5 ~4 ~5 minecraft:stripped_spruce_wood",
                 "setblock ~ ~ ~2 minecraft:lectern[facing=north,has_book=true]{Book:{id:\"minecraft:writable_book\",count:1}}",
                 "execute as @a at @s align xyz run tp @s ~0.5 ~ ~0.6 0 8", "mysteries become WhiteTower 5 @a", "mysteries mastery 100 @a",
             )) server.runCommand(line)
@@ -52,84 +55,60 @@ class TowerWorkshopClientGameTest : FabricClientGameTest {
                 mc.player!!.yRot = Math.toDegrees(atan2(-to.x, to.z)).toFloat()
                 mc.player!!.xRot = Math.toDegrees(-atan2(to.y, to.horizontalDistance())).toFloat()
             }
-            fun lookAt(label: String) = look(context.computeOnClient<Vec3, Throwable> { Workshop.spot(label) })
+            fun lookAt(id: String) = look(context.computeOnClient<Vec3, Throwable> { Workshop.spot(id) })
             fun click(button: Int) { context.input.pressMouse(button); context.waitTicks(1) }
             fun standing() = context.computeOnClient<String, Throwable> { Workshop.standing() }
-            fun take(label: String) { lookAt(label); context.waitTicks(6); click(GLFW.GLFW_MOUSE_BUTTON_RIGHT); check("$label:HELD" in standing()) { "Не взято $label: ${standing()}" } }
-            fun set(label: String) { lookAt(""); context.waitTicks(8); click(GLFW.GLFW_MOUSE_BUTTON_RIGHT); check("$label:SET" in standing()) { "Не сіло $label: ${standing()}" } }
+            fun take(id: String) { lookAt(id); context.waitTicks(6); click(GLFW.GLFW_MOUSE_BUTTON_RIGHT); context.waitTicks(2); check(standing().endsWith("|$id")) { "Не взято $id: ${standing()}" } }
+            fun put(link: Int = 0) { lookAt("$link"); context.waitTicks(8); click(GLFW.GLFW_MOUSE_BUTTON_RIGHT); context.waitTicks(3) }
+            fun set(id: String, link: Int = 0) { take(id); put(link); check(standing().endsWith("|") && id in standing()) { "Не сіло $id: ${standing()}" } }
+            /** Down at the page, where the theatre is. */
+            fun watch(name: String, frames: Int, every: Int = 8) {
+                look(context.computeOnClient<Vec3, Throwable> { Workshop.spot("0") }.add(0.0, -0.45, 0.0))
+                for (n in 1..frames) { context.waitTicks(every); shot("$name-$n") }
+            }
+            server.runOnServer<Throwable> { srv -> srv.playerList.players.first().let { p -> Detail.all.filter { it !is Essence || it.isPlain }.forEach { Repertoire.find(p, it) } } }
 
             look(context.computeOnClient<Vec3, Throwable> { it.player!!.position() }.add(0.0, 1.0, 1.9))
             context.waitTicks(3)
             cast()
             context.waitTicks(4)
             check(context.computeOnClient<Boolean, Throwable> { Workshop.isOpen }) { "Верстак не відкрився" }
-            lookAt("")
-            for (n in 1..4) { context.waitTicks(6); shot("open-$n") }
+            lookAt("0")
+            for (n in 1..5) { context.waitTicks(6); shot("open-$n") }
             context.waitTicks(20)
             shot("ready")
-            lookAt("Куля")
-            context.waitTicks(26)
-            shot("gaze-ball")
-            take("Куля")
-            lookAt("")
+            for (id in listOf("wall", "seal", "touch", "echo", "return", "stone", "life", "struck")) { lookAt(id); context.waitTicks(22); shot("gaze-$id") }
+            take("ball")
+            lookAt("0")
             context.waitTicks(2)
             shot("carry")
-            context.waitTicks(6)
-            click(GLFW.GLFW_MOUSE_BUTTON_RIGHT)
-            for (n in 1..3) { context.waitTicks(2); shot("clack-$n") }
-            take("Вогонь")
-            set("Вогонь")
+            put()
+            for (n in 1..3) { context.waitTicks(1); shot("clack-$n") }
+            set("life")
             for (n in 1..2) { context.waitTicks(3); shot("lit-$n") }
-            look(context.computeOnClient<Vec3, Throwable> { Workshop.spot("") }.add(0.0, -0.4, 0.0))
-            for (n in 1..9) { context.waitTicks(9); shot("fireball-$n") }
-            take("Мороз")
-            set("Мороз")
-            look(context.computeOnClient<Vec3, Throwable> { Workshop.spot("") }.add(0.0, -0.4, 0.0))
-            for (n in 1..8) { context.waitTicks(9); shot("frostball-$n") }
-            take("Промінь")
-            set("Промінь")
-            check("Куля:HOME" in standing()) { "Куля мала б повернутись: ${standing()}" }
-            look(context.computeOnClient<Vec3, Throwable> { Workshop.spot("") }.add(0.0, -0.4, 0.0))
-            for (n in 1..9) { context.waitTicks(9); shot("frostray-$n") }
-            take("Вогонь")
-            set("Вогонь")
-            for (n in 1..5) { context.waitTicks(9); shot("fireray-$n") }
+            watch("life", 9)
+            // Two that do not hold together blow up in one's face; fire and wind make a third thing.
+            take("fire"); lookAt("0"); context.waitTicks(8); click(GLFW.GLFW_MOUSE_BUTTON_RIGHT)
+            for (n in 1..5) { context.waitTicks(7); shot("burst-$n") }
+            context.waitTicks(25)
+            set("fire")
+            take("wind"); lookAt("0"); context.waitTicks(8); click(GLFW.GLFW_MOUSE_BUTTON_RIGHT)
+            for (n in 1..5) { context.waitTicks(7); shot("press-$n") }
+            check("whirl" in standing()) { "Сплаву немає: ${standing()}" }
+            context.waitTicks(25)
+            watch("whirl", 9)
+            // The first ring, the knee, and the second frame behind it.
+            lookAt("0"); context.waitTicks(4)
+            for (k in 1..3) { click(GLFW.GLFW_MOUSE_BUTTON_LEFT); context.waitTicks(6) }
+            set("seal"); set("frost"); set("struck"); shot("knee"); set("wall", 1); set("stone", 1)
+            context.waitTicks(12)
+            lookAt("0"); context.waitTicks(10); shot("two")
+            watch("snowtrap", 12)
+            for (form in listOf("ray", "armour", "touch", "wall")) { lookAt("0"); context.waitTicks(4); set(form); watch("stage-$form", 7, 9) }
             cast()
-            for (n in 1..6) { context.waitTicks(4); shot("shut-$n") }
+            for (n in 1..8) { context.waitTicks(3); shot("shut-$n") }
             context.waitTicks(15)
             check(!context.computeOnClient<Boolean, Throwable> { Workshop.isOpen }) { "Верстак не згорнувся" }
-
-            // And now for real, at bodies of flesh.
-            server.runCommand("fill ~-5 ~ ~2 ~5 ~4 ~5 minecraft:air")
-            for ((x, z) in listOf(0 to 6, 2 to 7, -2 to 6, 0 to 9)) server.runCommand("summon minecraft:husk ~$x ~ ~$z {NoAI:1b,Rotation:[180f,0f]}")
-            context.runOnClient<Throwable> { it.player!!.yRot = 0f; it.player!!.xRot = 4f }
-            context.waitTicks(10)
-            cast()
-            for (n in 1..9) { context.waitTicks(4); shot("real-fireray-$n") }
-
-            fun compose(vararg labels: String) {
-                context.waitTicks(30)
-                server.runCommand("setblock ~ ~ ~2 minecraft:lectern[facing=north,has_book=true]{Book:{id:\"minecraft:writable_book\",count:1}}")
-                context.runOnClient<Throwable> { it.player!!.yRot = 0f; it.player!!.xRot = 22f }
-                context.waitTicks(4)
-                cast()
-                context.waitTicks(40)
-                for (label in labels) { take(label); set(label); context.waitTicks(8) }
-                cast()
-                context.waitTicks(36)
-                server.runCommand("setblock ~ ~ ~2 minecraft:air")
-                server.runCommand("tp @e[type=minecraft:husk] ~ ~-300 ~")
-                for ((x, z) in listOf(0 to 6, 2 to 7, -2 to 6, 0 to 9)) server.runCommand("summon minecraft:husk ~$x ~ ~$z {NoAI:1b,Rotation:[180f,0f]}")
-                context.runOnClient<Throwable> { it.player!!.yRot = 0f; it.player!!.xRot = 0f }
-                context.waitTicks(24)
-                cast()
-            }
-            compose("Промінь", "Мороз")
-            for (n in 1..10) { context.waitTicks(5); shot("real-frostray-$n") }
-            compose("Куля", "Вогонь")
-            for (n in 1..11) { context.waitTicks(4); shot("real-fireball-$n") }
-            compose("Куля", "Мороз")
-            for (n in 1..11) { context.waitTicks(4); shot("real-frostball-$n") }
             context.runOnClient<Throwable> { it.gui.hud.toggle() }
         }
     }

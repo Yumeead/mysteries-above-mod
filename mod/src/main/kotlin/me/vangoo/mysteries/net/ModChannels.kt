@@ -25,7 +25,7 @@ import me.vangoo.mysteries.net.payload.RitePayload
 import me.vangoo.mysteries.net.payload.CrimePayload
 import me.vangoo.mysteries.net.payload.SanityThreatPayload
 import me.vangoo.mysteries.net.payload.SceneClockPayload
-import me.vangoo.mysteries.net.payload.SpellPayload
+import me.vangoo.mysteries.net.payload.WorkshopHandPayload
 import me.vangoo.mysteries.net.payload.TowerChoicePayload
 import me.vangoo.mysteries.net.payload.TowerPayload
 import me.vangoo.mysteries.net.payload.TowerReadyPayload
@@ -133,11 +133,11 @@ object ModChannels {
     val WORKSHOP: ClientboundChannel<WorkshopPayload> =
         clientbound(WorkshopPayload.TYPE, WorkshopPayload.CODEC)
 
-    /** …the spell that came off it… */
-    val SPELL: ServerboundChannel<SpellPayload> =
-        serverbound(SpellPayload.TYPE, SpellPayload.CODEC)
+    /** …the hand over it… */
+    val WORKSHOP_HAND: ServerboundChannel<WorkshopHandPayload> =
+        serverbound(WorkshopHandPayload.TYPE, WorkshopHandPayload.CODEC)
 
-    /** …and that spell in a fight, stage by stage. */
+    /** …and a spell in a fight, stage by stage. */
     val ART: ClientboundChannel<ArtPayload> =
         clientbound(ArtPayload.TYPE, ArtPayload.CODEC)
 

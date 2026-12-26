@@ -52,6 +52,7 @@ object MysteriesAboveMod : ModInitializer {
         Ingredients.register()
         Loot.install()
         ModEntities.register()
+        me.vangoo.mysteries.pathways.whitetower.arts.Conjured.register()
 
         // The sensory vocabulary: particles and sounds are registered on both sides — the
         // server sends them in packets, the client draws and plays them.

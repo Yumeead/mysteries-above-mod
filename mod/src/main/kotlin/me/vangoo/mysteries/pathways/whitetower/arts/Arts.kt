@@ -1,163 +1,98 @@
 package me.vangoo.mysteries.pathways.whitetower.arts
 
-import me.vangoo.mysteries.ability.AbilityOutcome
-import me.vangoo.mysteries.ability.CastContext
-import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.ability.context.on
+import me.vangoo.domain.spells.Limits
+import me.vangoo.domain.spells.Spell
+import me.vangoo.mysteries.ability.AbilityContext
+import me.vangoo.mysteries.ability.runtime.AbilityServices
+import me.vangoo.mysteries.effect.ModSounds
+import me.vangoo.mysteries.event.IncomingDamage
 import me.vangoo.mysteries.net.payload.ArtPayload
-import me.vangoo.mysteries.net.payload.WorkshopPayload
-import net.minecraft.core.BlockPos
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback
+import net.fabricmc.fabric.api.event.player.UseItemCallback
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
-import net.minecraft.world.effect.MobEffectInstance
-import net.minecraft.world.effect.MobEffects
+import net.minecraft.world.InteractionResult
+import net.minecraft.world.entity.LightningBolt
 import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.level.ClipContext
-import net.minecraft.world.level.block.Blocks
-import net.minecraft.world.level.block.LecternBlock
-import net.minecraft.world.phys.AABB
-import net.minecraft.world.phys.BlockHitResult
-import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
-import java.util.UUID
 
 /**
- * The server half of the first slice of the Mystic Arts (White Tower plan, phase 0): a lectern opens the workshop, what
- * comes off its skeleton is remembered, and the same power cast anywhere else throws it. Nothing is kept past a restart and
- * nobody but the Master sees the workshop yet; both belong to phase 5.
+ * The Mystic Arts of a Magister (White Tower, Seq. 5; `docs/pathways/whitetower-mystic-arts.md`): where the parts meet the game.
+ * The rules of what fits what are in `core`; [Benches] is the workshop, [Repertoire] the memory, [Sources] where details come from,
+ * [Work] a spell in the world and [Essences] what it does there.
  */
 object Arts {
 
-    private val open = HashMap<UUID, BlockPos>()
-    private val known = HashMap<UUID, Spell>()
-
     fun install() {
-        ModChannels.SPELL.receiveOnServer { payload, context ->
-            // Only what was put together at a workshop this server opened, and only a spell there is.
-            val player = context.player()
-            if (open.remove(player.uuid) != null) Spell.of(payload.spell)?.let { known[player.uuid] = it }
+        Repertoire.install()
+        Benches.install()
+        AttackEntityCallback.EVENT.register { player, level, _, body, _ ->
+            if (level is ServerLevel && player is ServerPlayer && body is LivingEntity) Work.charge(player.uuid)?.let {
+                it.over = true
+                it.work.deliver(it.strand, body, player.lookAngle)
+            }
+            InteractionResult.PASS
         }
+        AttackBlockCallback.EVENT.register { player, level, _, pos, side ->
+            if (level is ServerLevel && player is ServerPlayer) Work.charge(player.uuid)?.let {
+                it.over = true
+                it.work.deliver(it.strand, Vec3.atCenterOf(pos).add(side.unitVec3.scale(0.55)), player.lookAngle)
+            }
+            InteractionResult.PASS
+        }
+        UseItemCallback.EVENT.register { player, level, hand ->
+            if (level is ServerLevel && player is ServerPlayer) Repertoire.read(player, player.getItemInHand(hand))
+            InteractionResult.PASS
+        }
+        ServerEntityEvents.ENTITY_LOAD.register { entity, level -> if (entity is LightningBolt) Sources.strike(level, entity.blockPosition()) }
     }
+
+    fun onEvent(blow: IncomingDamage) = Work.onHurt(blow)
 
     fun reset() {
-        open.clear()
-        known.clear()
+        Benches.reset(); Repertoire.reset(); Sources.reset(); Work.reset(); Traces.reset(); Essences.reset()
     }
 
-    /** `null`: there is neither a lectern before the caster nor a spell in their head. */
-    fun cast(context: CastContext): AbilityOutcome? {
+    /**
+     * [spell] goes together in the palm and flies; a blow in that time scatters it, and it has cost nothing. [out] is called when it
+     * has flown.
+     */
+    fun throwing(context: AbilityContext, spell: Spell, power: String, out: () -> Unit) {
         val caster = context.caster
-        val before = open[caster.uuid]
-        if (before != null && Vec3.atCenterOf(before).closerThan(caster.position(), NEAR)) {
-            ModChannels.WORKSHOP.sendTo(caster, WorkshopPayload(before, false))
-            return AbilityOutcome.Awaiting()
-        }
-        open.remove(caster.uuid)
-        val seen = caster.pick(NEAR, 1f, false) as? BlockHitResult
-        val state = seen?.let { context.level.getBlockState(it.blockPos) }
-        if (state != null && state.block is LecternBlock) {
-            if (!state.getValue(LecternBlock.HAS_BOOK)) return AbilityOutcome.failed("На кафедрі немає книги")
-            open[caster.uuid] = seen.blockPos.immutable()
-            ModChannels.WORKSHOP.sendTo(caster, WorkshopPayload(seen.blockPos, true))
-            return AbilityOutcome.Awaiting()
-        }
-        val spell = known[caster.uuid] ?: return null
-        tell(caster, spell, ArtPayload.ASSEMBLE, caster.position(), caster.lookAngle)
+        val art = Repertoire.art(caster, spell.code)
+        val facets = art?.facets.orEmpty().mapNotNull { id -> me.vangoo.domain.spells.Facet.entries.firstOrNull { it.id == id } }
+        val ticks = spell.assembly(art?.hits ?: 0, facets)
+        val tint = art?.tint ?: ArtPayload.NO_TINT
         val id = caster.uuid
-        val server = context.level.server
-        val health = caster.health
-        context.scheduling.after(Motion.ASSEMBLY) {
-            val now = server.playerList.getPlayer(id)?.takeIf { it.isAlive } ?: return@after
-            if (now.health < health) return@after tell(now, spell, ArtPayload.BREAK, now.position(), now.lookAngle)
-            when (spell.form) {
-                Form.BALL -> ball(context, now, spell)
-                Form.RAY -> ray(context, now, spell)
-            }
-        }
-        return AbilityOutcome.Awaiting()
-    }
-
-    private fun ball(context: CastContext, caster: ServerPlayer, spell: Spell) {
         val level = caster.level()
-        val way = caster.lookAngle
-        val from = caster.eyePosition.add(way.scale(0.7))
-        tell(caster, spell, ArtPayload.LOOSE, from, way)
-        level.playSound(null, from.x, from.y, from.z, if (spell.core == Core.FIRE) SoundEvents.FIRECHARGE_USE else SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 0.8f)
-        fun step(age: Int) {
-            val a = Motion.ball(from, way, age.toDouble())
-            val b = Motion.ball(from, way, age + 1.0)
-            val wall = level.clip(ClipContext(a, b, ClipContext.Block.COLLIDER, if (spell.core == Core.FROST) ClipContext.Fluid.ANY else ClipContext.Fluid.NONE, caster))
-            val body = level.getEntitiesOfClass(LivingEntity::class.java, AABB(a, b).inflate(0.4)) { it !== caster && it.isAlive }.minByOrNull { it.distanceToSqr(a) }
-            val end = body?.position()?.add(0.0, 0.1, 0.0) ?: wall.location.takeIf { wall.type != HitResult.Type.MISS }
-            when {
-                end != null -> {
-                    val met = level.getEntitiesOfClass(LivingEntity::class.java, AABB.ofSize(end, Motion.BURST * 2, 3.0, Motion.BURST * 2)) { it !== caster && it.isAlive && it.distanceToSqr(end) < Motion.BURST * Motion.BURST }
-                    tell(caster, spell, ArtPayload.MEET, end, way, met)
-                    level.playSound(null, end.x, end.y, end.z, if (spell.core == Core.FIRE) SoundEvents.DRAGON_FIREBALL_EXPLODE else SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.8f, if (spell.core == Core.FIRE) 1.2f else 0.6f)
-                    for (one in met) touch(level, caster, one, spell.core, 6f)
-                    if (spell.core == Core.FROST) freeze(level, end, 2)
-                }
-                age < Motion.BALL_TICKS -> context.scheduling.after(1) { step(age + 1) }
-            }
+        fun tell(whom: LivingEntity, stage: ArtPayload.Stage, lasts: Int) = Work.say(
+            level, whom.position(), ArtPayload(whom.id, 0, 0, 0, spell.code, spell.first.carries.ordinal, stage, whom.position(), whom.lookAngle, lasts, 1f, tint, emptyList(), emptyList()),
+        )
+        tell(caster, ArtPayload.Stage.ASSEMBLE, ticks)
+        Sources.witness(caster, spell)
+        var broken = false
+        val blow = context.events.on<IncomingDamage>(durationTicks = ticks + 1) { if (it.victim.uuid == id && it.amount > 0 && it.attacker != null && it.attacker !== it.victim) broken = true }
+        // The pieces come in one by one, each a little higher than the last.
+        me.vangoo.mysteries.effect.lasting(AbilityServices.scheduling, ticks, 2) { age ->
+            if (!broken) level.playSound(null, caster.x, caster.eyeY, caster.z, ModSounds.PIECE_CLICK, SoundSource.PLAYERS, 0.45f, 0.9f + 0.7f * age / ticks)
+            !broken
         }
-        step(0)
-    }
-
-    private fun ray(context: CastContext, caster: ServerPlayer, spell: Spell) {
-        tell(caster, spell, ArtPayload.LOOSE, caster.eyePosition, caster.lookAngle)
-        val id = caster.uuid
-        val server = caster.level().server
-        val met = HashSet<Int>()
-        fun step(age: Int) {
-            val now = server.playerList.getPlayer(id)?.takeIf { it.isAlive } ?: return
-            val level = now.level()
-            val eye = now.eyePosition
-            val far = eye.add(now.lookAngle.scale(Motion.RAY_REACH))
-            val wall = level.clip(ClipContext(eye, far, ClipContext.Block.COLLIDER, if (spell.core == Core.FROST) ClipContext.Fluid.ANY else ClipContext.Fluid.NONE, now)).location
-            if (age % 5 == 0) {
-                level.playSound(null, now.x, now.eyeY, now.z, if (spell.core == Core.FIRE) SoundEvents.BLAZE_SHOOT else SoundEvents.POWDER_SNOW_STEP, SoundSource.PLAYERS, 0.35f, 1.3f)
-                for (one in level.getEntitiesOfClass(LivingEntity::class.java, AABB(eye, wall).inflate(0.5)) { it !== now && it.isAlive && it.boundingBox.inflate(0.25).clip(eye, wall).isPresent }) {
-                    touch(level, now, one, spell.core, 1.5f)
-                    if (met.add(one.id)) tell(now, spell, ArtPayload.MEET, one.position(), now.lookAngle, listOf(one))
-                }
-                if (spell.core == Core.FROST) freeze(level, wall, 1)
-            }
-            if (age < Motion.RAY_TICKS) context.scheduling.after(1) { step(age + 1) }
-        }
-        step(0)
-    }
-
-    private fun touch(level: ServerLevel, caster: ServerPlayer, body: LivingEntity, core: Core, harm: Float) {
-        when (core) {
-            Core.FIRE -> {
-                body.hurtServer(level, level.damageSources().indirectMagic(caster, caster), harm)
-                body.igniteForSeconds(4f)
-            }
-            Core.FROST -> {
-                body.hurtServer(level, level.damageSources().indirectMagic(caster, caster), harm * 0.7f)
-                body.clearFire()
-                body.addEffect(MobEffectInstance(MobEffects.SLOWNESS, 80, 3, false, false))
-            }
+        context.scheduling.after(ticks) {
+            blow.cancel()
+            val now = AbilityServices.playerOf(id)?.takeIf { it.isAlive && it.level() === level } ?: return@after
+            if (broken) return@after tell(now, ArtPayload.Stage.BREAK, 0)
+            out()
+            Work(level, now, spell, context.sequence.level, facets, tint, power) { AbilityServices.playerOf(id)?.let { Repertoire.hit(it, spell.code) } }.begin()
         }
     }
 
-    /** Water under the cold skins over with the ice of Frost Walker, which melts by itself. */
-    private fun freeze(level: ServerLevel, at: Vec3, reach: Int) {
-        val middle = BlockPos.containing(at.x, at.y - 0.2, at.z)
-        for (pos in BlockPos.betweenClosed(middle.offset(-reach, -1, -reach), middle.offset(reach, 0, reach))) {
-            if (level.getFluidState(pos).isSource && level.getBlockState(pos).`is`(Blocks.WATER) && level.getBlockState(pos.above()).isAir) {
-                level.setBlockAndUpdate(pos, Blocks.FROSTED_ICE.defaultBlockState())
-                level.scheduleTick(pos.immutable(), Blocks.FROSTED_ICE, 60 + level.random.nextInt(60))
-            }
-        }
-    }
+    /** The same out of the hands of whoever has no memory to keep it in: a creature, a test. */
+    fun conjure(level: ServerLevel, caster: LivingEntity, spell: Spell, sequence: Int): Work = Work(level, caster, spell, sequence).also { it.begin() }
 
-    private fun tell(caster: ServerPlayer, spell: Spell, stage: Int, at: Vec3, way: Vec3, met: List<LivingEntity> = emptyList()) {
-        val near = caster.level().players().filter { it.distanceToSqr(at) < SEEN * SEEN }
-        ModChannels.ART.sendTo(near, ArtPayload(caster.id, spell.code, stage, at, way, met.take(32).map { it.id }))
-    }
-
-    private const val NEAR = 4.5
-    private const val SEEN = 64.0
+    /** Between any two spells of one caster. */
+    const val PAUSE = Limits.BETWEEN
 }

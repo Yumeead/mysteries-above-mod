@@ -29,7 +29,10 @@ import me.vangoo.mysteries.item.ModItems
 import me.vangoo.mysteries.item.Treatises
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.whitetower.Library
+import me.vangoo.domain.spells.Detail
+import me.vangoo.domain.spells.Essence
 import me.vangoo.mysteries.pathways.whitetower.abilities.Imitation
+import me.vangoo.mysteries.pathways.whitetower.arts.Repertoire
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.SharedSuggestionProvider
@@ -84,6 +87,9 @@ object MysteriesCommand {
                     Commands.literal("characteristic").requires(OPERATOR).then(
                         pathwayArgument().then(sequenceArgument().forPlayers(::characteristic)),
                     ),
+                )
+                .then(
+                    Commands.literal("details").requires(OPERATOR).forPlayers { _, player -> details(player) },
                 )
                 .then(
                     Commands.literal("imitation").requires(OPERATOR).then(
@@ -307,6 +313,13 @@ object MysteriesCommand {
         if (!Imitation.copyable(power)) return refused("Цю силу не імітують: $power")
         Library.set(player, power, percent)
         return done("опановано на $percent %: $power")
+    }
+
+    /** Every detail of a spell nature has to give; the alloys are left to be found, there is no other joy in them. */
+    private fun details(player: ServerPlayer): Reply {
+        if (!Repertoire.isMagister(player)) return refused("Деталі заклинань є лише в Магістра Білої Вежі")
+        val found = Detail.all.filter { it !is Essence || !it.isAlloy }.count { Repertoire.find(player, it) }
+        return done("нових деталей: $found")
     }
 
     /** A treatise on the pathway, as one out of a chest: what is in it is chance's. */

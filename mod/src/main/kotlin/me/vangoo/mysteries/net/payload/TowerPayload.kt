@@ -207,6 +207,18 @@ sealed interface TowerPayload : CustomPacketPayload {
         }
     }
 
+    /** The spells a Magister has in mind, all of them. */
+    data class Arts(val arts: List<Known>) : TowerPayload {
+        /** [facets]: what honing has given it so far. [tint] is `ArtPayload.NO_TINT` for the colour it was born with. */
+        data class Known(val spell: String, val name: String, val tint: Int, val hits: Int, val facets: List<String>)
+    }
+
+    /**
+     * Analysis draws [detail] out of [body] or of what is [at] for [ticks]; [reader] stands and looks. [end]: 0 it begins, 1 it has come
+     * out, 2 the thread is broken.
+     */
+    data class Drawn(val reader: Int, val body: Int, val at: Vec3, val detail: String, val ticks: Int, val end: Int) : TowerPayload
+
     /** To everybody: the mirror in the hand of [caster] with [body] in it, and the [wounds] it can be pulled by. */
     data class Mirror(val caster: Int, val body: Int, val stage: Stage, val wounds: List<Wound>) : TowerPayload {
         enum class Stage {
@@ -313,6 +325,16 @@ sealed interface TowerPayload : CustomPacketPayload {
             ByteBufCodecs.FLOAT, Made::yaw, ByteBufCodecs.FLOAT, Made::pitch, ByteBufCodecs.STRING_UTF8, Made::other, ::Made,
         )
 
+        private val ARTS: StreamCodec<RegistryFriendlyByteBuf, Arts> = StreamCodec.composite(
+            ByteBufCodecs.STRING_UTF8, Arts.Known::spell, ByteBufCodecs.STRING_UTF8, Arts.Known::name, ByteBufCodecs.INT, Arts.Known::tint, ByteBufCodecs.VAR_INT, Arts.Known::hits,
+            ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(8)), Arts.Known::facets, Arts::Known,
+        ).apply(ByteBufCodecs.list(64)).map(::Arts, Arts::arts).cast()
+
+        private val DRAWN: StreamCodec<RegistryFriendlyByteBuf, Drawn> = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, Drawn::reader, ByteBufCodecs.VAR_INT, { it.body + 1 }, Vec3.STREAM_CODEC, Drawn::at, ByteBufCodecs.STRING_UTF8, Drawn::detail,
+            ByteBufCodecs.VAR_INT, Drawn::ticks, ByteBufCodecs.VAR_INT, Drawn::end, { reader, body, at, detail, ticks, end -> Drawn(reader, body - 1, at, detail, ticks, end) },
+        )
+
         private val MIRROR: StreamCodec<RegistryFriendlyByteBuf, Mirror> = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, Mirror::caster, ByteBufCodecs.VAR_INT, Mirror::body, of(Mirror.Stage.entries), Mirror::stage,
             StreamCodec.composite(ByteBufCodecs.FLOAT, Mirror.Wound::much, ByteBufCodecs.FLOAT, Mirror.Wound::side, ByteBufCodecs.FLOAT, Mirror.Wound::high, Mirror::Wound).apply(ByteBufCodecs.list(16)), Mirror::wounds,
@@ -338,6 +360,8 @@ sealed interface TowerPayload : CustomPacketPayload {
                     is Undone -> { buffer.writeByte(13); UNDONE.encode(buffer, payload) }
                     is Making -> { buffer.writeByte(14); MAKING.encode(buffer, payload) }
                     is Made -> { buffer.writeByte(15); MADE.encode(buffer, payload) }
+                    is Arts -> { buffer.writeByte(16); ARTS.encode(buffer, payload) }
+                    is Drawn -> { buffer.writeByte(17); DRAWN.encode(buffer, payload) }
                     is Mirror -> { buffer.writeByte(18); MIRROR.encode(buffer, payload) }
                 }
             },
@@ -359,6 +383,8 @@ sealed interface TowerPayload : CustomPacketPayload {
                     13 -> UNDONE.decode(buffer)
                     14 -> MAKING.decode(buffer)
                     15 -> MADE.decode(buffer)
+                    16 -> ARTS.decode(buffer)
+                    17 -> DRAWN.decode(buffer)
                     18 -> MIRROR.decode(buffer)
                     else -> throw IllegalArgumentException("Unknown tower payload $kind")
                 }

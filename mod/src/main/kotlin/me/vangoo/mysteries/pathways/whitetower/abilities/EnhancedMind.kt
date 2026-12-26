@@ -14,6 +14,7 @@ import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.TowerPayload
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.common.Notebook
+import me.vangoo.mysteries.pathways.whitetower.arts.Repertoire
 import me.vangoo.mysteries.pathways.whitetower.Keepsakes
 import me.vangoo.mysteries.pathways.whitetower.Library
 import me.vangoo.mysteries.pathways.whitetower.Observation
@@ -76,6 +77,7 @@ class EnhancedMind :
         context.events.on<CreatureCast> { notice(it.caster, ModPathways.ability(it.power), it.sequence) }
         Library.sync(context.caster)
         Imitation.refresh(context.caster)
+        Repertoire.refresh(context.caster, always = true)
     }
 
     override fun onDeactivate(context: AbilityContext) {
@@ -92,7 +94,9 @@ class EnhancedMind :
             Unread.listen(reader)
             // An ascension, a fall or an operator may have changed what may be held ready.
             Imitation.refresh(reader)
+            Repertoire.refresh(reader)
         }
+        if ((now + reader.id) % 10 < 2) Repertoire.watch(reader)
         if (context.sequence.level <= OBSERVES) {
             if ((now + reader.id) % LOOK < 2) Observation.look(reader)
             Observation.chest(reader)
