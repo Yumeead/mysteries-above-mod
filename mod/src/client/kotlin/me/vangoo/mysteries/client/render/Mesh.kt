@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.client.render
 
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector
 import net.minecraft.client.renderer.rendertype.RenderType
@@ -43,10 +44,11 @@ internal class Mesh {
     }
 
     /** A crystal from [a] to its point at [b], [wide] across, square in section and turned by [turn]. */
-    fun spike(a: Vector3f, b: Vector3f, wide: Float, rgb: Int = 0xFFFFFF, turn: Float = 0f, shoulder: Float = 0.72f): Mesh {
+    fun spike(a: Vector3f, b: Vector3f, wide: Float, rgb: Int = 0xFFFFFF, turn: Float = 0f, shoulder: Float = 0.72f, glow: Boolean = false): Mesh {
+        val from = quads.size
         val way = Vector3f(b).sub(a)
         val long = way.length()
-        if (long < 1e-4f) return this
+        if (long < 1e-4f || inEye(a, b, long)) return this
         way.div(long)
         val aside = (if (kotlin.math.abs(way.y) < 0.9f) Vector3f(0f, 1f, 0f) else Vector3f(1f, 0f, 0f)).cross(way).normalize()
         val across = Vector3f(way).cross(aside)
@@ -64,16 +66,30 @@ internal class Mesh {
             quad(foot[k], foot[n], neck[n], neck[k], floatArrayOf(u, h, u + 0.125f, h, u + 0.125f, 0f, u, 0f), rgb)
             quad(neck[k], neck[n], b, b, floatArrayOf(u, 0.25f, u + 0.125f, 0.25f, u + 0.06f, 0f, u + 0.06f, 0f), rgb, Vector3f(neck[n]).sub(neck[k]).cross(Vector3f(b).sub(neck[k])).normalize())
         }
+        if (glow) for (i in from until quads.size) quads[i].n.set(0f, 1f, 0f)
         return this
     }
 
     /** A cube about a point; [glow]: it is its own light, so no side of it is in shade. */
     fun speck(x: Float, y: Float, z: Float, size: Float, rgb: Int, side: Float = 16f, glow: Boolean = false): Mesh {
+        if (eye != null && Vector3f(x, y, z).let { inEye(it, it, size) }) return this
         val from = quads.size
         box(x - size / 2, y - size / 2, z - size / 2, x + size / 2, y + size / 2, z + size / 2, side, rgb)
         if (glow) for (i in from until quads.size) quads[i].n.set(0f, 1f, 0f)
         return this
     }
+
+    /** Whose eye it is, if needles and specks that would fly into it are to be left out: whole, or one looks into them. */
+    var eye: Vector3f? = null
+
+    private fun inEye(a: Vector3f, b: Vector3f, long: Float) = eye?.let { minOf(a.distance(it), b.distance(it)) * 0.45f < long } == true
+
+    /** Lets go of the faces longer than [share] of their way from [eye]: a needle flying into one's face is a needle, not a beam across the screen. */
+    fun clearOf(eye: Vector3f, share: Float) {
+        quads.removeIf { q -> q.p.minOf { it.distanceSquared(eye) } * share * share < maxOf(q.p[0].distanceSquared(q.p[2]), q.p[1].distanceSquared(q.p[3])) }
+    }
+
+    fun scaled(by: Float): Mesh = Mesh().also { out -> quads.mapTo(out.quads) { q -> Quad(Array(4) { Vector3f(q.p[it]).mul(by) }, q.uv, q.n, q.rgb) } }
 
     /** Its lowest and its highest corner. */
     fun height(): Pair<Float, Float> = quads.minOf { q -> q.p.minOf { it.y } } to quads.maxOf { q -> q.p.maxOf { it.y } }
@@ -93,6 +109,22 @@ internal class Mesh {
                 for (k in 0..3) {
                     pose.pose().transformPosition(quad.p[k], p)
                     buffer.addVertex(p.x, p.y, p.z, color, quad.uv[k * 2], quad.uv[k * 2 + 1], overlay, light, n.x, n.y, n.z)
+                }
+            }
+        }
+    }
+
+    /** As bare light added to what is behind: under a shader pack an entity is shaded whatever its light says, and what should burn turns into sticks. */
+    fun shine(poses: PoseStack, collector: OrderedSubmitNodeCollector, tint: Int, alpha: Float) {
+        if (quads.isEmpty() || alpha <= 0.004f) return
+        val a = (alpha.coerceIn(0f, 1f) * 255).toInt()
+        collector.submitCustomGeometry(poses, RenderTypes.lightning()) { pose, buffer ->
+            val p = Vector3f()
+            for (quad in quads) {
+                val color = ARGB.color(a, ARGB.multiply(quad.rgb or OPAQUE, tint or OPAQUE))
+                for (corner in quad.p) {
+                    pose.pose().transformPosition(corner, p)
+                    buffer.addVertex(p.x, p.y, p.z).setColor(color)
                 }
             }
         }
