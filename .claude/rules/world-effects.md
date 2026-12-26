@@ -41,6 +41,7 @@ paths:
 | поява й розпад тіла шматками текстури | `RenderTypes.entityCutoutDissolve(текстура, маска)`, зразок — `MindDragon` |
 | небо виміру | власний прохід по відкритому небу, зразок — `SpiritSky`; сяйво на всі боки — `SpiritSea` |
 | річ, блок чи знак сили, розкладені на шматки або цілі | `Dismantle` (`draw`, `whole`, `sign`), фігура читання — `Readings` |
+| світло під шкірою, жили, розрив на тілі | `Currents.Flow` + `Vessels` (русло за `Outlet`), малює `Paint`; руки від першої особи — `Currents.hands`. Під паком `Paint` бере `RenderTypes.lightning()`: програма `BASIC` фарбує трикутник одним кольором, і градієнт стає диском. Шар на тілі, що **міряє** місце у світі, пропускає `ShaderPacks.shadowPass`: Iris малює тіло ще раз матрицею сонця |
 | річ чи обрис крізь стіни | `Mesh.submit` або `Dismantle.whole(matter = RenderTypes::textSeeThrough)`, зразок — `Readings.chest` |
 | купол чи хвиля плівки з власною прозорістю в кожній точці | `Rites.film` |
 | зліпки, що грають записану сцену; те саме очима учасника | `SceneCast`; `LastSights` (камера в тілі `Mannequin`, повіки) |

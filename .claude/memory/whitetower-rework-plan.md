@@ -20,6 +20,9 @@ redone or made to give an advantage in the end.
 On 25.12.2026 the user played phase 3: taken things in a chest were unreadable, and in a fight nobody could tell what Deduction had done to its victim.
 Their measure: whatever a power lays on a body must be seen on that body, by everyone, for as long as it lasts.
 
+On 26.12.2026 the user rejected the icon over heads (used power, puzzle, imitation) and a prototype of gear mechanisms, and approved the power as a
+current of light in the vessels of the body («вийшло прикольно»). A power is shown on the body, never as a sign hanging in the air. Not played yet.
+
 **Why:** the pathway is still the first port; knowledge, the heart of it in the novel, does not exist as a mechanic. The user on 24.12.2026: what
 interests them most is «дуже класна реалізація здібності на 5 послідовності, там де ти збираєш власну здібність».
 
