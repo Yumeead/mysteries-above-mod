@@ -28,6 +28,8 @@ import net.minecraft.commands.arguments.IdentifierArgument
 import me.vangoo.mysteries.item.ModItems
 import me.vangoo.mysteries.item.Treatises
 import me.vangoo.mysteries.pathways.ModPathways
+import me.vangoo.mysteries.pathways.whitetower.Library
+import me.vangoo.mysteries.pathways.whitetower.abilities.Imitation
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.SharedSuggestionProvider
@@ -81,6 +83,14 @@ object MysteriesCommand {
                 .then(
                     Commands.literal("characteristic").requires(OPERATOR).then(
                         pathwayArgument().then(sequenceArgument().forPlayers(::characteristic)),
+                    ),
+                )
+                .then(
+                    Commands.literal("imitation").requires(OPERATOR).then(
+                        Commands.argument("ability", StringArgumentType.word())
+                            .suggests { _, into -> SharedSuggestionProvider.suggest(ModPathways.all.flatMap { path -> (0..9).flatMap(path::abilitiesFor) }.map { it.identity.id }.distinct().filter(Imitation::copyable), into) }
+                            .forPlayers { context, player -> imitation(context, player, 100) }
+                            .then(Commands.argument("percent", IntegerArgumentType.integer(0, 100)).forPlayers { context, player -> imitation(context, player, IntegerArgumentType.getInteger(context, "percent")) }),
                     ),
                 )
                 .then(
@@ -288,6 +298,15 @@ object MysteriesCommand {
 
         give(player, ModItems.characteristicOf(pathway.name, sequence.level))
         return done("видано Характеристику: ${pathway.name}, Посл. ${sequence.level}")
+    }
+
+    /** A power taken apart and mastered by so many percent, without the dozen casts it takes. */
+    private fun imitation(context: CommandContext<CommandSourceStack>, player: ServerPlayer, percent: Int): Reply {
+        val power = StringArgumentType.getString(context, "ability")
+        if (!Library.belongsTo(player)) return refused("Імітація є лише в Білої Вежі")
+        if (!Imitation.copyable(power)) return refused("Цю силу не імітують: $power")
+        Library.set(player, power, percent)
+        return done("опановано на $percent %: $power")
     }
 
     /** A treatise on the pathway, as one out of a chest: what is in it is chance's. */

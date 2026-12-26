@@ -27,7 +27,7 @@ import java.util.Optional
 
 /**
  * The White Tower's Library (plan, §4): which powers of the world its owner knows, and how well. The later Sequences fight
- * with what stands here; the book shows it as a bookcase, without a single number.
+ * with what stands here; the book shows it as a bookcase.
  *
  * Kept on the player (an attachment), so it outlives leaving the game and death. What was **read** once, of any sort, is
  * kept beside it: the first reading of a new thing feeds the thirst for knowledge ([quench]).
@@ -166,19 +166,32 @@ object Library {
 
     /** How far the imitations of [power] have come towards mastering it, 0 to 1. */
     fun practice(player: ServerPlayer, power: String): Double =
-        if (of(player)[power] == Degree.MASTERED) 1.0 else ((shelf(player).practice[power] ?: 0) / mastery(power).toDouble()).coerceAtMost(1.0)
+        if (of(player)[power] == Degree.MASTERED) 1.0 else ((shelf(player).practice[power] ?: 0) / tries(power).toDouble()).coerceAtMost(1.0)
 
     /** One more imitation of [power] is behind, and has taught [much]. `true`: it is mastered by it. */
     fun practise(player: ServerPlayer, power: String, much: Int): Boolean {
         if (of(player)[power] != Degree.UNDERSTOOD) return false
         val now = (shelf(player).practice[power] ?: 0) + much
         change(player) { it.copy(practice = it.practice + (power to now)) }
-        if (now >= mastery(power)) return learn(player, mapOf(power to Degree.MASTERED)).isNotEmpty()
+        if (now >= tries(power)) return learn(player, mapOf(power to Degree.MASTERED)).isNotEmpty()
         sync(player)
         return false
     }
 
-    private fun mastery(power: String) = if (Notebook.isHigh(Notebook.levelOf(AbilityIdentity.of(power)))) MASTERY * 5 / 3 else MASTERY
+    /** For the operator's command: [power] is mastered by so many [percent], whatever it was before. One's own is left alone. */
+    fun set(player: ServerPlayer, power: String, percent: Int) {
+        change(player) {
+            it.copy(
+                powers = it.powers + (power to if (percent >= 100) Degree.MASTERED else Degree.UNDERSTOOD), pieces = it.pieces - power,
+                practice = it.practice + (power to tries(power) * percent / 100), ready = (it.ready + power).distinct().take(READY),
+            )
+        }
+        sync(player)
+        Imitation.refresh(player)
+    }
+
+    /** How many good tries make a master of [power]; those of the middle Sequences take more. */
+    fun tries(power: String): Int = if (Notebook.isHigh(Notebook.levelOf(AbilityIdentity.of(power)))) MASTERY * 5 / 3 else MASTERY
 
     fun sync(player: ServerPlayer) = ModChannels.TOWER.sendTo(
         listOf(player), TowerPayload.Shelf(of(player), ready(player), shelf(player).practice.mapValues { (power, _) -> (practice(player, power) * 100).toInt() }),
@@ -186,7 +199,6 @@ object Library {
 
     /** How many powers are held ready at once. */
     const val READY = 8
-    /** How much practice makes a master; the powers of the middle Sequences take more. */
     private const val MASTERY = 12
 
     /** What one new thing is worth, in spirituality; a little over the price of reading it. */
