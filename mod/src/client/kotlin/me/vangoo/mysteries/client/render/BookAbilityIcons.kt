@@ -125,14 +125,12 @@ object BookAbilityIcons {
     fun isCopy(identity: String): Boolean = isPage(identity) || Notebook.isImitation(identity)
 
     private fun edge(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, size: Int, alpha: Float) =
-        if (isPage(identity)) leaf(graphics, x, y, size, alpha) else seams(graphics, x, y, size, alpha)
+        if (isPage(identity)) leaf(graphics, x, y, size, alpha) else seams(graphics, Notebook.source(identity), x, y, size, alpha)
 
-    /** Put together: brass round it, and the ends of the seams that go in from every side. */
-    private fun seams(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, alpha: Float) {
+    /** Put together: brass round it, as much of it as has been mastered, and the ends of the seams that go in from every side. */
+    private fun seams(graphics: GuiGraphicsExtractor, power: String, x: Int, y: Int, size: Int, alpha: Float) {
         val brass = UiTheme.argb(0xE0A94A, alpha)
-        val shade = UiTheme.argb(0x6E4A1C, alpha)
-        graphics.outline(x, y, size, size, shade)
-        graphics.outline(x + 1, y + 1, size - 2, size - 2, brass)
+        MasteryFrame.draw(graphics, power, x, y, size, MasteryFrame.of(power), alpha)
         val deep = size / 6
         val (third, far) = size / 3 to size - size / 3
         graphics.fill(x + third, y + 2, x + third + 1, y + 2 + deep, brass)

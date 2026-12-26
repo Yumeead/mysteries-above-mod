@@ -1,10 +1,14 @@
 package me.vangoo.mysteries.client.beyonder
 
+import me.vangoo.mysteries.client.hud.PracticeHud
 import me.vangoo.mysteries.net.payload.TowerPayload
 import me.vangoo.mysteries.pathways.whitetower.Library.Degree
 
 /** The White Tower's Library as the server last sent it: colours the signs a Reader sees, and fills the book's shelf. */
 object ClientLibrary {
+
+    /** The Sequence that imitates. */
+    private const val POLYMATH = 6
 
     var powers: Map<String, Degree> = emptyMap()
         private set
@@ -15,13 +19,28 @@ object ClientLibrary {
     var practice: Map<String, Float> = emptyMap()
         private set
 
+    /** Nothing is told of what was on the shelf before. */
+    private var stocked = false
+
     fun accept(payload: TowerPayload.Shelf) {
+        val now = payload.practice.mapValues { it.value / 100f }
+        if (stocked && (ClientAbilityState.roster?.sequence?.level ?: 9) <= POLYMATH) payload.powers.forEach { (power, degree) ->
+            val was = powers[power]
+            val before = practice[power] ?: 0f
+            val after = if (degree == Degree.MASTERED) 1f else now[power] ?: 0f
+            when {
+                was == Degree.UNDERSTOOD && after > before -> PracticeHud.show(power, before, after)
+                degree == Degree.UNDERSTOOD && (was ?: Degree.SEEN) < degree -> PracticeHud.show(power, after, after)
+            }
+        }
+        stocked = true
         ready = payload.ready
-        practice = payload.practice.mapValues { it.value / 100f }
+        practice = now
         powers = payload.powers
     }
 
     fun clear() {
+        stocked = false
         powers = emptyMap()
         ready = emptyList()
         practice = emptyMap()

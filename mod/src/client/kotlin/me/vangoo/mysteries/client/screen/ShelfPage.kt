@@ -10,8 +10,8 @@ import me.vangoo.mysteries.client.beyonder.ClientAbilityState
 import me.vangoo.mysteries.client.beyonder.ClientLibrary
 import me.vangoo.mysteries.client.net.sendToServer
 import me.vangoo.mysteries.client.render.GrimoireSkin
+import me.vangoo.mysteries.client.render.MasteryFrame
 import me.vangoo.mysteries.client.render.Plaster
-import me.vangoo.mysteries.client.render.PowerSign
 import me.vangoo.mysteries.client.render.UiTheme
 import me.vangoo.mysteries.client.render.blend
 import me.vangoo.mysteries.client.render.smooth
@@ -35,12 +35,13 @@ import net.minecraft.util.FormattedCharSequence
  *
  * Left, twenty-two spines, one to a pathway. A pathway nothing is known of is a thin blank cast; the more is known, the
  * thicker the volume, and the brass on it grows. Right, the volume open: a recess in plaster for every power of the pathway,
- * by Sequences. Empty: never met. A pale cast: seen. Half in colour: understood. In full colour and brass: one's own.
+ * by Sequences. Empty: never met. A pale cast: seen. In colour: understood, and the brass round it closes as imitation teaches
+ * it, with the percent beneath. The brass is whole: mastered, or one's own.
  *
  * A Polymath has a row of eight more beneath the bookcase: the powers held ready for imitation. A click on an understood
  * power puts it there, or takes it away.
  *
- * No number is written anywhere: how much there is left to learn is seen by the empty places.
+ * Under the hand each of them says what is to be done with it next.
  */
 internal class ShelfPage(private val font: Font) {
 
@@ -114,14 +115,17 @@ internal class ShelfPage(private val font: Font) {
             if (powers.isEmpty()) continue
             val name = font.split(Component.literal(spine.pathway.sequenceName(level)), LABEL - 6).take(2)
             name.forEachIndexed { i, line -> heads += line to y + (HOLE - name.size * 9) / 2 + i * 9 + 1 }
-            powers.forEachIndexed { i, power -> found += Recess(power, left + i % across * CELL, y + i / across * CELL) }
-            y += (powers.size + across - 1) / across * CELL + 3
+            powers.forEachIndexed { i, power -> found += Recess(power, left + i % across * CELL, y + i / across * tall()) }
+            y += (powers.size + across - 1) / across * tall() + 3
         }
         over = (y - (ch - TOP - 4)).coerceAtLeast(0)
         scroll = scroll.coerceIn(0, over)
         recesses = found.map { Recess(it.power, it.x, cy + TOP + it.y - scroll) }
         rows = heads.map { it.first to cy + TOP + it.second - scroll }
     }
+
+    /** A Polymath's recesses have the percent under them. */
+    private fun tall() = if (low > 0) CELL + 6 else CELL
 
     /** [step] is a notch of the wheel; only a volume taller than the page moves. */
     fun scrollBy(step: Int) {
@@ -176,7 +180,7 @@ internal class ShelfPage(private val font: Font) {
             val name = (nameOf(power) ?: return@let).copy().withStyle { it.withColor(GrimoireSkin.readableAccent(PathwayBranding.liquidOf(Imitation.pathwayOf(power)?.name ?: "").packed)) }
             // What a power truly does is told only by a power understood.
             val told = if (degree == Degree.SEEN) emptyList() else font.split(describe(power), 210)
-            graphics.setTooltipForNextFrame(font, listOf(name.visualOrderText) + told, mouseX, mouseY)
+            graphics.setTooltipForNextFrame(font, listOf(name.visualOrderText) + font.split(state(power, degree), 210) + told, mouseX, mouseY)
         }
     }
 
@@ -243,15 +247,11 @@ internal class ShelfPage(private val font: Font) {
         if (degree == null) return
         if (degree == Degree.MASTERED) {
             brass(graphics, x, y, HOLE, 1); brass(graphics, x, y + HOLE - 1, HOLE, 1); brass(graphics, x, y, 1, HOLE); brass(graphics, x + HOLE - 1, y, 1, HOLE)
+        } else if (degree == Degree.UNDERSTOOD && low > 0) {
+            MasteryFrame.draw(graphics, it.power, x, y, HOLE, MasteryFrame.of(it.power))
+            if (y != readyY()) MasteryFrame.small(graphics, MasteryFrame.percent(it.power), x + HOLE / 2, y + HOLE + 1, UiTheme.argb(MasteryFrame.BRASS, shown))
         }
-        for (cell in PowerSign.of(it.power).cells) {
-            // The colour of what is understood has risen halfway up the cast, and imitation raises it the rest of the way.
-            val coloured = when (degree) { Degree.SEEN -> false; Degree.UNDERSTOOD -> cell.y >= 8 - 7 * (ClientLibrary.practice[it.power] ?: 0f); Degree.MASTERED -> true }
-            val grey = ((cell.rgb shr 16 and 255) + (cell.rgb shr 8 and 255) + (cell.rgb and 255)) / 3 / 255f
-            val rgb = if (coloured) cell.rgb else blend(0xA3977F, 0xF4ECDA, grey)
-            graphics.fill(x + 2 + cell.x, y + 2 + cell.y, x + 3 + cell.x, y + 3 + cell.y, 0x8C000000.toInt())
-            graphics.fill(x + 1 + cell.x, y + 1 + cell.y, x + 2 + cell.x, y + 2 + cell.y, UiTheme.argb(rgb, shown))
-        }
+        MasteryFrame.sign(graphics, it.power, x + 1, y + 1, shown, pale = degree == Degree.SEEN)
         // A ribbon marks what is held ready.
         if (low > 0 && it.power in ClientLibrary.ready && it.y != readyY()) {
             graphics.fill(x + HOLE - 6, y - 1, x + HOLE - 3, y + 6, 0xFFB5322E.toInt())
@@ -280,6 +280,19 @@ internal class ShelfPage(private val font: Font) {
         private fun describe(power: String): Component {
             val id = AbilityIdentity.of(power)
             return (ModPathways.ability(id) as? Ability)?.description(Sequence(me.vangoo.mysteries.pathways.common.Notebook.levelOf(id))) ?: Component.empty()
+        }
+
+        /** Where [power] stands with the player, and what is to be done with it next. */
+        fun state(power: String, degree: Degree): Component {
+            val polymath = (ClientAbilityState.roster?.sequence?.level ?: 9) <= 6
+            val key = when {
+                ClientAbilityState.entry(power) != null -> "own"
+                !Imitation.copyable(power) -> if (degree == Degree.SEEN) "seen_only" else "understood_only"
+                degree == Degree.SEEN -> if (polymath) "seen" else "seen_only"
+                degree == Degree.UNDERSTOOD -> if (polymath) "understood" else "understood_only"
+                else -> "mastered"
+            }
+            return Component.translatable("book.$MOD_ID.shelf.state.$key", MasteryFrame.percent(power)).withColor(MasteryFrame.BRASS)
         }
 
         private const val THIN = 6

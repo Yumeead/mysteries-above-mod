@@ -30,7 +30,11 @@ import kotlin.math.sin
  * |---|---|---|
  * | the heap | the Polymath | the sign of a power just used stands whole over whoever used it for an instant, falls to pieces, and the pieces crumble |
  * | the puzzle | the Polymath | the sign comes before the eyes, whole, and its pieces fly out in an arch, each turned its own way; brass climbs the one looked at, and it turns home with a click |
+ * | the blow | the Polymath | what was known already goes back from the eyes to whoever used it, and splits on them |
  * | seen through | everybody | over whoever used it hangs their sign, bled white, in a frame whose brass runs out with the time |
+ *
+ * A power that is known hangs nearly whole, in its colours and with brass in its seams: it is not to be learnt but to be
+ * turned against its owner, and only two pieces have slipped.
  *
  * What is foreign is bare plaster until it sits in its place: only then does it take on colour.
  */
@@ -54,7 +58,8 @@ object Puzzles {
         val whole get() = set == (1 shl n) - 1
     }
 
-    private class Mark(val told: Undone) { var age = 0 }
+    /** [struck]: the sign has flown there before these very eyes, so it is there at once, and splits. */
+    private class Mark(val told: Undone, val struck: Boolean) { var age = if (struck) -STRIKE else 0 }
 
     private val piles = HashMap<Int, Pile>()
     private var open: Open? = null
@@ -70,7 +75,7 @@ object Puzzles {
     }
 
     fun accept(payload: Puzzled) { open?.end = payload.end }
-    fun accept(payload: Undone) { marks[payload.body] = Mark(payload) }
+    fun accept(payload: Undone) { marks[payload.body] = Mark(payload, open?.told?.let { it.known && it.body == payload.body } == true) }
 
     fun clear() {
         piles.clear()
@@ -105,6 +110,7 @@ object Puzzles {
     fun tick() {
         val mc = Minecraft.getInstance()
         piles.entries.removeIf { (id, it) -> ++it.age > Heap.TICKS || mc.level?.getEntity(id) == null }
+        for ((id, it) in marks) if (it.struck && it.age == -1) mc.level?.getEntity(id)?.let { body -> Readings.sound(ModSounds.PLASTER_CRACK, body.eyePosition, 0.9f, 0.8f) }
         marks.entries.removeIf { (id, it) -> ++it.age > it.told.ticks + FADE || (mc.level?.getEntity(id) as? LivingEntity)?.isAlive != true }
         val o = open ?: return
         val player = mc.player ?: return
@@ -155,6 +161,12 @@ object Puzzles {
 
     private fun over(body: LivingEntity, partial: Float) = body.getPosition(partial).add(0.0, body.bbHeight + 0.35, 0.0)
 
+    /** Before the breast, on the side of whoever looks. */
+    private fun chest(body: LivingEntity, partial: Float, context: LevelRenderContext): Vec3 {
+        val at = body.getPosition(partial).add(0.0, body.bbHeight * 0.62, 0.0)
+        return at.add(context.levelState().cameraRenderState.pos.subtract(at).multiply(1.0, 0.0, 1.0).normalize().scale(body.bbWidth * 0.5 + 0.25))
+    }
+
     private fun pile(context: LevelRenderContext, body: LivingEntity, it: Pile, partial: Float) {
         val age = it.age + partial
         val left = 1 - smooth((age - Heap.TICKS + 12) / 12f)
@@ -163,9 +175,21 @@ object Puzzles {
         if (size <= 0.02f || left <= 0f) return
         val fall = smooth((age - 7) / 8f)
         val part = Dismantle.sign(it.told.power)
+        val known = it.told.known
+        fun set(i: Int) = it.told.set and (1 shl i) != 0
         Readings.facing(context, place.add(0.0, size * 0.5, 0.0), true) { poses, light ->
             poses.scale(size, size, size)
-            Dismantle.pieces(poses, context.submitNodeCollector(), part, light, { i -> if (it.told.foreign) 0.85f * smooth((age - 3) / 5f) else 0.4f * fall }) { i, m ->
+            Dismantle.pieces(poses, context.submitNodeCollector(), part, light, { i -> if (known || set(i)) 0f else if (it.told.foreign) 0.85f * smooth((age - 3) / 5f) else 0.4f * fall }) { i, m ->
+                if (known || set(i)) {
+                    // It holds together; of what is known two pieces have slipped, and want only a push.
+                    val drop = smooth((age - Heap.TICKS + 14 - i * 1.2f) / 9f)
+                    val slip = if (set(i)) 0f else fall
+                    val away = hypot(m.x, m.y).coerceAtLeast(0.05f)
+                    poses.translate(m.x + m.x / away * 0.13f * slip, m.y + m.y / away * 0.13f * slip - 0.5f * drop * drop, 0.05f * slip)
+                    poses.mulPose(Axis.ZP.rotationDegrees((if (i % 4 == 1) 19f else -16f) * slip + 40f * drop))
+                    poses.scale(1 - drop, 1 - drop, 1 - drop)
+                    return@pieces
+                }
                 val turn = (slot(i, part.pieces.size) + 0.5f) * 6.2832f / part.pieces.size
                 val sway = 0.03f * sin(age * 0.13f + i * 2f)
                 // At the end they give way one after another and drop.
@@ -176,6 +200,8 @@ object Puzzles {
                 val s = 1 - drop
                 poses.scale(s, s, s)
             }
+            val seams = smooth((age - 2) / 6f) * smooth((Heap.TICKS - 14 - age) / 5f)
+            if (known && seams > 0.05f) part.seams(0.5f * seams).submit(poses, context.submitNodeCollector(), RenderTypes.entityCutout(Plaster.BRASS), light, white = 0.22f)
         }
     }
 
@@ -185,17 +211,22 @@ object Puzzles {
         val age = o.age + partial
         val ending = if (o.end != null) o.ending + partial else 0f
         val solved = o.end == Puzzled.End.SOLVED
+        // What was known goes not home into the mind but at whoever used it.
+        val struck = if (solved && o.told.known) Minecraft.getInstance().level?.getEntity(o.told.body) as? LivingEntity else null
         val gone = when (o.end) {
             null -> 0f
-            Puzzled.End.SOLVED -> smooth((ending - 9) / 14f)
+            Puzzled.End.SOLVED -> if (struck != null) smooth((ending - 6) / (STRIKE - 6f)) else smooth((ending - 9) / 14f)
             Puzzled.End.KEPT -> smooth(ending / 14f)
             Puzzled.End.SHUT -> smooth(ending / 5f)
         }
         val plane = Facing(o.aim(partial), Vec3.ZERO)
         val near = eye.add(o.aim(partial).scale(Readings.REACH).add(plane.up.scale(LIFT.toDouble())).scale(o.scale(partial).toDouble()))
-        val home = eye.add(player.getViewVector(partial).scale(0.7)).add(0.0, -0.45, 0.0)
+        val target = struck?.let { chest(it, partial, context) }
+        val large = target?.let { large(it, context) * 0.72f } ?: 0f
+        val home = target ?: eye.add(player.getViewVector(partial).scale(0.7)).add(0.0, -0.45, 0.0)
         val at = o.told.from.lerp(near, smooth(age / 9f).toDouble()).lerp(home, if (solved) gone.toDouble() else 0.0)
-        val size = SIZE * o.scale(partial) * Dismantle.back((age + 2) / 7f) * (1 - (if (solved) 0.9f else 1f) * gone)
+        val whole = SIZE * o.scale(partial) * Dismantle.back((age + 2) / 7f)
+        val size = if (struck != null) whole + (large - whole) * gone else whole * (1 - (if (solved) 0.9f else 1f) * gone)
         if (size <= 0.01f || gone >= 1f) return
         val apart = Dismantle.back((age - APART) / 8f)
         // The time is running out: it shakes harder and harder in the hold of the thought.
@@ -265,11 +296,19 @@ object Puzzles {
     // ── Seen through ────────────────────────────────────────────────────────
 
     private fun mark(context: LevelRenderContext, body: LivingEntity, it: Mark, partial: Float) {
+        if (it.age < 0) return
         val place = over(body, partial)
         val size = large(place, context) * 0.72f
         // What has been struck out of it stands in the same place, and lower.
         val lift = if (Deductions.broken(body.id) != null) size * 0.9 else 0.0
-        Readings.facing(context, place.add(0.0, size * 0.62 + lift, 0.0), true) { poses, light -> frame(context, poses, light, it, size, partial) }
+        var at = place.add(0.0, size * 0.62 + lift, 0.0)
+        if (it.struck) {
+            // It splits on the breast, and what is left of it goes up over the head.
+            val chest = chest(body, partial, context)
+            Crimes.chips(context, chest, it.age + partial, 34, body.id.toLong())
+            at = chest.lerp(at, smooth((it.age + partial - 7) / 9f).toDouble())
+        }
+        Readings.facing(context, at, true) { poses, light -> frame(context, poses, light, it, size, partial) }
     }
 
     /** Before one's own eyes only as it comes and as it goes: one is told, not hindered. */
@@ -287,7 +326,7 @@ object Puzzles {
 
     private fun frame(context: LevelRenderContext, poses: PoseStack, light: Int, it: Mark, large: Float, partial: Float) {
         val age = it.age + partial
-        val size = large * Dismantle.back(age / 7f) * (1 - smooth((age - it.told.ticks) / FADE))
+        val size = large * (if (it.struck) 1f else Dismantle.back(age / 7f)) * (1 - smooth((age - it.told.ticks) / FADE))
         if (size <= 0.01f) return
         val left = 1 - (age / it.told.ticks).coerceIn(0f, 1f)
         val line = -0.6f + 1.2f * left
@@ -298,8 +337,8 @@ object Puzzles {
         BORDER.submit(poses, collector, RenderTypes.entityCutout(Plaster.PLAIN), light) { it.y >= line }
         val part = Dismantle.sign(it.told.power)
         // Its colour has gone out of it, and it does not hold together.
-        val slip = smooth((age - 6) / 6f)
-        Dismantle.pieces(poses, collector, part, light, { 0.62f * smooth(age / 14f) }) { i, m ->
+        val slip = if (it.struck) Dismantle.back((age + 1) / 7f) * (1 + 0.8f * (1 - smooth(age / 14f))) else smooth((age - 6) / 6f)
+        Dismantle.pieces(poses, collector, part, light, { _ -> maxOf(0.62f * smooth(age / 14f), if (it.struck) 0.9f * (1 - smooth(age / 6f)) else 0f) }) { i, m ->
             poses.translate(m.x * (1 + 0.16f * slip), m.y * (1 + 0.16f * slip), 0.02f * (i % 2))
             poses.mulPose(Axis.ZP.rotationDegrees((if (i % 2 == 0) 7f else -9f) * slip))
         }
@@ -326,4 +365,6 @@ object Puzzles {
     private const val AWAY = 0.85
     private const val ENDING = 24
     private const val FADE = 10
+    /** How long a known sign is on its way back to its owner. */
+    private const val STRIKE = 15
 }

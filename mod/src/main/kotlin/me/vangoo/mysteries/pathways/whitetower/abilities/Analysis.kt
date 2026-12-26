@@ -66,11 +66,12 @@ class Analysis : ActiveAbility(IDENTITY) {
     override fun cooldownSeconds(sequence: Sequence): Int = 4
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Чужа сила розсипається перед вами на шматки свого знака. Поставте кожен на місце поглядом, і ви її зрозумієте.\n" +
-            "▪ Застосовуйте, доки шматки висять над супротивником: це ${Heap.TICKS / TICKS_PER_SECOND} с, до ${RANGE.toInt()} бл.\n" +
-            "▪ На розбір ${RUSH / TICKS_PER_SECOND} с. Не встигли: складене дочекається наступного разу\n" +
+        "Вивчає чужу силу. Складіть поглядом шматки її знака, і зможете застосовувати її Імітацією.\n" +
+            "▪ Застосовуйте, доки знак висить над тим, хто щойно скористався силою: це ${Heap.TICKS / TICKS_PER_SECOND} с, до ${RANGE.toInt()} бл.\n" +
+            "▪ На складання ${RUSH / TICKS_PER_SECOND} с. Не встигли: складене дочекається наступного разу\n" +
             "▪ Знайомий шлях дається легше: частина шматків уже на місці\n" +
-            "▪ Чию силу розгадано, той ${UNDONE / TICKS_PER_SECOND} с проти вас слабший: його сили б'ють на чверть м'якше, Опір падає на Послідовність, а Дедукція має готовий доказ\n" +
+            "▪ Складений знак ослаблює самого супротивника на ${UNDONE / TICKS_PER_SECOND} с: його сили б'ють вас на чверть м'якше, Опір падає на Послідовність, а Дедукція має готовий доказ\n" +
+            "▪ Знак майже цілий, із латунними швами: цю силу ви вже знаєте. Складіть два шматки, щоб ослабити супротивника знову\n" +
             "▪ Характеристику, зілля чи нерухоме тіло Потойбічного розбирайте без поспіху\n" +
             "▪ Сила, набагато вища за вас, дивиться у відповідь. Відверніться, якщо не готові заплатити глуздом",
     )
@@ -143,7 +144,7 @@ class Analysis : ActiveAbility(IDENTITY) {
                 }
             }
         }
-        ModChannels.TOWER.sendTo(listOf(caster), Puzzle(if (work.fresh) work.body!!.id else NOBODY, work.power, from, work.set, work.ticks, danger, foreign(caster, work.power)))
+        ModChannels.TOWER.sendTo(listOf(caster), Puzzle(if (work.fresh) work.body!!.id else NOBODY, work.power, from, work.set, work.ticks, danger, foreign(caster, work.power), knows(caster, work.power)))
         return AbilityOutcome.Awaiting()
     }
 
@@ -162,19 +163,8 @@ class Analysis : ActiveAbility(IDENTITY) {
     // ── What there is to take apart ─────────────────────────────────────────
 
     private fun work(caster: ServerPlayer, sequence: Sequence, power: String, body: LivingEntity?, fresh: Boolean, level: Int, ticks: Int): Work {
-        val count = Puzzle.pieces(power)
-        val degree = Library.of(caster)[power] ?: Degree.SEEN
         val source = body?.let { Library.Source(it.type, Optional.ofNullable((it as? ServerPlayer)?.let { person -> ResolvableProfile.createResolved(person.gameProfile) })) }
-        // What is known already is only to be recognised.
-        val given = when (degree) {
-            Degree.MASTERED -> count - 1
-            Degree.UNDERSTOOD -> count - 2
-            Degree.SEEN -> when (kin(caster, power)) { 0 -> 0; in 1..2 -> 1; else -> 2 }
-        }
-        var set = Library.pieces(caster, power)
-        // Every other piece, so that what is left is not all in one corner.
-        for (i in (0 until count step 2) + (1 until count step 2)) if (set.countOneBits() < given) set = set or (1 shl i)
-        return Work(power, body, fresh, sequence.level - level, set, ticks, source)
+        return Work(power, body, fresh, sequence.level - level, begun(caster, power), ticks, source)
     }
 
     /** What lies still: a thing in the hand or on the ground with a power's trace in it, or a body that cannot stir. `null` for the work: nothing in it is new. */
@@ -234,7 +224,7 @@ class Analysis : ActiveAbility(IDENTITY) {
             val all = piles.getOrPut(reader.uuid) { mutableListOf() }
             all.removeAll { it.until < now || it.body === body }
             all += Pile(body, power, level, now + Heap.TICKS + LATE)
-            ModChannels.TOWER.sendTo(listOf(reader), Heap(body.id, power, foreign(reader, power)))
+            ModChannels.TOWER.sendTo(listOf(reader), Heap(body.id, power, begun(reader, power), foreign(reader, power), knows(reader, power)))
             privateSound(reader, body.eyePosition, ModSounds.PLASTER_CRACK, 0.35f, 1.5f)
             return true
         }
@@ -262,6 +252,23 @@ class Analysis : ActiveAbility(IDENTITY) {
             val pathway = Imitation.pathwayOf(power) ?: return 0
             return Library.of(reader).count { (other, degree) -> degree >= Degree.UNDERSTOOD && other != power && Imitation.pathwayOf(other) === pathway }
         }
+
+        /** Which pieces are in place before [reader] begins, as bits. */
+        private fun begun(reader: ServerPlayer, power: String): Int {
+            val count = Puzzle.pieces(power)
+            // What is known already is only to be recognised.
+            val given = when (Library.of(reader)[power] ?: Degree.SEEN) {
+                Degree.MASTERED -> count - 1
+                Degree.UNDERSTOOD -> count - 2
+                Degree.SEEN -> when (kin(reader, power)) { 0 -> 0; in 1..2 -> 1; else -> 2 }
+            }
+            var set = Library.pieces(reader, power)
+            // Every other piece, so that what is left is not all in one corner.
+            for (i in (0 until count step 2) + (1 until count step 2)) if (set.countOneBits() < given) set = set or (1 shl i)
+            return set
+        }
+
+        private fun knows(reader: ServerPlayer, power: String) = (Library.of(reader)[power] ?: Degree.SEEN) >= Degree.UNDERSTOOD
 
         private fun foreign(reader: ServerPlayer, power: String) = kin(reader, power) == 0
 

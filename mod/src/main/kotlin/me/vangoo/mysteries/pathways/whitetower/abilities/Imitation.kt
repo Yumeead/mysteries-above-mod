@@ -66,20 +66,21 @@ import kotlin.random.Random
  * A blow knocks it out of the hands. It is a share of the real thing ([strength]), and goes wrong now and then in one of the
  * ways of [Mutation]: a mistake teaches twice as much as a success.
  *
- * With a book and quill in a hand, a mastered power goes into the book instead: a treatise for whoever reads it.
+ * With a book and quill in a hand, a mastered power goes into the book instead: a treatise for whoever reads it. One that is
+ * not mastered comes out as ever: there is nothing to write about it yet.
  */
 class Imitation : ActiveAbility(IDENTITY) {
 
     override val displayName: Component = Component.literal("Імітація")
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Розібрану силу ви складаєте між долонь і застосовуєте скільки завгодно разів. Ця здібність повторює те, що хтось щойно зробив у вас на очах.\n" +
-            "▪ Напоготові ${Library.READY} зрозумілих сил: оберіть їх у Бібліотеці, шукайте в другому колі колеса\n" +
+        "Застосовує чужу силу, яку ви розібрали Аналізом. Ця здібність повторює ту, що хтось щойно застосував у вас на очах.\n" +
+            "▪ Ще ${Library.READY} розібраних сил завжди напоготові в другому колі колеса: оберіть їх у Бібліотеці\n" +
             "▪ Складання триває від 1 до 2,5 с, удар вибиває силу з рук\n" +
             "▪ Копія слабша за справжню щонайменше вдвічі: що ширші латунні шви, то слабша\n" +
             "▪ Останній шматок став криво: сила вийде не так. Застосуйте її ще раз, щоб встигнути розтиснути долоні\n" +
-            "▪ Кожна спроба вчить, а помилка вчить удвічі більше. Опанована сила майже не схиблює\n" +
-            "▪ Тримайте в руці книгу з пером, і опанована сила ляже в трактат",
+            "▪ Кожна спроба додає частину до латунної рамки довкола знака, а помилка дві. Рамка замкнулась: силу опановано, вона сильніша й майже не схиблює\n" +
+            "▪ З книгою з пером у руці опанована сила стає трактатом. Його прочитає інший гравець Білої Вежі",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
@@ -176,8 +177,7 @@ class Imitation : ActiveAbility(IDENTITY) {
             }
 
             val degree = Library.of(caster)[power] ?: Degree.SEEN
-            val writing = book(caster) != null
-            if (writing && degree < Degree.MASTERED) return AbilityOutcome.failed("Писати можна лише про опановану силу")
+            val writing = degree == Degree.MASTERED && book(caster) != null
             // There is one pair of hands.
             works.remove(caster.uuid)?.drop(caster, Made.End.CRUMBLED)
 

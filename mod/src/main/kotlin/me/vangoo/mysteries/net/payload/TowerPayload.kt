@@ -128,8 +128,11 @@ sealed interface TowerPayload : CustomPacketPayload {
 
     // ── Analysis ────────────────────────────────────────────────────────────
 
-    /** The sign of [power], just used, falls to pieces over [body]. [foreign]: nothing of its pathway is understood yet. */
-    data class Heap(val body: Int, val power: String, val foreign: Boolean) : TowerPayload {
+    /**
+     * The sign of [power], just used, falls to pieces over [body]; those in [set] stay in their places. [foreign]: nothing of its
+     * pathway is understood yet. [known]: the power itself is, and to put it together again is to strike at whoever used it.
+     */
+    data class Heap(val body: Int, val power: String, val set: Int, val foreign: Boolean, val known: Boolean) : TowerPayload {
         companion object {
             const val TICKS = 60
         }
@@ -137,9 +140,10 @@ sealed interface TowerPayload : CustomPacketPayload {
 
     /**
      * The pieces of [power]'s sign come from [from], or from over [body], before the eyes of whoever takes it apart, and
-     * there are [ticks] to look each into its place; those in [set] are there already. [danger]: they look back.
+     * there are [ticks] to look each into its place; those in [set] are there already. [danger]: they look back. [known]: put
+     * together, it goes back to [body] and breaks on it.
      */
-    data class Puzzle(val body: Int, val power: String, val from: Vec3, val set: Int, val ticks: Int, val danger: Boolean, val foreign: Boolean) : TowerPayload {
+    data class Puzzle(val body: Int, val power: String, val from: Vec3, val set: Int, val ticks: Int, val danger: Boolean, val foreign: Boolean, val known: Boolean) : TowerPayload {
         companion object {
             /** It comes whole, so that it is seen what it is, and only then falls to pieces. */
             const val OPEN = 20
@@ -271,11 +275,11 @@ sealed interface TowerPayload : CustomPacketPayload {
             StreamCodec.composite(ByteBufCodecs.VAR_INT, Missing::menu, TAKEN.apply(ByteBufCodecs.list(MAX_FOUND)), Missing::things, ::Missing)
 
         private val HEAP: StreamCodec<RegistryFriendlyByteBuf, Heap> =
-            StreamCodec.composite(ByteBufCodecs.VAR_INT, Heap::body, ByteBufCodecs.STRING_UTF8, Heap::power, ByteBufCodecs.BOOL, Heap::foreign, ::Heap)
+            StreamCodec.composite(ByteBufCodecs.VAR_INT, Heap::body, ByteBufCodecs.STRING_UTF8, Heap::power, ByteBufCodecs.VAR_INT, Heap::set, ByteBufCodecs.BOOL, Heap::foreign, ByteBufCodecs.BOOL, Heap::known, ::Heap)
 
         private val PUZZLE: StreamCodec<RegistryFriendlyByteBuf, Puzzle> = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, Puzzle::body, ByteBufCodecs.STRING_UTF8, Puzzle::power, Vec3.STREAM_CODEC, Puzzle::from, ByteBufCodecs.VAR_INT, Puzzle::set,
-            ByteBufCodecs.VAR_INT, Puzzle::ticks, ByteBufCodecs.BOOL, Puzzle::danger, ByteBufCodecs.BOOL, Puzzle::foreign, ::Puzzle,
+            ByteBufCodecs.VAR_INT, Puzzle::ticks, ByteBufCodecs.BOOL, Puzzle::danger, ByteBufCodecs.BOOL, Puzzle::foreign, ByteBufCodecs.BOOL, Puzzle::known, ::Puzzle,
         )
 
         private val PUZZLED: StreamCodec<RegistryFriendlyByteBuf, Puzzled> = of(Puzzled.End.entries).map(::Puzzled, Puzzled::end).cast()

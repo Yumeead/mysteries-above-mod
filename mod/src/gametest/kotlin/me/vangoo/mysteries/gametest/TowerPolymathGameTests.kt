@@ -260,12 +260,17 @@ class TowerPolymathGameTests {
             helper.assertTrue(Library.practice(seer, LIGHT) > 0, "помилка не навчила")
             helper.assertTrue(beyonder.spirituality.current < full, "розсипане нічого не коштувало")
             seer.setItemInHand(InteractionHand.MAIN_HAND, ItemStack(Items.WRITABLE_BOOK))
-            helper.assertTrue(!performed(seer, copy), "написано про неопановане")
+            // There is nothing to write about yet: it is made as ever, and the book stays a book.
+            Imitation.fate(seer, Mutation.CRUMBLED)
+            helper.assertTrue(performed(seer, copy), "книга в руці завадила силі")
+        }
+        helper.runAfterDelay(180) {
+            helper.assertTrue(seer.mainHandItem.item === Items.WRITABLE_BOOK, "написано про неопановане: ${seer.mainHandItem}")
             var more = 0
             while (!Library.practise(seer, LIGHT, 1)) if (++more > 40) throw AssertionError("не опанувати")
             helper.assertTrue(performed(seer, copy), "опанованого не написати")
         }
-        helper.runAfterDelay(180) {
+        helper.runAfterDelay(240) {
             val written = seer.mainHandItem.get(ModComponents.TREATISE)
             helper.assertTrue(written?.understood == LIGHT, "у книзі: $written")
             foe.discard()

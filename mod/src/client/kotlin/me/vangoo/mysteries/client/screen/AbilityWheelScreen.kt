@@ -7,6 +7,8 @@ import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.client.ClientOptions
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState
+import me.vangoo.mysteries.client.beyonder.ClientLibrary
+import me.vangoo.mysteries.pathways.whitetower.Library.Degree
 import me.vangoo.mysteries.client.beyonder.ClientMarionettes
 import me.vangoo.mysteries.client.hud.Dread
 import me.vangoo.mysteries.client.hud.SpiritualityHud
@@ -629,6 +631,9 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
             addAll(font.split(entry.name, width))
             mode?.let { add(it.name.copy().withColor(accent).visualOrderText) }
             add(originLine(entry.origin, accent).visualOrderText)
+            if (Notebook.isImitation(entry.identity)) Notebook.source(entry.identity).let { power ->
+                addAll(font.split(ShelfPage.state(power, ClientLibrary.powers[power] ?: Degree.UNDERSTOOD), width))
+            }
             if (ClientOptions.showDescriptions) {
                 add(FormattedCharSequence.EMPTY)
                 addAll(font.split(entry.description, width))
