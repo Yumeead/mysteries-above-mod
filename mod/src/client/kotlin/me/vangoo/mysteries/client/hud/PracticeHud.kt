@@ -2,6 +2,7 @@ package me.vangoo.mysteries.client.hud
 
 import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.client.ClientOptions
+import me.vangoo.mysteries.client.render.BookAbilityIcons
 import me.vangoo.mysteries.client.render.MasteryFrame
 import me.vangoo.mysteries.client.render.UiTheme
 import me.vangoo.mysteries.client.render.smooth
@@ -17,7 +18,7 @@ import net.minecraft.network.chat.Component
 import kotlin.math.roundToInt
 
 /**
- * What a cast has just taught: where the copy left the palms stays its sign for a moment, in its frame of brass, and the part
+ * What a cast has just taught: where the copy left the palms stays its icon for a moment, in its frame of brass, and the part
  * that has been added flashes. The same when a power is understood, the frame still empty, and when it is mastered.
  */
 object PracticeHud : HudElement {
@@ -55,7 +56,7 @@ object PracticeHud : HudElement {
         val x = graphics.guiWidth() / 2 - SIZE / 2
         val y = graphics.guiHeight() / 2 + BELOW + rise
         graphics.fill(x, y, x + SIZE, y + SIZE, UiTheme.argb(0x15110E, 0.72f * alpha))
-        MasteryFrame.sign(graphics, it.power, x + 3, y + 3, alpha)
+        if (!BookAbilityIcons.drawTexture(graphics, it.power, x + 3, y + 3, 16, alpha)) MasteryFrame.sign(graphics, it.power, x + 3, y + 3, alpha)
         // The new part comes in a little after the rest, white, and cools down to brass.
         val added = age >= COMES
         MasteryFrame.draw(graphics, it.power, x, y, SIZE, if (added) it.to else it.from, alpha, if (added) it.fresh else 0, 1 - smooth((age - COMES - 3) / 12f))
