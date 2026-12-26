@@ -25,6 +25,10 @@ object ShaderPacks {
     }.onFailure { log.warn("Iris is loaded, but its API is not where it used to be", it) }.getOrNull()
 
     private val inUseCheck = api?.let { runCatching { Class.forName(API).getMethod("isShaderPackInUse") }.getOrNull() }
+    private val shadowCheck = api?.let { runCatching { Class.forName(API).getMethod("isRenderingShadowPass") }.getOrNull() }
+
+    /** The pack draws every body once more for its shadow, from where the sun stands: nothing measured then is where it seems. */
+    val shadowPass: Boolean get() = shadowCheck?.let { runCatching { it.invoke(api) as Boolean }.getOrDefault(false) } ?: false
 
     /** Whether a shader pack draws the world right now. */
     val inUse: Boolean get() = inUseCheck?.invoke(api) as? Boolean ?: false
