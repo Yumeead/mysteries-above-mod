@@ -181,14 +181,14 @@ object Repertoire {
         if (signed(book) != null && codeIn(book) != null && isBy(player, book) && art(player, codeIn(book)!!) == null) read(player, book)
     }
 
-    /** The first time a book is read, whoever wrote it, its spell is learnt: a full memory only says so. */
-    fun read(player: ServerPlayer, book: ItemStack) {
+    /** The first time a book is read, whoever wrote it, its spell is learnt: a full memory only says so. [from]: where the book lies, if not in the hands. */
+    fun read(player: ServerPlayer, book: ItemStack, from: Vec3 = player.eyePosition.add(player.lookAngle.scale(0.8)).add(0.0, -0.5, 0.0)) {
         val code = codeIn(book) ?: return
         val name = signed(book)?.title()?.raw() ?: return
         if (!isMagister(player)) return
         if (art(player, code) != null && !isBy(player, book)) return
         when (learn(player, code, name, tintOf(book))) {
-            Learning.NEW -> ModChannels.TOWER.sendTo(listOf(player), TowerPayload.Learned(Notebook.ART_PREFIX + code, player.eyePosition.add(player.lookAngle.scale(0.8)).add(0.0, -0.5, 0.0)))
+            Learning.NEW -> ModChannels.TOWER.sendTo(listOf(player), TowerPayload.Learned(Notebook.ART_PREFIX + code, from))
             Learning.FULL -> if (said[player.uuid] != code) {
                 said[player.uuid] = code
                 AbilityServices.messaging.hint(player, Component.literal("Пам'ять повна: спаліть книгу непотрібного заклинання на кафедрі"))

@@ -33,6 +33,7 @@ import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
 import net.minecraft.tags.ItemTags
+import net.minecraft.util.StringUtil
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -62,6 +63,9 @@ object Benches {
 
     private val open = HashMap<UUID, Bench>()
 
+    /** Shut on a spell that has no name yet: whose hand is over the page. */
+    private val unnamed = HashMap<UUID, Bench>()
+
     fun install() {
         ModChannels.WORKSHOP_HAND.receiveOnServer { payload, context -> hand(context.player(), payload) }
         UseBlockCallback.EVENT.register { player, level, hand, hit ->
@@ -73,7 +77,7 @@ object Benches {
         }
     }
 
-    fun reset() = open.clear()
+    fun reset() { open.clear(); unnamed.clear() }
 
     /** `null`: there is no lectern before the caster. */
     fun cast(context: CastContext): AbilityOutcome? {
@@ -97,6 +101,7 @@ object Benches {
         if (signed) Repertoire.read(caster, book)
         val bench = Bench(context.level, at, caster.uuid, draft ?: Draft(), signed)
         open[caster.uuid] = bench
+        unnamed.remove(caster.uuid)
         Eyes.light(caster, EyeGlow.TOWER)
         tell(bench, What.OPEN)
         sound(bench, SoundEvents.BOOK_PAGE_TURN, 1f, 0.8f)
@@ -120,25 +125,40 @@ object Benches {
         tell(bench, how)
         open.remove(bench.master)
         AbilityServices.playerOf(bench.master)?.let(Eyes::dim)
-        sound(bench, if (how == What.DONE) SoundEvents.BOOK_PUT else SoundEvents.BOOK_PAGE_TURN, 1f, 0.9f)
+        sound(bench, if (how != What.SHUT) SoundEvents.BOOK_PUT else SoundEvents.BOOK_PAGE_TURN, 1f, 0.9f)
     }
 
     private fun finish(caster: ServerPlayer, bench: Bench) {
         val spell = bench.draft.spell
         if (bench.signed || spell == null) return shut(bench, What.SHUT)
         val book = lectern(bench)?.book ?: return shut(bench, What.SHUT)
-        Repertoire.FINDS[spell.code]?.takeIf { Repertoire.art(caster, spell.code) == null }?.let { (name, author) ->
-            // Somebody has made it before: the page signs itself, and there is nothing left to name.
-            val whole = book.transmuteCopy(Items.WRITTEN_BOOK)
-            whole.remove(DataComponents.WRITABLE_BOOK_CONTENT)
-            whole.set(DataComponents.WRITTEN_BOOK_CONTENT, WrittenBookContent(Filterable.passThrough(name), author, 0, emptyList(), true))
-            put(bench, whole)
-            Repertoire.learn(caster, spell.code, name, Repertoire.tintOf(book))
-            ModChannels.TOWER.sendTo(listOf(caster), me.vangoo.mysteries.net.payload.TowerPayload.Learned(Notebook.ART_PREFIX + spell.code, Vec3.atCenterOf(bench.at).add(0.0, 0.8, 0.0)))
-            Library.quench(caster, List(4) { "find/${spell.code}/$it" })
-            sound(bench, ModSounds.PAGE_RUSTLE, 1f, 0.6f)
+        val find = Repertoire.FINDS[spell.code]?.takeIf { Repertoire.art(caster, spell.code) == null }
+        if (find == null) {
+            unnamed[caster.uuid] = bench
+            return shut(bench, What.SIGN)
         }
+        // Somebody has made it before: the page signs itself, and there is nothing left to name.
+        sign(caster, bench, book, find.first, find.second)
+        Library.quench(caster, List(4) { "find/${spell.code}/$it" })
         shut(bench, What.DONE)
+    }
+
+    /** The master has written a name under the spell. The book stays where it lies, signed: to be kept, hidden or given away. */
+    private fun name(master: ServerPlayer, said: String) {
+        val bench = unnamed.remove(master.uuid)?.takeIf { stands(it, master) } ?: return
+        val book = lectern(bench)?.book?.takeIf { Repertoire.signed(it) == null && Repertoire.codeIn(it) == bench.draft.code } ?: return
+        val name = StringUtil.filterText(said).trim().take(WrittenBookContent.TITLE_MAX_LENGTH)
+        if (name.isNotEmpty()) sign(master, bench, book, name, master.gameProfile.name)
+    }
+
+    private fun sign(master: ServerPlayer, bench: Bench, book: ItemStack, name: String, author: String) {
+        val pages = book.get(DataComponents.WRITABLE_BOOK_CONTENT)?.pages().orEmpty().map { page -> page.map<Component>(Component::literal) }
+        val whole = book.transmuteCopy(Items.WRITTEN_BOOK)
+        whole.remove(DataComponents.WRITABLE_BOOK_CONTENT)
+        whole.set(DataComponents.WRITTEN_BOOK_CONTENT, WrittenBookContent(Filterable.passThrough(name), author, 0, pages, true))
+        put(bench, whole)
+        Repertoire.read(master, whole, Vec3.atCenterOf(bench.at).add(0.0, 0.8, 0.0))
+        sound(bench, ModSounds.PAGE_RUSTLE, 1f, 0.6f)
     }
 
     private fun put(bench: Bench, book: ItemStack) = lectern(bench)?.let { it.setBook(book); it.setChanged() }
@@ -153,6 +173,7 @@ object Benches {
 
     /** Said by a client: nothing in it is taken on trust, neither that the detail is theirs nor that it fits. */
     fun hand(master: ServerPlayer, payload: WorkshopHandPayload) {
+        if (payload.what == WorkshopHandPayload.What.SIGN) return name(master, payload.detail)
         val bench = open[master.uuid]?.takeIf { stands(it, master) } ?: return
         val link = payload.link.coerceIn(0, 1)
         when (payload.what) {
@@ -175,6 +196,7 @@ object Benches {
                 sound(bench, ModSounds.PIECE_CLICK, 0.8f, 0.8f)
                 if (fresh) sound(bench, SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.3f)
             }
+            WorkshopHandPayload.What.SIGN -> {}
         }
     }
 

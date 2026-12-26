@@ -181,6 +181,8 @@
   "mysteries_above.creature_structure_chance": "Creatures: from chests",
   "gamerule.mysteries_above.creature_structure_chance": "Chance from 0 to 1 that an opened chest brings a creature",
   "key.category.mysteries_above.abilities": "Mysteries Above",
+  "workshop.mysteries_above.name": "Name of the spell",
+  "workshop.mysteries_above.sign": "Sign",
   "key.mysteries_above.cast": "Use ability",
   "key.mysteries_above.threads": "Threads (hold)",
   "key.mysteries_above.next": "Next ability",

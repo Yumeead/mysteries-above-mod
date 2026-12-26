@@ -8,6 +8,7 @@ import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.client.render.WorldEffects
 import me.vangoo.mysteries.client.render.arts.Workshop
+import me.vangoo.mysteries.client.screen.NameSpellScreen
 import me.vangoo.mysteries.pathways.whitetower.arts.Repertoire
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -109,7 +110,47 @@ class TowerWorkshopClientGameTest : FabricClientGameTest {
             for (n in 1..8) { context.waitTicks(3); shot("shut-$n") }
             context.waitTicks(15)
             check(!context.computeOnClient<Boolean, Throwable> { Workshop.isOpen }) { "Верстак не згорнувся" }
+            context.waitForScreen(NameSpellScreen::class.java)
+            context.input.pressKey(GLFW.GLFW_KEY_ESCAPE)
+            context.waitTicks(2)
             context.runOnClient<Throwable> { it.gui.hud.toggle() }
+        }
+    }
+}
+
+/** A spell is given its name over the lectern, and is one's own at once; the book lies there signed. */
+@Suppress("UnstableApiUsage")
+class TowerNameClientGameTest : FabricClientGameTest {
+
+    override fun runTest(context: ClientGameTestContext) {
+        if (skipped()) return
+        context.worldBuilder().create().use { world ->
+            world.connection.waitForChunksRender()
+            val server = world.server
+            for (line in listOf(
+                "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "time set noon", "gamemode creative @a", "fill ~-12 ~-1 ~-8 ~12 ~-1 ~20 minecraft:spruce_planks",
+                "setblock ~ ~ ~2 minecraft:lectern[facing=north,has_book=true]{Book:{id:\"minecraft:writable_book\",count:1,components:{\"mysteries_above:spell\":\"seal.fire-later-ball.wind\"}}}",
+                "execute as @a at @s align xyz run tp @s ~0.5 ~ ~0.6 0 22", "mysteries become WhiteTower 5 @a",
+            )) server.runCommand(line)
+            context.waitTicks(20)
+            fun cast() = server.runOnServer<Throwable> { srv -> srv.playerList.players.first().let { AbilityServices.cooldowns.forget(it.uuid); AbilityRequests.cast(it, AbilityIdentity.of("whitetower_spellcasting")) } }
+            fun known() = server.computeOnServer<String?, Throwable> { srv -> Repertoire.art(srv.playerList.players.first(), "seal.fire-later-ball.wind")?.name }
+            cast()
+            context.waitTicks(50)
+            cast()
+            for (n in 1..7) { context.waitTicks(4); context.takeScreenshot("tower-name-in-$n") }
+            context.waitForScreen(NameSpellScreen::class.java)
+            context.waitTicks(20)
+            context.takeScreenshot("tower-name-blank")
+            context.input.pressKey(GLFW.GLFW_KEY_ENTER)
+            context.waitTicks(3)
+            check(known() == null) { "Порожня назва підписала книгу" }
+            context.input.typeChars("Подих дракона під ногами")
+            context.waitTicks(3)
+            context.takeScreenshot("tower-name-typed")
+            context.input.pressKey(GLFW.GLFW_KEY_ENTER)
+            for (n in 1..7) { context.waitTicks(4); context.takeScreenshot("tower-name-out-$n") }
+            check(known() == "Подих дракона під ногами") { "Закляття не вивчено: ${known()}" }
         }
     }
 }

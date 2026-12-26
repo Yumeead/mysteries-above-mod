@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component
  * White Tower, Seq. 5 (Mysticism Magister): **Mystic Arts** (`docs/pathways/whitetower-mystic-arts.md`).
  *
  * A Magister does not have spells, they put them together. This power opens the workshop over a lectern with a book on it, and
- * closes it with the spell pressed into the page. Signed, the book gives the spell its name, and it becomes a power of its own
+ * closes it with the spell pressed into the page. The name written under it there signs the book, and the spell becomes a power of its own
  * ([Art]): that is what is cast in a fight. Putting together costs nothing; what is put together does.
  */
 class Spellcasting : ActiveAbility(AbilityIdentity.of("whitetower_spellcasting")) {
@@ -23,7 +23,7 @@ class Spellcasting : ActiveAbility(AbilityIdentity.of("whitetower_spellcasting")
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Відкриває над кафедрою майстерню, де ви складаєте власні заклинання з деталей.\n" +
-            "▪ Потрібна книга з пером на кафедрі. Підпишіть її, і заклинання стане вашим\n" +
+            "▪ Потрібна книга з пером на кафедрі. Дайте заклинанню назву, і воно стане вашим\n" +
             "▪ Деталі дають Опановані сили й Аналіз істот і речей\n" +
             "▪ Дві сутності в одній оправі іноді сплавляються\n" +
             "▪ Барвник на кафедрі змінює колір заклинання, вогонь спалює книгу й пам'ять про нього",

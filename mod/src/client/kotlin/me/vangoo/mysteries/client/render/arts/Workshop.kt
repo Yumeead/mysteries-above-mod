@@ -17,6 +17,7 @@ import me.vangoo.mysteries.client.render.Plaster
 import me.vangoo.mysteries.client.render.argbOf
 import me.vangoo.mysteries.client.render.smooth
 import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.client.screen.NameSpellScreen
 import me.vangoo.mysteries.net.payload.WorkshopHandPayload
 import me.vangoo.mysteries.net.payload.WorkshopPayload
 import me.vangoo.mysteries.net.payload.WorkshopPayload.What
@@ -133,7 +134,21 @@ object Workshop {
 
     fun install() = ClientTickEvents.START_CLIENT_TICK.register(::hands)
 
-    fun clear() = shops.clear()
+    fun clear() { shops.clear(); unnamed = null to 0 }
+
+    private val OVER = setOf(What.DONE, What.SIGN, What.SHUT)
+
+    /** The spell that has gone into the page without a name, and how soon the pen is held out: its sign has to come down first. */
+    private var unnamed: Pair<String?, Int> = null to 0
+    private const val SIGNS = 20
+
+    private fun pen(mc: Minecraft) {
+        val (code, soon) = unnamed
+        if (code == null || mc.gui.screen() != null) return
+        if (soon > 0) { unnamed = code to soon - 1; return }
+        unnamed = null to 0
+        mc.gui.setScreen(NameSpellScreen(code))
+    }
 
     // ── What the server says ────────────────────────────────────────────────
 
@@ -141,7 +156,7 @@ object Workshop {
         val level = Minecraft.getInstance().level ?: return
         if (payload.what == What.OPEN) shops.remove(payload.at)
         val s = shops[payload.at] ?: run {
-            if (payload.what == What.SHUT || payload.what == What.DONE) return
+            if (payload.what in OVER) return
             val front = level.getBlockState(payload.at).let { if (it.hasProperty(LecternBlock.FACING)) it.getValue(LecternBlock.FACING) else return }
             Shop(payload.at, atan2(front.stepX.toFloat(), front.stepZ.toFloat()), payload.master).also {
                 shops[payload.at] = it
@@ -174,8 +189,9 @@ object Workshop {
             if (s.piece(taken)?.facet != null) { s.shake = 0; sparks(s, middle(s, 0), 30, 0xFFE9B0) }
             s.held = ""
         }
-        if (payload.what == What.DONE || payload.what == What.SHUT) {
-            s.made = if (payload.what == What.DONE) s.draft.spell else null
+        if (payload.what in OVER) {
+            s.made = if (payload.what == What.SHUT) null else s.draft.spell
+            if (own && payload.what == What.SIGN) unnamed = s.made?.code to SIGNS
             s.shut = 0
             s.held = ""
         }
@@ -209,6 +225,7 @@ object Workshop {
 
     /** Before the game reads the mouse: over the workshop both buttons are its own. */
     private fun hands(mc: Minecraft) {
+        pen(mc)
         val s = mine ?: return
         if (s.age < READY || mc.gui.screen() != null || !facing(s)) return
         while (mc.options.keyUse.consumeClick()) take(s)

@@ -15,8 +15,8 @@ data class WorkshopPayload(
     val at: BlockPos, val master: Int, val what: What, val stand: String, val details: List<String>, val held: String, val link: Int, val room: Int, val tint: Int,
 ) : CustomPacketPayload {
 
-    /** The last two: the pressed essences have made something, or blown up. */
-    enum class What { OPEN, HOLD, SAT, OFF, REFUSED, DYED, DONE, SHUT, FUSED, BURST }
+    /** [SIGN]: done, and the master is asked for its name. The last two: the pressed essences have made something, or blown up. */
+    enum class What { OPEN, HOLD, SAT, OFF, REFUSED, DYED, DONE, SIGN, SHUT, FUSED, BURST }
 
     override fun type(): CustomPacketPayload.Type<WorkshopPayload> = TYPE
 
@@ -32,9 +32,9 @@ data class WorkshopPayload(
     }
 }
 
-/** Client → server: the hand over the workshop. [detail] is a `Detail.id` or a `Facet.id`, [link] the half of the stand it is about. */
+/** Client → server: the hand over the workshop. [detail] is a `Detail.id` or a `Facet.id`, or, for [What.SIGN], the name the spell is given; [link] the half of the stand it is about. */
 data class WorkshopHandPayload(val what: What, val detail: String, val link: Int) : CustomPacketPayload {
-    enum class What { HOLD, SET, OFF }
+    enum class What { HOLD, SET, OFF, SIGN }
 
     override fun type(): CustomPacketPayload.Type<WorkshopHandPayload> = TYPE
 

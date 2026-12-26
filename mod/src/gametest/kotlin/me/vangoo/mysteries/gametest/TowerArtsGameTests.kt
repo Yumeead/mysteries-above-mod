@@ -49,6 +49,7 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Mob
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.component.WritableBookContent
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.WrittenBookContent
 import net.minecraft.world.level.block.Blocks
@@ -276,6 +277,7 @@ class TowerArtsGameTests {
         }
         fun open() { AbilityServices.cooldowns.forget(master.uuid); master.look(Vec3.atCenterOf(at)); AbilityRequests.cast(master, AbilityIdentity.of("whitetower_spellcasting")) }
         fun set(detail: Detail, link: Int = 0) = Benches.hand(master, WorkshopHandPayload(WorkshopHandPayload.What.SET, detail.id, link))
+        fun sign(name: String) = Benches.hand(master, WorkshopHandPayload(WorkshopHandPayload.What.SIGN, name, 0))
         val beyonder = AbilityServices.beyonders.of(master.uuid)!!
 
         clock.at(5) {
@@ -301,9 +303,24 @@ class TowerArtsGameTests {
         clock.at(45) { h.assertTrue(!Benches.isOpen(master.uuid), "майстерня чекає того, хто пішов"); master.setPos(h.at(4, 1)); open(); h.assertTrue(Benches.draft(master.uuid) == "ray", "чернетки немає") }
         clock.at(50) {
             set(Essence.WIND)
+            lectern().book.set(DataComponents.WRITABLE_BOOK_CONTENT, WritableBookContent(listOf(Filterable.passThrough("нотатка"))))
+            // The name is written over the lectern: not before the workshop is shut, not a blank one, and only once.
+            sign("Зарано")
             open()
-            val signed = signed(lectern().book, master.gameProfile.name, "Мітла")
-            master.setItemInHand(InteractionHand.MAIN_HAND, signed)
+            sign("   ")
+            h.assertTrue(Repertoire.art(master, "ray.wind") == null, "порожня назва підписала книгу")
+            sign("Мітла")
+            h.assertTrue(Repertoire.art(master, "ray.wind") == null, "майстерня чекає після відмови")
+            open(); open()
+            sign("  Мітла ")
+            sign("Друга")
+            val book = lectern().book
+            h.assertTrue(Repertoire.art(master, "ray.wind")?.name == "Мітла", "назва не дала закляття: ${Repertoire.arts(master)}")
+            h.assertTrue(Repertoire.isBy(master, book) && Repertoire.signed(book)?.title()?.raw() == "Мітла", "книга на кафедрі не підписана")
+            h.assertTrue(Repertoire.signed(book)!!.pages().single().raw().string == "нотатка", "написане в книзі зникло")
+            Repertoire.forget(master, "ray.wind")
+            // One that is signed in the hand, as any other book, is learnt all the same.
+            master.setItemInHand(InteractionHand.MAIN_HAND, book.copy())
         }
         clock.at(70) {
             h.assertTrue(Repertoire.art(master, "ray.wind")?.name == "Мітла", "підпис не дав імені: ${Repertoire.arts(master)}")

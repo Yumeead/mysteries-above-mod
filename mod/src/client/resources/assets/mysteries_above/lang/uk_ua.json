@@ -181,6 +181,8 @@
   "mysteries_above.creature_structure_chance": "Істоти: зі скринь",
   "gamerule.mysteries_above.creature_structure_chance": "Шанс від 0 до 1, що відчинена скриня приведе істоту",
   "key.category.mysteries_above.abilities": "Mysteries Above",
+  "workshop.mysteries_above.name": "Назва заклинання",
+  "workshop.mysteries_above.sign": "Підписати",
   "key.mysteries_above.cast": "Застосувати здібність",
   "key.mysteries_above.threads": "Нитки (утримувати)",
   "key.mysteries_above.next": "Наступна здібність",
