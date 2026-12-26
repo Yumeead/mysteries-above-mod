@@ -1,5 +1,9 @@
 package me.vangoo.mysteries.client.render
 
+import me.vangoo.domain.spells.Honing
+import me.vangoo.domain.spells.Sign
+import me.vangoo.mysteries.client.beyonder.ClientArts
+import me.vangoo.mysteries.net.payload.ArtPayload
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState
 import me.vangoo.mysteries.pathways.common.Notebook
@@ -95,6 +99,7 @@ object BookAbilityIcons {
         } ?: textures[identity]
 
     fun drawTexture(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, size: Int, alpha: Float = 1f): Boolean {
+        if (Notebook.isArt(identity)) return spell(graphics, identity, x, y, size, alpha)
         val texture = texture(identity)
         if (texture == null) {
             if (!isCopy(identity)) return false
@@ -122,7 +127,39 @@ object BookAbilityIcons {
     fun isPage(identity: String): Boolean = identity.startsWith(Notebook.PAGE_PREFIX)
 
     /** Somebody else's power in one's own hands: a page, or what a Polymath of the White Tower holds ready for imitation. */
-    fun isCopy(identity: String): Boolean = isPage(identity) || Notebook.isImitation(identity)
+    fun isCopy(identity: String): Boolean = isPage(identity) || Notebook.isHandmade(identity)
+
+    /** A composed spell shows its sign, a pixel to a pixel, on dark enamel in a brass rim; the rim is polished by use. */
+    private fun spell(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, size: Int, alpha: Float): Boolean {
+        val art = ClientArts.of(identity) ?: return false
+        val pose = graphics.pose()
+        pose.pushMatrix()
+        pose.translate(x.toFloat(), y.toFloat())
+        pose.scale(size / SIZE.toFloat(), size / SIZE.toFloat())
+        val colour = art.known.tint.takeIf { it != ArtPayload.NO_TINT }
+        val (first, second) = art.spell.first.carries.colour to (art.spell.second ?: art.spell.first).carries.colour
+        // The enamel takes a breath of the light that will come out of it.
+        graphics.fill(0, 0, SIZE, SIZE, UiTheme.argb(blend(0x14181C, colour ?: first, 0.14f), alpha))
+        val off = (SIZE - Sign.SIZE) / 2
+        for (py in 0 until Sign.SIZE) for (px in 0 until Sign.SIZE) {
+            val rgb = when (art.sign[px, py]) { 0 -> continue; Sign.FRAME -> 0xC9B48A; Sign.FIRST -> blend(colour ?: first, 0xFFFFFF, 0.2f); else -> blend(colour ?: second, 0xFFFFFF, 0.2f) }
+            graphics.fill(px + off + 1, py + off + 1, px + off + 2, py + off + 2, UiTheme.argb(0, 0.5f * alpha))
+            graphics.fill(px + off, py + off, px + off + 1, py + off + 1, UiTheme.argb(rgb, alpha))
+        }
+        val honed = Honing.level(art.known.hits)
+        graphics.outline(0, 0, SIZE, SIZE, UiTheme.argb(RIMS[honed], alpha))
+        // Every step of it leaves a bright corner; the fourth is the one it was born with.
+        for (k in 0 until honed) {
+            val (cx, cy) = (if (k % 2 == 0) 0 else SIZE - 4) to (if (k < 2) 0 else SIZE - 4)
+            graphics.fill(cx, if (k < 2) 0 else SIZE - 1, cx + 4, if (k < 2) 1 else SIZE, UiTheme.argb(0xFFF3CE, alpha))
+            graphics.fill(if (k % 2 == 0) 0 else SIZE - 1, cy, if (k % 2 == 0) 1 else SIZE, cy + 4, UiTheme.argb(0xFFF3CE, alpha))
+        }
+        pose.popMatrix()
+        return true
+    }
+
+    /** From dull brass to brass that has been held a hundred times. */
+    private val RIMS = intArrayOf(0x6E5B3C, 0x98793F, 0xC29747, 0xF0C160)
 
     private fun edge(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, size: Int, alpha: Float) =
         if (isPage(identity)) leaf(graphics, x, y, size, alpha) else seams(graphics, Notebook.source(identity), x, y, size, alpha)

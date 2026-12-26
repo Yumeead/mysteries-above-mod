@@ -32,6 +32,7 @@ import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
+import me.vangoo.mysteries.pathways.common.Notebook
 import net.minecraft.network.chat.FormattedText
 import net.minecraft.resources.Identifier
 import net.minecraft.util.FormattedCharSequence
@@ -45,12 +46,16 @@ fun groupTitle(group: AbilityGroup): Component =
 /**
  * The power's Sequence, or an explicit label for a borrowed power.
  */
-fun originLine(origin: AbilityRosterPayload.Origin?, pathwayRgb: Int): Component =
-    if (origin == null) {
+fun originLine(entry: AbilityRosterPayload.Entry, pathwayRgb: Int): Component {
+    val origin = entry.origin
+    return if (Notebook.isArt(entry.identity)) {
+        Component.translatable("book.$MOD_ID.own_spell").withColor(UiTheme.MUTED)
+    } else if (origin == null) {
         Component.translatable("book.$MOD_ID.off_pathway").withColor(UiTheme.MUTED)
     } else {
         Component.translatable("book.$MOD_ID.sequence", origin.level).withColor(pathwayRgb)
     }
+}
 
 /**
  * The Beyonder's grimoire (key B): the one place where the player reads who they are and sets up
@@ -319,8 +324,8 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
         if (shown.none { it.identity == chosen }) chosen = shown.firstOrNull()?.identity
         val width = lw - 8 - (ICON + 9) - 34
         rows = shown.withIndex().flatMap { (i, entry) ->
-            val heading = if (i == 0 || shown[i - 1].origin?.level != entry.origin?.level) {
-                listOf(Row(null, null, fit(originLine(entry.origin, pathwayRgb), lw - 12)))
+            val heading = if (i == 0 || shown[i - 1].origin?.level != entry.origin?.level || Notebook.isArt(shown[i - 1].identity) != Notebook.isArt(entry.identity)) {
+                listOf(Row(null, null, fit(originLine(entry, pathwayRgb), lw - 12)))
             } else {
                 emptyList()
             }
@@ -338,7 +343,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
         }
         val textW = rw - 16
         detailName = fit(entry.name.copy().withColor(accent), rw - DETAIL_ICON - 24)
-        detailOrigin = fit(originLine(entry.origin, accent), rw - DETAIL_ICON - 24)
+        detailOrigin = fit(originLine(entry, accent), rw - DETAIL_ICON - 24)
         detailType = fit(tr("type.${entry.type.name.lowercase()}").withColor(UiTheme.MUTED), rw - DETAIL_ICON - 28)
         detailKey = fit(
             if (entry.type == AbilityType.PERMANENT_PASSIVE) tr("always_on").withColor(UiTheme.MUTED)

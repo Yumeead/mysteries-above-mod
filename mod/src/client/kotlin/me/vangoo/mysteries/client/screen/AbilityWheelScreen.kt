@@ -146,6 +146,8 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
 
     /** The Scribe's pages, oldest first: a ring of their own, out of the way of the powers. */
     private var notebook: List<Page> = notebookOf()
+    /** The spells a Magister has composed: a ring to themselves. */
+    private var arts: List<Page> = artsOf()
     private var leaf = 0
     private var cards: List<Card> = emptyList()
     private var hovered = -1
@@ -175,7 +177,7 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
     private var pinned = false
     private var released = false
 
-    private enum class Tab { ABILITIES, NOTEBOOK, THREADS }
+    private enum class Tab { ABILITIES, ARTS, NOTEBOOK, THREADS }
 
     /** The wheel's verbs for a puppet, in the column's order: errands first, the thread itself last. */
     private enum class Verb(val action: MarionetteOrderPayload.Action) {
@@ -285,7 +287,8 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
             pages = pagesOf()
             page = page.coerceAtMost(pages.size - 1)
             notebook = notebookOf()
-            leaf = leaf.coerceIn(0, (notebook.size - 1).coerceAtLeast(0))
+            arts = artsOf()
+            leaf = leaf.coerceIn(0, ((leaves() ?: notebook).size - 1).coerceAtLeast(0))
             if (!has(tab)) switchTab()
             hovered = kept?.let { id -> onPage().indexOfFirst { it.identity == id } } ?: -1
             hoveredMode = -1
@@ -403,6 +406,7 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
     private fun has(tab: Tab): Boolean = when (tab) {
         Tab.ABILITIES -> true
         Tab.NOTEBOOK -> notebook.isNotEmpty()
+        Tab.ARTS -> arts.isNotEmpty()
         Tab.THREADS -> ClientMarionettes.hasThreads
     }
 
@@ -411,6 +415,7 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
 
     private fun switchTab() {
         tab = nextTab()
+        leaf = leaf.coerceIn(0, ((leaves()?.size ?: 1) - 1).coerceAtLeast(0))
         hovered = -1
         hoveredMode = -1
         switchHover = false
@@ -473,7 +478,8 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
 
     /** Next or previous page; the group of the page becomes the active one, its hotkeys with it. */
     private fun flip(step: Int): Boolean {
-        if (tab == Tab.NOTEBOOK && notebook.size > 1) leaf = Math.floorMod(leaf + step, notebook.size)
+        val leaves = leaves()
+        if (leaves != null && leaves.size > 1) leaf = Math.floorMod(leaf + step, leaves.size)
         else if (tab != Tab.ABILITIES || pages.size <= 1) return false
         else {
         page = Math.floorMod(page + step, pages.size)
@@ -588,8 +594,14 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
         return built.ifEmpty { listOf(Page(0, emptyList(), null)) }
     }
 
-    private fun notebookOf(): List<Page> {
-        val chunks = ClientAbilityState.entries.filter { BookAbilityIcons.isCopy(it.identity) }.chunked(WheelLayout.PAGE_SIZE)
+    /** The rings of what is not one's own, on whichever of those tabs this is. */
+    private fun leaves(): List<Page>? = when (tab) { Tab.NOTEBOOK -> notebook; Tab.ARTS -> arts; else -> null }
+
+    private fun notebookOf(): List<Page> = ringsOf { BookAbilityIcons.isCopy(it) && !Notebook.isArt(it) }
+    private fun artsOf(): List<Page> = ringsOf(Notebook::isArt)
+
+    private fun ringsOf(which: (String) -> Boolean): List<Page> {
+        val chunks = ClientAbilityState.entries.filter { which(it.identity) }.chunked(WheelLayout.PAGE_SIZE)
         return chunks.mapIndexed { n, chunk -> Page(0, chunk, if (chunks.size > 1) Component.literal("${n + 1}/${chunks.size}") else null) }
     }
 
@@ -601,7 +613,7 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
         return pages.indexOfFirst { it.group == active }.coerceAtLeast(0)
     }
 
-    private fun shownPage(): Page = if (tab == Tab.NOTEBOOK) notebook.getOrNull(leaf) ?: pages[page] else pages[page]
+    private fun shownPage(): Page = leaves()?.getOrNull(leaf) ?: pages[page]
 
     private fun onPage(): List<AbilityRosterPayload.Entry> = shownPage().entries
 
@@ -630,7 +642,7 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
         caption = buildList {
             addAll(font.split(entry.name, width))
             mode?.let { add(it.name.copy().withColor(accent).visualOrderText) }
-            add(originLine(entry.origin, accent).visualOrderText)
+            add(originLine(entry, accent).visualOrderText)
             if (Notebook.isImitation(entry.identity)) Notebook.source(entry.identity).let { power ->
                 addAll(font.split(ShelfPage.state(power, ClientLibrary.powers[power] ?: Degree.UNDERSTOOD), width))
             }
@@ -991,7 +1003,9 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
         ClientOptions.wheelSkin.body(graphics, left, top, alpha * if (switchHover) 1f else SWITCH_IDLE)
         val next = nextTab()
         val own = entries.filterNot { BookAbilityIcons.isCopy(it.identity) }
-        if (next != Tab.ABILITIES) graphics.item(if (next == Tab.THREADS) THREAD_ICON else if (entries.any { Notebook.isImitation(it.identity) }) LIBRARY_ICON else NOTEBOOK_ICON, left + (CARD - 16) / 2, top + (CARD - 16) / 2)
+        val spell = if (next == Tab.ARTS) arts.flatMap { it.entries }.let { all -> all.firstOrNull { it.identity == ClientAbilityState.selected } ?: all.firstOrNull() } else null
+        if (spell != null) BookAbilityIcons.drawTexture(graphics, spell.identity, left + ICON_INSET, top + ICON_INSET, ICON, alpha)
+        else if (next != Tab.ABILITIES) graphics.item(if (next == Tab.THREADS) THREAD_ICON else if (entries.any { Notebook.isImitation(it.identity) }) LIBRARY_ICON else NOTEBOOK_ICON, left + (CARD - 16) / 2, top + (CARD - 16) / 2)
         else (own.firstOrNull { it.identity == ClientAbilityState.selected } ?: own.firstOrNull())?.let { entry ->
             if (!BookAbilityIcons.drawTexture(graphics, entry.identity, left + ICON_INSET, top + ICON_INSET, ICON, alpha)) {
                 graphics.item(entry.icon, left + (CARD - 16) / 2, top + (CARD - 16) / 2)

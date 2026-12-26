@@ -203,6 +203,7 @@
   "book.mysteries_above.conflict": "Ця клавіша також: %s",
   "book.mysteries_above.own_pathway": "ваш шлях: %s",
   "book.mysteries_above.off_pathway": "Поза шляхом",
+  "book.mysteries_above.own_spell": "Власні заклинання",
   "book.mysteries_above.sequence": "Послідовність %s",
   "book.mysteries_above.search": "Пошук",
   "book.mysteries_above.page.status": "Огляд",

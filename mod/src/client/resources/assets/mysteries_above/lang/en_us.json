@@ -203,6 +203,7 @@
   "book.mysteries_above.conflict": "This key also: %s",
   "book.mysteries_above.own_pathway": "your pathway: %s",
   "book.mysteries_above.off_pathway": "Off the pathway",
+  "book.mysteries_above.own_spell": "Own spells",
   "book.mysteries_above.sequence": "Seq. %s",
   "book.mysteries_above.search": "Search",
   "book.mysteries_above.page.status": "Overview",
