@@ -1,6 +1,6 @@
 ---
 name: whitetower-rework-plan
-description: "White Tower rework (Seq. 9-5, plus the shared ritual system): plan approved 24.12.2026 (all of §11), phase 0 (spikes) committed, phase 1 (Reading, Library, treatises) committed, phase 2 (rites for five pathways, charms) committed 24.12.2026 and played by the user, phase 3 (Seq. 8-7: Deduction, Observation, Reconstruction) committed 25.12.2026 and played, phase 4 (Seq. 6: Analysis, Imitation) built 25.12.2026, not played; the user cares most about Seq. 5, where one builds a spell of one's own"
+description: "White Tower rework (Seq. 9-5, plus the shared ritual system): plan approved 24.12.2026 (all of §11), phase 0 (spikes) committed, phase 1 (Reading, Library, treatises) committed, phase 2 (rites for five pathways, charms) committed 24.12.2026 and played by the user, phase 3 (Seq. 8-7: Deduction, Observation, Reconstruction) committed 25.12.2026 and played, phase 4 (Seq. 6: Analysis, Imitation) built 25.12.2026, not played, phase 5 (Seq. 5: Mystic Arts, Mirror Curse) built 26.12.2026, not committed, not played; the user cares most about Seq. 5, where one builds a spell of one's own"
 metadata:
   type: project
 ---
@@ -22,6 +22,15 @@ Their measure: whatever a power lays on a body must be seen on that body, by eve
 
 On 26.12.2026 the user rejected the icon over heads (used power, puzzle, imitation) and a prototype of gear mechanisms, and approved the power as a
 current of light in the vessels of the body («вийшло прикольно»). A power is shown on the body, never as a sign hanging in the air. Not played yet.
+
+Phase 5 was built 26.12.2026 on the same branch at the user's word, all of 5а–5г, before they had played the workshop slice, and committed at their request (not pushed). The user
+played it the same day and rejected three looks: casts («черезчур статично», wants smooth flow), forms as ivory mechanisms («не інтуїтивно»), essences
+in cups («глечик»). All three were redone that day (ribbons that flow, a moving arm, forms shown as what they do, essences as the bare matter); the redone
+look is not played yet. Creature kits
+and Vulkan are left to phase 6.
+
+The same evening they asked how to get the composed spell at all: that the book must be taken and signed was nowhere to be seen. Now the name is
+written over the lectern as the workshop shuts (not played yet). A power's ending must lead to its reward by itself.
 
 **Why:** the pathway is still the first port; knowledge, the heart of it in the novel, does not exist as a mechanic. The user on 24.12.2026: what
 interests them most is «дуже класна реалізація здібності на 5 послідовності, там де ти збираєш власну здібність».

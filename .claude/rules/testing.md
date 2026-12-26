@@ -81,4 +81,6 @@ paths:
 - `creature_game_tests_a_ranged_caster_keeps_its_distance` нестабільний: падав раз із трьох без причини.
 - `creature_game_tests_a_beast_dreads_abeyonder_two_sequences_above` теж: 22.12.2026 раз упав у повному наборі (мурлоку забракло 0,2 бл.),
   потім тричі поспіль пройшов.
+- ⚠ Зелений прогін без кадрів це не перевірка: `-Ponly` зі словом, якого немає, теж «успішний». Рахувати файли в `screenshots`. Так само мовчить другий
+  `value` в одному записі `fabric.mod.json`: він затирає перший, і тест зникає (так пропав `towersheet`).
 - ⚠ `-Piris` не поєднувати з `--configuration-cache`: тести проходять, а збірка падає на записі кешу.
