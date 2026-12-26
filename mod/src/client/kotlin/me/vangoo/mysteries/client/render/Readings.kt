@@ -36,6 +36,7 @@ import net.minecraft.world.level.block.ChestBlock
 import net.minecraft.world.level.block.state.properties.ChestType
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
+import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.atan2
@@ -50,9 +51,9 @@ import kotlin.math.sqrt
  * |---|---|
  * | a reading | the thing comes up to the reader and parts into its pieces ([Dismantle]); what it is comes out of its middle, each fact to its place: what it is made of in a row beneath, its enchantments as tablets beside. A body stays whole: its fears stand to the left of it, what it drops to the right, its powers over its head |
  * | knowledge too high | eyes of brass open on the pieces, one after another, and look at whoever reads |
- * | a power learnt | its sign comes from whoever used it to the reader, taking on colour |
+ * | a power learnt | a spark of its light comes from the breast of whoever used it to the reader |
  * | a fact held by the gaze | brass rises over it from below, and what it is gives way to what will be done with it. Full, it leaves the row for where it belongs: the reader, the body, the block; a curse breaks |
- * | a power one was ready for | its sign comes from whoever used it and pales on the way |
+ * | a power one was ready for | the same spark, gone grey on the way |
  * | chests remembered | their edges in brass and the thing that lies in them, through walls |
  *
  * All of it is matt and lit by the place it hangs in, only never quite dark: it is thought, not light.
@@ -146,7 +147,7 @@ object Readings {
         when (payload) {
             is Reading -> { shut(); open = open(payload) }
             is TowerPayload.Shut -> shut()
-            is TowerPayload.Learned -> learnt += Sign(payload.power, payload.from, payload.spent)
+            is TowerPayload.Learned -> learnt(payload.power, payload.from, payload.spent)
             is TowerPayload.Found -> found(payload)
             is TowerPayload.Chosen -> open?.let { chosen(it, payload) }
             else -> Unit
@@ -577,25 +578,40 @@ object Readings {
 
     // ── A power learnt ──────────────────────────────────────────────────────
 
+    /** The light of it comes home, its tail behind it; one that is [Sign.spent] goes grey on the way. */
     private fun sign(context: LevelRenderContext, sign: Sign, partial: Float) {
-        val mc = Minecraft.getInstance()
-        val player = mc.player ?: return
+        val player = Minecraft.getInstance().player ?: return
+        val camera = context.levelState().cameraRenderState.pos
         val age = sign.age + partial
-        val go = span(age, 20f, SIGN - 2f).let { it * it * (1.4f - 0.4f * it) }
-        val eye = player.getEyePosition(partial)
-        val home = eye.add(player.getViewVector(partial).scale(0.7)).add(0.0, -0.42, 0.0)
-        val rise = 0.25 * smooth(age / 10f) + 0.5 * sin(go * 3.14159)
-        val at = sign.from.lerp(home, go.toDouble()).add(0.0, rise, 0.0)
-        // Large enough to be known from where it was used, small when it comes to hand.
-        val size = (0.5f + 0.02f * sign.from.distanceTo(eye).toFloat()) * Dismantle.back(age / 8f) * (1 - 0.9f * go)
-        facing(context, at, true) { poses, light ->
-            poses.scale(size, size, size)
-            poses.mulPose(Axis.YP.rotationDegrees(360f * smooth(age / 18f)))
-            HOLLOW.submit(poses, context.submitNodeCollector(), RenderTypes.entityCutout(Plaster.PLAIN), light, tint = DARK)
-            RIM.submit(poses, context.submitNodeCollector(), RenderTypes.entityCutout(Plaster.BRASS), light)
-            Dismantle.whole(poses, context.submitNodeCollector(), Dismantle.sign(sign.power), light, if (sign.spent) 0.85f * smooth((age - 14) / 14f) else 0.8f * (1 - smooth((age - 8) / 12f)))
+        val home = player.getEyePosition(partial).add(player.getViewVector(partial).scale(0.7)).add(0.0, -0.5, 0.0)
+        val side = home.subtract(sign.from).cross(Vec3(0.0, 1.0, 0.0)).let { if (it.lengthSqr() < 1e-6) Vec3(1.0, 0.0, 0.0) else it.normalize() }
+        fun at(t: Float): Vec3 {
+            val go = span(t, 6f, SIGN - 4f).let { it * it * (1.6f - 0.6f * it) }
+            // Not straight, but as something alive that has caught the scent.
+            val sway = sin(go * 3.14159)
+            return sign.from.lerp(home, go.toDouble()).add(side.scale(0.35 * sway * sin(t * 0.22))).add(0.0, 0.3 * sway, 0.0)
         }
+        val here = smooth(age / 6f) * (1 - smooth((age - SIGN + 5) / 5f))
+        val colour = blend(Outlet.colour(sign.power), 0xB8B4AC, if (sign.spent) smooth((age - 12) / 14f) else 0f)
+        val head = at(age)
+        val eye = camera.subtract(head).normalize().toVector3f()
+        // As large to the eye from afar as from near.
+        val large = (0.7f + 0.09f * head.distanceTo(camera).toFloat()).coerceAtMost(2.6f) * here
+        val paint = Paint()
+        fun spot(at: Vec3) = at.subtract(head).scale(16.0).toVector3f()
+        paint.thread((0..14).map { i -> val t = i / 14f; Bead(spot(at(age - i * 0.8f)), eye, 1.5f * large * (1 - t), blend(Paint.WHITE, colour, t * 1.6f), (1 - t) * here, colour) }, 2.4f * large)
+        val right = Vector3f(0f, 1f, 0f).cross(eye).let { if (it.lengthSquared() < 1e-6f) it.set(1f, 0f, 0f) else it.normalize() }
+        val middle = Spot(Vector3f(), right, Vector3f(right).cross(eye), eye)
+        paint.disc(middle, 0.9f * large, Paint.WHITE, blend(colour, Paint.WHITE, 0.4f))
+        paint.shine(middle, 5f * large, colour, 0.8f * here)
+        val poses = context.poseStack()
+        poses.pushPose()
+        poses.translate(head.x - camera.x, head.y - camera.y, head.z - camera.z)
+        paint.submit(poses, context.submitNodeCollector())
+        poses.popPose()
     }
+
+    internal fun learnt(power: String, from: Vec3, spent: Boolean = false) { learnt += Sign(power, from, spent) }
 
     // ── Where there is more of it ───────────────────────────────────────────
 

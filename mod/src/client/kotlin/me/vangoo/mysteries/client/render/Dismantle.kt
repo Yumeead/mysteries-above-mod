@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.math.Axis
 import me.vangoo.mysteries.modId
-import me.vangoo.mysteries.net.payload.TowerPayload.Puzzle
 import net.minecraft.client.Minecraft
 import net.minecraft.client.model.Model
 import net.minecraft.client.model.geom.builders.UVPair
@@ -39,7 +38,7 @@ import kotlin.math.sin
  * go out one after another from the ends inwards, hang in an even row and sit back in the opposite order. Where two pieces
  * met, the cut is plaster.
  *
- * A flat item and the sign of a power are cut along their own pixels, where the shape changes: hilt, guard, blade. Anything
+ * A flat item is cut along its own pixels, where the shape changes: hilt, guard, blade. Anything
  * with a body, a block or a chest, is cut into slabs, whatever draws it.
  */
 internal object Dismantle {
@@ -47,24 +46,7 @@ internal object Dismantle {
     class Piece(val skins: Map<Identifier, Mesh>, val middle: Vector3f)
 
     /** [pieces] in order along [axis]; the whole is a block across, its middle at nought. [lean] degrees turn the row upright. */
-    class Parted(val pieces: List<Piece>, val axis: Vector3f, val lean: Float, private val joints: List<Joint> = emptyList()) {
-        private val made = HashMap<Int, Mesh>()
-
-        /** Brass where the pieces meet, [wide] 0 → 1: a hair in a master's work, a whole pixel in a beginner's. */
-        fun seams(wide: Float): Mesh = made.getOrPut((wide.coerceIn(0f, 1f) * 4 + 0.5f).toInt()) {
-            val half = (0.08f + 0.055f * (wide.coerceIn(0f, 1f) * 4 + 0.5f).toInt()) / SIDE
-            val z = 0.07f + half * 0.8f
-            Mesh().apply {
-                for (it in joints) {
-                    if (it.upright) box(it.x - half, it.y - half, -z, it.x + half, it.y + 1f / SIDE + half, z, 16f)
-                    else box(it.x - half, it.y - half, -z, it.x + 1f / SIDE + half, it.y + half, z, 16f)
-                }
-            }
-        }
-    }
-
-    /** One pixel's edge between two pieces, from its lower left end. */
-    class Joint(val x: Float, val y: Float, val upright: Boolean)
+    class Parted(val pieces: List<Piece>, val axis: Vector3f, val lean: Float)
 
     private val items = HashMap<Any, Parted?>()
     private val blocks = HashMap<BlockState, Parted?>()
@@ -149,44 +131,13 @@ internal object Dismantle {
         }
     }
 
-    /** Every piece where [place] puts it: the poses stand at the whole's middle, and are to be brought to where the piece's own middle goes. */
-    fun pieces(poses: PoseStack, collector: OrderedSubmitNodeCollector, thing: Parted, light: Int, white: (Int) -> Float, place: (Int, Vector3f) -> Unit) {
-        for ((i, piece) in thing.pieces.withIndex()) {
-            poses.pushPose()
-            place(i, piece.middle)
-            poses.translate(-piece.middle.x, -piece.middle.y, -piece.middle.z)
-            for ((skin, mesh) in piece.skins) mesh.submit(poses, collector, RenderTypes.entityCutout(skin), light, white = white(i))
-            poses.popPose()
-        }
-    }
-
     // ── Cutting along pixels ────────────────────────────────────────────────
 
+    /** A sign is one thing: a power is not to be taken apart by its picture. */
     private fun open(sign: PowerSign, power: String): Parted {
         val argb = IntArray(SIDE * SIDE)
         for (cell in sign.cells) argb[cell.y * SIDE + cell.x] = ARGB.opaque(cell.rgb)
-        val count = Puzzle.pieces(power).coerceAtMost(sign.cells.size)
-        val piece = IntArray(SIDE * SIDE) { -1 }
-        /** Halved across its longer side again and again, along a toothed line: solid pieces that could only go together one way. */
-        fun split(cells: List<PowerSign.Cell>, into: Int): List<List<PowerSign.Cell>> {
-            if (into == 1) return listOf(cells)
-            val across = cells.maxOf { it.x } - cells.minOf { it.x } >= cells.maxOf { it.y } - cells.minOf { it.y }
-            val sorted = cells.sortedBy { if (across) it.x * 32 + it.y / 2 % 2 * 48 + it.y else it.y * 32 + it.x / 2 % 2 * 48 + it.x }
-            val cut = (cells.size * (into / 2) / into).coerceIn(into / 2, cells.size - (into - into / 2))
-            return split(sorted.take(cut), into / 2) + split(sorted.drop(cut), into - into / 2)
-        }
-        split(sign.cells, count).sortedBy { part -> part.sumOf { it.x }.toFloat() / part.size }
-            .forEachIndexed { n, part -> for (cell in part) piece[cell.y * SIDE + cell.x] = n }
-        val px = 1f / SIDE
-        val joints = piece.indices.filter { piece[it] >= 0 }.flatMap { i ->
-            val (x, y) = i % SIDE to i / SIDE
-            fun met(x: Int, y: Int) = x < SIDE && y < SIDE && piece[y * SIDE + x].let { it >= 0 && it != piece[i] }
-            listOfNotNull(
-                Joint((x + 1) * px - 0.5f, 0.5f - (y + 1) * px, true).takeIf { met(x + 1, y) },
-                Joint(x * px - 0.5f, 0.5f - (y + 1) * px, false).takeIf { met(x, y + 1) },
-            )
-        }
-        return Parted(carve(argb, piece, count, "sign/$power", 0.14f), Vector3f(1f, 0f, 0f), 0f, joints)
+        return Parted(carve(argb, IntArray(SIDE * SIDE) { if (argb[it] == 0) -1 else 0 }, 1, "sign/$power", 0.14f), Vector3f(1f, 0f, 0f), 0f)
     }
 
     private fun flat(argb: IntArray, name: String): Parted {

@@ -20,9 +20,9 @@ import me.vangoo.mysteries.net.payload.SanityThreatPayload
 import me.vangoo.mysteries.net.payload.TowerChoicePayload
 import me.vangoo.mysteries.net.payload.TowerPayload
 import me.vangoo.mysteries.net.payload.TowerPayload.Fact
-import me.vangoo.mysteries.net.payload.TowerPayload.Heap
-import me.vangoo.mysteries.net.payload.TowerPayload.Puzzle
-import me.vangoo.mysteries.net.payload.TowerPayload.Puzzled
+import me.vangoo.mysteries.net.payload.TowerPayload.Used
+import me.vangoo.mysteries.net.payload.TowerPayload.Trace
+import me.vangoo.mysteries.net.payload.TowerPayload.Traced
 import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.pathways.whitetower.Library
 import me.vangoo.mysteries.pathways.whitetower.Library.Degree
@@ -43,17 +43,17 @@ import java.util.UUID
 /**
  * White Tower, Seq. 6 (Polymath): **Analysis** (plan, §7.6).
  *
- * A power used before a Polymath's eyes hangs over whoever used it as a heap of pieces of its sign. Cast while it hangs, it
- * comes before the eyes, whole for a moment and then all jumbled, and a gaze that rests on a piece turns it into its place.
+ * A power used before a Polymath's eyes is seen running through the body of whoever used it. Cast while it runs, it goes
+ * pale, and burns again as far as the gaze follows it from the heart to where it leaves the body, from knot to knot.
  *
  * | ticks | |
  * |---|---|
- * | [Heap.TICKS] | the heap hangs over its owner |
- * | 0 → [Puzzle.OPEN] | the sign comes, whole, and falls to pieces |
- * | → [RUSH] | they are looked into place, one by one, whatever goes on around |
+ * | [Used.TICKS] | the current is seen in its owner |
+ * | 0 → [Trace.OPEN] | it is seen whole, and goes pale |
+ * | → [RUSH] | it is followed, whatever goes on around |
  *
- * All of them in their places: the power is understood, and whoever used it is seen through for [UNDONE] ticks. Not all: what
- * is set waits for the next time. How many are in place from the first is what the Library already knows of the pathway.
+ * To the end: the power is understood, and the current torn, and whoever used it is seen through for [UNDONE] ticks. Not to the
+ * end: what is passed waits for the next time. How much is passed from the first is what the Library already knows of the pathway.
  *
  * Off a Characteristic, a potion or a Beyonder's body that lies still, the same is done at leisure, one power at a time.
  */
@@ -66,22 +66,22 @@ class Analysis : ActiveAbility(IDENTITY) {
     override fun cooldownSeconds(sequence: Sequence): Int = 4
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Вивчає чужу силу. Складіть поглядом шматки її знака, і зможете застосовувати її Імітацією.\n" +
-            "▪ Застосовуйте, доки знак висить над тим, хто щойно скористався силою: це ${Heap.TICKS / TICKS_PER_SECOND} с, до ${RANGE.toInt()} бл.\n" +
-            "▪ На складання ${RUSH / TICKS_PER_SECOND} с. Не встигли: складене дочекається наступного разу\n" +
-            "▪ Знайомий шлях дається легше: частина шматків уже на місці\n" +
-            "▪ Складений знак ослаблює самого супротивника на ${UNDONE / TICKS_PER_SECOND} с: його сили б'ють вас на чверть м'якше, Опір падає на Послідовність, а Дедукція має готовий доказ\n" +
-            "▪ Знак майже цілий, із латунними швами: цю силу ви вже знаєте. Складіть два шматки, щоб ослабити супротивника знову\n" +
+        "Вивчає чужу силу. Проведіть поглядом її течію в тілі від серця до кінця, і зможете застосовувати її Імітацією.\n" +
+            "▪ Застосовуйте, доки течія світиться в тілі того, хто щойно скористався силою: це ${Used.TICKS / TICKS_PER_SECOND} с, до ${RANGE.toInt()} бл.\n" +
+            "▪ На це є ${RUSH / TICKS_PER_SECOND} с. Не встигли: пройдене дочекається наступного разу\n" +
+            "▪ Знайомий шлях дається легше: частину течії вже пройдено\n" +
+            "▪ Проведена до кінця течія рветься й ослаблює супротивника на ${UNDONE / TICKS_PER_SECOND} с: його сили б'ють вас на чверть м'якше, Опір падає на Послідовність, а Дедукція має готовий доказ\n" +
+            "▪ Течія яскрава й майже вся пройдена: цю силу ви вже знаєте. Розірвіть її, щоб ослабити супротивника знову\n" +
             "▪ Характеристику, зілля чи нерухоме тіло Потойбічного розбирайте без поспіху\n" +
             "▪ Сила, набагато вища за вас, дивиться у відповідь. Відверніться, якщо не готові заплатити глуздом",
     )
 
-    /** The pieces over a body, for one Polymath: [level] is its owner's Sequence. */
+    /** The current in a body, for one Polymath: [level] is its owner's Sequence. */
     private class Pile(val body: LivingEntity, val power: String, val level: Int, val until: Long)
 
     /** What is being taken apart now. [body]: whose power it is, if it has just been used. */
     private class Work(val power: String, val body: LivingEntity?, val fresh: Boolean, val gap: Int, var set: Int, val ticks: Int, val source: Library.Source?) {
-        val all = (1 shl Puzzle.pieces(power)) - 1
+        val all = (1 shl Trace.knots(power)) - 1
         val placed = ArrayDeque<Int>()
         var averted = false
         var last = -100
@@ -95,7 +95,7 @@ class Analysis : ActiveAbility(IDENTITY) {
             .maxByOrNull { it.body.eyePosition.subtract(eye).normalize().dot(context.look) }
         if (pile == null && works[caster.uuid] != null) {
             context.scheduling.stop(caster.uuid, IDENTITY)
-            return AbilityOutcome.failed("Ви відпустили шматки")
+            return AbilityOutcome.failed("Ви відпустили течію")
         }
         val (work, from) = if (pile != null) {
             piles[caster.uuid]?.remove(pile)
@@ -109,15 +109,15 @@ class Analysis : ActiveAbility(IDENTITY) {
         fun threaten(reader: ServerPlayer) = SanityThreatPayload.over(reader, if (danger) PRICE * work.gap else 0, work.set.countOneBits().toFloat() / work.all.countOneBits())
         threaten(caster)
         context.session {
-            var end = Puzzled.End.KEPT
+            var end = Traced.End.KEPT
             try {
                 owner?.let { Eyes.light(it, EyeGlow.TOWER) }
-                for (tick in 1..Puzzle.OPEN + work.ticks + LATE) {
+                for (tick in 1..Trace.OPEN + work.ticks + LATE) {
                     waitTicks(1)
                     val reader = owner ?: return@session
-                    if (work.averted) { end = Puzzled.End.SHUT; return@session }
-                    // The client says which piece the gaze has turned; it cannot turn them all at once, and what comes early waits.
-                    if (tick >= Puzzle.OPEN && tick - work.last >= Puzzle.HOLD / 2) work.placed.removeFirstOrNull()?.let { piece ->
+                    if (work.averted) { end = Traced.End.SHUT; return@session }
+                    // The client says which knot the gaze has passed; it cannot pass them all at once, and what comes early waits.
+                    if (tick >= Trace.OPEN && tick - work.last >= Trace.HOLD / 2) work.placed.removeFirstOrNull()?.let { piece ->
                         if (work.set and (1 shl piece) != 0) return@let
                         work.last = tick
                         work.set = work.set or (1 shl piece)
@@ -126,7 +126,7 @@ class Analysis : ActiveAbility(IDENTITY) {
                         if (!pending.isComplete) pending.complete()
                     }
                     if (work.set != work.all) continue
-                    end = Puzzled.End.SOLVED
+                    end = Traced.End.SOLVED
                     solve(reader, work)
                     return@session
                 }
@@ -134,17 +134,17 @@ class Analysis : ActiveAbility(IDENTITY) {
                 val replaced = !isActive && works[ownerId] !== work
                 owner?.let {
                     // What looked back is not to be come back to piece by piece.
-                    if (end == Puzzled.End.KEPT && (Library.of(it)[work.power] ?: Degree.SEEN) < Degree.UNDERSTOOD) Library.keep(it, work.power, if (danger && work.set != work.all) 0 else work.set)
+                    if (end == Traced.End.KEPT && (Library.of(it)[work.power] ?: Degree.SEEN) < Degree.UNDERSTOOD) Library.keep(it, work.power, if (danger && work.set != work.all) 0 else work.set)
                     if (!replaced) {
                         works.remove(ownerId)
                         Eyes.dim(it)
                         if (danger) SanityThreatPayload.lift(it)
-                        ModChannels.TOWER.sendTo(listOf(it), Puzzled(end))
+                        ModChannels.TOWER.sendTo(listOf(it), Traced(end))
                     }
                 }
             }
         }
-        ModChannels.TOWER.sendTo(listOf(caster), Puzzle(if (work.fresh) work.body!!.id else NOBODY, work.power, from, work.set, work.ticks, danger, foreign(caster, work.power), knows(caster, work.power)))
+        ModChannels.TOWER.sendTo(listOf(caster), Trace(work.body?.id ?: NOBODY, work.power, from, work.set, work.ticks, danger, foreign(caster, work.power), knows(caster, work.power)))
         return AbilityOutcome.Awaiting()
     }
 
@@ -223,8 +223,8 @@ class Analysis : ActiveAbility(IDENTITY) {
             if (beyonder.abilities.any { it.identity.id == power }) return false
             val all = piles.getOrPut(reader.uuid) { mutableListOf() }
             all.removeAll { it.until < now || it.body === body }
-            all += Pile(body, power, level, now + Heap.TICKS + LATE)
-            ModChannels.TOWER.sendTo(listOf(reader), Heap(body.id, power, begun(reader, power), foreign(reader, power), knows(reader, power)))
+            all += Pile(body, power, level, now + Used.TICKS + LATE)
+            ModChannels.TOWER.sendTo(listOf(reader), Used(body.id, power, foreign(reader, power), knows(reader, power)))
             privateSound(reader, body.eyePosition, ModSounds.PLASTER_CRACK, 0.35f, 1.5f)
             return true
         }
@@ -232,14 +232,14 @@ class Analysis : ActiveAbility(IDENTITY) {
         /** What has just been used before [reader]'s eyes, the last first. */
         fun justSeen(reader: ServerPlayer): List<String> = latest[reader.uuid].orEmpty().filterValues { it >= AbilityServices.scheduling.tick }.keys.reversed()
 
-        /** The client: the gaze has turned [piece] into its place, or has left what looked back. */
+        /** The client: the gaze has passed the knot [piece], or has left what looked back. */
         fun place(reader: ServerPlayer, piece: Int) {
             val work = works[reader.uuid] ?: return
             if (piece == TowerChoicePayload.AVERTED) work.averted = work.gap >= ABOVE
-            else if (piece in 0 until Puzzle.pieces(work.power) && work.placed.size < 8) work.placed += piece
+            else if (piece in 0 until Trace.knots(work.power) && work.placed.size < 8) work.placed += piece
         }
 
-        /** The pieces set by now, as bits; `null`: nothing is being taken apart. */
+        /** The knots passed by now, as bits; `null`: nothing is being followed. */
         fun setBy(reader: ServerPlayer): Int? = works[reader.uuid]?.set
 
         fun sawThrough(reader: UUID, body: UUID): Boolean = (seen[reader]?.get(body) ?: return false) > AbilityServices.scheduling.tick
@@ -253,19 +253,17 @@ class Analysis : ActiveAbility(IDENTITY) {
             return Library.of(reader).count { (other, degree) -> degree >= Degree.UNDERSTOOD && other != power && Imitation.pathwayOf(other) === pathway }
         }
 
-        /** Which pieces are in place before [reader] begins, as bits. */
+        /** Which knots are passed before [reader] begins, as bits. */
         private fun begun(reader: ServerPlayer, power: String): Int {
-            val count = Puzzle.pieces(power)
+            val count = Trace.knots(power)
             // What is known already is only to be recognised.
             val given = when (Library.of(reader)[power] ?: Degree.SEEN) {
                 Degree.MASTERED -> count - 1
                 Degree.UNDERSTOOD -> count - 2
                 Degree.SEEN -> when (kin(reader, power)) { 0 -> 0; in 1..2 -> 1; else -> 2 }
             }
-            var set = Library.pieces(reader, power)
-            // Every other piece, so that what is left is not all in one corner.
-            for (i in (0 until count step 2) + (1 until count step 2)) if (set.countOneBits() < given) set = set or (1 shl i)
-            return set
+            // From the heart on, without a gap, however it was kept.
+            return (1 shl maxOf(given, Library.pieces(reader, power).countOneBits()).coerceAtMost(count - 1)) - 1
         }
 
         private fun knows(reader: ServerPlayer, power: String) = (Library.of(reader)[power] ?: Degree.SEEN) >= Degree.UNDERSTOOD

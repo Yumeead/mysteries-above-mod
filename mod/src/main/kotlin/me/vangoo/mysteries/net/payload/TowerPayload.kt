@@ -129,55 +129,55 @@ sealed interface TowerPayload : CustomPacketPayload {
     // ── Analysis ────────────────────────────────────────────────────────────
 
     /**
-     * The sign of [power], just used, falls to pieces over [body]; those in [set] stay in their places. [foreign]: nothing of its
-     * pathway is understood yet. [known]: the power itself is, and to put it together again is to strike at whoever used it.
+     * [power] has just been used, and its current is seen running through [body]. [foreign]: nothing of its pathway is
+     * understood yet. [known]: the power itself is, and to follow it once more is to strike at whoever used it.
      */
-    data class Heap(val body: Int, val power: String, val set: Int, val foreign: Boolean, val known: Boolean) : TowerPayload {
+    data class Used(val body: Int, val power: String, val foreign: Boolean, val known: Boolean) : TowerPayload {
         companion object {
             const val TICKS = 60
         }
     }
 
     /**
-     * The pieces of [power]'s sign come from [from], or from over [body], before the eyes of whoever takes it apart, and
-     * there are [ticks] to look each into its place; those in [set] are there already. [danger]: they look back. [known]: put
-     * together, it goes back to [body] and breaks on it.
+     * The current of [power] in [body], or in the shade of one that rises from [from], is to be followed with the eyes from the
+     * heart to where it leaves, and there are [ticks] for it; the knots in [set] are passed already. [danger]: it looks back.
+     * [known]: followed to the end, it is torn.
      */
-    data class Puzzle(val body: Int, val power: String, val from: Vec3, val set: Int, val ticks: Int, val danger: Boolean, val foreign: Boolean, val known: Boolean) : TowerPayload {
+    data class Trace(val body: Int, val power: String, val from: Vec3, val set: Int, val ticks: Int, val danger: Boolean, val foreign: Boolean, val known: Boolean) : TowerPayload {
         companion object {
-            /** It comes whole, so that it is seen what it is, and only then falls to pieces. */
+            /** It is seen whole first, so that one knows what it is, and only then goes pale. */
             const val OPEN = 20
-            /** How long the gaze stays on a piece till it turns into its place. */
+            /** How long the gaze is on its way from one knot to the next. */
             const val HOLD = 8
 
-            /** Into how many pieces a power comes apart: the harder it is learnt, the more. */
-            fun pieces(power: String): Int = when (Notebook.levelOf(AbilityIdentity.of(power))) { in 8..9 -> 4; 7 -> 5; else -> 6 }
+            /** How many knots there are on the way: the harder a power is learnt, the more. */
+            fun knots(power: String): Int = when (Notebook.levelOf(AbilityIdentity.of(power))) { in 8..9 -> 4; 7 -> 5; else -> 6 }
         }
     }
 
-    /** The taking-apart is over. */
-    data class Puzzled(val end: End) : TowerPayload {
+    /** The following is over. */
+    data class Traced(val end: End) : TowerPayload {
         enum class End {
             SOLVED,
-            /** Not all of it; what is set waits for the next time. */
+            /** Not all of it; what is passed waits for the next time. */
             KEPT,
             /** The eyes were averted in time. */
             SHUT,
         }
     }
 
-    /** To everybody: [body] has been seen through by its own [power], and is the weaker for it for [ticks]. */
+    /** To everybody: the current of [power] is torn in [body], which is the weaker for it for [ticks]. */
     data class Undone(val body: Int, val power: String, val ticks: Int) : TowerPayload
 
     // ── Imitation ───────────────────────────────────────────────────────────
 
     /**
-     * To everybody: [caster] puts [power] together between their palms in [ticks]. [seams], 0 to 1, is how wide the brass
-     * between its pieces shows; [crooked]: the last piece will not sit as it should. [source] is whom it was taken from.
+     * To everybody: [caster] winds the current of [power] between their palms in [ticks]. [rough], 0 to 1, is how unsteadily
+     * it runs in unpractised arms; [crooked]: at the last it tangles.
      */
-    data class Making(val caster: Int, val power: String, val ticks: Int, val seams: Float, val crooked: Boolean, val source: Optional<Library.Source>) : TowerPayload {
+    data class Making(val caster: Int, val power: String, val ticks: Int, val rough: Float, val crooked: Boolean) : TowerPayload {
         companion object {
-            /** What share of the time the last piece is in at: what is left of it there is to see how it sits, and to let go. */
+            /** What share of the time it is all wound at: what is left there is to see whether it tangles, and to let go. */
             const val WHOLE = 0.72f
         }
     }
@@ -274,26 +274,22 @@ sealed interface TowerPayload : CustomPacketPayload {
         private val MISSING: StreamCodec<RegistryFriendlyByteBuf, Missing> =
             StreamCodec.composite(ByteBufCodecs.VAR_INT, Missing::menu, TAKEN.apply(ByteBufCodecs.list(MAX_FOUND)), Missing::things, ::Missing)
 
-        private val HEAP: StreamCodec<RegistryFriendlyByteBuf, Heap> =
-            StreamCodec.composite(ByteBufCodecs.VAR_INT, Heap::body, ByteBufCodecs.STRING_UTF8, Heap::power, ByteBufCodecs.VAR_INT, Heap::set, ByteBufCodecs.BOOL, Heap::foreign, ByteBufCodecs.BOOL, Heap::known, ::Heap)
+        private val USED: StreamCodec<RegistryFriendlyByteBuf, Used> =
+            StreamCodec.composite(ByteBufCodecs.VAR_INT, Used::body, ByteBufCodecs.STRING_UTF8, Used::power, ByteBufCodecs.BOOL, Used::foreign, ByteBufCodecs.BOOL, Used::known, ::Used)
 
-        private val PUZZLE: StreamCodec<RegistryFriendlyByteBuf, Puzzle> = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, Puzzle::body, ByteBufCodecs.STRING_UTF8, Puzzle::power, Vec3.STREAM_CODEC, Puzzle::from, ByteBufCodecs.VAR_INT, Puzzle::set,
-            ByteBufCodecs.VAR_INT, Puzzle::ticks, ByteBufCodecs.BOOL, Puzzle::danger, ByteBufCodecs.BOOL, Puzzle::foreign, ByteBufCodecs.BOOL, Puzzle::known, ::Puzzle,
+        private val TRACE: StreamCodec<RegistryFriendlyByteBuf, Trace> = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, Trace::body, ByteBufCodecs.STRING_UTF8, Trace::power, Vec3.STREAM_CODEC, Trace::from, ByteBufCodecs.VAR_INT, Trace::set,
+            ByteBufCodecs.VAR_INT, Trace::ticks, ByteBufCodecs.BOOL, Trace::danger, ByteBufCodecs.BOOL, Trace::foreign, ByteBufCodecs.BOOL, Trace::known, ::Trace,
         )
 
-        private val PUZZLED: StreamCodec<RegistryFriendlyByteBuf, Puzzled> = of(Puzzled.End.entries).map(::Puzzled, Puzzled::end).cast()
+        private val TRACED: StreamCodec<RegistryFriendlyByteBuf, Traced> = of(Traced.End.entries).map(::Traced, Traced::end).cast()
 
         private val UNDONE: StreamCodec<RegistryFriendlyByteBuf, Undone> =
             StreamCodec.composite(ByteBufCodecs.VAR_INT, Undone::body, ByteBufCodecs.STRING_UTF8, Undone::power, ByteBufCodecs.VAR_INT, Undone::ticks, ::Undone)
 
-        private val SOURCE: StreamCodec<RegistryFriendlyByteBuf, Library.Source> = StreamCodec.composite(
-            ByteBufCodecs.registry(Registries.ENTITY_TYPE), Library.Source::type, ByteBufCodecs.optional(ResolvableProfile.STREAM_CODEC), Library.Source::face, Library::Source,
-        )
-
         private val MAKING: StreamCodec<RegistryFriendlyByteBuf, Making> = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, Making::caster, ByteBufCodecs.STRING_UTF8, Making::power, ByteBufCodecs.VAR_INT, Making::ticks,
-            ByteBufCodecs.FLOAT, Making::seams, ByteBufCodecs.BOOL, Making::crooked, ByteBufCodecs.optional(SOURCE), Making::source, ::Making,
+            ByteBufCodecs.FLOAT, Making::rough, ByteBufCodecs.BOOL, Making::crooked, ::Making,
         )
 
         private val MADE: StreamCodec<RegistryFriendlyByteBuf, Made> = StreamCodec.composite(
@@ -314,9 +310,9 @@ sealed interface TowerPayload : CustomPacketPayload {
                     is Clue -> { buffer.writeByte(7); CLUE.encode(buffer, payload) }
                     is Noticed -> { buffer.writeByte(8); NOTICED.encode(buffer, payload) }
                     is Missing -> { buffer.writeByte(9); MISSING.encode(buffer, payload) }
-                    is Heap -> { buffer.writeByte(10); HEAP.encode(buffer, payload) }
-                    is Puzzle -> { buffer.writeByte(11); PUZZLE.encode(buffer, payload) }
-                    is Puzzled -> { buffer.writeByte(12); PUZZLED.encode(buffer, payload) }
+                    is Used -> { buffer.writeByte(10); USED.encode(buffer, payload) }
+                    is Trace -> { buffer.writeByte(11); TRACE.encode(buffer, payload) }
+                    is Traced -> { buffer.writeByte(12); TRACED.encode(buffer, payload) }
                     is Undone -> { buffer.writeByte(13); UNDONE.encode(buffer, payload) }
                     is Making -> { buffer.writeByte(14); MAKING.encode(buffer, payload) }
                     is Made -> { buffer.writeByte(15); MADE.encode(buffer, payload) }
@@ -334,9 +330,9 @@ sealed interface TowerPayload : CustomPacketPayload {
                     7 -> CLUE.decode(buffer)
                     8 -> NOTICED.decode(buffer)
                     9 -> MISSING.decode(buffer)
-                    10 -> HEAP.decode(buffer)
-                    11 -> PUZZLE.decode(buffer)
-                    12 -> PUZZLED.decode(buffer)
+                    10 -> USED.decode(buffer)
+                    11 -> TRACE.decode(buffer)
+                    12 -> TRACED.decode(buffer)
                     13 -> UNDONE.decode(buffer)
                     14 -> MAKING.decode(buffer)
                     15 -> MADE.decode(buffer)
@@ -349,7 +345,7 @@ sealed interface TowerPayload : CustomPacketPayload {
 
 /**
  * The gaze has held one fact of the open reading long enough: the reader wants to make use of it. With [piece] it is a piece of
- * the sign being taken apart ([TowerPayload.Puzzle]) that has turned into its place, or, [AVERTED], the eyes that have left it.
+ * the current being followed ([TowerPayload.Trace]) that the gaze has passed, or, [AVERTED], the eyes that have left it.
  */
 data class TowerChoicePayload(val index: Int, val piece: Boolean = false) : CustomPacketPayload {
 

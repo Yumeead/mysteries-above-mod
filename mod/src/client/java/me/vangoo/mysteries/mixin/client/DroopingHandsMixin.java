@@ -1,6 +1,7 @@
 package me.vangoo.mysteries.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import me.vangoo.mysteries.client.render.Currents;
 import me.vangoo.mysteries.client.render.Deductions;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
@@ -14,8 +15,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemInHandRenderer.class)
 abstract class DroopingHandsMixin {
 
-    @Inject(method = "submitHandsWithItems", at = @At("HEAD"), require = 1)
+    @Inject(method = "submitHandsWithItems", at = @At("HEAD"), cancellable = true, require = 1)
     private void mysteries_above$sink(float partial, PoseStack poses, SubmitNodeCollector collector, LocalPlayer player, int light, CallbackInfo ci) {
+        // Both of them are at work on a power, and hold nothing else.
+        if (Currents.hands(partial, poses, collector, player, light)) {
+            ci.cancel();
+            return;
+        }
         poses.pushPose();
         Deductions.droop(poses);
     }

@@ -124,7 +124,6 @@ object Deductions {
     /** The end of vanilla's extraction: the look rides on the state, and so whatever is drawn from it agrees. */
     @JvmStatic
     fun extract(entity: LivingEntity, state: LivingEntityRenderState, partial: Float) {
-        Imitations.extract(entity, state, partial)
         state.setData(BENT, broken[entity.id]?.let { Bent(it.part, it.at(partial), it.age + partial) })
     }
 

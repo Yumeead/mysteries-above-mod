@@ -5,6 +5,7 @@ import net.minecraft.client.model.npc.VillagerModel
 import net.minecraft.client.model.EntityModel
 import net.minecraft.client.renderer.entity.LivingEntityRenderer
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
+import me.vangoo.mysteries.client.render.Currents
 import me.vangoo.mysteries.client.render.MindBody
 import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState
@@ -98,10 +99,10 @@ object MysteriesAboveClient : ClientModInitializer {
                 is TowerPayload.Clue -> me.vangoo.mysteries.client.render.Deductions.accept(payload)
                 is TowerPayload.Noticed -> me.vangoo.mysteries.client.render.Observations.accept(payload)
                 is TowerPayload.Missing -> me.vangoo.mysteries.client.render.Observations.accept(payload)
-                is TowerPayload.Heap -> me.vangoo.mysteries.client.render.Puzzles.accept(payload)
-                is TowerPayload.Puzzle -> me.vangoo.mysteries.client.render.Puzzles.accept(payload)
-                is TowerPayload.Puzzled -> me.vangoo.mysteries.client.render.Puzzles.accept(payload)
-                is TowerPayload.Undone -> me.vangoo.mysteries.client.render.Puzzles.accept(payload)
+                is TowerPayload.Used -> me.vangoo.mysteries.client.render.Tracing.accept(payload)
+                is TowerPayload.Trace -> me.vangoo.mysteries.client.render.Tracing.accept(payload)
+                is TowerPayload.Traced -> me.vangoo.mysteries.client.render.Tracing.accept(payload)
+                is TowerPayload.Undone -> me.vangoo.mysteries.client.render.Tracing.accept(payload)
                 is TowerPayload.Making -> me.vangoo.mysteries.client.render.Imitations.accept(payload)
                 is TowerPayload.Made -> me.vangoo.mysteries.client.render.Imitations.accept(payload)
                 else -> me.vangoo.mysteries.client.render.Readings.accept(payload)
@@ -172,6 +173,9 @@ object MysteriesAboveClient : ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.SPIRIT_DWELLER, ::SpiritBodies)
         // The suns of the Sun's Night Vision: one more layer on the vanilla player renderer, wide and slim alike.
         LivingEntityRenderLayerRegistrationCallback.EVENT.register { type, renderer, helper, _ ->
+            // The current of a power runs in anything that lives.
+            @Suppress("UNCHECKED_CAST")
+            helper.register(Currents.Layer(renderer as LivingEntityRenderer<*, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>))
             // What a Visionary reads off a body: on everything built like a person, and on villagers.
             @Suppress("UNCHECKED_CAST")
             if (renderer.model is HumanoidModel<*> || renderer.model is VillagerModel) {

@@ -13,7 +13,7 @@ import me.vangoo.mysteries.beyonder.Ascension
 import me.vangoo.mysteries.creature.Creatures
 import me.vangoo.mysteries.item.ModComponents
 import me.vangoo.mysteries.modId
-import me.vangoo.mysteries.net.payload.TowerPayload.Puzzle
+import me.vangoo.mysteries.net.payload.TowerPayload.Trace
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.pathways.whitetower.Library
@@ -163,7 +163,7 @@ class TowerPolymathGameTests {
                         done(helper, seer)
                     }
                 }
-            } else if (t % 5 == 0L) Analysis.place(seer, placed++ % Puzzle.pieces(power!!))
+            } else if (t % 5 == 0L) Analysis.place(seer, placed++ % Trace.knots(power!!))
         }
     }
 
@@ -175,7 +175,7 @@ class TowerPolymathGameTests {
         helper.runAfterDelay(2) { turn(seer, singer.eyePosition); turn(singer, seer.eyePosition); helper.assertTrue(performed(singer, SINGING), "не співає") }
         helper.runAfterDelay(4) {
             helper.assertTrue(performed(seer, ANALYSIS), "купки немає")
-            for (i in 0 until Puzzle.pieces(SINGING)) Analysis.place(seer, i)
+            for (i in 0 until Trace.knots(SINGING)) Analysis.place(seer, i)
         }
         helper.runAfterDelay(8) { helper.assertTrue(Analysis.setBy(seer) == 0, "шматки стали, доки знак ще летів: ${Analysis.setBy(seer)}") }
         helper.runAfterDelay(28) {
@@ -209,7 +209,7 @@ class TowerPolymathGameTests {
             helper.assertTrue(Analysis.setBy(seer) == null, "очі відведено, а розбір триває")
             helper.assertTrue(loss() == before, "відвернутися коштувало глузду")
         }
-        round(60) { for (i in 0 until Puzzle.pieces(SINGING)) Analysis.place(seer, i) }
+        round(60) { for (i in 0 until Trace.knots(SINGING)) Analysis.place(seer, i) }
         helper.runAfterDelay(120) {
             helper.assertTrue(Library.of(seer)[SINGING] == Degree.UNDERSTOOD, "ступінь: ${Library.of(seer)[SINGING]}")
             helper.assertTrue(loss() > before, "знання про вищого нічого не коштувало")

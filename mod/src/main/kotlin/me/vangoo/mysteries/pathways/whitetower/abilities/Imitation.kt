@@ -45,7 +45,6 @@ import net.minecraft.sounds.SoundSource
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
-import java.util.Optional
 import java.util.UUID
 import kotlin.random.Random
 
@@ -76,10 +75,10 @@ class Imitation : ActiveAbility(IDENTITY) {
     override fun description(sequence: Sequence): Component = Component.literal(
         "Застосовує чужу силу, яку ви розібрали Аналізом. Ця здібність повторює ту, що хтось щойно застосував у вас на очах.\n" +
             "▪ Ще ${Library.READY} розібраних сил завжди напоготові в другому колі колеса: оберіть їх у Бібліотеці\n" +
-            "▪ Складання триває від 1 до 2,5 с, удар вибиває силу з рук\n" +
-            "▪ Копія слабша за справжню щонайменше вдвічі: що ширші латунні шви, то слабша\n" +
-            "▪ Останній шматок став криво: сила вийде не так. Застосуйте її ще раз, щоб встигнути розтиснути долоні\n" +
-            "▪ Кожна спроба додає частину до латунної рамки довкола знака, а помилка дві. Рамка замкнулась: силу опановано, вона сильніша й майже не схиблює\n" +
+            "▪ Сила збирається між долонь від 1 до 2,5 с, удар вибиває силу з рук\n" +
+            "▪ Копія слабша за справжню щонайменше вдвічі: що більше тремтить світло в руках, то слабша\n" +
+            "▪ Світло сплуталось і заіскрило: сила вийде не так. Застосуйте її ще раз, щоб встигнути розтиснути долоні\n" +
+            "▪ Кожна спроба додає частину до латунної рамки довкола іконки, а помилка дві. Рамка замкнулась: силу опановано, вона сильніша й майже не схиблює\n" +
             "▪ З книгою з пером у руці опанована сила стає трактатом. Його прочитає інший гравець Білої Вежі",
     )
 
@@ -201,7 +200,7 @@ class Imitation : ActiveAbility(IDENTITY) {
                 }
                 if (work.over) blow.cancel()
             }
-            toAll(caster, Making(caster.id, power, length, 1 - Library.practice(caster, power).toFloat() * 0.85f, mutation != null, Optional.ofNullable(Library.sourceOf(caster, power))))
+            toAll(caster, Making(caster.id, power, length, 1 - Library.practice(caster, power).toFloat() * 0.85f, mutation != null))
             return AbilityOutcome.Awaiting()
         }
 

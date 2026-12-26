@@ -9,7 +9,7 @@ import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.beyonder.Ascension
 import me.vangoo.mysteries.client.beyonder.ClientLibrary
-import me.vangoo.mysteries.client.render.Puzzles
+import me.vangoo.mysteries.client.render.Tracing
 import me.vangoo.mysteries.client.render.WheelLayout
 import me.vangoo.mysteries.client.screen.AbilityBookScreen
 import me.vangoo.mysteries.pathways.ModPathways
@@ -73,7 +73,7 @@ class TowerMasteryClientGameTest : FabricClientGameTest {
                 println("TOWER MASTERY $power ${AbilityRequests.cast(who, AbilityIdentity.of(power))}")
             }
 
-            // Known, and used again: it hangs nearly whole, is pushed together, and breaks on its owner.
+            // Known, and used again: it burns nearly whole, is followed to the end, and tears.
             server.runCommand("mysteries imitation $LIGHT 0 @a")
             context.waitTicks(4)
             series("understood", 12, 30)
@@ -82,10 +82,10 @@ class TowerMasteryClientGameTest : FabricClientGameTest {
             cast(false, LIGHT)
             series("known", 3, 8, 14, 26)
             cast(true, "whitetower_analysis")
-            check(context.computeOnClient<Int, Throwable> { Puzzles.placed } < 0) { "Розбір почався раніше за знак" }
+            check(context.computeOnClient<Int, Throwable> { Tracing.passed } < 0) { "Розбір почався раніше за течію" }
             series("known-open", 12, 20)
             while (true) {
-                val at = context.computeOnClient<Vec3?, Throwable> { Puzzles.loose() } ?: break
+                val at = context.computeOnClient<Vec3?, Throwable> { Tracing.head() } ?: break
                 on { me, _ -> me.lookAt(EntityAnchorArgument.Anchor.EYES, at) }
                 context.waitTicks(1)
             }

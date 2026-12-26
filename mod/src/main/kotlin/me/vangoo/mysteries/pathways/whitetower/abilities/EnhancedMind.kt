@@ -66,9 +66,10 @@ class EnhancedMind :
             val id = Notebook.source(power.identity.id)
             if (!sees(reader, body)) return
             val fresh = Library.learn(reader, mapOf(id to Degree.SEEN)).isNotEmpty()
-            // A Polymath gets it in pieces instead, and to work on; there is nothing to take apart in what a fellow has just put together.
+            // A Polymath sees it to work on; the rest see it once, and there is nothing to take apart in what a fellow has just put together.
             if (!(real && Analysis.heap(reader, body, id, sequence)) && fresh) {
-                ModChannels.TOWER.sendTo(listOf(reader), TowerPayload.Learned(id, body.eyePosition.add(0.0, 0.7, 0.0)))
+                if (real) ModChannels.TOWER.sendTo(listOf(reader), TowerPayload.Used(body.id, id, foreign = true, known = false))
+                ModChannels.TOWER.sendTo(listOf(reader), TowerPayload.Learned(id, body.position().add(0.0, body.bbHeight * 0.7, 0.0)))
             }
         }
         context.events.on<AbilityCast> { notice(it.caster, ModPathways.ability(AbilityIdentity.of(Notebook.source(it.spec.identity.id))), AbilityServices.beyonders.of(it.caster.uuid)?.sequenceLevel ?: LEAST, !Notebook.isImitation(it.spec.identity.id)) }

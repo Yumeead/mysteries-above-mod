@@ -9,7 +9,8 @@ import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.beyonder.Ascension
 import me.vangoo.mysteries.client.screen.AbilityBookScreen
-import me.vangoo.mysteries.client.render.Puzzles
+import me.vangoo.mysteries.client.render.Tracing
+import me.vangoo.mysteries.item.ModItems
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.pathways.whitetower.Library
@@ -33,7 +34,7 @@ import net.minecraft.world.phys.Vec3
 import org.lwjgl.glfw.GLFW
 import java.util.UUID
 
-/** The Polymath at work: a power falls to pieces, is looked back together, and comes out of the palms; and all its ways to go wrong. */
+/** The Polymath at work: a power is followed through the body of its owner, torn, and wound between one's own palms; and all its ways to go wrong. */
 @Suppress("UnstableApiUsage")
 class TowerPolymathClientGameTest : FabricClientGameTest {
 
@@ -78,22 +79,20 @@ class TowerPolymathClientGameTest : FabricClientGameTest {
                 println("TOWER POLYMATH $power ${AbilityRequests.cast(who, AbilityIdentity.of(power))}")
             }
             fun series(name: String, vararg steps: Int) { var now = 0; for (at in steps) { context.waitTicks(at - now); now = at; shot("$name-%03d".format(at)) } }
-            /** Looks each piece into its place, as a player would. */
-            fun solve(name: String, most: Int = 9) {
-                var done = 0
-                while (done < most) {
-                    val at = context.computeOnClient<Vec3?, Throwable> { Puzzles.loose() } ?: break
-                    val before = context.computeOnClient<Int, Throwable> { Puzzles.placed }
-                    var ticks = 0
+            /** Follows the light to its end, as a player would. */
+            fun follow(name: String) {
+                var shots = 0
+                var ticks = 0
+                while (true) {
+                    val at = context.computeOnClient<Vec3?, Throwable> { Tracing.head() } ?: break
+                    // Within the body or, for a potion, before the eyes: a pack's shadow pass once threw it to the ground.
+                    val off = context.computeOnClient<Double, Throwable> { mc -> mc.player!!.eyePosition.let { eye -> (at.y - eye.y) / maxOf(at.distanceTo(eye), 0.01) } }
+                    check(off > -0.6) { "Вогник не на тілі: $at" }
                     look(at)
-                    while (context.computeOnClient<Int, Throwable> { Puzzles.placed } == before) {
-                        context.waitTicks(1)
-                        if (++ticks == 6 && done == 0) shot("$name-held")
-                        check(ticks < 40) { "Шматок ${done + 1} не стає: $before" }
-                        context.computeOnClient<Vec3?, Throwable> { Puzzles.loose() }?.takeIf { context.computeOnClient<Int, Throwable> { Puzzles.placed } == before }?.let(::look)
-                    }
-                    done++
-                    shot("$name-set-$done")
+                    context.waitTicks(1)
+                    val passed = context.computeOnClient<Int, Throwable> { Tracing.passed }
+                    if (passed > shots) { shots = passed; shot("$name-knot-$passed") }
+                    check(++ticks < 110) { "Течія не йде за поглядом: вузлів $passed" }
                 }
             }
 
@@ -101,15 +100,25 @@ class TowerPolymathClientGameTest : FabricClientGameTest {
             on { me, rival -> me.lookAt(EntityAnchorArgument.Anchor.EYES, rival.eyePosition) }
             context.waitTicks(3)
             cast(false, "sun_holy_light_summoning")
-            series("heap", 3, 6, 10, 16, 26)
+            series("used", 3, 6, 10, 16, 26)
             cast(true, "whitetower_analysis")
             series("open", 3, 6, 9, 13, 16, 20)
-            solve("solve")
+            follow("follow")
             series("solved", 2, 5, 10, 16, 24)
             on { me, rival -> me.lookAt(EntityAnchorArgument.Anchor.EYES, rival.eyePosition) }
             context.waitTicks(20)
             shot("undone")
             check(on { me, _ -> Library.of(me)["sun_holy_light_summoning"] == Degree.UNDERSTOOD }) { "Силу не зрозуміли" }
+
+            // Out of a potion rises the shade of a body, and the same runs in it.
+            on { me, _ -> fill(me); me.setItemInHand(InteractionHand.MAIN_HAND, ModItems.potionOf(ModPathways.byName("Sun")!!, Sequence(9))); me.lookAt(EntityAnchorArgument.Anchor.EYES, me.eyePosition.add(2.0, 0.0, 6.0)) }
+            context.waitTicks(4)
+            cast(true, "whitetower_analysis")
+            series("shade", 4, 10, 18)
+            follow("shade")
+            series("shade-torn", 3, 8, 16, 30)
+            on { me, _ -> me.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY) }
+            context.waitTicks(20)
 
             // The making, from one's own eyes and from beside.
             val copy = Notebook.IMITATION_PREFIX + "sun_holy_light_summoning"
@@ -120,9 +129,11 @@ class TowerPolymathClientGameTest : FabricClientGameTest {
                 series(name, *steps)
                 context.waitTicks(30)
             }
+            hud(true)
             make("own", null, 3, 7, 12, 18, 24, 29, 33, 36, 39, 42, 46)
             make("own-inward", Mutation.INWARD, 30, 36, 38, 41, 44, 47)
             make("own-crumbled", Mutation.CRUMBLED, 32, 38, 42, 48, 56)
+            hud(false)
             context.runOnClient<Throwable> { it.options.cameraType = CameraType.THIRD_PERSON_FRONT }
             make("front", null, 3, 7, 12, 18, 24, 29, 33, 36, 39, 42)
             make("front-inward", Mutation.INWARD, 30, 36, 39, 42, 45, 48)
@@ -191,7 +202,7 @@ class TowerPolymathClientGameTest : FabricClientGameTest {
             // What it threatens with is told by the edges of the screen, and they go with the rest of the HUD.
             hud(true)
             series("danger", 16, 30)
-            solve("danger")
+            follow("danger")
             series("danger-paid", 2, 5, 9, 15, 25)
             context.waitTicks(80)
 
