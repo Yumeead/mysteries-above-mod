@@ -41,7 +41,7 @@ internal class SceneCast(val scene: ScenePayload, level: ClientLevel, private va
      * How one cast is to look: [known], how much of its own colour it has got back, with a [face] if it is a person;
      * [held], how far the brass of a gaze has climbed it; [blurred]: it hides from divination.
      */
-    class Guise(val known: Float = 0f, val face: ResolvableProfile? = null, val held: Float = 0f, val blurred: Boolean = false)
+    class Guise(val known: Float = 0f, val face: ResolvableProfile? = null, val held: Float = 0f, val blurred: Boolean = false, val current: Pair<Currents.Flow, Float>? = null)
 
     /** A body at one moment: [run] and [frame] of its way, how much of it stands, and where. */
     class Pose(val run: IntRange, val frame: Int, val share: Float, val grown: Float, val at: Vec3)
@@ -128,6 +128,7 @@ internal class SceneCast(val scene: ScenePayload, level: ClientLevel, private va
                 state.attackTime = ((now - actor.told.ticks[from]) / 6f).mod(1f)
             }
             val tall = actor.body.bbHeight
+            look.current?.let { (flow, age) -> Currents.put(state, flow, age) }
             Casts.draw(poses, collector, view, state, at, Casts.Look(grown = there, known = look.known, tall = tall, loot = loot != null && there > 0.5f))
             if (look.held <= 0f) continue
             // A second cast over the first, poured of brass from the feet up.

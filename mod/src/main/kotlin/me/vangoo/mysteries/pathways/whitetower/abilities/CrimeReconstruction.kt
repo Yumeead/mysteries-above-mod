@@ -128,7 +128,7 @@ class CrimeReconstruction : ActiveAbility(IDENTITY) {
             if (m.power.isEmpty() || n in stand.shown || m.tick < from || m.tick > maxOf(stand.told, now)) continue
             stand.shown += n
             if (ModPathways.ability(AbilityIdentity.of(m.power))?.let(Library::shelved) != true) continue
-            if (Library.learn(player, mapOf(m.power to Library.Degree.SEEN)).isNotEmpty()) ModChannels.TOWER.sendTo(listOf(player), TowerPayload.Learned(m.power, m.at.add(0.0, 2.3, 0.0)))
+            if (Library.learn(player, mapOf(m.power to Library.Degree.SEEN)).isNotEmpty()) ModChannels.TOWER.sendTo(listOf(player), TowerPayload.Learned(m.power, m.at.add(0.0, 1.25, 0.0)))
         }
         if (now != stand.told) ModChannels.SCENE.sendTo(watchers(player.level().players(), stand) - player, CrimePayload.Clock(stand.by, now))
         stand.told = now

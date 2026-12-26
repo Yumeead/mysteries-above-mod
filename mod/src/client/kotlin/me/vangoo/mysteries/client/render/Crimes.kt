@@ -246,6 +246,7 @@ object Crimes {
                     face = answer?.first?.face?.orElse(null),
                     held = Mth.lerp(partial, s.heldWas[n], s.held[n]),
                     blurred = n in s.told.veiled,
+                    current = current(s, n, now),
                 )
             }
             for ((n, m) in s.scene.moments.withIndex()) moment(context, s, n, m, now, open)
@@ -273,7 +274,6 @@ object Crimes {
                 block(context, m, open * if (broke) 1 - smooth(since / 8f) else smooth((since + 6) / 8f) * (1 - smooth((since - 60) / 12f)))
                 if (broke) chips(context, m.at, since, 16, n * 17L)
             }
-            Scenes.Kind.POWER.ordinal -> sign(context, s, m, since, now, open)
             Scenes.Kind.TOOK.ordinal -> if (m.actor !in s.told.veiled) loot(context, s, n, m, since, now, open)
         }
     }
@@ -312,18 +312,11 @@ object Crimes {
         at(context, m.at) { poses, light -> mesh.submit(poses, context.submitNodeCollector(), CHIPPED, light, alpha = there) }
     }
 
-    /** The sign of a power stands over whoever used it, pale: it is a cast of a power. */
-    private fun sign(context: LevelRenderContext, s: Shown, m: ScenePayload.Moment, since: Float, now: Float, open: Float) {
-        val size = 0.5f * open * Dismantle.back((since + 6) / 8f) * (1 - smooth((since - 44) / 10f))
-        if (size <= 0.02f || m.power.isEmpty()) return
-        val body = s.cast.pose(m.actor, now)?.at ?: m.at
-        val tall = s.scene.actors.getOrNull(m.actor)?.type?.height ?: 1.8f
-        at(context, body.add(0.0, tall + 0.4, 0.0)) { poses, light ->
-            val to = context.levelState().cameraRenderState.pos.subtract(body)
-            poses.mulPose(Axis.YP.rotation(atan2(to.x, to.z).toFloat() + 0.25f * sin(since * 0.08f)))
-            poses.scale(size, size, size)
-            Dismantle.whole(poses, context.submitNodeCollector(), Dismantle.sign(m.power), light, 0.45f * (1 - smooth(since / 14f)))
-        }
+    /** The current of the power that actor [n] is using at [now] runs in the very cast of them. */
+    private fun current(s: Shown, n: Int, now: Float): Pair<Currents.Flow, Float>? {
+        val m = s.scene.moments.lastOrNull { it.kind == Scenes.Kind.POWER.ordinal && it.actor == n && it.power.isNotEmpty() && now >= it.tick - 6 && now < it.tick + USED } ?: return null
+        if (s.episode(m.tick.toFloat())?.let { now >= it.start - 4 && now <= it.start + it.length + 4 } != true) return null
+        return Currents.Flow(m.power, USED + 6) to now - m.tick + 6
     }
 
     /** Bits of plaster [since] ticks after they were knocked off at [from]: up, out and down, or back. */
@@ -478,6 +471,8 @@ object Crimes {
     /** A dark edge, or a step on snow would not be there at all. */
     private val RIM = Mesh().box(-0.075f, 0.001f, -0.17f, 0.075f, 0.007f, 0.05f, 64f).box(-0.065f, 0.001f, 0.04f, 0.065f, 0.007f, 0.16f, 64f)
     private val DUST = DustParticleOptions(0xEDE4D0, 0.8f)
+    /** How long the current of a power is seen in a cast. */
+    private const val USED = 54
     /** So many taken things hang in one row over the chest. */
     private const val ROW = 5
     private const val ASH = 0x6B6055

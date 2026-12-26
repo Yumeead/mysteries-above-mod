@@ -102,6 +102,14 @@ class TowerSceneClientGameTest : FabricClientGameTest {
             walk(-0.4, 7.4)
             on { _, p -> p.swing(InteractionHand.MAIN_HAND); check(p.gameMode.destroyBlock(BlockPos.containing(home.add(-1.0, 0.2, 8.0)))) { "Глечик цілий" } }
             context.waitTicks(8)
+            // A power, too: its current is to run in the very cast.
+            on { _, p ->
+                Ascension.bestow(p, ModPathways.byName("Sun")!!, Sequence(9))
+                AbilityServices.beyonders.of(p.uuid)!!.let { b -> b.setSpirituality(Spirituality.full(b.maxSpirituality)) }
+                p.yRot = 180f; p.yBodyRot = 180f; p.yHeadRot = 180f
+                println("TOWER SCENE SINGS ${AbilityRequests.cast(p, AbilityIdentity.of("sun_singing"))}")
+            }
+            context.waitTicks(50)
             walk(6.0, 5.0)
             // No client stands behind this one, so what its going away would have said is said here.
             on { srv, p -> net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(p.connection, srv); srv.playerList.remove(p) }
@@ -151,6 +159,7 @@ class TowerSceneClientGameTest : FabricClientGameTest {
             series("kill", moment(Scenes.Kind.DEATH), -26, -12, -4, 2, 6, 10, 16, 24, 40)
             series("theft", moment(Scenes.Kind.TOOK), -14, -9, -5, 0, 5, 9, 12, 20)
             series("broke", moment(Scenes.Kind.BROKE), -10, 2, 5, 9, 14)
+            series("power", moment(Scenes.Kind.POWER), -8, 4, 12, 24, 40, 56)
             series("leave", moment(Scenes.Kind.LEFT), -20, -8, -2, 4)
 
             // The gaze upon the thief: brass climbs, an unknown one stays a cast, and the way they left by comes out of the floor.
