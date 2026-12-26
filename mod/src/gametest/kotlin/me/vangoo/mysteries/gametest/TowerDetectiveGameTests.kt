@@ -104,10 +104,12 @@ class TowerDetectiveGameTests {
     fun towerDetectiveLearnsFromAScene(helper: GameTestHelper) {
         val seer = beyonder(helper, 4, 6, "WhiteTower", "tower-late", 7)
         val singer = beyonder(helper, 4, 2, "Sun", "tower-gone", 9)
-        turn(seer, seer.eyePosition.add(0.0, 0.0, 5.0))
+        // Up at the sky: in the full set somebody sings in the next test, right before the eyes.
+        turn(seer, seer.eyePosition.add(0.0, 5.0, 0.1))
         helper.runAfterDelay(4) { cast(singer, SINGING) }
         helper.runAfterDelay(30) {
             helper.assertTrue(SINGING !in Library.of(seer), "побачено спиною")
+            turn(seer, seer.eyePosition.add(0.0, 0.0, 5.0))
             cast(seer, SCENE)
         }
         helper.runAfterDelay(80) {
