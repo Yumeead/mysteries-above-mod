@@ -17,7 +17,14 @@ object Notebook {
     /** What a Polymath of the White Tower has put together out of a power taken apart ([me.vangoo.mysteries.pathways.whitetower.abilities.Imitation]). */
     const val IMITATION_PREFIX = "whitetower_imitated_"
 
+    /** A spell a Magister of the White Tower has composed: it is nobody's power, so there is nothing to copy, steal or read in it. */
+    const val ART_PREFIX = "whitetower_art_"
+
     fun isImitation(id: String): Boolean = id.startsWith(IMITATION_PREFIX)
+    fun isArt(id: String): Boolean = id.startsWith(ART_PREFIX)
+
+    /** Put together by its owner and not a power of the pathway: whoever goes over somebody's powers passes these by. */
+    fun isHandmade(id: String): Boolean = isImitation(id) || isArt(id)
 
     /** The power itself behind [id], whether it is cast by its owner, off a page or by an imitator: a law and a trace mean all of them. */
     fun source(id: String): String = id.removePrefix(PAGE_PREFIX).removePrefix(IMITATION_PREFIX)

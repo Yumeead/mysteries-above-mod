@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.creature
 
+import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.ability.Potency
 import com.mojang.serialization.Codec
 import com.mojang.serialization.DataResult
@@ -460,7 +461,7 @@ class StealPower(val seconds: Int) : Mechanic {
         if (subject !is ServerPlayer) return
         val beyonder = AbilityServices.beyonders.of(subject.uuid) ?: return
         val prey = beyonder.abilities
-            .filter { it.type == AbilityType.ACTIVE && !TheftRegistry.isSuppressed(subject.uuid, it.identity) }
+            .filter { it.type == AbilityType.ACTIVE && !Notebook.isHandmade(it.identity.id) && !TheftRegistry.isSuppressed(subject.uuid, it.identity) }
             .randomOrNull() ?: return
         val millis = seconds * 1000L
         TheftRegistry.steal(cast.caster.uuid, subject.uuid, prey.identity, hold = millis, suppression = millis)

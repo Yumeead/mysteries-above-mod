@@ -82,7 +82,7 @@ object Library {
     }
 
     /** What is worth a place on the shelf: a power that is used, not a strength of the body that merely is. */
-    fun shelved(power: AbilitySpec): Boolean = power.type != AbilityType.PERMANENT_PASSIVE
+    fun shelved(power: AbilitySpec): Boolean = power.type != AbilityType.PERMANENT_PASSIVE && !Notebook.isArt(power.identity.id)
 
     fun belongsTo(player: ServerPlayer): Boolean = AbilityServices.beyonders.of(player.uuid)?.pathway?.name == WhiteTower.NAME
 

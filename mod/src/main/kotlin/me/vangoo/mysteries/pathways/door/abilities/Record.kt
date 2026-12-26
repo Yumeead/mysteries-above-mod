@@ -278,7 +278,7 @@ class Record : ActiveAbility(IDENTITY) {
          * power that lives by being owned: the Spectator's memory gathers faces all along, and a page would come to it empty.
          */
         fun isRecordable(spec: AbilitySpec): Boolean =
-            spec is ActiveAbility && spec !is Page && spec !is Ticking && spec.identity.id !in FORBIDDEN && !Notebook.isImitation(spec.identity.id)
+            spec is ActiveAbility && spec !is Page && spec !is Ticking && spec.identity.id !in FORBIDDEN && !Notebook.isHandmade(spec.identity.id)
 
         private val FORBIDDEN = setOf(
             "door_record",

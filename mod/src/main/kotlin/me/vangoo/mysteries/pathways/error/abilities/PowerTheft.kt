@@ -153,7 +153,7 @@ class PowerTheft : ActiveAbility(AbilityIdentity.of("error_power_theft")) {
      */
     private fun choosePower(owned: List<AbilitySpec>, seen: List<EvidenceLog.Entry>): AbilitySpec? {
         // An imitation is only somebody's own understanding of a power: there is nothing in it to take.
-        val active = owned.filter { it.type == AbilityType.ACTIVE && !Notebook.isImitation(it.identity.id) }
+        val active = owned.filter { it.type == AbilityType.ACTIVE && !Notebook.isHandmade(it.identity.id) }
         if (active.isEmpty()) return null
         val witnessed = seen.asReversed().firstNotNullOfOrNull { trace ->
             active.firstOrNull { it.identity.id == trace.detail }
