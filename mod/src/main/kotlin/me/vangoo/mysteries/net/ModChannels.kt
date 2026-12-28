@@ -25,6 +25,7 @@ import me.vangoo.mysteries.net.payload.RitePayload
 import me.vangoo.mysteries.net.payload.CrimePayload
 import me.vangoo.mysteries.net.payload.SanityThreatPayload
 import me.vangoo.mysteries.net.payload.SceneClockPayload
+import me.vangoo.mysteries.net.payload.SwingPayload
 import me.vangoo.mysteries.net.payload.WorkshopHandPayload
 import me.vangoo.mysteries.net.payload.TowerChoicePayload
 import me.vangoo.mysteries.net.payload.TowerPayload
@@ -148,6 +149,10 @@ object ModChannels {
     /** …by the wheel of their own mouse. */
     val SCENE_CLOCK: ServerboundChannel<SceneClockPayload> =
         serverbound(SceneClockPayload.TYPE, SceneClockPayload.CODEC)
+
+    /** A blow that met nobody, for powers that leave the hand with the swing itself. */
+    val SWING: ServerboundChannel<SwingPayload> =
+        serverbound(SwingPayload.TYPE, SwingPayload.CODEC)
 
     /** What one steers by in the Spirit World: the projection of a real village, once as one flies near it… */
     val SPIRIT_VILLAGE: ClientboundChannel<SpiritVillagePayload> =
