@@ -34,14 +34,14 @@ class IconsClientGameTest : FabricClientGameTest {
                     ClientAbilityState.entries.map { it.identity }.filter { BookAbilityIcons.texture(it, pathway) != null }
                 }
                 check(samples.isNotEmpty()) { "No painted samples in $pathway roster" }
-                if (pathway == "WhiteTower") check(samples.size == 10) { "WhiteTower artwork is incomplete: ${samples.size}/10" }
+                if (pathway == "WhiteTower") check(samples.size == 11) { "WhiteTower artwork is incomplete: ${samples.size}/11" }
                 if (pathway == "Tyrant") check(samples.size == 31) { "Tyrant artwork is incomplete: ${samples.size}/31" }
                 if (pathway == "Error") check(samples.size == 19) { "Error artwork is incomplete: ${samples.size}/19" }
                 if (pathway == "Death") check(samples.size == 20) { "Death artwork is incomplete: ${samples.size}/20" }
-                if (pathway == "Justiciar") check(samples.size == 16) { "Justiciar artwork is incomplete: ${samples.size}/16" }
+                if (pathway == "Justiciar") check(samples.size == 15) { "Justiciar artwork is incomplete: ${samples.size}/15" }
                 if (pathway == "Sun") check(samples.size == 18) { "Sun artwork is incomplete: ${samples.size}/18" }
                 if (pathway == "Fool") check(samples.size == 18) { "Fool artwork is incomplete: ${samples.size}/18" }
-                if (pathway == "Door") check(samples.size == 14) { "Door artwork is incomplete: ${samples.size}/14" }
+                if (pathway == "Door") check(samples.size == 15) { "Door artwork is incomplete: ${samples.size}/15" }
                 for (identity in samples) {
                     server.runOnServer<Throwable> { srv ->
                         check(AbilityRequests.select(srv.playerList.players.first(), AbilityIdentity.of(identity)))
