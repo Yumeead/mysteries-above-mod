@@ -87,9 +87,9 @@
     меню з кількох сплячих завжди будить найближчого; `Alteration` з дев'яти тригерів лишила
     два, які справді ловить шина подій мода; навігаційний апгрейд `PsychicCue` (Посл. 6+)
     чекає на примітив прицілювання по блоку, якого ще немає.
-  - **Tyrant** (Посл. 9–5, 29 здібностей): `Balance`/`AirCushion` (те саме тіло — параметризований
+  - **Tyrant** (Посл. 9–5, 28 здібностей, іде переробка: `docs/pathways/tyrant-rework-plan.md`): `Balance`/`AirCushion` (те саме тіло — параметризований
     `Balance`, не підклас, бо спільна ідентичність мусить нести спільний клас), `SeaLunge`,
-    `Wrath`, `RagingBlow`, `SeaMemory`, `PreciseThrow`, `WaterFilm`, `AzureWave`, `RestorativeWater`,
+    `Wrath` (з нищівним ударом), `SeaMemory`, `PreciseThrow`, `WaterFilm`, `AzureWave`, `RestorativeWater`,
     `CleansingLight`, `Windblades`, `PressureWave`, `WindFlight`, `WindSprint`, `WindImbuedHands`,
     `WindPull`, `Eavesdrop`, `WaterControl`, `StormHeart`, `AbyssalDominion`, `LightningStrike`,
     `LightningBoltArrow`, `ThunderVoice`, `Singing`, `SeaTongue`, `WaterCurtain`, `CorrosiveDeluge`,

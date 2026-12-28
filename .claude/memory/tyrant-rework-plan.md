@@ -1,6 +1,6 @@
 ---
 name: tyrant-rework-plan
-description: "Tyrant rework (Seq. 9-5) plus the mod-wide Soul mechanics: plan written and approved 28.12.2026 (all of §11, flight 45 s); phases 0 and 1 done"
+description: "Tyrant rework (Seq. 9-5) plus the mod-wide Soul mechanics: plan written and approved 28.12.2026 (all of §11, flight 45 s); phases 0, 1 and 2 done"
 metadata:
   type: project
 ---
@@ -16,4 +16,6 @@ must understand when it is about to end (§6.9). Do not ask them again. The whol
 lives on one branch, `feat/tyrant-rework` (the user's wish: no branch per phase).
 
 Phase 0 (spikes) is done and the user liked all of it. Phase 1 (the kit and Seq. 9: Sailor's body, scales, Sea Lunge, wet) is built 28.12.2026, journal in the
-plan's §8; the user approved it after two changes (the whole ground a wave went over is wet, never separate puddles: `Damp`; and the wave slower, with water that visibly moves), and both phases were committed that day. Two live clients still to be seen. Next is phase 2 (Seq. 8, Wrath), when the user says so.
+plan's §8; the user approved it after two changes (the whole ground a wave went over is wet, never separate puddles: `Damp`; and the wave slower, with water that visibly moves), and both phases were committed that day. Two live clients still to be seen. Phase 2 (Seq. 8: anger
+on the body, Wrath, the Raging Blow merged into it) is built and committed
+28.12.2026, after one change the user asked for: in first person the water runs in the hand itself, not over it. Not seen yet: two live clients. Next is phase 3 (Seq. 7), when the user says so.

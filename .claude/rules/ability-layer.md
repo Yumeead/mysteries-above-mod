@@ -44,6 +44,10 @@ paths:
 - Числа тіла — `grantAttribute` / `revokeAttribute`. Модифікатори **тільки транзієнтні**: постійний переживе втрату сили.
 - Перед власним обліком спитати, чи гра це вже знає: `lastHurtByMob`, `SENSITIVE_TO_SMITE`, `MobEffectCategory.HARMFUL`,
   heightmap, POI, плітки жителів, теги.
+- `AttackEntityCallback` приходить лише з ударом по сутності. Про змах у повітря чи по блоку каже клієнт: `ModChannels.SWING` (зразок `Anger.swing`).
+- Шкода завдана й дістана: `AFTER_DAMAGE`, але про смертельний удар каже лише `AFTER_DEATH`.
+- Власний тип шкоди: `data/…/damage_type/*.json` і теги `minecraft:tags/damage_type` (`bypasses_shield`); зразок `raging_blow`. Удар одразу за
+  ванільним губиться в `invulnerableTime`: `Swell(kind = …)` його скидає.
 - Підсвітити — `MobEffects.GLOWING` зі строком (видно всім) або `privateGlow` (лише кастерові).
 - Дві сили шляху роблять те саме — слабшу викреслити або дати їй інше дієслово.
 
