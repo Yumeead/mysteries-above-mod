@@ -7,6 +7,7 @@ import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.schedule.TaskHandle
+import me.vangoo.mysteries.pathways.tyrant.Soaked
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
@@ -66,6 +67,7 @@ class AzureWave : ActiveAbility(AbilityIdentity.of("tyrant_azure_wave")) {
             )
             for (target in context.level.getEntitiesOfClass(LivingEntity::class.java, box) { it !== context.caster }) {
                 if (!hit.add(target.uuid)) continue
+                Soaked.soak(target)
                 target.hurtServer(context.level, context.level.damageSources().indirectMagic(context.caster, context.caster), damage.toFloat())
                 val push = forward.scale(KNOCKBACK)
                 target.deltaMovement = target.deltaMovement.add(push.x, 0.4, push.z)

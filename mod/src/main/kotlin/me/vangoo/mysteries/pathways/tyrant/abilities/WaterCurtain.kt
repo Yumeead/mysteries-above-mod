@@ -7,6 +7,7 @@ import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.schedule.TaskHandle
+import me.vangoo.mysteries.pathways.tyrant.Soaked
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
@@ -63,7 +64,7 @@ class WaterCurtain : ActiveAbility(AbilityIdentity.of("tyrant_water_curtain")) {
                     context.level.sendParticles(ParticleTypes.SPLASH, entity.x, entity.y, entity.z, 12, 0.2, 0.2, 0.2, 0.0)
                     context.level.playSound(null, entity.x, entity.y, entity.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 0.7f, 1.3f)
                 } else if (entity is LivingEntity) {
-                    entity.clearFire()
+                    Soaked.soak(entity)
                 }
             }
 

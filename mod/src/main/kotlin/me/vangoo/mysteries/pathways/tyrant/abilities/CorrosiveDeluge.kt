@@ -7,6 +7,7 @@ import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.schedule.TaskHandle
+import me.vangoo.mysteries.pathways.tyrant.Soaked
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
@@ -61,7 +62,7 @@ class CorrosiveDeluge : ActiveAbility(AbilityIdentity.of("tyrant_corrosive_delug
 
             val box = net.minecraft.world.phys.AABB.ofSize(center, RADIUS * 2, RADIUS * 2, RADIUS * 2)
             for (target in context.level.getEntitiesOfClass(LivingEntity::class.java, box) { it !== context.caster }) {
-                target.clearFire()
+                Soaked.soak(target)
                 target.hurtServer(context.level, context.level.damageSources().indirectMagic(context.caster, context.caster), damage.toFloat())
                 val at = target.position()
                 context.level.sendParticles(ParticleTypes.SPLASH, at.x, at.y + 1.0, at.z, 8, 0.3, 0.4, 0.3, 0.0)

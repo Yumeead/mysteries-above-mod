@@ -20,6 +20,9 @@ import me.vangoo.mysteries.client.render.PaperScrapParticle
 import me.vangoo.mysteries.client.screen.ChoiceScreen
 import me.vangoo.mysteries.client.render.SpiritGlyphParticle
 import me.vangoo.mysteries.client.render.DragonScales
+import me.vangoo.mysteries.client.render.Drenched
+import me.vangoo.mysteries.client.render.FishScales
+import me.vangoo.mysteries.client.render.Tides
 import me.vangoo.mysteries.client.render.SunEyesLayer
 import me.vangoo.mysteries.client.render.SpiritLightParticle
 import me.vangoo.mysteries.client.render.SpiritMoteParticle
@@ -139,6 +142,7 @@ object MysteriesAboveClient : ClientModInitializer {
             PracticeHud.tick()
             DangerArrows.tick()
             WorldEffects.tick()
+            Tides.steer()
             me.vangoo.mysteries.client.render.DreamThread.tick()
             me.vangoo.mysteries.client.render.SpiritVisions.tick()
         }
@@ -184,6 +188,9 @@ object MysteriesAboveClient : ClientModInitializer {
             // The current of a power runs in anything that lives.
             @Suppress("UNCHECKED_CAST")
             helper.register(Currents.Layer(renderer as LivingEntityRenderer<*, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>))
+            // Wet cloth and wet hide are darker, whoever wears them.
+            @Suppress("UNCHECKED_CAST")
+            helper.register(Drenched.Layer(renderer as LivingEntityRenderer<*, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>))
             // What a Visionary reads off a body: on everything built like a person, and on villagers.
             @Suppress("UNCHECKED_CAST")
             if (renderer.model is HumanoidModel<*> || renderer.model is VillagerModel) {
@@ -193,6 +200,7 @@ object MysteriesAboveClient : ClientModInitializer {
             if (type == EntityTypes.PLAYER) {
                 helper.register(SunEyesLayer(renderer as RenderLayerParent<AvatarRenderState, PlayerModel>))
                 helper.register(DragonScales.Layer(renderer))
+                helper.register(FishScales.Layer(renderer))
             }
         }
         ModChannels.CREATURE_MOVE.receiveOnClient { payload, _ -> CreatureMoves.accept(payload) }

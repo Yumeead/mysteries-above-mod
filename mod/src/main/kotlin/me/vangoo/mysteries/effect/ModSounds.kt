@@ -119,6 +119,21 @@ object ModSounds {
     /** A charm is crushed in the hand. */
     val CHARM_BREAK: SoundEvent = event("charm_break")
 
+    /** Water runs together under the feet: a low hum (Tyrant). */
+    val TIDE_GATHER: SoundEvent = event("tide_gather")
+
+    /** A swell on its way. */
+    val TIDE_RUN: SoundEvent = event("tide_run")
+
+    /** The crest falls, and its foam hisses away. */
+    val TIDE_CRASH: SoundEvent = event("tide_crash")
+
+    /** A blow lands on scales that were not there. */
+    val SCALES: SoundEvent = event("scales")
+
+    /** The scales take a crushing blow upon themselves and fly apart. */
+    val SCALES_CRACK: SoundEvent = event("scales_crack")
+
     /** Forces the class to initialise before the registries close. */
     fun register() {
         declared.forEach { Registry.register(BuiltInRegistries.SOUND_EVENT, it.location(), it) }

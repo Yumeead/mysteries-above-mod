@@ -13,6 +13,7 @@ import me.vangoo.mysteries.net.payload.JusticiarShape
 import me.vangoo.mysteries.net.payload.VisionaryShape
 import me.vangoo.mysteries.net.payload.DoorShape
 import me.vangoo.mysteries.net.payload.TrickShape
+import me.vangoo.mysteries.net.payload.TyrantShape
 import me.vangoo.mysteries.net.payload.StarShape
 import me.vangoo.mysteries.net.payload.NotebookShape
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
@@ -110,6 +111,8 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Drawings::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Mirrors::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Weapons::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Tides::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(FishScales::submit)
         Crimes.install()
         Observations.install()
         Workshop.install()
@@ -159,6 +162,10 @@ object WorldEffects : HudElement {
             is StarShape.Star -> Stars.accept(payload)
             is NotebookShape.Pattern -> Writings.accept(payload)
             is NotebookShape.Page -> Writings.accept(payload)
+            is TyrantShape.Lunge -> Tides.accept(payload)
+            is TyrantShape.Caught -> Tides.accept(payload)
+            is TyrantShape.Break -> Tides.accept(payload)
+            is TyrantShape.Scales -> FishScales.accept(payload)
             is DoorShape.Scars -> Rents.accept(payload)
             is TrickShape.Current -> Tricks.accept(payload)
             is VisionaryShape.Mind -> when (payload.kind) {
@@ -220,6 +227,9 @@ object WorldEffects : HudElement {
         MindSigns.tick()
         MindBody.tick()
         DragonScales.tick()
+        FishScales.tick()
+        Drenched.tick()
+        Tides.tick()
         MindDragon.tick()
         DreamLayer.tick()
         DreamMiniature.tick()
@@ -272,6 +282,9 @@ object WorldEffects : HudElement {
         MindBody.clear()
         MindDragon.clear()
         DragonScales.clear()
+        FishScales.clear()
+        Drenched.clear()
+        Tides.clear()
         DreamMiniature.clear()
         Crystal.clear()
         Stars.clear()

@@ -11,6 +11,7 @@ import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.context.on
 import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.event.IncomingDamage
+import me.vangoo.mysteries.pathways.tyrant.Soaked
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
@@ -154,7 +155,7 @@ class LightningStrike : ActiveAbility(AbilityIdentity.of("tyrant_lightning_strik
          */
         fun smite(context: CastContext, victim: LivingEntity, damage: Int) {
             val undead = victim.type.builtInRegistryHolder().`is`(EntityTypeTags.SENSITIVE_TO_SMITE)
-            val final = if (undead) (damage * PURIFICATION_MULTIPLIER).toInt() else damage
+            val final = damage * (if (undead) PURIFICATION_MULTIPLIER else 1.0) * (if (Soaked.isWet(victim)) Soaked.CONDUCTS else 1.0)
 
             victim.hurtServer(context.level, context.level.damageSources().indirectMagic(context.caster, context.caster), final.toFloat())
             victim.addEffect(MobEffectInstance(MobEffects.SLOWNESS, PARALYSIS_TICKS, 2))

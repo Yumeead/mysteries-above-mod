@@ -4,8 +4,10 @@ import me.vangoo.mysteries.client.render.Currents;
 import me.vangoo.mysteries.client.render.Mirrors;
 import me.vangoo.mysteries.client.render.arts.Shots;
 import me.vangoo.mysteries.client.render.Deductions;
+import me.vangoo.mysteries.client.render.Drenched;
 import me.vangoo.mysteries.client.render.MindBody;
 import me.vangoo.mysteries.client.render.Steps;
+import me.vangoo.mysteries.client.render.Tides;
 import me.vangoo.mysteries.client.render.Tricks;
 import me.vangoo.mysteries.client.render.Weapons;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -33,6 +35,8 @@ abstract class MindBodyStateMixin {
         Mirrors.extract(entity, state, partial);
         Shots.extract(entity, state, partial);
         Weapons.extract(entity, state, partial);
+        Drenched.extract(entity, state);
+        Tides.extract(entity, state, partial);
     }
 
     /** The shadow of one who lies is where the feet are: on bare ground it is a grey disc beside the body. */

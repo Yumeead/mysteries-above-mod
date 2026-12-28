@@ -218,5 +218,43 @@
       { "name": "minecraft:random/break", "volume": 0.6, "pitch": 1.5 }
     ],
     "subtitle": "subtitles.mysteries_above.charm_break"
+  },
+  "tide_gather": {
+    "sounds": [
+      { "name": "minecraft:ambient/underwater/enter1", "volume": 0.8, "pitch": 0.55 },
+      { "name": "minecraft:ambient/underwater/enter3", "volume": 0.8, "pitch": 0.5 }
+    ],
+    "subtitle": "subtitles.mysteries_above.tide_gather"
+  },
+  "tide_run": {
+    "sounds": [
+      { "name": "minecraft:item/trident/riptide1", "volume": 0.7, "pitch": 0.62 },
+      { "name": "minecraft:item/trident/riptide2", "volume": 0.7, "pitch": 0.66 }
+    ],
+    "subtitle": "subtitles.mysteries_above.tide_run"
+  },
+  "tide_crash": {
+    "sounds": [
+      { "name": "minecraft:mob/dolphin/splash1", "volume": 1.0, "pitch": 0.55 },
+      { "name": "minecraft:mob/dolphin/splash2", "volume": 1.0, "pitch": 0.5 },
+      { "name": "minecraft:liquid/heavy_splash", "volume": 0.9, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.tide_crash"
+  },
+  "scales": {
+    "sounds": [
+      { "name": "minecraft:mob/armadillo/hurt_reduced1", "volume": 0.8, "pitch": 1.25 },
+      { "name": "minecraft:mob/armadillo/hurt_reduced2", "volume": 0.8, "pitch": 1.3 },
+      { "name": "minecraft:mob/armadillo/hurt_reduced3", "volume": 0.8, "pitch": 1.2 }
+    ],
+    "subtitle": "subtitles.mysteries_above.scales"
+  },
+  "scales_crack": {
+    "sounds": [
+      { "name": "minecraft:mob/turtle/armor", "volume": 1.0, "pitch": 0.8 },
+      { "name": "minecraft:mob/armadillo/scute_drop1", "volume": 1.0, "pitch": 0.7 },
+      { "name": "minecraft:mob/armadillo/scute_drop2", "volume": 1.0, "pitch": 0.75 }
+    ],
+    "subtitle": "subtitles.mysteries_above.scales_crack"
   }
 }

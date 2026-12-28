@@ -7,6 +7,7 @@ import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
+import me.vangoo.mysteries.pathways.tyrant.Soaked
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
@@ -89,7 +90,7 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
         val damage = jetDamage(context.sequence)
 
         target.hurtServer(context.level, context.level.damageSources().indirectMagic(caster, caster), damage.toFloat())
-        target.clearFire()
+        Soaked.soak(target)
         var push = target.position().subtract(caster.position())
         push = Vec3(push.x, 0.0, push.z)
         push = if (push.lengthSqr() < 1.0e-4) Vec3(caster.lookAngle.x, 0.0, caster.lookAngle.z) else push.normalize()
@@ -125,7 +126,7 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
             ?: return AbilityOutcome.failed("Немає цілі на лінії зору")
         val damage = soakDamage(context.sequence)
 
-        target.clearFire()
+        Soaked.soak(target)
         target.hurtServer(context.level, context.level.damageSources().indirectMagic(context.caster, context.caster), damage.toFloat())
         target.addEffect(MobEffectInstance(MobEffects.SLOWNESS, SOAK_TICKS, 1))
         target.addEffect(MobEffectInstance(MobEffects.MINING_FATIGUE, SOAK_TICKS, 1))

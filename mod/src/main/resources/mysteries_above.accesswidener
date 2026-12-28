@@ -72,3 +72,7 @@ accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScr
 
 # White Tower, phase 6 — the beholder is a shulker, and whatever works with its eyes has to open its shell for it.
 accessible	method	net/minecraft/world/entity/monster/Shulker	setRawPeekAmount	(I)V
+
+# Tyrant, Seq. 9 (Sailor) — in water the Sea Lunge spins its caster as a trident does. The pose hangs on this one flag; the
+# public way to it (`startAutoSpinAttack`) also strikes and stops at the first body met, and these are to be carried along.
+accessible	method	net/minecraft/world/entity/LivingEntity	setLivingEntityFlag	(IZ)V

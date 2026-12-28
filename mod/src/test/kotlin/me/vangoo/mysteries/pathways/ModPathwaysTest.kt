@@ -148,7 +148,7 @@ class ModPathwaysTest {
         val beyonder = Beyonder(UUID.randomUUID(), Sequence.starter(), Tyrant.create())
 
         assertEquals(
-            setOf("tyrant_physique", "tyrant_illusory_scales", "tyrant_stance", "tyrant_sea_lunge"),
+            setOf("tyrant_physique", "tyrant_illusory_scales", "tyrant_sea_lunge"),
             beyonder.abilities.map { it.identity.id }.toSet(),
         )
 

@@ -3,6 +3,7 @@ package me.vangoo.mysteries
 import me.vangoo.mysteries.pathways.whitetower.WhiteTower
 import me.vangoo.mysteries.pathways.visionary.Visionary
 import me.vangoo.mysteries.pathways.sun.Sun
+import me.vangoo.mysteries.pathways.tyrant.Tyrant
 import me.vangoo.mysteries.pathways.justiciar.Justiciar
 import me.vangoo.mysteries.pathways.fool.Fool
 import me.vangoo.mysteries.pathways.error.Error
@@ -89,6 +90,7 @@ object MysteriesAboveMod : ModInitializer {
 
         AbilityServices.attach(Death)
         AbilityServices.attach(Sun)
+        AbilityServices.attach(Tyrant)
         AbilityServices.attach(Justiciar)
         Restraints.install()
         me.vangoo.mysteries.ability.Numbness.install()
