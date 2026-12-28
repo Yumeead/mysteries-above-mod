@@ -135,6 +135,11 @@ object EvidenceLog {
         return entries.filter { it.actorId == actorId && it.atTick >= cutoff }
     }
 
+    /** Water has gone over the place: nothing done there before can be read off it any more. */
+    fun wash(center: BlockPos, radius: Double) {
+        entries.removeIf { it.pos.distSqr(center) <= radius * radius }
+    }
+
     /** Server shutdown: traces belong to the world, and this world is over. */
     fun reset() {
         entries.clear()
