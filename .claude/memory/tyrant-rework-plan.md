@@ -1,0 +1,19 @@
+---
+name: tyrant-rework-plan
+description: "Tyrant rework (Seq. 9-5) plus the mod-wide Soul mechanics: plan written and approved 28.12.2026 (all of §11, flight 45 s); phases 0 and 1 done"
+metadata:
+  type: project
+---
+
+Plan: `docs/pathways/tyrant-rework-plan.md`, written 28.12.2026 from the wiki pages the user put in `docs/pathways/` (Tyrant abilities, Soul), in the form of
+[[whitetower-rework-plan]] and [[door-rework-plan]].
+
+**Why:** the user asked for fewer abilities by merging where lore allows it, a much better look, better execution and logic, and mechanics for the whole
+mod taken from the Soul page. The pathway is still the first port.
+
+**How to apply:** all thirteen decisions in §11 were approved on 28.12.2026 as recommended, but for one: flight at Seq. 6 lasts 45 s, not 15, and the player
+must understand when it is about to end (§6.9). Do not ask them again. The whole rework
+lives on one branch, `feat/tyrant-rework` (the user's wish: no branch per phase).
+
+Phase 0 (spikes) is done and the user liked all of it. Phase 1 (the kit and Seq. 9: Sailor's body, scales, Sea Lunge, wet) is built 28.12.2026, journal in the
+plan's §8; the user approved it after two changes (the whole ground a wave went over is wet, never separate puddles: `Damp`; and the wave slower, with water that visibly moves), and both phases were committed that day. Two live clients still to be seen. Next is phase 2 (Seq. 8, Wrath), when the user says so.
