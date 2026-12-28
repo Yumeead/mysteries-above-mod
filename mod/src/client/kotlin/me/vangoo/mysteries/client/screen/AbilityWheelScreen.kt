@@ -582,7 +582,8 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
     private fun pagesOf(): List<Page> {
         val named = ClientOptions.groups.size > 1
         val built = ClientOptions.groups.flatMapIndexed { index, group ->
-            val chunks = ModKeys.visible(group).filterNot { BookAbilityIcons.isCopy(it.identity) }.chunked(WheelLayout.PAGE_SIZE)
+            // Copies have rings of their own, but what the player has put into a group stands in it.
+            val chunks = ModKeys.visible(group).filterNot { group.isAll && BookAbilityIcons.isCopy(it.identity) }.chunked(WheelLayout.PAGE_SIZE)
             chunks.mapIndexed { n, chunk ->
                 val parts = buildList {
                     if (named) add(groupTitle(group).string)
@@ -601,7 +602,7 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
     private fun artsOf(): List<Page> = ringsOf(Notebook::isArt)
 
     private fun ringsOf(which: (String) -> Boolean): List<Page> {
-        val chunks = ClientAbilityState.entries.filter { which(it.identity) }.chunked(WheelLayout.PAGE_SIZE)
+        val chunks = ClientAbilityState.entries.filter { it.type != AbilityType.PERMANENT_PASSIVE && which(it.identity) }.chunked(WheelLayout.PAGE_SIZE)
         return chunks.mapIndexed { n, chunk -> Page(0, chunk, if (chunks.size > 1) Component.literal("${n + 1}/${chunks.size}") else null) }
     }
 
@@ -651,6 +652,9 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
                 addAll(font.split(entry.description, width))
             }
         }
+        // What does not fit is read in the book.
+        val most = (height - (PANEL_MARGIN + PANEL_PADDING) * 2) / (font.lineHeight + 1)
+        if (caption.size > most) caption = caption.take(most - 1) + Component.literal("…").visualOrderText
     }
 
     /** As wide as the room left of the ring allows, never wider than a comfortable line. */
@@ -763,7 +767,7 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
                 dim = entry.type == AbilityType.PERMANENT_PASSIVE,
                 slot = ModKeys.hotkeyLabel(entry.identity, group = ClientOptions.groups.getOrElse(pages[page].group) { ClientOptions.group }),
                 // A page has no place on this pathway: the number is that of the power on it, on its own.
-                numeral = (if (tab == Tab.NOTEBOOK) Notebook.levelOf(AbilityIdentity.of(Notebook.source(entry.identity))) else entry.origin?.level)?.toString(),
+                numeral = (if (BookAbilityIcons.isCopy(entry.identity) && !Notebook.isArt(entry.identity)) Notebook.levelOf(AbilityIdentity.of(Notebook.source(entry.identity))) else entry.origin?.level)?.toString(),
                 numeralX = nx,
                 numeralY = ny,
             )
@@ -1088,11 +1092,11 @@ class AbilityWheelScreen(private val key: KeyMapping) : Screen(Component.transla
 
     /**
      * The panel's text starts here: at the screen's left, level with the top of the ring, so it grows
-     * down beside the ring and stays clear of the spirituality flask by the hotbar.
+     * down beside the ring and stays clear of the spirituality flask by the hotbar. One too long for that begins higher.
      */
     private fun panelAt(): Pair<Int, Int> {
         val ringTop = centerY - ((WheelLayout.radius(count()) + CARD / 2) * ClientOptions.hudScale).roundToInt()
-        return (PANEL_MARGIN + PANEL_PADDING) to ringTop.coerceAtLeast(PANEL_MARGIN + PANEL_PADDING)
+        return (PANEL_MARGIN + PANEL_PADDING) to ringTop.coerceAtMost(height - PANEL_MARGIN - PANEL_PADDING - caption.size * (font.lineHeight + 1)).coerceAtLeast(PANEL_MARGIN + PANEL_PADDING)
     }
 
     /** A nine-pixel ring with a dot on it where the puppet stands, ahead at the top. */

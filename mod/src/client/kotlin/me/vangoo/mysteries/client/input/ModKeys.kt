@@ -170,7 +170,8 @@ object ModKeys {
         // Several presses in one tick become one request: the echo of the first has not arrived yet.
         if (step != 0) {
             // Pages of a notebook and imitations are for the wheel: a dozen of them would stand between two powers of one's own.
-            val ids = visible().filter { it.type != AbilityType.PERMANENT_PASSIVE && !BookAbilityIcons.isCopy(it.identity) }.map { it.identity }
+            // In a group they were put by hand, so there they count.
+            val ids = visible().filter { it.type != AbilityType.PERMANENT_PASSIVE && !(ClientOptions.group.isAll && BookAbilityIcons.isCopy(it.identity)) }.map { it.identity }
             ClientAbilityState.cycle(ids, ClientAbilityState.selected, step)?.let {
                 ModChannels.ABILITY_ACTION.sendToServer(AbilityActionPayload(Action.SELECT, it))
             }
