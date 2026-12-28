@@ -72,7 +72,36 @@ void mouth() {
     fragColor = vec4(mix(scene, vertexColor.rgb, catches), smoothstep(1.0, 0.7, k) * strength) * ColorModulator;
 }
 
+// A sickle of air cutting towards +y: the edge is an arc, and behind it the scene is dragged back, less and less.
+void blade() {
+    vec2 centre = vec2(0.0, -0.75);
+    vec2 q = local - centre;
+    float r = length(q);
+    float horn = 1.0 - smoothstep(0.35, 1.0, abs(local.x));
+    float behind = 1.55 - r;
+    float deep = 0.62 * horn + 0.02;
+    if (behind < 0.0 || behind > deep || horn <= 0.0) discard;
+    float k = behind / deep;
+    float t = shape.y * 6.2831853;
+    float fold = sin(k * 11.0 - t * 5.0 + 1.4 * sin(local.x * 6.0 + t));
+    vec2 shift = -q / r * 0.17 * horn * (1.0 - k) * (1.0 + 0.4 * fold);
+    mat2 slope = mat2(dFdx(local), dFdy(local));
+    vec2 offset = abs(determinant(slope)) > 1e-12 ? inverse(slope) * shift : vec2(0.0);
+    float strength = vertexColor.a * smoothstep(NEAR_START, NEAR_END, length(position));
+    ivec2 size = textureSize(Sampler0, 0);
+    ivec2 at = clamp(ivec2(gl_FragCoord.xy + offset * strength), ivec2(0), size - 1);
+    vec3 scene = texelFetch(Sampler0, at, 0).rgb;
+    // The edge itself is pressed so hard that it shines; the folds behind it catch a little.
+    float edge = smoothstep(0.09, 0.0, behind) * horn;
+    float catches = pow(0.5 + 0.5 * fold, 5.0) * (1.0 - k) * 0.3 * horn;
+    fragColor = vec4(mix(scene, vertexColor.rgb, clamp(edge * 0.85 + catches, 0.0, 1.0)), smoothstep(1.0, 0.55, k) * strength) * ColorModulator;
+}
+
 void main() {
+    if (shape.x > 4.5) {
+        blade();
+        return;
+    }
     if (shape.x > 2.5) {
         mouth();
         return;

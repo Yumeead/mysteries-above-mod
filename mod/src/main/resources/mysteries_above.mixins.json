@@ -12,7 +12,9 @@
     "ServerGameEventMixin",
     "PlayerTeleportMixin",
     "SpiritStillnessMixin",
-    "PlayerKnackMixin"
+    "PlayerKnackMixin",
+    "WaterFootingMixin",
+    "ServerSoundMixin"
   ],
   "injectors": {
     "defaultRequire": 1

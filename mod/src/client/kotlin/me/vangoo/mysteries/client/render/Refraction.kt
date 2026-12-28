@@ -41,7 +41,8 @@ import kotlin.math.abs
  * veins on the pixel grid; its [front] is where it stands in its loop, so it must come round to 0 smoothly.
  *
  * An [Kind.ARCH] and a [Kind.HOLE] are the air round a door's opening, dragged into it: not discs but flat patches on
- * the opening's own plane ([mouth]), a few pixels wide, their [front] the same looping clock.
+ * the opening's own plane ([mouth]), a few pixels wide, their [front] the same looping clock. A [Kind.BLADE] is a sickle of
+ * air on a plane of its own ([blade]): hard at its cutting edge, drawn out to nothing behind it and at its horns.
  *
  * Smooth, not pixel-snapped — the one exception to the mod's pixel rule besides the light shaft: bent
  * air has no edge to put on the grid. Under a shader pack this shader is never run ([ShaderPacks]);
@@ -87,7 +88,7 @@ object Refraction {
     /** Copies the frame's colour as it stands — after the solid entities, before the discs are drawn. */
     fun captureColor() = SceneColor.capture()
 
-    enum class Kind { LENS, WAVE, HAZE, ARCH, HOLE }
+    enum class Kind { LENS, WAVE, HAZE, ARCH, HOLE, BLADE }
 
     /**
      * Writes one disc of bent air [radius] blocks across at [center], turned to the camera, bent with
@@ -135,6 +136,18 @@ object Refraction {
             val p = o.add(across.scale(u.toDouble())).add(up.scale(v.toDouble()))
             buffer.addVertex(pose, p.x.toFloat(), p.y.toFloat(), p.z.toFloat())
                 .setColor(color).setUv(u, v).setUv1(kind.ordinal, clock).setUv2(0, 0).setNormal(0f, 0f, 1f)
+        }
+    }
+
+    /** A sickle of bent air with its middle at [at]: [across] and [up] are half of its patch each, and it cuts towards [up]. */
+    fun blade(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, at: Vec3, across: Vec3, up: Vec3, strength: Float, rim: Int, phase: Float) {
+        if (strength <= 0f) return
+        val o = at.subtract(camera)
+        val color = (strength.coerceIn(0f, 1f) * 255).toInt() shl 24 or (rim and 0xFFFFFF)
+        for ((u, v) in CORNERS) {
+            val p = o.add(across.scale(u.toDouble())).add(up.scale(v.toDouble()))
+            buffer.addVertex(pose, p.x.toFloat(), p.y.toFloat(), p.z.toFloat())
+                .setColor(color).setUv(u, v).setUv1(Kind.BLADE.ordinal, (phase.mod(1f) * FRONT_STEPS).toInt()).setUv2(0, 0).setNormal(0f, 0f, 1f)
         }
     }
 
