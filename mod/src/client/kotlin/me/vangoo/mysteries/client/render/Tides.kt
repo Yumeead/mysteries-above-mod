@@ -111,6 +111,9 @@ object Tides {
         }
     }
 
+    /** A drop of foam thrown from [at]; under [floor] it is gone. */
+    internal fun fling(at: Vec3, way: Vec3, floor: Double, size: Double) { drops += Drop(at, way, floor, size) }
+
     /** Sea water dripping from [at]. The vanilla drop is of another, far bluer water. */
     fun drip(at: Vec3) { drops += Drop(at, Vec3.ZERO, at.y - 3, 0.06, DRIP) }
 
@@ -345,7 +348,7 @@ object Tides {
     }
 
     /** How high the ground or still water is, asked once for a place in a frame. */
-    private class Ground(private val level: ClientLevel, private val near: Double) {
+    internal class Ground(private val level: ClientLevel, private val near: Double) {
         private val known = HashMap<Long, Double>()
         fun at(x: Double, z: Double): Double {
             val (i, k) = floor(x * 8).toInt() to floor(z * 8).toInt()

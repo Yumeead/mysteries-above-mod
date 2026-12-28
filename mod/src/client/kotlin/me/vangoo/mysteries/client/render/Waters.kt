@@ -19,6 +19,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.sign
 import kotlin.math.sin
@@ -229,6 +230,69 @@ internal class Waters(private val origin: Vec3, camera: Vec3) {
         add(skin, closed = true)
     }
 
+    /**
+     * Surf running round [at] at about [radius]: three crests chase one another, each steep before and long behind, [high] at
+     * the top, leaning outwards as they go.
+     */
+    fun surf(at: Vec3, radius: Double, high: Double, age: Double, seed: Int, ground: (Double, Double) -> Double) {
+        val (rows, cols) = SURF.size to 73
+        val skin = Skin(rows, cols)
+        for (j in 0 until cols) {
+            val a = 2 * PI * j / (cols - 1)
+            // 0 → 1 over one crest: up in the first fifth of it, down over the rest.
+            val s = (a * 3 / (2 * PI) + age * 0.045 + seed * 0.37).let { it - floor(it) }
+            val rise = ease(s / 0.22) * (1 - ease((s - 0.22) / 0.78))
+            val y = high * (0.07 + 0.93 * rise) * (1 + 0.12 * sin(a * 2 + age * 0.21))
+            // Its edges are ragged, and what lies between two crests is a thin wash.
+            val ragged = 1 + 0.18 * sin(a * 5 + age * 0.17 + seed) + 0.12 * sin(a * 11 - age * 0.23)
+            var v = 0.0
+            var (wasFar, wasUp) = 0.0 to 0.0
+            val r = radius * (1 + 0.07 * sin(a * 2 - age * 0.13 + seed) + 0.1 * rise)
+            for (i in 0 until rows) {
+                val (out, up, froth) = SURF[i]
+                val far = r + out * (0.14 + 0.12 * rise + 0.25 * high) * (if (i == 0 || i == rows - 1) ragged else 1.0) + 0.5 * high * rise * up * up
+                if (i > 0) v += hypot(far - wasFar, y * up - wasUp)
+                wasFar = far
+                wasUp = y * up
+                val (x, z) = at.x + cos(a) * far to at.z + sin(a) * far
+                skin.set(i, j, x - origin.x, maxOf(ground(x, z), at.y - 0.6) + 0.015 + y * up - origin.y, z - origin.z, a * radius * 1.25 / TILE - age * 0.02, v / TILE, 0.95 - 0.6 * rise + 0.4 * up * rise, froth * (0.3 + 0.75 * rise))
+            }
+        }
+        add(skin, closed = true)
+    }
+
+    /**
+     * A breaking crest with nothing under it, torn off and flying [way]: an arc of [spread] to both sides at [radius] from a
+     * point behind it, through [at]; [tall] in its middle and drawn out to nothing at its horns. [fall] 0 → 1: it flattens and is all foam.
+     */
+    fun crest(at: Vec3, way: Vec3, side: Vec3, radius: Double, spread: Double, tall: Double, fall: Double, age: Double, seed: Int) {
+        val rise = side.cross(way)
+        val (rows, cols) = 33 to (CREST.size - 1) * 2 + 1
+        val skin = Skin(rows, cols)
+        val centre = at.subtract(way.scale(radius)).subtract(origin)
+        val z = DoubleArray(CREST.size) { CREST[it][0] }
+        val y = DoubleArray(CREST.size) { CREST[it][1] }
+        val f = DoubleArray(CREST.size) { CREST[it][2] }
+        // Laid by the true length of the bend, or the foam is drawn out into stripes.
+        val laid = DoubleArray(cols)
+        for (j in 1 until cols) laid[j] = laid[j - 1] + tall * hypot(spline(z, j / 2.0) - spline(z, (j - 1) / 2.0), spline(y, j / 2.0) - spline(y, (j - 1) / 2.0))
+        for (i in 0 until rows) {
+            // From the right to the left: the other way about its faces look inwards, and are lit from there.
+            val q = 1 - 2.0 * i / (rows - 1)
+            val a = q * spread
+            val ripple = 0.1 * sin(q * 7 + seed) + 0.07 * sin(q * 13 - age * 0.9)
+            val h = tall * ease((1 - abs(q)) * 1.7).pow(0.7) * (1 + ripple)
+            val out = way.scale(cos(a)).add(side.scale(sin(a)))
+            for (j in 0 until cols) {
+                val s = j / 2.0
+                val (dz, dy) = spline(z, s) * (1 + 0.8 * fall) to spline(y, s)
+                val p = centre.add(out.scale(radius + dz * h + 0.05 * sin(s * 2.1 + q * 9 - age))).add(rise.scale(dy * h))
+                skin.set(i, j, p.x, p.y, p.z, a * radius / TILE, (laid[j] - age * 0.28) / TILE, 0.2 + 0.5 * ease(-dz) + 0.4 * ease(abs(q) * 3 - 2) + 0.3 * fall, spline(f, s) * (0.8 + 2 * ripple) + 0.5 * fall)
+            }
+        }
+        add(skin, closed = true)
+    }
+
     /** A clinging round of water about [at]. [square]: 1 a ball, less: it takes the shape of the block it clings to. [filled]: 0 → 1, it closes from below. */
     fun globe(at: Vec3, radius: Double, age: Double, filled: Double = 1.0, tall: Double = 1.0, thin: Double = 0.7, square: Double = 1.0, turn: Double = 0.0) {
         val (rows, cols) = 13 to 17
@@ -352,6 +416,18 @@ internal class Waters(private val origin: Vec3, camera: Vec3) {
         private const val THIN_ALPHA = 0.52f
 
         private const val WAVE_POINTS = 14
+
+        /** A cross-cut of the surf, from inside to outside: how far out, how high, how foamy. */
+        private val SURF = listOf(
+            Triple(-1.0, 0.0, 0.3), Triple(-0.7, 0.16, 0.05), Triple(-0.42, 0.42, 0.0), Triple(-0.18, 0.74, 0.15), Triple(0.04, 0.96, 0.6), Triple(0.24, 1.0, 1.0),
+            Triple(0.36, 0.84, 0.9), Triple(0.32, 0.55, 0.35), Triple(0.36, 0.28, 0.2), Triple(0.55, 0.09, 0.5), Triple(0.85, 0.0, 0.8),
+        )
+
+        /** A cross-cut of a crest that flies: from its tail up the back to the lip that hangs over, in under it, down the hollow and home along the belly. */
+        private val CREST = listOf(
+            d(-1.05, -0.5, 0.75), d(-0.72, -0.3, 0.3), d(-0.42, 0.02, 0.12), d(-0.18, 0.36, 0.22), d(0.12, 0.6, 0.6), d(0.46, 0.62, 1.0), d(0.74, 0.4, 1.0), d(0.72, 0.28, 0.9),
+            d(0.42, 0.4, 0.5), d(0.16, 0.28, 0.15), d(0.02, 0.02, 0.05), d(0.06, -0.26, 0.15), d(0.32, -0.5, 0.8), d(-0.35, -0.56, 0.3), d(-1.05, -0.5, 0.75),
+        )
 
         /** A cross-cut of the wave at one moment, from its back foot over the crest to its toe: how far on, how high, how foamy. */
         private class Moment(val life: Double, val z: DoubleArray, val y: DoubleArray, val foam: DoubleArray)
