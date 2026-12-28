@@ -7,9 +7,17 @@ import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.modId
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents
+import me.vangoo.mysteries.pathways.ModPathways
+import me.vangoo.mysteries.pathways.whitetower.Library
+import me.vangoo.mysteries.pathways.whitetower.WhiteTower
+import net.minecraft.core.BlockPos
 import net.minecraft.core.Registry
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.resources.Identifier
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.util.RandomSource
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.storage.loot.LootContext
@@ -91,6 +99,17 @@ object Loot {
         "archaeology/trail_ruins_rare" to Place(0.25f, false, "WhiteTower" to 3, "Visionary" to 2),
     )
 
+    /** Where people kept books, or left them: the libraries of strongholds first of all. */
+    private val TREATISES: List<Pair<String, Place>> = listOf(
+        "stronghold_library" to Place(0.45f, true),
+        "underwater_ruin" to Place(0.15f, false),
+        "ancient_city" to Place(0.12f, true),
+        "jungle_temple" to Place(0.15f, false),
+        "archaeology/trail_ruins" to Place(0.05f, false),
+        "archaeology/ocean_ruin" to Place(0.05f, false),
+    )
+    private const val TREATISE_SALT = 0x7472656174L
+
     /** The plugin's weights by Sequence; 6–5 are the rare tier, found only in deep places. */
     private val INGREDIENT_WEIGHT = mapOf(9 to 60, 8 to 40, 7 to 25, 6 to 12, 5 to 5)
     private val POTION_WEIGHT = mapOf(9 to 10, 8 to 6, 7 to 3)
@@ -113,7 +132,14 @@ object Loot {
         LootTableEvents.MODIFY_DROPS.register { table, context, drops ->
             val path = table.unwrapKey().map { it.identifier().path }.orElse("")
             val place = ARCHAEOLOGY[path]
-            if (place != null && context.random.nextFloat() < place.chance) {
+            val book = context.getOptionalParameter(LootContextParams.ORIGIN)?.let {
+                treatise(context.level, BlockPos.containing(it), path, (context.getOptionalParameter(LootContextParams.THIS_ENTITY) as? ServerPlayer)?.let(Library::belongsTo) == true)
+            }
+            if (book != null) {
+                // Brushing gives one thing.
+                if (place != null) drops.clear()
+                drops += Treatises.of(book)
+            } else if (place != null && context.random.nextFloat() < place.chance) {
                 drops.clear()
                 archaeology.getValue(path).getRandomItems(context) { drops += it }
             }
@@ -121,11 +147,26 @@ object Loot {
         }
     }
 
+    /**
+     * The treatise that lies at [at], if any (White Tower plan, §4). Decided by the place itself and not by the roll, so that
+     * a Reader can hear it through the lid of a chest nobody has opened ([me.vangoo.mysteries.pathways.whitetower.Unread]).
+     * To a mind of the [tower] they come twice as often, and never about its own pathway: a book is of use only to it.
+     */
+    fun treatise(level: ServerLevel, at: BlockPos, path: String, tower: Boolean): TreatiseData? {
+        val (_, shelf) = TREATISES.firstOrNull { it.first in path } ?: return null
+        val random = RandomSource.create(level.seed xor (at.asLong() * 0x9E3779B97F4A7CL) xor TREATISE_SALT)
+        random.nextInt()
+        if (random.nextFloat() >= shelf.chance * if (tower) 2 else 1) return null
+        val leaning = (chestPlace(Identifier.withDefaultNamespace(path)) ?: ARCHAEOLOGY[path])?.leaning.orEmpty()
+        val written = ModPathways.all.filter { it.name != WhiteTower.NAME && it.abilitiesFor(9).isNotEmpty() }.flatMap { pathway -> List(leaning[pathway.name] ?: 1) { pathway } }
+        return Treatises.write(written[random.nextInt(written.size)], random, shelf.deep)
+    }
+
     private val archaeology: Map<String, LootTable> by lazy {
         ARCHAEOLOGY.mapValues { LootTable.lootTable().withPool(pool(it.value)).build() }
     }
 
-    private fun chestPlace(id: net.minecraft.resources.Identifier): Place? {
+    private fun chestPlace(id: Identifier): Place? {
         // The mod's structure chests sit at the root of its loot tables; creature tables do not.
         if (id.namespace == MOD_ID) return if ('/' in id.path) null else OWN_STRUCTURE
         if (!id.path.startsWith("chests/")) return null

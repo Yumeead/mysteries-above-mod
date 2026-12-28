@@ -5,7 +5,7 @@ import me.vangoo.domain.valueobjects.Spirituality
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.client.render.WorldEffects
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Jurisdiction
+import me.vangoo.mysteries.net.payload.JusticiarShape.Jurisdiction
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext

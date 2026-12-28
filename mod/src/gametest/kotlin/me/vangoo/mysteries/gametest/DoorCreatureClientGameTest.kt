@@ -23,12 +23,12 @@ import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.Vec3
 
 /**
- * Phase 7 of the Door plan: the Door's tricks in creatures' hands, through the eyes of whoever they are aimed at.
+ * The techniques of [pathway]'s creatures, through the eyes of whoever they are aimed at.
  *
- * Frames: `mod/build/run/clientGameTest/screenshots/door-creature-*`.
+ * Frames: `mod/build/run/clientGameTest/screenshots/<pathway>-creature-*`.
  */
 @Suppress("UnstableApiUsage")
-abstract class DoorCreature(private val scene: Stage.() -> Unit) : FabricClientGameTest {
+abstract class CreatureScene(private val pathway: String, private val scene: Stage.() -> Unit) : FabricClientGameTest {
 
     override fun runTest(context: ClientGameTestContext) {
         if (skipped()) return
@@ -40,12 +40,12 @@ abstract class DoorCreature(private val scene: Stage.() -> Unit) : FabricClientG
                 "effect give @a minecraft:resistance infinite 4 true",
             )) server.runCommand(line)
             context.runOnClient<Throwable> { it.options.chatVisibility().set(ChatVisiblity.HIDDEN) }
-            Stage(context, server).scene()
+            Stage(context, server, pathway).scene()
             context.runOnClient<Throwable> { it.options.chatVisibility().set(ChatVisiblity.FULL) }
         }
     }
 
-    class Stage(val context: ClientGameTestContext, val server: TestServerContext) {
+    class Stage(val context: ClientGameTestContext, val server: TestServerContext, private val pathway: String) {
         val origin: BlockPos = server.computeOnServer<BlockPos, Throwable> { srv -> srv.playerList.players.first().blockPosition() }
         private var beast = -1
 
@@ -53,9 +53,9 @@ abstract class DoorCreature(private val scene: Stage.() -> Unit) : FabricClientG
 
         fun on(block: (MinecraftServer) -> Unit) = server.runOnServer<Throwable> { srv -> block(srv) }
 
-        private fun me(server: MinecraftServer): ServerPlayer = server.playerList.players.first()
+        fun me(server: MinecraftServer): ServerPlayer = server.playerList.players.first()
 
-        private fun beast(server: MinecraftServer) = server.overworld().getEntity(beast) as Mob
+        fun beast(server: MinecraftServer) = server.overworld().getEntity(beast) as Mob
 
         fun stand(x: Double, z: Double, yaw: Float, pitch: Float) {
             on { me(it).connection.teleport(PositionMoveRotation(at(x, 0.0, z), Vec3.ZERO, yaw, pitch), emptySet()) }
@@ -65,12 +65,14 @@ abstract class DoorCreature(private val scene: Stage.() -> Unit) : FabricClientG
         fun block(x: Int, y: Int, z: Int, air: Boolean = false) =
             on { it.overworld().setBlockAndUpdate(origin.offset(x, y, z), (if (air) Blocks.AIR else Blocks.STONE_BRICKS).defaultBlockState()) }
 
-        /** The one creature of the scene, without a will: it is the scene that says when. */
-        fun creature(id: String, x: Double, z: Double, yaw: Float) {
+        /** The one creature of the scene, without a will: it is the scene that says when. One that is not [still] can be thrown and fall. */
+        fun creature(id: String, x: Double, z: Double, yaw: Float, still: Boolean = true) {
             on { srv ->
                 if (beast >= 0) srv.overworld().getEntity(beast)?.discard()
                 val mob = Creatures.spawn(srv.overworld(), Creatures.creatureKey(modId(id)), at(x, 0.0, z))!!
-                mob.isNoAi = true
+                mob.isNoAi = still
+                mob.goalSelector.removeAllGoals { true }
+                mob.targetSelector.removeAllGoals { true }
                 mob.snapTo(mob.x, mob.y, mob.z, yaw, 0f)
                 mob.setYHeadRot(yaw)
                 mob.setYBodyRot(yaw)
@@ -83,7 +85,7 @@ abstract class DoorCreature(private val scene: Stage.() -> Unit) : FabricClientG
 
         fun use(name: String) {
             on { srv ->
-                val skill = Creatures.skill(srv.overworld(), ResourceKey.create(CreatureRegistries.SKILL, modId("door/$name")))!!
+                val skill = Creatures.skill(srv.overworld(), ResourceKey.create(CreatureRegistries.SKILL, modId("$pathway/$name")))!!
                 skill.release(beast(srv), me(srv), me(srv).position(), 1f)
             }
             context.waitTicks(1)
@@ -96,7 +98,7 @@ abstract class DoorCreature(private val scene: Stage.() -> Unit) : FabricClientG
                 age = next
                 context.runOnClient<Throwable> { WorldEffects.held = true }
                 val partial = context.computeOnClient<Float, Throwable> { it.deltaTracker.getGameTimeDeltaPartialTick(false) }
-                context.takeScreenshot(TestScreenshotOptions.of("door-creature-$name-%03d".format(next)).withDeltaTicks(partial))
+                context.takeScreenshot(TestScreenshotOptions.of("$pathway-creature-$name-%03d".format(next)).withDeltaTicks(partial))
                 context.runOnClient<Throwable> { WorldEffects.held = false }
             }
         }
@@ -104,7 +106,7 @@ abstract class DoorCreature(private val scene: Stage.() -> Unit) : FabricClientG
 }
 
 /** Seq. 8: ice, grease, wind, a spark, a discharge, a bang with somebody left standing in it, and the flash last. */
-class DoorCreatureTricksClientGameTest : DoorCreature({
+class DoorCreatureTricksClientGameTest : CreatureScene("door", {
     stand(0.5, 0.5, 0f, 4f)
     creature("door_spirit_eater_8", 0.5, 7.5, 180f)
     use("frost")
@@ -133,7 +135,7 @@ class DoorCreatureTricksClientGameTest : DoorCreature({
 })
 
 /** Seq. 9, 6 and 5: through a wall, off a page, round the player, and away by a door. */
-class DoorCreatureTravelClientGameTest : DoorCreature({
+class DoorCreatureTravelClientGameTest : CreatureScene("door", {
     // A room of brick with the player inside, looking at the wall the creature is behind.
     for (x in -3..3) for (y in 0..3) for (z in -3..5) if (x == -3 || x == 3 || z == -3 || z == 5) block(x, y, z)
     stand(0.5, -0.5, 0f, 4f)

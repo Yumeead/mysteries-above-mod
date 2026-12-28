@@ -3,7 +3,7 @@ package me.vangoo.mysteries.client.render
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import me.vangoo.mysteries.modId
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Edict
+import me.vangoo.mysteries.net.payload.JusticiarShape.Edict
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.rendertype.RenderTypes

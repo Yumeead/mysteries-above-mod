@@ -1,72 +1,38 @@
 package me.vangoo.mysteries.pathways.fool
 
-import me.vangoo.domain.entities.Beyonder
-import me.vangoo.domain.valueobjects.AbilityIdentity
-import me.vangoo.domain.valueobjects.Sequence
-import me.vangoo.mysteries.ability.SelectiveVisibility
-import me.vangoo.mysteries.ability.context.Fizzle
+import com.mojang.serialization.Codec
 import me.vangoo.domain.PathwayBranding
-import me.vangoo.mysteries.ability.grantAttribute
-import me.vangoo.mysteries.ability.modifierId
-import me.vangoo.mysteries.ability.revokeAttribute
+import me.vangoo.domain.entities.Beyonder
+import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.runtime.AbilityServices
-import me.vangoo.mysteries.pathways.ModPathways
-import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.beyonder.BeyonderStatus
-import me.vangoo.mysteries.effect.ModSounds
-import me.vangoo.mysteries.effect.privateSound
+import me.vangoo.mysteries.creature.Creatures
+import me.vangoo.mysteries.creature.Owners
+import net.minecraft.world.entity.Entity
 import me.vangoo.mysteries.entity.MarionetteEntity
 import me.vangoo.mysteries.entity.ModEntities
 import me.vangoo.mysteries.item.ModItems
-import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.MarionetteOrderPayload
-import me.vangoo.mysteries.net.payload.AbilityRosterPayload
-import me.vangoo.mysteries.net.payload.MarionetteStatePayload
-import net.fabricmc.fabric.api.message.v1.ServerMessageEvents
-import me.vangoo.mysteries.net.payload.ThreadSightPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
-import com.mojang.serialization.Codec
 import me.vangoo.mysteries.modId
+import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.ThreadSightPayload
+import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents
-import net.minecraft.core.UUIDUtil
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
-import net.fabricmc.fabric.api.entity.FakePlayer
-import net.minecraft.core.BlockPos
-import net.minecraft.core.Direction
-import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.core.registries.Registries
-import net.minecraft.util.StringUtil
-import me.vangoo.mysteries.creature.Creatures
-import net.minecraft.world.damagesource.DamageSource
-import net.minecraft.world.entity.ai.goal.FloatGoal
-import net.minecraft.world.entity.monster.Enemy
-import net.minecraft.world.level.block.ButtonBlock
-import net.minecraft.world.level.block.DoorBlock
-import net.minecraft.world.level.block.FenceGateBlock
-import net.minecraft.world.level.block.LeverBlock
-import net.minecraft.world.level.block.TrapDoorBlock
-import net.minecraft.world.phys.BlockHitResult
-import net.minecraft.resources.ResourceKey
+import net.minecraft.core.UUIDUtil
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
-import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Mob
-import net.minecraft.world.entity.ai.attributes.Attributes
-import net.minecraft.world.entity.projectile.ProjectileUtil
-import net.minecraft.world.item.ItemStack
+import net.minecraft.world.entity.ai.goal.FloatGoal
 import net.minecraft.world.item.component.ResolvableProfile
-import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.Vec3
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -84,6 +50,9 @@ import java.util.concurrent.ConcurrentHashMap
  * So a puppet is a plain [LivingEntity] and the few places the two kinds differ branch on the
  * type. That branch buys real pathfinding for mobs, which an `Avatar` cannot have at all.
  *
+ * Four files share the work: whose a puppet is, how it is taken and how it ends is here; what it has been told is
+ * [PuppetErrands]; the Marionettist inside one is [WornPuppets]; their orders and their HUD are [MarionettistHands].
+ *
  * ## The strand clock is the one thing on the wall clock
  *
  * Ten minutes out of control and the puppet dies — the plugin's rule, kept. Like `TheftRegistry`
@@ -99,7 +68,7 @@ import java.util.concurrent.ConcurrentHashMap
  * is already one Sequence weaker (the Law of Convergence is permanent), and asking them what they
  * are would answer wrong.
  */
-object Marionettes {
+object Marionettes : Owners.Holder {
 
     /** Puppets by owner, in the order they were taken — the order the HUD row shows. */
     private val byOwner = ConcurrentHashMap<UUID, MutableList<LivingEntity>>()
@@ -123,32 +92,6 @@ object Marionettes {
     private val STRANDED_UNTIL: AttachmentType<Long> by lazy {
         AttachmentRegistry.create(modId("stranded_until")) { it.persistent(Codec.LONG) }
     }
-
-    /** A seized mob's standing order. [MarionetteEntity] keeps its own: it steers itself every tick. */
-    private val mobOrders = ConcurrentHashMap<UUID, MarionetteEntity.Order>()
-
-    /** What a seized mob's order means this moment, for its [PuppetGoal]; see [refresh]. */
-    private val mobSteps = ConcurrentHashMap<UUID, MarionetteEntity.Order>()
-
-    /** Whom a guarding or assisting puppet is set on, by the puppet: see [mark]. */
-    private val marks = ConcurrentHashMap<UUID, UUID>()
-
-    private val possessions = ConcurrentHashMap<UUID, Possession>()
-
-    /** When each Marionettist may swap places again, in mod ticks. */
-    private val swapReady = ConcurrentHashMap<UUID, Long>()
-
-    /**
-     * A Marionettist inside one of their puppets.
-     *
-     * @property vessel the body left standing — a stand-in in the player's face, see [possess]
-     */
-    private class Possession(
-        val puppet: LivingEntity,
-        val vessel: MarionetteEntity,
-        /** The victim's powers, lent for as long as the driver stays inside. */
-        val borrowed: List<AbilityIdentity>,
-    )
 
     // ── Registry ────────────────────────────────────────────────────────────────
 
@@ -202,20 +145,22 @@ object Marionettes {
      */
     fun bonds(level: ServerLevel): List<ThreadSightPayload.Bond> {
         val held = byOwner.flatMap { (ownerId, puppets) ->
-            val worn = possessions[ownerId]?.puppet
-            val holder = worn ?: player(ownerId)?.takeIf { it.level() === level }
+            val worn = WornPuppets.wornBy(ownerId)
+            val holder = worn ?: AbilityServices.playerOf(ownerId)?.takeIf { it.level() === level }
             puppets.filter { it.isAlive && it.level() === level && it !== worn }
                 .map { ThreadSightPayload.Bond(it.id, holder?.id ?: ThreadSightPayload.NO_HOLDER, 1f) }
         }
         val woven = weaves.values.filter { it.victim.isAlive && it.victim.level() === level }.map { weave ->
-            val caster = player(weave.casterId)?.takeIf { it.level() === level }
+            val caster = AbilityServices.playerOf(weave.casterId)?.takeIf { it.level() === level }
             ThreadSightPayload.Bond(weave.victim.id, caster?.id ?: ThreadSightPayload.NO_HOLDER, weave.grip)
         }
         return held + woven
     }
 
-    fun ownerOf(puppet: LivingEntity): UUID? =
-        byOwner.entries.firstOrNull { (_, list) -> list.any { it === puppet } }?.key
+    override fun ownerOf(body: Entity): UUID? =
+        byOwner.entries.firstOrNull { (_, list) -> list.any { it === body } }?.key
+
+    override fun isFoe(body: LivingEntity, owner: UUID, other: LivingEntity): Boolean = PuppetErrands.isFoe(body, owner, other)
 
     /** How many threads this Marionettist can hold at once: 1, 2 or 3 by mastery — the plugin's tiers. */
     fun limitFor(beyonder: Beyonder): Int = when {
@@ -227,10 +172,12 @@ object Marionettes {
     /** How far a thread reaches before it starts to fray: 100 blocks, 200 past half mastery. */
     fun controlRange(beyonder: Beyonder): Double = if (beyonder.mastery.value >= 50.0) 200.0 else 100.0
 
-    fun orderOf(puppet: LivingEntity): MarionetteEntity.Order = when (puppet) {
-        is MarionetteEntity -> puppet.order
-        else -> mobOrders[puppet.uuid] ?: MarionetteEntity.Order.Stand
-    }
+    /** Every Marionettist and all they hold, the fallen included until the next [sweep]. */
+    internal fun eachRow(action: (UUID, List<LivingEntity>) -> Unit) = byOwner.forEach(action)
+
+    /** Seconds until this one's thread snaps, or 0 while it holds. */
+    internal fun strandSeconds(puppet: LivingEntity): Int =
+        puppet.getAttached(STRANDED_UNTIL)?.let { ((it - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L).toInt() } ?: 0
 
     // ── Taking a body ───────────────────────────────────────────────────────────
 
@@ -331,590 +278,16 @@ object Marionettes {
     private fun register(ownerId: UUID, puppet: LivingEntity) {
         byOwner.computeIfAbsent(ownerId) { mutableListOf() } += puppet
         chosen[ownerId] = puppet.uuid
-        mobOrders.remove(puppet.uuid)
-        mobSteps.remove(puppet.uuid)
+        PuppetErrands.forget(puppet.uuid)
         if (puppet is MarionetteEntity) puppet.ownerId = ownerId
-    }
-
-    // ── Orders ──────────────────────────────────────────────────────────────────
-
-    fun command(puppet: LivingEntity, order: MarionetteEntity.Order) {
-        marks.remove(puppet.uuid)
-        when (puppet) {
-            is MarionetteEntity -> {
-                puppet.order = order
-                puppet.step = null
-            }
-            else -> mobOrders[puppet.uuid] = order
-        }
-        refresh(ownerOf(puppet)?.let(::player), puppet)
-    }
-
-    /** What a seized mob does this moment: the plain verb its order comes to. */
-    internal fun stepOf(mob: Mob): MarionetteEntity.Order = mobSteps[mob.uuid] ?: orderOf(mob)
-
-    /** The enemy an attack names, while it is still there to be fought. */
-    internal fun victimOf(puppet: LivingEntity, step: MarionetteEntity.Order.Attack): LivingEntity? =
-        ((puppet.level() as? ServerLevel)?.getEntityInAnyDimension(step.victimId) as? LivingEntity)
-            ?.takeIf { it.isAlive && it.level() === puppet.level() }
-
-    /** The puppet's Marionettist, if they are in its world. */
-    internal fun ownerBeside(puppet: LivingEntity): ServerPlayer? =
-        ownerOf(puppet)?.let(::player)?.takeIf { it.level() === puppet.level() }
-
-    /**
-     * Whom a puppet's techniques may land on in passing: never its Marionettist, nor another puppet
-     * on the same threads; its enemy of the moment, and monsters.
-     */
-    fun isFoe(puppet: LivingEntity, ownerId: UUID, other: LivingEntity): Boolean {
-        if (other.uuid == ownerId || ownerOf(other) == ownerId) return false
-        val now = when (puppet) {
-            is MarionetteEntity -> if (puppet.order.isErrand()) puppet.step else puppet.order
-            is Mob -> stepOf(puppet)
-            else -> null
-        }
-        return other.uuid == (now as? MarionetteEntity.Order.Attack)?.victimId || other is Enemy
-    }
-
-    private fun MarionetteEntity.Order.isErrand(): Boolean =
-        this is MarionetteEntity.Order.Guard || this is MarionetteEntity.Order.Assist || this is MarionetteEntity.Order.Use
-
-    // ── The longer errands ──────────────────────────────────────────────────────
-
-    /**
-     * Guarding, assisting and pressing a block are errands, not single moves: a few times a second
-     * each one is turned into the plain move it means right now (follow, walk there, strike that)
-     * and handed to the body. A player-made puppet takes it as its [MarionetteEntity.step], a seized
-     * mob through its [PuppetGoal], so both kinds run the same errands.
-     */
-    private fun drive() {
-        byOwner.forEach { (ownerId, puppets) ->
-            val owner = player(ownerId)
-            puppets.forEach { puppet ->
-                if (puppet.isAlive && possessions[ownerId]?.puppet !== puppet) refresh(owner, puppet)
-            }
-        }
-    }
-
-    /**
-     * Works out what the order means now and hands it to the body. A seized mob's own fighting is
-     * woken for exactly the enemy that comes out of it, and put to sleep again after.
-     */
-    private fun refresh(owner: ServerPlayer?, puppet: LivingEntity) {
-        val step = stepFor(owner, puppet)
-        when (puppet) {
-            is MarionetteEntity -> puppet.step = step
-            is Mob -> {
-                mobSteps[puppet.uuid] = step
-                val victim = (step as? MarionetteEntity.Order.Attack)?.let { victimOf(puppet, it) }
-                if (puppet.target !== victim) Creatures.aim(puppet, victim)
-            }
-        }
-    }
-
-    private fun stepFor(owner: ServerPlayer?, puppet: LivingEntity): MarionetteEntity.Order =
-        when (val order = orderOf(puppet)) {
-            is MarionetteEntity.Order.Guard, is MarionetteEntity.Order.Assist -> escortStep(owner, puppet)
-            is MarionetteEntity.Order.Use -> useStep(puppet, order) ?: MarionetteEntity.Order.Stand
-            is MarionetteEntity.Order.Attack -> if (victimOf(puppet, order) != null) order else {
-                command(puppet, MarionetteEntity.Order.Stand)
-                MarionetteEntity.Order.Stand
-            }
-            else -> order
-        }
-
-    /**
-     * Guarding and assisting: at the Marionettist's side, and on whoever the threads last named, for
-     * as long as that one is alive and near the Marionettist. Then back to their side.
-     */
-    private fun escortStep(owner: ServerPlayer?, puppet: LivingEntity): MarionetteEntity.Order {
-        if (owner == null || owner.level() !== puppet.level()) return MarionetteEntity.Order.Stand
-        val victim = marks[puppet.uuid]?.let { victimOf(puppet, MarionetteEntity.Order.Attack(it)) }
-        if (victim != null && victim.distanceToSqr(owner) < ESCORT_LEASH * ESCORT_LEASH) {
-            return MarionetteEntity.Order.Attack(victim.uuid)
-        }
-        marks.remove(puppet.uuid)
-        return MarionetteEntity.Order.Follow
-    }
-
-    /**
-     * Whom the escorts go for. A blow the Marionettist lands names the enemy of the puppets told to
-     * strike their target; a blow on the Marionettist names the enemy of their guards. The source's
-     * entity is whoever is behind the blow: the archer, not the arrow, the caster, not the spell.
-     */
-    private fun mark(struck: LivingEntity, source: DamageSource) {
-        val attacker = source.entity as? LivingEntity ?: return
-        if (attacker === struck) return
-        markFor(attacker.uuid, struck, MarionetteEntity.Order.Assist)
-        markFor(struck.uuid, attacker, MarionetteEntity.Order.Guard)
-    }
-
-    private fun markFor(ownerId: UUID, enemy: LivingEntity, errand: MarionetteEntity.Order) {
-        val puppets = byOwner[ownerId] ?: return
-        if (enemy.uuid == ownerId || puppets.any { it === enemy }) return
-        puppets.filter { it.isAlive && orderOf(it) == errand }.forEach { puppet ->
-            marks[puppet.uuid] = enemy.uuid
-            refresh(player(ownerId), puppet)
-        }
-    }
-
-    /** Walks up to the block and presses it once, then waits. */
-    private fun useStep(puppet: LivingEntity, order: MarionetteEntity.Order.Use): MarionetteEntity.Order? {
-        val center = Vec3.atCenterOf(order.pos)
-        if (puppet.eyePosition.distanceToSqr(center) > USE_REACH * USE_REACH) return MarionetteEntity.Order.GoTo(center)
-        val level = puppet.level() as? ServerLevel ?: return null
-        val state = level.getBlockState(order.pos)
-        if (pressable(state.block)) {
-            puppet.swing(InteractionHand.MAIN_HAND)
-            state.useWithoutItem(level, FakePlayer.get(level), BlockHitResult(center, Direction.UP, order.pos, false))
-        }
-        command(puppet, MarionetteEntity.Order.Stand)
-        return null
-    }
-
-    /** What a puppet will press: the things a hand opens or flips, not a bed or a chest. */
-    private fun pressable(block: net.minecraft.world.level.block.Block): Boolean =
-        block is ButtonBlock || block is LeverBlock || block is DoorBlock || block is TrapDoorBlock || block is FenceGateBlock
-
-    // ── Possession ──────────────────────────────────────────────────────────────
-
-    fun isPossessing(ownerId: UUID): Boolean = possessions.containsKey(ownerId)
-
-    fun possessedBy(ownerId: UUID): LivingEntity? = possessions[ownerId]?.puppet
-
-    /**
-     * The Marionettist steps into a puppet: **they** go where it stands and walk as it, and a
-     * vessel in their own face stays where they were.
-     *
-     * ## Why the player moves, and not the camera
-     *
-     * The first two versions left the player home and put the camera in the puppet
-     * (`setCamera`). Vanilla fought that on every front, because half the client assumes the
-     * camera **is** a player: the hand, the run's FOV and bob, the hotbar, the hearts and the
-     * block outline all switch off for any other camera, the server snaps the player to the
-     * camera every tick anyway, and a sneak hands the camera back without asking. Each of those
-     * was a patch of its own. With the player inside, every one of them is simply vanilla.
-     *
-     * So, for as long as the possession lasts:
-     * - the player stands in the puppet's place, hidden from everyone else; the puppet follows
-     *   the player every tick ([steerPossessed]) and is what others see and strike — a blow on
-     *   it is passed to the player ([ALLOW_DAMAGE] below);
-     * - the puppet's things and health **are** the player's: its inventory is loaded in and its
-     *   hit points become theirs (a transient max-health modifier). A player's "death" here is
-     *   the puppet breaking ([broken]), never the player dying;
-     * - the player's own things, health and place wait in a persistent attachment ([BodyStash]),
-     *   so a crash mid-possession gives them back on the next join ([restoreStashed]);
-     * - the body left behind is a [MarionetteEntity] vessel with the player's own health and
-     *   armour: it is seen, pushed and struck like anyone, and if it falls, the player dies.
-     *
-     * The client adds one thing only: the local player is drawn in the puppet's skin, first
-     * person arm included (`AbstractClientPlayerSkinMixin`).
-     */
-    fun possess(owner: ServerPlayer, puppet: LivingEntity) {
-        val level = owner.level()
-        val inventory = owner.inventory
-
-        owner.setAttached(
-            BodyStash.TYPE,
-            BodyStash(
-                items = (0 until inventory.containerSize).map { inventory.getItem(it).copy() },
-                health = owner.health,
-                x = owner.x, y = owner.y, z = owner.z,
-                yaw = owner.yRot, pitch = owner.xRot,
-                dimension = level.dimension().identifier(),
-            ),
-        )
-
-        val vessel = MarionetteEntity(ModEntities.MARIONETTE, level)
-        vessel.snapTo(owner.x, owner.y, owner.z, owner.yRot, owner.xRot)
-        vessel.setProfile(ResolvableProfile.createResolved(owner.gameProfile))
-        vessel.inheritHealth(owner.maxHealth.toDouble(), owner.health.toDouble())
-        vessel.customName = owner.name
-        vessel.isCustomNameVisible = true
-        vessel.vesselOf = owner.uuid
-        EquipmentSlot.entries.forEach { slot -> vessel.setItemSlot(slot, owner.getItemBySlot(slot).copy()) }
-        level.addFreshEntity(vessel)
-
-        // Into the puppet's things. The main hand of a player-made puppet is a copy of one of
-        // its hotbar slots, so only the armour and the off hand come from its equipment.
-        (0 until inventory.containerSize).forEach { inventory.setItem(it, ItemStack.EMPTY) }
-        (puppet as? MarionetteEntity)?.capture?.inventory?.forEachIndexed { slot, stack ->
-            if (slot < MAIN_SLOTS) inventory.setItem(slot, stack.copy())
-        }
-        WORN.forEach { slot -> owner.setItemSlot(slot, puppet.getItemBySlot(slot).copy()) }
-        if (puppet !is MarionetteEntity) owner.setItemSlot(EquipmentSlot.MAINHAND, puppet.mainHandItem.copy())
-
-        owner.grantAttribute(Attributes.MAX_HEALTH, BORROWED_HEALTH, (puppet.maxHealth - owner.maxHealth).toDouble())
-        owner.health = puppet.health
-
-        (puppet as? MarionetteEntity)?.driverId = owner.uuid
-        (puppet as? Mob)?.isNoAi = true
-        owner.teleportTo(level, puppet.x, puppet.y, puppet.z, emptySet(), puppet.yRot, puppet.xRot, true)
-        level.players().filter { it !== owner }.forEach { SelectiveVisibility.hide(owner, it) }
-
-        possessions[owner.uuid] = Possession(puppet, vessel, lend(owner, puppet))
-        pull(level, vessel, puppet, driver = owner)
-        BeyonderStatus.pushRoster(owner)
-        pushState(owner)
-    }
-
-    /** Owners whose puppet broke under them this tick, ejected on the next [steerPossessed]. */
-    private val broken = ConcurrentHashMap.newKeySet<UUID>()
-
-    /** Set while a blow on a possessed puppet is being passed to its driver. */
-    private var forwarding = false
-
-    /**
-     * The victim's powers, for as long as the driver is wearing their body.
-     *
-     * This is what the Law of Convergence is **for**: the Characteristic did not evaporate when it
-     * left its owner, it moved into the puppet, and whoever is inside the puppet is holding it.
-     * The seam already exists — `Beyonder.grantOffPathway` is what Error's theft casts through —
-     * so nothing new is needed to make somebody else's Sequence castable.
-     *
-     * A power the driver already has of their own is not lent and, crucially, not taken back on
-     * the way out: only what this possession actually added is recorded.
-     */
-    private fun lend(owner: ServerPlayer, puppet: LivingEntity): List<AbilityIdentity> {
-        val capture = (puppet as? MarionetteEntity)?.capture ?: return emptyList()
-        val pathway = capture.pathway?.let(ModPathways::byName) ?: return emptyList()
-        val sequence = capture.sequence ?: return emptyList()
-        val beyonder = AbilityServices.beyonders.of(owner.uuid) ?: return emptyList()
-
-        val lent = Sequence(sequence).getAllSequencesUpToCurrent()
-            .flatMap(pathway::abilitiesFor)
-            .filter { beyonder.grantOffPathway(it) }
-            .map { it.identity }
-
-        if (lent.isNotEmpty()) {
-            AbilityServices.passives.activate(owner)
-            AbilityServices.messaging.tell(
-                owner,
-                Component.literal("Крізь це тіло вам відкрились сили ${capture.name}: ${lent.size}"),
-            )
-        }
-        return lent
-    }
-
-    /**
-     * Back into one's own body: the puppet stays where it stands, the threads stay tied.
-     *
-     * The single way out, whatever caused it — a recast, a broken puppet, a fallen body, leaving
-     * the game, the server stopping — so the puppet's things, the lent powers and the player's
-     * own inventory are always put right here and nowhere else.
-     */
-    fun eject(owner: ServerPlayer, reason: Component? = null) {
-        val possession = possessions.remove(owner.uuid) ?: return
-        val puppet = possession.puppet
-        val vessel = possession.vessel
-
-        handBack(owner, puppet)
-        puppet.health = owner.health.coerceAtMost(puppet.maxHealth)
-        (puppet as? MarionetteEntity)?.driverId = null
-        (puppet as? Mob)?.isNoAi = false
-        owner.revokeAttribute(Attributes.MAX_HEALTH, BORROWED_HEALTH)
-
-        // The borrowed powers go back with the body. Only what this possession lent is taken —
-        // a power the driver owns in their own right was never on the list — and anything still
-        // running from one of them is stopped, or it would outlive the body it came from.
-        val beyonder = AbilityServices.beyonders.of(owner.uuid)
-        possession.borrowed.forEach {
-            AbilityServices.scheduling.stop(owner.uuid, it)
-            beyonder?.remove(it)
-        }
-        if (possession.borrowed.isNotEmpty()) AbilityServices.passives.refresh(owner)
-
-        val stash = owner.getAttached(BodyStash.TYPE)
-        if (stash != null) {
-            restore(owner, stash, vessel.health, vessel.x, vessel.y, vessel.z, vessel.yRot, vessel.xRot)
-        }
-        vessel.discard()
-
-        owner.level().players().filter { it !== owner }.forEach { SelectiveVisibility.show(owner, it) }
-        if (puppet !is MarionetteEntity && puppet.isAlive) SelectiveVisibility.show(puppet, owner)
-        pull(owner.level(), owner, puppet)
-        reason?.let { AbilityServices.messaging.hint(owner, it, Fizzle.NONE) }
-        BeyonderStatus.pushRoster(owner)
-        pushState(owner)
-    }
-
-    /** What the player carried as the puppet goes back into the puppet. */
-    private fun handBack(owner: ServerPlayer, puppet: LivingEntity) {
-        val inventory = owner.inventory
-        (WORN + EquipmentSlot.MAINHAND).forEach { slot -> puppet.setItemSlot(slot, owner.getItemBySlot(slot).copy()) }
-        val capture = (puppet as? MarionetteEntity)?.capture
-        if (capture != null) {
-            capture.inventory = (0 until MAIN_SLOTS).map { inventory.getItem(it).copy() }
-            return
-        }
-        // A beast has hands and armour and nothing else: whatever else was picked up falls.
-        val level = puppet.level() as? ServerLevel ?: return
-        (0 until MAIN_SLOTS).filter { it != inventory.selectedSlot }.map(inventory::getItem).filterNot { it.isEmpty }
-            .forEach { stack ->
-                net.minecraft.world.entity.item.ItemEntity(level, puppet.x, puppet.y + 0.5, puppet.z, stack.copy())
-                    .also(level::addFreshEntity)
-            }
-    }
-
-    /** The player's own things, health and place, out of the stash — which is then cleared. */
-    private fun restore(
-        owner: ServerPlayer,
-        stash: BodyStash,
-        health: Float,
-        x: Double, y: Double, z: Double,
-        yaw: Float, pitch: Float,
-    ) {
-        val inventory = owner.inventory
-        (0 until inventory.containerSize).forEach { slot ->
-            inventory.setItem(slot, stash.items.getOrNull(slot)?.copy() ?: ItemStack.EMPTY)
-        }
-        val server = owner.level().server
-        val level = server.getLevel(ResourceKey.create(Registries.DIMENSION, stash.dimension)) ?: owner.level()
-        owner.teleportTo(level, x, y, z, emptySet(), yaw, pitch, true)
-        owner.health = health.coerceIn(1f, owner.maxHealth)
-        owner.removeAttached(BodyStash.TYPE)
-    }
-
-    /**
-     * A join with a stash still attached: the server went down mid-possession. The vessel did not
-     * survive it (it is never saved) and the puppet came back driverless, so the player simply gets
-     * their own back.
-     */
-    private fun restoreStashed(owner: ServerPlayer) {
-        val stash = owner.getAttached(BodyStash.TYPE) ?: return
-        owner.revokeAttribute(Attributes.MAX_HEALTH, BORROWED_HEALTH)
-        restore(owner, stash, stash.health, stash.x, stash.y, stash.z, stash.yaw, stash.pitch)
-    }
-
-    // ── The Marionettist's hands ────────────────────────────────────────────────
-
-    /**
-     * One order off the wire.
-     *
-     * The aiming happens here rather than on the client: while the Marionettist stands in the
-     * world their look and their sneak are server-side truth already, so the four verbs come out
-     * of one ray — a creature under the crosshair is *attack*, a block is *go there*, empty air is
-     * *follow*, and sneaking is *stand still*, whatever the crosshair says.
-     */
-    fun handle(owner: ServerPlayer, payload: MarionetteOrderPayload) {
-        when (payload.action) {
-            MarionetteOrderPayload.Action.CYCLE -> {
-                cycle(owner.uuid, payload.delta)
-                pushState(owner)
-            }
-            MarionetteOrderPayload.Action.CUT -> {
-                val puppet = payload.puppet?.let { id -> of(owner.uuid).firstOrNull { it.uuid == id } } ?: selected(owner.uuid) ?: return
-                // A string snapping where it was tied; the row loses the puppet on the same beat.
-                puppet.level().playSound(null, puppet.x, puppet.y + 1.0, puppet.z, SoundEvents.TRIPWIRE_DETACH, SoundSource.PLAYERS, 1.0f, 1.4f)
-                release(puppet)
-                pushState(owner)
-            }
-            MarionetteOrderPayload.Action.ORDER -> order(owner)
-            MarionetteOrderPayload.Action.SELECT -> {
-                payload.puppet?.let { select(owner.uuid, it) }
-                pushState(owner)
-            }
-            else -> act(owner, payload)
-        }
-    }
-
-    /**
-     * The wheel's verbs, each for the puppet it names. The thread has to reach it; the one the
-     * Marionettist is standing inside takes no orders but Possession's own (stepping back out).
-     */
-    private fun act(owner: ServerPlayer, payload: MarionetteOrderPayload) {
-        val puppet = payload.puppet?.let { id -> of(owner.uuid).firstOrNull { it.uuid == id } } ?: return
-        val beyonder = AbilityServices.beyonders.of(owner.uuid) ?: return
-        val messaging = AbilityServices.messaging
-        if (possessions[owner.uuid]?.puppet === puppet && payload.action != MarionetteOrderPayload.Action.POSSESS) {
-            messaging.hint(owner, Component.literal("Спершу вийдіть із неї"), Fizzle.NONE)
-            return
-        }
-        val range = controlRange(beyonder)
-        if (puppet.level() !== owner.level() || owner.distanceToSqr(puppet) > range * range) {
-            messaging.hint(owner, Component.literal("Нитка не дістає до ${nameOf(puppet)}"), Fizzle.NONE)
-            return
-        }
-        val level = owner.level()
-        val done = when (payload.action) {
-            MarionetteOrderPayload.Action.COME -> {
-                command(puppet, MarionetteEntity.Order.GoTo(possessions[owner.uuid]?.vessel?.position() ?: owner.position()))
-                true
-            }
-            MarionetteOrderPayload.Action.FOLLOW -> true.also { command(puppet, MarionetteEntity.Order.Follow) }
-            MarionetteOrderPayload.Action.STAND -> true.also { command(puppet, MarionetteEntity.Order.Stand) }
-            MarionetteOrderPayload.Action.GUARD -> true.also { command(puppet, MarionetteEntity.Order.Guard) }
-            MarionetteOrderPayload.Action.ATTACK -> true.also { command(puppet, MarionetteEntity.Order.Assist) }
-            MarionetteOrderPayload.Action.USE -> {
-                val pos = payload.block
-                if (pos == null || !level.isLoaded(pos) || !pressable(level.getBlockState(pos).block) ||
-                    owner.distanceToSqr(Vec3.atCenterOf(pos)) > ORDER_REACH * ORDER_REACH
-                ) {
-                    messaging.hint(owner, Component.literal("Подивіться на важіль, кнопку чи двері й тоді відкрийте колесо"), Fizzle.NONE)
-                    false
-                } else true.also { command(puppet, MarionetteEntity.Order.Use(pos)) }
-            }
-            MarionetteOrderPayload.Action.POSSESS -> {
-                select(owner.uuid, puppet.uuid)
-                AbilityRequests.cast(owner, POSSESSION)
-                pushState(owner)
-                return
-            }
-            MarionetteOrderPayload.Action.SWAP -> swap(owner, puppet, beyonder)
-            MarionetteOrderPayload.Action.SPEAK -> speak(owner, puppet, payload.say)
-            else -> false
-        }
-        if (!done) return
-        level.playSound(null, owner.x, owner.y, owner.z, SoundEvents.TRIPWIRE_ATTACH, SoundSource.PLAYERS, 0.5f, 1.6f)
-        pushState(owner)
-    }
-
-    /**
-     * The Marionettist and the puppet trade places in one jerk of the threads — Klein's way out of
-     * more than one corner. Bought with spirituality and a breath between swaps: a puppet left at the
-     * edge of the thread's reach would otherwise be a free door across two hundred blocks.
-     */
-    private fun swap(owner: ServerPlayer, puppet: LivingEntity, beyonder: Beyonder): Boolean {
-        val messaging = AbilityServices.messaging
-        val now = AbilityServices.scheduling.tick
-        if (now < (swapReady[owner.uuid] ?: 0L)) {
-            messaging.hint(owner, Component.literal("Нитки ще не натяглись знову"), Fizzle.NONE)
-            return false
-        }
-        if (!beyonder.payUpkeep(SWAP_COST)) {
-            messaging.hint(owner, Component.literal("Бракує духовності: потрібно $SWAP_COST"), Fizzle.EMPTY)
-            return false
-        }
-        swapReady[owner.uuid] = now + SWAP_COOLDOWN_TICKS
-        val level = owner.level()
-        val mine = owner.position()
-        val theirs = puppet.position()
-        owner.teleportTo(level, theirs.x, theirs.y, theirs.z, emptySet(), owner.yRot, owner.xRot, false)
-        puppet.teleportTo(mine.x, mine.y, mine.z)
-        pull(level, puppet, owner)
-        return true
-    }
-
-    /** A line said in the puppet's name, as if it spoke — the same chat line a possession says. */
-    private fun speak(owner: ServerPlayer, puppet: LivingEntity, say: String): Boolean {
-        val line = StringUtil.filterText(say).trim().take(MarionetteOrderPayload.MAX_SAY)
-        if (line.isEmpty()) return false
-        owner.level().server.playerList.broadcastSystemMessage(
-            Component.translatable("chat.type.text", Component.literal(nameOf(puppet)), Component.literal(line)),
-            false,
-        )
-        return true
-    }
-
-    private fun order(owner: ServerPlayer) {
-        // Pointing at one of your own puppets picks it. The wheel walks the row; this reaches
-        // straight for the one you can see, and it costs a single raycast — the free half of the
-        // "choose it in the world" answer, sitting on top of the HUD row rather than replacing it.
-        lookingAtOwn(owner)?.let { seen ->
-            select(owner.uuid, seen.uuid)
-            // The row shows which; the click comes from the puppet picked, for its owner alone.
-            privateSound(owner, seen.position(), SoundEvents.TRIPWIRE_CLICK_ON, 0.6f, 1.8f)
-            pushState(owner)
-            return
-        }
-
-        val puppet = selected(owner.uuid) ?: return
-        val beyonder = AbilityServices.beyonders.of(owner.uuid) ?: return
-        if (owner.distanceToSqr(puppet) > controlRange(beyonder) * controlRange(beyonder)) {
-            AbilityServices.messaging.hint(owner, Component.literal("Нитка не дістає до ${nameOf(puppet)}"), Fizzle.NONE)
-            return
-        }
-
-        val order = when {
-            owner.isShiftKeyDown -> MarionetteEntity.Order.Stand
-            else -> aim(owner)
-        }
-        command(puppet, order)
-        owner.level().playSound(
-            null, owner.x, owner.y, owner.z, SoundEvents.TRIPWIRE_ATTACH, SoundSource.PLAYERS, 0.5f, 1.6f,
-        )
-        pushState(owner)
-    }
-
-    /** One of this Marionettist's own puppets under the crosshair, or `null`. */
-    private fun lookingAtOwn(owner: ServerPlayer): LivingEntity? {
-        val mine = of(owner.uuid)
-        if (mine.isEmpty()) return null
-        val hit = ProjectileUtil.getHitResultOnViewVector(
-            owner,
-            { candidate -> mine.any { it === candidate } },
-            ORDER_REACH,
-        )
-        return (hit as? EntityHitResult)?.entity as? LivingEntity
-    }
-
-    /** What the Marionettist is pointing at, turned into a verb. */
-    private fun aim(owner: ServerPlayer): MarionetteEntity.Order {
-        val creature = ProjectileUtil.getHitResultOnViewVector(
-            owner,
-            { it !== owner && it is LivingEntity && it.isAlive && !isPuppet(it) },
-            ORDER_REACH,
-        )
-        (creature as? EntityHitResult)?.entity?.let { return MarionetteEntity.Order.Attack(it.uuid) }
-
-        val block = owner.pick(ORDER_REACH, 0f, false)
-        if (block.type == net.minecraft.world.phys.HitResult.Type.BLOCK) {
-            return MarionetteEntity.Order.GoTo(block.location)
-        }
-        return MarionetteEntity.Order.Follow
-    }
-
-    // ── What the client sees ────────────────────────────────────────────────────
-
-    fun pushState(owner: ServerPlayer) {
-        ModChannels.MARIONETTE_STATE.sendTo(owner, snapshot(owner))
-    }
-
-    private fun snapshot(owner: ServerPlayer): MarionetteStatePayload {
-        val puppets = of(owner.uuid)
-        if (puppets.isEmpty()) return MarionetteStatePayload.EMPTY
-
-        val beyonder = AbilityServices.beyonders.of(owner.uuid)
-        val now = System.currentTimeMillis()
-        return MarionetteStatePayload(
-            entries = puppets.map { puppet ->
-                MarionetteStatePayload.Entry(
-                    id = puppet.uuid,
-                    name = nameOf(puppet),
-                    health = puppet.health,
-                    maxHealth = puppet.maxHealth,
-                    order = when (orderOf(puppet)) {
-                        is MarionetteEntity.Order.Stand -> MarionetteStatePayload.Order.STAND
-                        is MarionetteEntity.Order.GoTo -> MarionetteStatePayload.Order.GOING
-                        is MarionetteEntity.Order.Follow -> MarionetteStatePayload.Order.FOLLOWING
-                        is MarionetteEntity.Order.Attack -> MarionetteStatePayload.Order.ATTACKING
-                        is MarionetteEntity.Order.Guard -> MarionetteStatePayload.Order.GUARDING
-                        is MarionetteEntity.Order.Assist -> MarionetteStatePayload.Order.ASSISTING
-                        is MarionetteEntity.Order.Use -> MarionetteStatePayload.Order.USING
-                    },
-                    strandSeconds = puppet.getAttached(STRANDED_UNTIL)?.let { ((it - now) / 1000L).coerceAtLeast(0L).toInt() } ?: 0,
-                    distance = if (owner.level() === puppet.level()) owner.distanceTo(puppet).toInt() else -1,
-                    entity = puppet.id,
-                    type = BuiltInRegistries.ENTITY_TYPE.getKey(puppet.type).toString(),
-                    face = (puppet as? MarionetteEntity)?.profile,
-                    pathway = (puppet as? MarionetteEntity)?.capture?.pathway,
-                    sequence = (puppet as? MarionetteEntity)?.capture?.sequence ?: -1,
-                    equipment = SHOWN_SLOTS.map { puppet.getItemBySlot(it).copy() },
-                    at = puppet.position(),
-                )
-            },
-            selected = selected(owner.uuid)?.uuid,
-            possessing = possessions[owner.uuid]?.puppet?.uuid,
-            limit = beyonder?.let(::limitFor) ?: 0,
-        )
     }
 
     // ── The clock ───────────────────────────────────────────────────────────────
 
     fun install() {
-        BodyStash.register()
         PUPPET_OF
         STRANDED_UNTIL
+        Owners.join(this)
 
         // The registry is rebuilt from the world: whatever loads with a mark rejoins its owner's
         // row, whatever unloads leaves it until it loads again.
@@ -922,146 +295,35 @@ object Marionettes {
         ServerEntityEvents.ENTITY_UNLOAD.register { entity, _ ->
             byOwner.values.forEach { list -> list.removeIf { it === entity } }
         }
-        ModChannels.MARIONETTE_ORDER.receiveOnServer { payload, context -> handle(context.player(), payload) }
-
-        // The ability book heads the list with the pathway the lent powers come from.
-        BeyonderStatus.wornBody = { ownerId ->
-            (possessions[ownerId]?.puppet as? MarionetteEntity)?.capture?.let { capture ->
-                val pathway = capture.pathway ?: return@let null
-                val sequence = capture.sequence ?: return@let null
-                AbilityRosterPayload.Worn(pathway, Sequence(sequence))
-            }
-        }
-
-        // Inside a puppet one speaks with its mouth. Chat resolves the speaker's name from the
-        // real profile on the server, so the line is refused and said again under the puppet's
-        // name — `Disguise`'s own move. Registered before `Disguise.install`, and Fabric's ALLOW
-        // events stop at the first refusal, so a possession outranks a mask worn underneath it.
-        ServerMessageEvents.ALLOW_CHAT_MESSAGE.register { message, sender, _ ->
-            val puppet = possessions[sender.uuid]?.puppet ?: return@register true
-            sender.level().server.playerList.broadcastSystemMessage(
-                Component.translatable("chat.type.text", Component.literal(nameOf(puppet)), message.decoratedContent()),
-                false,
-            )
-            false
-        }
+        ModChannels.MARIONETTE_ORDER.receiveOnServer { payload, context -> MarionettistHands.handle(context.player(), payload) }
 
         ServerTickEvents.END_SERVER_TICK.register { server ->
-            steerPossessed()
-            if (server.tickCount % DRIVE_PERIOD_TICKS == 0) drive()
+            WornPuppets.steerPossessed()
+            if (server.tickCount % DRIVE_PERIOD_TICKS == 0) PuppetErrands.drive()
             if (server.tickCount % TICKS_PER_SECOND == 0) sweep()
         }
 
         // A puppet falling is the only way a Characteristic ever comes back into the world.
         ServerLivingEntityEvents.AFTER_DEATH.register { entity, _ -> onDeath(entity) }
 
-        // Ready Fabric hooks for everything a possession changes about damage; no mixin.
-        //
-        // A blow on a possessed puppet is a blow on its driver, who stands inside it: the puppet
-        // itself only follows. Passed on with the attacker's own source, so kills are credited.
-        ServerLivingEntityEvents.ALLOW_DAMAGE.register { entity, source, amount ->
-            if (forwarding) return@register true
-            val driver = possessions.entries.firstOrNull { it.value.puppet === entity }?.key?.let(::player)
-                ?: return@register true
-            forwarding = true
-            try {
-                driver.hurtServer(driver.level(), source, amount)
-            } finally {
-                forwarding = false
-            }
-            false
-        }
-
-        // The driver's hit points are the puppet's while inside it, so running out of them breaks
-        // the puppet, not the player: they are thrown back into their own body instead of dying.
-        ServerLivingEntityEvents.ALLOW_DEATH.register { entity, _, _ ->
-            if (entity !is ServerPlayer || !isPossessing(entity.uuid)) return@register true
-            entity.health = 1f
-            broken += entity.uuid
-            false
-        }
-
-        // The escorts: what the Marionettist strikes, and whoever strikes them.
-        ServerLivingEntityEvents.AFTER_DAMAGE.register { entity, source, _, _, _ -> mark(entity, source) }
-
-        // The driver cannot see their own body being struck, so they hear it.
-        ServerLivingEntityEvents.AFTER_DAMAGE.register { entity, _, _, taken, _ ->
-            val owner = (entity as? MarionetteEntity)?.vesselOf?.let(::player) ?: return@register
-            if (taken <= 0f) return@register
-            // From where the body stands: the direction is the whole message.
-            privateSound(owner, entity.position(), ModSounds.HEARTBEAT, 1.4f, 0.7f)
-        }
-
-        // A crash mid-possession: the stash is still on the player, and it goes back first thing.
-        ServerPlayConnectionEvents.JOIN.register { handler, _, _ -> restoreStashed(handler.player) }
-
         // The Marionettist left the game: nobody is holding the threads, so every puppet starts
         // the same ten-minute clock a puppet out of range does. The rule is one. The possession
         // ends first, so the player is saved with their own things on.
         ServerPlayConnectionEvents.DISCONNECT.register { handler, _ ->
             val id = handler.player.uuid
-            eject(handler.player)
+            WornPuppets.eject(handler.player)
             of(id).forEach { strand(it) }
         }
 
-        // Before the player list is saved, not after.
-        ServerLifecycleEvents.SERVER_STOPPING.register { server ->
-            possessions.keys.toList().forEach { id -> server.playerList.getPlayer(id)?.let { eject(it) } }
-        }
-    }
-
-    /**
-     * Every tick: the puppet follows its driver, wears what they hold and moves as they move.
-     *
-     * The driver is the one walking (see [possess]); the puppet is what everyone else sees, so it
-     * copies position, look, pose, sprint, swing and equipment. The player is hidden from everyone
-     * else each tick, which also catches anyone who walked into range since. The driver's own
-     * client keeps the puppet (it needs its face for the skin) and simply neither draws nor aims at
-     * it — see [MarionetteEntity.hiddenForDriver].
-     */
-    private fun steerPossessed() {
-        possessions.forEach { (ownerId, possession) ->
-            val owner = player(ownerId) ?: return@forEach
-            val puppet = possession.puppet
-            if (broken.remove(ownerId)) {
-                eject(owner, Component.literal("Маріонетку розбито, вас викинуло у власне тіло"))
-                release(puppet)
-                return@forEach
-            }
-            if (!puppet.isAlive) {
-                eject(owner, Component.literal("Маріонетку розбито, вас викинуло у власне тіло"))
-                return@forEach
-            }
-            if (owner.level() !== puppet.level()) {
-                eject(owner, Component.literal("Нитка не тягнеться в інший світ"))
-                return@forEach
-            }
-
-            puppet.snapTo(owner.x, owner.y, owner.z, owner.yRot, owner.xRot)
-            puppet.yHeadRot = owner.yHeadRot
-            puppet.yBodyRot = owner.yBodyRot
-            puppet.pose = owner.pose
-            puppet.isShiftKeyDown = owner.isShiftKeyDown
-            puppet.isSprinting = owner.isSprinting
-            if (owner.swinging && !puppet.swinging) puppet.swing(owner.swingingArm ?: InteractionHand.MAIN_HAND)
-            EquipmentSlot.entries.forEach { slot ->
-                val worn = owner.getItemBySlot(slot)
-                if (!ItemStack.matches(puppet.getItemBySlot(slot), worn)) puppet.setItemSlot(slot, worn.copy())
-            }
-            puppet.health = owner.health.coerceIn(0.5f, puppet.maxHealth)
-
-            owner.level().players().forEach { if (it !== owner) SelectiveVisibility.hide(owner, it) }
-            // A beast has no face to lend and no flag of ours to hide behind: just take it off
-            // the driver's client for the duration.
-            if (puppet !is MarionetteEntity) SelectiveVisibility.hide(puppet, owner)
-        }
+        PuppetErrands.install()
+        WornPuppets.install()
     }
 
     /** Once a second: who has drifted out of reach, and whose ten minutes have run out. */
     private fun sweep() {
         byOwner.forEach { (ownerId, puppets) ->
             puppets.removeIf { !it.isAlive }
-            val owner = player(ownerId)
+            val owner = AbilityServices.playerOf(ownerId)
             val beyonder = AbilityServices.beyonders.of(ownerId)
             val range = beyonder?.let(::controlRange) ?: 0.0
 
@@ -1082,7 +344,7 @@ object Marionettes {
             // The row of threads is redrawn on the same beat the numbers on it change: health,
             // distance and the strand countdown all move on their own, so there is nothing here
             // for a dirty flag to save.
-            owner?.let(::pushState)
+            owner?.let(MarionettistHands::pushState)
         }
         byOwner.values.removeIf { it.isEmpty() }
     }
@@ -1114,28 +376,16 @@ object Marionettes {
     }
 
     private fun onDeath(puppet: LivingEntity) {
-        // The body fell while its owner was away in a puppet. Nothing saves them — that is the
-        // whole price of possession — so they are put back into it and die there, where their
-        // own things drop.
-        val bodyOf = (puppet as? MarionetteEntity)?.vesselOf?.let(::player)
-        if (bodyOf != null && possessions[bodyOf.uuid]?.vessel === puppet) {
-            eject(bodyOf, Component.literal("Ваше тіло загинуло, поки вас у ньому не було"))
-            bodyOf.kill(bodyOf.level())
-            return
-        }
-        // Anything that killed the player past `ALLOW_DEATH`: the possession ends all the same.
-        if (puppet is ServerPlayer && isPossessing(puppet.uuid)) eject(puppet)
+        if (WornPuppets.onDeath(puppet)) return
 
         val ownerId = ownerOf(puppet) ?: return
         val level = puppet.level() as? ServerLevel ?: return
         val where = puppet.position()
 
         byOwner[ownerId]?.removeIf { it === puppet }
-        mobOrders.remove(puppet.uuid)
-        mobSteps.remove(puppet.uuid)
-        marks.remove(puppet.uuid)
-        if (possessions[ownerId]?.puppet === puppet) {
-            player(ownerId)?.let { eject(it, Component.literal("Маріонетку розбито, вас викинуло у власне тіло")) }
+        PuppetErrands.forget(puppet.uuid)
+        if (WornPuppets.wornBy(ownerId) === puppet) {
+            AbilityServices.playerOf(ownerId)?.let { WornPuppets.eject(it, Component.literal("Маріонетку розбито, вас викинуло у власне тіло")) }
         }
 
         val capture = (puppet as? MarionetteEntity)?.capture
@@ -1144,7 +394,7 @@ object Marionettes {
             Component.literal("Маріонетку ${capture?.name ?: nameOf(puppet)} знищено"),
         )
         // Its pockets and what it wore — the main hand is a copy of a pocket, so not that.
-        val worn = if (capture != null) WORN.map(puppet::getItemBySlot) else emptyList()
+        val worn = if (capture != null) WornPuppets.WORN.map(puppet::getItemBySlot) else emptyList()
         (capture?.inventory.orEmpty() + worn).filterNot { it.isEmpty }.forEach { stack ->
             net.minecraft.world.entity.item.ItemEntity(level, where.x, where.y + 0.5, where.z, stack.copy()).also(level::addFreshEntity)
         }
@@ -1192,19 +442,6 @@ object Marionettes {
         }
     }
 
-    /**
-     * Stepping into a puppet or out of one is a string pulled: a thread from the body that stays to
-     * the body that walks, jerked taut, with the click of it. Everyone near sees this one.
-     *
-     * A [driver] stepping in has no puppet on their own client to tie it to — a beast is taken off it,
-     * and they stand in its place anyway — so theirs runs to their own body.
-     */
-    private fun pull(level: ServerLevel, from: LivingEntity, to: LivingEntity, driver: ServerPlayer? = null) {
-        thread(level, from, to, FOOL_COLOR, PULL_TICKS, pull = true, except = driver)
-        driver?.let { ModChannels.WORLD_EFFECT.sendTo(it, WorldEffectPayload.Thread(from.id, it.id, FOOL_COLOR.packed, PULL_TICKS, true)) }
-        level.playSound(null, to.x, to.y + 1.0, to.z, SoundEvents.TRIPWIRE_CLICK_ON, SoundSource.PLAYERS, 0.9f, 0.6f)
-    }
-
     fun nameOf(puppet: LivingEntity): String =
         (puppet as? MarionetteEntity)?.capture?.name ?: puppet.name.string
 
@@ -1212,15 +449,11 @@ object Marionettes {
     fun reset() {
         byOwner.clear()
         chosen.clear()
-        mobOrders.clear()
-        mobSteps.clear()
-        marks.clear()
-        possessions.clear()
         weaves.clear()
-        swapReady.clear()
+        PuppetErrands.reset()
+        WornPuppets.reset()
+        MarionettistHands.reset()
     }
-
-    private fun player(id: UUID): ServerPlayer? = AbilityServices.playerOf(id)
 
     /** Ten minutes, on the wall clock. See the class comment. */
     private const val STRAND_MILLIS = 10L * 60L * 1000L
@@ -1230,43 +463,9 @@ object Marionettes {
     private const val CONDENSE_STEP_TICKS = TICKS_PER_SECOND
     private const val CORE_HEIGHT = 0.6
 
-    private val FOOL_COLOR = PathwayBranding.liquidOf(Fool.NAME)
-    private const val PULL_TICKS = 12
-
-    /** The player inventory's main part: hotbar plus the three rows above it. */
-    private const val MAIN_SLOTS = 36
-
-    /** What a body wears, as opposed to what it carries. */
-    private val WORN = listOf(
-        EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND,
-    )
-
-    /** The driver's max health, stretched or shrunk to the puppet's while inside it. */
-    private val BORROWED_HEALTH = modifierId("fool_marionette_possession", "max_health")
-
-    /** How far an order can be pointed. Further than a hand reaches, and rightly: it is a gesture. */
-    private const val ORDER_REACH = 64.0
-
-    private val POSSESSION = AbilityIdentity.of("fool_marionette_possession")
-
-    /** What the wheel draws a puppet holding and wearing — the order of [MarionetteStatePayload.Entry.equipment]. */
-    private val SHOWN_SLOTS = listOf(
-        EquipmentSlot.MAINHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET,
-    )
-
     /** How often the longer errands are turned into moves. */
     private const val DRIVE_PERIOD_TICKS = 5
 
-    /** An escort lets an enemy go once it is this far from the Marionettist. */
-    private const val ESCORT_LEASH = 32.0
-
     /** The creature engine's goals: kept on a seized creature, they already know it has no will. */
     private const val CREATURE_GOALS = "me.vangoo.mysteries.creature"
-
-    /** A hand reaches a block this far from the eye. */
-    private const val USE_REACH = 2.5
-
-    /** Swapping places: its price and the breath between two swaps. */
-    private const val SWAP_COST = 40
-    private const val SWAP_COOLDOWN_TICKS = 10L * TICKS_PER_SECOND
 }

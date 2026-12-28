@@ -13,7 +13,7 @@ import java.util.function.Supplier
 /**
  * Skins by face: for the marionettes themselves, and for the local player while inside one.
  *
- * A possessing Marionettist walks the world as the puppet (see `Marionettes.possess`): others see
+ * A possessing Marionettist walks the world as the puppet (see `WornPuppets.possess`): others see
  * the puppet, and the driver sees themselves — in F5 and in their first-person arm — wearing its
  * skin. The swap is one question asked by `AbstractClientPlayerSkinMixin`, answered here. A player
  * in a borrowed face (Shapeshifting) is drawn in it the same way — by everyone, themselves included

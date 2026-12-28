@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.creature
 
+import me.vangoo.mysteries.ability.Numbness
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.event.CreatureCast
 import me.vangoo.domain.creatures.BossPhases
@@ -8,10 +9,8 @@ import me.vangoo.domain.creatures.ThreatTable
 import me.vangoo.mysteries.ability.grantAttribute
 import me.vangoo.mysteries.ability.modifierId
 import me.vangoo.mysteries.ability.revokeAttribute
-import me.vangoo.mysteries.pathways.death.Retinue
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.CreatureMovePayload
-import me.vangoo.mysteries.pathways.fool.Marionettes
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.resources.ResourceKey
@@ -112,7 +111,7 @@ class Mind(
     // ── Who it is to others ──────────────────────────────────────────────────────
 
     /** On someone's threads or in someone's retinue: the will is theirs, not its own. */
-    val isOwned: Boolean get() = Retinue.isServant(mob) || Marionettes.ownerOf(mob) != null
+    val isOwned: Boolean get() = Owners.ownerOf(mob) != null
 
     fun dreads(other: LivingEntity): Boolean =
         !spec.mind.fearless && SequencePressure.dreads(sequence, Creatures.sequenceOf(other))
@@ -198,6 +197,7 @@ class Mind(
     fun combatTick() {
         val target = mob.target ?: return
         val kit = kit ?: return
+        if (Numbness.isNumb(mob, Numbness.Limb.HANDS)) return
         if (channel != null || now < pausedUntil) return
 
         val distanceSq = mob.distanceToSqr(target)
@@ -224,12 +224,18 @@ class Mind(
     /** A tick of winding up: face the mark, show it, and land when the time comes. */
     fun channelTick() {
         val wound = channel ?: return
+        if (Numbness.isNumb(mob, Numbness.Limb.HANDS)) return interrupt()
         mob.lookControl.setLookAt(wound.impact.x, wound.impact.y + 1.0, wound.impact.z)
         if ((wound.releaseAt - now) % TELEGRAPH_EVERY == 0L) wound.skill.telegraph?.at(level, wound.impact)
         if (now >= wound.releaseAt) {
             channel = null
             release(wound.skill, wound.target, wound.impact)
         }
+    }
+
+    /** What was being wound up comes to nothing. */
+    fun interrupt() {
+        channel = null
     }
 
     fun release(skill: CreatureSkill, target: LivingEntity?, impact: Vec3) = skill.release(mob, target, impact, power)
@@ -246,7 +252,7 @@ class Mind(
     /** The technique begins: its animation, told to whoever sees the caster (windup included), and its pattern, to those who read them. */
     private fun perform(skill: CreatureSkill) {
         val level = sequence
-        if (skill.power != null && level != null) AbilityServices.events.publish(CreatureCast(mob, skill.power, level))
+        if (skill.power != null && level != null) AbilityServices.publish(CreatureCast(mob, skill.power, level))
         val move = skill.animation ?: return
         ModChannels.CREATURE_MOVE.sendTo(PlayerLookup.tracking(mob), CreatureMovePayload(mob.id, move))
     }

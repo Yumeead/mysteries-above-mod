@@ -4,8 +4,9 @@ import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.EdictKind
+import me.vangoo.mysteries.net.payload.JusticiarShape
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Edict
+import me.vangoo.mysteries.net.payload.JusticiarShape.Edict
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.sounds.SoundSource
@@ -41,11 +42,11 @@ internal fun edict(level: ServerLevel, owner: LivingEntity, kind: EdictKind, col
     send(level, owner, Edict(kind, owner.id, color.packed, ticks))
 
 /** A [shape] of line from [from] to [to], riding both. */
-internal fun lash(level: ServerLevel, from: Entity, to: Entity, shape: WorldEffectPayload.Lash.Shape, color: RgbColor) {
+internal fun lash(level: ServerLevel, from: Entity, to: Entity, shape: JusticiarShape.Lash.Shape, color: RgbColor) {
     val middle = from.position().add(to.position()).scale(0.5)
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(level, middle, from.distanceTo(to) / 2 + AUDIENCE),
-        WorldEffectPayload.Lash(from.id, to.id, shape, color.packed),
+        JusticiarShape.Lash(from.id, to.id, shape, color.packed),
     )
 }
 

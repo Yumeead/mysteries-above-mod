@@ -7,7 +7,7 @@ import me.vangoo.domain.valueobjects.Spirituality
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.client.screen.ChoiceScreen
-import me.vangoo.mysteries.pathways.fool.Faces
+import me.vangoo.mysteries.pathways.common.Faces
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext

@@ -5,17 +5,7 @@
       "text": "Бехолдер Порожнечі",
       "color": "dark_purple"
     },
-    "scale": 1.55,
-    "aura": {
-      "particle": {
-        "type": "minecraft:end_rod"
-      },
-      "count": 4,
-      "spread": 0.3,
-      "rise": 0.5,
-      "y": 1,
-      "speed": 0.01
-    }
+    "scale": 1.55
   },
   "stats": {
     "health": 304,

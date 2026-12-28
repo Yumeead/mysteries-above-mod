@@ -15,7 +15,7 @@ import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.beyonder.Ascension
 import me.vangoo.mysteries.beyonder.BeyonderStatus
 import me.vangoo.mysteries.pathways.ModPathways
-import me.vangoo.mysteries.pathways.door.Notebook
+import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.pathways.door.abilities.Record
 import net.fabricmc.fabric.api.gametest.v1.GameTest
 import net.minecraft.commands.arguments.EntityAnchorArgument
@@ -214,16 +214,17 @@ class AbilityGameTests {
         }
     }
 
-    private enum class Gaze { CREATURE, PLAYER }
+    internal enum class Gaze { CREATURE, PLAYER }
 
     /**
      * The caster, a husk and a bystander: a target that stands still and does not burn, and a
      * weak Beyonder of another pathway — someone to read, steal from, bind and talk to.
      */
-    private class Scene(private val helper: GameTestHelper, name: String) {
+    internal class Scene(private val helper: GameTestHelper, name: String) {
         val caster: ServerPlayer = helper.player(3, 1, "caster-${name.lowercase()}")
-        private val bystander: ServerPlayer = helper.player(4, 2, "bystander-${name.lowercase()}")
-        private var husk: Mob? = null
+        val bystander: ServerPlayer = helper.player(4, 2, "bystander-${name.lowercase()}")
+        var husk: Mob? = null
+            private set
 
         init {
             val other = ModPathways.all.first { it.name != name && it.abilitiesFor(9).isNotEmpty() }
@@ -284,7 +285,7 @@ class AbilityGameTests {
      * so one appender on it sees them all. Errors are attributed to a pathway by the stack: the
      * nine walks run side by side, and a frame from a pathway's package is what says whose it is.
      */
-    private object Errors : AbstractAppender("ability-game-tests", null, null, true, Property.EMPTY_ARRAY) {
+    internal object Errors : AbstractAppender("ability-game-tests", null, null, true, Property.EMPTY_ARRAY) {
 
         private val seen = ConcurrentLinkedQueue<Pair<Long, LogEvent>>()
         private var counter = 0L

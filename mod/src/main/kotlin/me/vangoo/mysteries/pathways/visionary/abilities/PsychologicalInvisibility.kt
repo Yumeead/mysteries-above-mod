@@ -22,7 +22,7 @@ import me.vangoo.mysteries.effect.mindLens
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.event.IncomingDamage
 import me.vangoo.mysteries.event.MobTargeting
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents
 import net.fabricmc.fabric.api.event.player.UseBlockCallback

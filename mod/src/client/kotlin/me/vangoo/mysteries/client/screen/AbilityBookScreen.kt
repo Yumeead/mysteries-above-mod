@@ -22,6 +22,7 @@ import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.AbilityActionPayload
 import me.vangoo.mysteries.net.payload.AbilityActionPayload.Action
 import me.vangoo.mysteries.net.payload.AbilityRosterPayload
+import me.vangoo.mysteries.pathways.whitetower.WhiteTower
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.components.Tooltip
@@ -31,6 +32,7 @@ import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
+import me.vangoo.mysteries.pathways.common.Notebook
 import net.minecraft.network.chat.FormattedText
 import net.minecraft.resources.Identifier
 import net.minecraft.util.FormattedCharSequence
@@ -44,12 +46,16 @@ fun groupTitle(group: AbilityGroup): Component =
 /**
  * The power's Sequence, or an explicit label for a borrowed power.
  */
-fun originLine(origin: AbilityRosterPayload.Origin?, pathwayRgb: Int): Component =
-    if (origin == null) {
+fun originLine(entry: AbilityRosterPayload.Entry, pathwayRgb: Int): Component {
+    val origin = entry.origin
+    return if (Notebook.isArt(entry.identity)) {
+        Component.translatable("book.$MOD_ID.own_spell").withColor(UiTheme.MUTED)
+    } else if (origin == null) {
         Component.translatable("book.$MOD_ID.off_pathway").withColor(UiTheme.MUTED)
     } else {
         Component.translatable("book.$MOD_ID.sequence", origin.level).withColor(pathwayRgb)
     }
+}
 
 /**
  * The Beyonder's grimoire (key B): the one place where the player reads who they are and sets up
@@ -69,15 +75,18 @@ fun originLine(origin: AbilityRosterPayload.Origin?, pathwayRgb: Int): Component
  */
 class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("book.$MOD_ID.title")) {
 
-    enum class Page(val icon: String) { STATUS("status"), LIBRARY("library"), KEYS("keys"), GROUPS("groups"), CASES("cases"), MEMORY("memory") }
+    enum class Page(val icon: String) { STATUS("status"), LIBRARY("library"), KEYS("keys"), GROUPS("groups"), CASES("cases"), MEMORY("memory"), SHELF("shelf") }
 
     /** The tabs shown: «Справи» only once the Sheriff remembers someone. */
     private val pages: List<Page> get() = Page.entries.filter {
-        (it != Page.CASES || ClientDossiers.entries.isNotEmpty()) && (it != Page.MEMORY || ClientMemory.entries.isNotEmpty())
+        (it != Page.CASES || ClientDossiers.entries.isNotEmpty()) && (it != Page.MEMORY || ClientMemory.entries.isNotEmpty()) &&
+            (it != Page.SHELF || ClientAbilityState.roster?.pathwayId == WhiteTower.NAME)
     }
 
     private val cases by lazy { CasesPage(font, { g, id, x, y, w, h -> sprite(g, id, x, y, w, h) }, ROW_ON, SLOT) }
     private val memory by lazy { MemoryPage(font, { g, id, x, y, w, h -> sprite(g, id, x, y, w, h) }, ROW_ON, SLOT) }
+
+    private val shelf by lazy { ShelfPage(font) }
 
     private var page = initial ?: lastPage
 
@@ -215,6 +224,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             if (ClientMemory.entries.isEmpty()) { open(Page.LIBRARY); return }
             if (memory.stale) memory.rebuild()
         }
+        if (page == Page.SHELF) shelf.tick()
         // Cooldowns, spirituality and toggles move on their own: refresh the live labels.
         refreshLive()
     }
@@ -240,6 +250,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             Page.GROUPS -> rebuildGroups()
             Page.CASES -> cases.layout(cx, cy, lw, rx, rw, ch, accent)
             Page.MEMORY -> memory.layout(cx, cy, lw, rx, rw, ch, accent)
+            Page.SHELF -> shelf.layout(cx, cy, lw, rx, rw, ch)
         }
         refreshLive()
     }
@@ -313,8 +324,8 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
         if (shown.none { it.identity == chosen }) chosen = shown.firstOrNull()?.identity
         val width = lw - 8 - (ICON + 9) - 34
         rows = shown.withIndex().flatMap { (i, entry) ->
-            val heading = if (i == 0 || shown[i - 1].origin?.level != entry.origin?.level) {
-                listOf(Row(null, null, fit(originLine(entry.origin, pathwayRgb), lw - 12)))
+            val heading = if (i == 0 || shown[i - 1].origin?.level != entry.origin?.level || Notebook.isArt(shown[i - 1].identity) != Notebook.isArt(entry.identity)) {
+                listOf(Row(null, null, fit(originLine(entry, pathwayRgb), lw - 12)))
             } else {
                 emptyList()
             }
@@ -332,7 +343,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
         }
         val textW = rw - 16
         detailName = fit(entry.name.copy().withColor(accent), rw - DETAIL_ICON - 24)
-        detailOrigin = fit(originLine(entry.origin, accent), rw - DETAIL_ICON - 24)
+        detailOrigin = fit(originLine(entry, accent), rw - DETAIL_ICON - 24)
         detailType = fit(tr("type.${entry.type.name.lowercase()}").withColor(UiTheme.MUTED), rw - DETAIL_ICON - 28)
         detailKey = fit(
             if (entry.type == AbilityType.PERMANENT_PASSIVE) tr("always_on").withColor(UiTheme.MUTED)
@@ -432,6 +443,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             Page.STATUS -> if (statusTick++ % 10 == 0) rebuildStatus()
             Page.CASES -> cases.refresh(statusTick++)
             Page.MEMORY -> memory.refresh(statusTick++)
+            Page.SHELF -> Unit
             else -> Unit
         }
     }
@@ -554,6 +566,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             Page.GROUPS -> clickGroups(x, y)
             Page.CASES -> cases.click(x, y)
             Page.MEMORY -> memory.click(x, y)
+            Page.SHELF -> shelf.click(x, y)
         }
         return true
     }
@@ -649,6 +662,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             Page.STATUS -> statusScroll = (statusScroll + step * LINE * 2).coerceIn(0, (statusHeight - ch + 16).coerceAtLeast(0))
             Page.CASES -> cases.scrollBy(mouseX, step)
             Page.MEMORY -> memory.scrollBy(mouseX, step)
+            Page.SHELF -> shelf.scrollBy(mouseX.toInt(), mouseY.toInt(), step)
         }
         return true
     }
@@ -665,7 +679,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             if (!selected && inside(mouseX, mouseY, x, by + 31, tabWidth(), TAB_H)) graphics.outline(x, by + 31, tabWidth(), TAB_H, UiTheme.argb(UiTheme.ACCENT_DEEP, 1f))
         }
         when (page) {
-            Page.STATUS, Page.LIBRARY, Page.GROUPS, Page.CASES, Page.MEMORY -> {
+            Page.STATUS, Page.LIBRARY, Page.GROUPS, Page.CASES, Page.MEMORY, Page.SHELF -> {
                 sprite(graphics, LEAF, cx, cy, lw, ch)
                 sprite(graphics, LEAF, rx, cy, rw, ch)
             }
@@ -694,6 +708,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             Page.GROUPS -> drawGroups(graphics, mouseX, mouseY)
             Page.CASES -> cases.draw(graphics, mouseX, mouseY)
             Page.MEMORY -> memory.draw(graphics, mouseX, mouseY)
+            Page.SHELF -> shelf.draw(graphics, mouseX, mouseY)
         }
     }
 

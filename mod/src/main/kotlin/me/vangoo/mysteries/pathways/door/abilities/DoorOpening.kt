@@ -1,5 +1,7 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
+import me.vangoo.mysteries.effect.sound
+import me.vangoo.mysteries.effect.later
 import me.vangoo.domain.services.SequenceScaler
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
@@ -13,8 +15,8 @@ import me.vangoo.mysteries.ability.sustain
 import me.vangoo.mysteries.net.payload.DoorEnd
 import me.vangoo.mysteries.net.payload.DoorKind
 import me.vangoo.mysteries.net.payload.EdictKind
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Peephole
-import me.vangoo.mysteries.pathways.justiciar.Prohibitions
+import me.vangoo.mysteries.net.payload.DoorShape.Peephole
+import me.vangoo.mysteries.pathways.common.Prohibitions
 import me.vangoo.mysteries.pathways.justiciar.abilities.AreaOfJurisdiction
 import me.vangoo.mysteries.pathways.justiciar.edict
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND

@@ -5,6 +5,7 @@ import net.minecraft.client.model.npc.VillagerModel
 import net.minecraft.client.model.EntityModel
 import net.minecraft.client.renderer.entity.LivingEntityRenderer
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
+import me.vangoo.mysteries.client.render.Currents
 import me.vangoo.mysteries.client.render.MindBody
 import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState
@@ -29,7 +30,9 @@ import me.vangoo.mysteries.client.render.WorldEffects
 import me.vangoo.mysteries.client.hud.DangerArrows
 import me.vangoo.mysteries.client.render.PuppetSkins
 import me.vangoo.mysteries.client.screen.FaceGalleryScreen
+import me.vangoo.mysteries.client.hud.Dread
 import me.vangoo.mysteries.client.hud.HintHud
+import me.vangoo.mysteries.client.hud.PracticeHud
 import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.entity.ModEntities
 import me.vangoo.mysteries.client.hud.AbilityHud
@@ -39,6 +42,7 @@ import me.vangoo.mysteries.client.hud.BottomHud
 import me.vangoo.mysteries.client.input.ModKeys
 import me.vangoo.mysteries.client.net.receiveOnClient
 import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.TowerPayload
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
@@ -83,10 +87,40 @@ object MysteriesAboveClient : ClientModInitializer {
         ModChannels.HINT.receiveOnClient { payload, _ -> HintHud.accept(payload) }
         ModChannels.SPIRIT_VILLAGE.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.SpiritVisions.accept(payload) }
         ModChannels.SPIRIT_MARK.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.SpiritVisions.accept(payload) }
+        ModChannels.SANITY_THREAT.receiveOnClient { payload, _ -> Dread.accept(payload) }
         ModChannels.DANGER.receiveOnClient { payload, _ -> DangerArrows.accept(payload) }
         ModChannels.DOSSIERS.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientDossiers.accept(payload) }
         ModChannels.RECOLLECTIONS.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientMemory.accept(payload) }
         ModChannels.MINIATURE.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.DreamMiniature.accept(payload) }
+        ModChannels.TOWER.receiveOnClient { payload, _ ->
+            when (payload) {
+                is TowerPayload.Shelf -> me.vangoo.mysteries.client.beyonder.ClientLibrary.accept(payload)
+                is TowerPayload.Runes -> me.vangoo.mysteries.client.render.RuneTablets.accept(payload)
+                is TowerPayload.Clue -> me.vangoo.mysteries.client.render.Deductions.accept(payload)
+                is TowerPayload.Noticed -> me.vangoo.mysteries.client.render.Observations.accept(payload)
+                is TowerPayload.Missing -> me.vangoo.mysteries.client.render.Observations.accept(payload)
+                is TowerPayload.Used -> me.vangoo.mysteries.client.render.Tracing.accept(payload)
+                is TowerPayload.Mastered -> me.vangoo.mysteries.client.render.Imitations.accept(payload)
+                is TowerPayload.Worn -> me.vangoo.mysteries.client.render.Imitations.accept(payload)
+                is TowerPayload.Remains -> me.vangoo.mysteries.client.render.Fallen.accept(payload)
+                is TowerPayload.Pulled -> me.vangoo.mysteries.client.render.Unwinding.accept(payload)
+                is TowerPayload.Trace -> me.vangoo.mysteries.client.render.Tracing.accept(payload)
+                is TowerPayload.Traced -> me.vangoo.mysteries.client.render.Tracing.accept(payload)
+                is TowerPayload.Undone -> me.vangoo.mysteries.client.render.Tracing.accept(payload)
+                is TowerPayload.Making -> me.vangoo.mysteries.client.render.Imitations.accept(payload)
+                is TowerPayload.Made -> me.vangoo.mysteries.client.render.Imitations.accept(payload)
+                is TowerPayload.Arts -> me.vangoo.mysteries.client.beyonder.ClientArts.accept(payload)
+                is TowerPayload.Drawn -> me.vangoo.mysteries.client.render.arts.Drawings.accept(payload)
+                is TowerPayload.Mirror -> me.vangoo.mysteries.client.render.Mirrors.accept(payload)
+                is TowerPayload.Weapon -> me.vangoo.mysteries.client.render.Weapons.accept(payload)
+                else -> me.vangoo.mysteries.client.render.Readings.accept(payload)
+            }
+        }
+        ModChannels.WORKSHOP.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.arts.Workshop.accept(payload) }
+        ModChannels.ART.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.arts.Shots.accept(payload) }
+        ModChannels.RITE.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.Rites.accept(payload) }
+        me.vangoo.mysteries.client.render.LastSights.install()
+        ModChannels.SCENE.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.render.Crimes.accept(payload) }
         ModChannels.MEMORY_MAP.receiveOnClient { payload, _ -> me.vangoo.mysteries.client.beyonder.ClientMemory.acceptMap(payload) }
         ModChannels.FACE_GALLERY.receiveOnClient { payload, context -> context.client().gui.setScreen(FaceGalleryScreen(payload)) }
         ModChannels.WORN_FACE.receiveOnClient { payload, _ -> PuppetSkins.mask(payload.wearer, payload.face) }
@@ -98,9 +132,11 @@ object MysteriesAboveClient : ClientModInitializer {
             ClientAbilityState.tick()
             // The whisper and the screen chain are derived from the state just updated, so they
             // come right after it rather than as a separate subscription with an undefined order.
+            Dread.tick()
             SanityAmbience.tick()
             SpiritThreads.tick()
             HintHud.tick()
+            PracticeHud.tick()
             DangerArrows.tick()
             WorldEffects.tick()
             me.vangoo.mysteries.client.render.DreamThread.tick()
@@ -145,6 +181,9 @@ object MysteriesAboveClient : ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.SPIRIT_DWELLER, ::SpiritBodies)
         // The suns of the Sun's Night Vision: one more layer on the vanilla player renderer, wide and slim alike.
         LivingEntityRenderLayerRegistrationCallback.EVENT.register { type, renderer, helper, _ ->
+            // The current of a power runs in anything that lives.
+            @Suppress("UNCHECKED_CAST")
+            helper.register(Currents.Layer(renderer as LivingEntityRenderer<*, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>))
             // What a Visionary reads off a body: on everything built like a person, and on villagers.
             @Suppress("UNCHECKED_CAST")
             if (renderer.model is HumanoidModel<*> || renderer.model is VillagerModel) {
@@ -162,12 +201,16 @@ object MysteriesAboveClient : ClientModInitializer {
             ClientAbilityState.clear()
             ClientMarionettes.clear()
             SanityAmbience.clear()
+            Dread.clear()
             SpiritThreads.clear()
             CreatureMoves.clear()
             HintHud.clear()
+            PracticeHud.clear()
             DangerArrows.clear()
             me.vangoo.mysteries.client.beyonder.ClientDossiers.clear()
             me.vangoo.mysteries.client.beyonder.ClientMemory.clear()
+            me.vangoo.mysteries.client.beyonder.ClientLibrary.clear()
+            me.vangoo.mysteries.client.beyonder.ClientArts.clear()
             me.vangoo.mysteries.client.render.SkinEyes.clear()
             PuppetSkins.masks.clear()
             WorldEffects.clear()
@@ -175,7 +218,9 @@ object MysteriesAboveClient : ClientModInitializer {
         }
 
         SpiritualityHud.register()
+        Dread.register()
         HintHud.register()
+        PracticeHud.register()
         DangerArrows.register()
         me.vangoo.mysteries.client.hud.DreamVision.register()
         WorldEffects.register()
@@ -183,6 +228,7 @@ object MysteriesAboveClient : ClientModInitializer {
         MarionetteHud.register()
         BottomHud.register()
         me.vangoo.mysteries.client.render.InventorySkin.register()
+        me.vangoo.mysteries.client.render.RuneTablets.register()
         ModKeys.register()
 
         log.info("Mysteries Above: client side is up")

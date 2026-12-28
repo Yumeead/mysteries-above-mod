@@ -2,8 +2,10 @@ package me.vangoo.mysteries.effect
 
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.FoolShape
+import me.vangoo.mysteries.net.payload.VisionaryShape
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.server.level.ServerLevel
@@ -128,13 +130,13 @@ fun mindWatch(holder: Entity, toward: Entity, strength: Float, ticks: Int) {
     val yaw = Math.toDegrees(kotlin.math.atan2(-to.x, to.z)).toFloat()
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(holder.level() as ServerLevel, holder.position(), AUDIENCE),
-        WorldEffectPayload.Pendulum(holder.id, yaw, strength.coerceIn(0f, 1f), WorldEffectPayload.Pendulum.Swing.WATCH, ticks),
+        FoolShape.Pendulum(holder.id, yaw, strength.coerceIn(0f, 1f), FoolShape.Pendulum.Swing.WATCH, ticks),
     )
 }
 
 /** A dream bubble in the Mind World at [at] for [viewer] alone; resent while it lasts, it is extended. */
 fun dreamBubble(viewer: ServerPlayer, at: Vec3, radius: Double, ticks: Int, flags: Int = 0) {
-    ModChannels.WORLD_EFFECT.sendTo(listOf(viewer), WorldEffectPayload.Bubble(at, radius.toFloat(), ticks, flags))
+    ModChannels.WORLD_EFFECT.sendTo(listOf(viewer), VisionaryShape.Bubble(at, radius.toFloat(), ticks, flags))
 }
 
 /** The pathway's signature: a heartbeat, two knocks, and a far whisper. Heard by all near [at]. */

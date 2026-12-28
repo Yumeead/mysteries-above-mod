@@ -2,7 +2,7 @@ package me.vangoo.mysteries.client.render
 
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.FoolShape
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.rendertype.RenderTypes
@@ -45,11 +45,11 @@ object Strands {
 
     private val spools = mutableListOf<Spool>()
 
-    fun accept(payload: WorldEffectPayload.Spool) {
+    fun accept(payload: FoolShape.Spool) {
         spools += Spool(payload.at, mix(payload.color and 0xFFFFFF, WHITE, SPOOL_PALE), payload.ticks)
     }
 
-    fun accept(payload: WorldEffectPayload.Thread) {
+    fun accept(payload: FoolShape.Thread) {
         strands += Strand(payload.from, payload.to, pale(payload.color), payload.ticks, payload.pull)
     }
 
@@ -119,11 +119,11 @@ object Strands {
     }
 
     private fun draw(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, strand: Strand, age: Float, from: Vec3, to: Vec3) {
-        val reach = ease(age / WorldEffectPayload.Thread.REACH_TICKS)
+        val reach = ease(age / FoolShape.Thread.REACH_TICKS)
         val fade = 1f - ((age - strand.ticks) / FADE_TICKS).coerceIn(0f, 1f)
         if (reach <= 0f || fade <= 0f) return
         // A pulling thread is jerked taut the tick it arrives, and flares white for that tick.
-        val jerk = if (strand.pull) (1f - kotlin.math.abs(age - WorldEffectPayload.Thread.REACH_TICKS - 0.5f) / JERK_TICKS).coerceIn(0f, 1f) else 0f
+        val jerk = if (strand.pull) (1f - kotlin.math.abs(age - FoolShape.Thread.REACH_TICKS - 0.5f) / JERK_TICKS).coerceIn(0f, 1f) else 0f
         val slack = if (strand.pull) SLACK * (1f - reach) else SLACK
         val sag = from.distanceTo(to) * slack
         val rgb = if (jerk > 0f) mix(strand.rgb, WHITE, jerk) else strand.rgb

@@ -1,12 +1,13 @@
 package me.vangoo.mysteries.pathways.justiciar
 
+import me.vangoo.mysteries.pathways.common.Prohibitions
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.ability.context.on
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.effect.worldText
 import me.vangoo.mysteries.event.IncomingDamage
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.JusticiarShape
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
@@ -35,6 +36,12 @@ object Punishments {
     /** When each Judge last said that violators will be punished. */
     private val said = mutableMapOf<UUID, Int>()
 
+    /** Both are kept in the ticks of one server, and the next one counts from nought: an old mark would outlast its Paladin. */
+    fun reset() {
+        marks.clear()
+        said.clear()
+    }
+
     /** Whether [target] stands marked by [paladin] now. */
     fun marked(paladin: UUID, target: UUID, now: Int): Boolean = marks[target]?.let { it.first == paladin && it.second > now } ?: false
 
@@ -46,7 +53,7 @@ object Punishments {
         marks[target.uuid] = paladin.uuid to now + MARK_TICKS
         if (renewed) return
 
-        lash(level, paladin, target, WorldEffectPayload.Lash.Shape.MARK, color)
+        lash(level, paladin, target, JusticiarShape.Lash.Shape.MARK, color)
         level.playSound(null, paladin.x, paladin.y, paladin.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.2f, 1.4f)
         clang(level, target.position(), 0.8f)
         target.addEffect(MobEffectInstance(MobEffects.SLOWNESS, MARK_TICKS, 1, false, false))
@@ -80,7 +87,7 @@ object Punishments {
         }
     }
 
-    val MARK_TICKS: Int get() = WorldEffectPayload.Lash.Shape.MARK.life
+    val MARK_TICKS: Int get() = JusticiarShape.Lash.Shape.MARK.life
     const val BLOW_BONUS = 0.5
     private const val WORD_COLOR = 0xF2C14E
     private const val WORD_TICKS = 40

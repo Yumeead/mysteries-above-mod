@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.death.abilities
 
+import me.vangoo.mysteries.entity.Ephemeral
 import kotlin.math.roundToInt
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
@@ -77,7 +78,7 @@ class SpiritPact : ActiveAbility(AbilityIdentity.of("death_spirit_pact")) {
         val looked = context.targeting.lookingAt(COMMAND_RANGE)
         // A spirit someone already holds (a Gravedigger's companion) is not free to bargain with.
         if (looked is Mob && (looked is Vex || Spirits.isSpiritWorldBeing(looked)) && !Retinue.isServant(looked) &&
-            Spirits.EPHEMERAL !in looked.entityTags() && looked.distanceTo(caster) <= CLAIM_RANGE
+            Ephemeral.TAG !in looked.entityTags() && looked.distanceTo(caster) <= CLAIM_RANGE
         ) {
             return pact(context, looked)
         }

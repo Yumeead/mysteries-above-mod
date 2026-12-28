@@ -1,6 +1,7 @@
 package me.vangoo.mysteries.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import me.vangoo.mysteries.client.render.Deductions;
 import me.vangoo.mysteries.client.render.MindDragon;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -19,5 +20,6 @@ abstract class AweShakeMixin {
     @Inject(method = "bobHurt", at = @At("HEAD"), require = 1)
     private void mysteries_above$shake(CameraRenderState camera, PoseStack poses, CallbackInfo ci) {
         MindDragon.INSTANCE.shake(poses);
+        Deductions.reel(poses);
     }
 }

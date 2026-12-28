@@ -1,5 +1,7 @@
 package me.vangoo.mysteries.server
 
+import me.vangoo.domain.rituals.RiteDomain
+import me.vangoo.mysteries.item.Charms
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.builder.ArgumentBuilder
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
@@ -24,7 +26,13 @@ import me.vangoo.mysteries.creature.CreatureRegistries
 import me.vangoo.mysteries.creature.Creatures
 import net.minecraft.commands.arguments.IdentifierArgument
 import me.vangoo.mysteries.item.ModItems
+import me.vangoo.mysteries.item.Treatises
 import me.vangoo.mysteries.pathways.ModPathways
+import me.vangoo.mysteries.pathways.whitetower.Library
+import me.vangoo.domain.spells.Detail
+import me.vangoo.domain.spells.Essence
+import me.vangoo.mysteries.pathways.whitetower.abilities.Imitation
+import me.vangoo.mysteries.pathways.whitetower.arts.Repertoire
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.SharedSuggestionProvider
@@ -78,6 +86,27 @@ object MysteriesCommand {
                 .then(
                     Commands.literal("characteristic").requires(OPERATOR).then(
                         pathwayArgument().then(sequenceArgument().forPlayers(::characteristic)),
+                    ),
+                )
+                .then(
+                    Commands.literal("details").requires(OPERATOR).forPlayers { _, player -> details(player) },
+                )
+                .then(
+                    Commands.literal("imitation").requires(OPERATOR).then(
+                        Commands.argument("ability", StringArgumentType.word())
+                            .suggests { _, into -> SharedSuggestionProvider.suggest(ModPathways.all.flatMap { path -> (0..9).flatMap(path::abilitiesFor) }.map { it.identity.id }.distinct().filter { Imitation.copyable(it) || Imitation.wearable(it) }, into) }
+                            .forPlayers { context, player -> imitation(context, player, 100) }
+                            .then(Commands.argument("percent", IntegerArgumentType.integer(0, 100)).forPlayers { context, player -> imitation(context, player, IntegerArgumentType.getInteger(context, "percent")) }),
+                    ),
+                )
+                .then(
+                    Commands.literal("treatise").requires(OPERATOR).then(pathwayArgument().forPlayers(::treatise)),
+                )
+                .then(
+                    Commands.literal("charm").requires(OPERATOR).then(
+                        Commands.argument("domain", StringArgumentType.word())
+                            .suggests { _, into -> RiteDomain.entries.forEach { into.suggest(it.id) }; into.buildFuture() }
+                            .forPlayers(::charm),
                     ),
                 )
                 .then(
@@ -275,6 +304,38 @@ object MysteriesCommand {
 
         give(player, ModItems.characteristicOf(pathway.name, sequence.level))
         return done("видано Характеристику: ${pathway.name}, Посл. ${sequence.level}")
+    }
+
+    /** A power taken apart and mastered by so many percent, without the dozen casts it takes. */
+    private fun imitation(context: CommandContext<CommandSourceStack>, player: ServerPlayer, percent: Int): Reply {
+        val power = StringArgumentType.getString(context, "ability")
+        if (!Library.belongsTo(player)) return refused("Імітація є лише в Білої Вежі")
+        if (!Imitation.copyable(power) && !Imitation.wearable(power)) return refused("Цю силу не імітують: $power")
+        Library.set(player, power, percent)
+        return done("опановано на $percent %: $power")
+    }
+
+    /** Every detail of a spell nature has to give; the alloys are left to be found, there is no other joy in them. */
+    private fun details(player: ServerPlayer): Reply {
+        if (!Repertoire.isMagister(player)) return refused("Деталі заклинань є лише в Магістра Білої Вежі")
+        val found = Detail.all.filter { it !is Essence || !it.isAlloy }.count { Repertoire.find(player, it) }
+        return done("нових деталей: $found")
+    }
+
+    /** A treatise on the pathway, as one out of a chest: what is in it is chance's. */
+    private fun treatise(context: CommandContext<CommandSourceStack>, player: ServerPlayer): Reply {
+        val pathway = pathwayArgument(context)
+        val book = Treatises.write(pathway, player.random, deep = false) ?: return refused("Про цей шлях ще нічого не написано")
+
+        give(player, Treatises.of(book))
+        return done("видано трактат: ${pathway.name}")
+    }
+
+    /** Three charms of a realm, as a rite would give them. */
+    private fun charm(context: CommandContext<CommandSourceStack>, player: ServerPlayer): Reply {
+        val domain = RiteDomain.byId(StringArgumentType.getString(context, "domain")) ?: return refused("Такої царини немає")
+        give(player, Charms.of(domain, 3))
+        return done("видано обереги: ${domain.id}")
     }
 
     /** Into the inventory, or at the feet when it is full — the item is never lost. */

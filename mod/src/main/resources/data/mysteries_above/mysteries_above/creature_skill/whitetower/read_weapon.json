@@ -1,0 +1,10 @@
+{
+  "power": "whitetower_reading",
+  "self": [
+    {
+      "type": "read_weapon",
+      "ticks": 300,
+      "share": 0.5
+    }
+  ]
+}

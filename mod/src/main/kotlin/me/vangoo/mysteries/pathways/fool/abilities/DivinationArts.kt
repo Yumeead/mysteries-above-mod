@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.fool.abilities
 
+import me.vangoo.mysteries.entity.Ephemeral
 import com.mojang.serialization.Codec
 import com.mojang.serialization.codecs.RecordCodecBuilder
 import me.vangoo.domain.valueobjects.AbilityIdentity
@@ -17,17 +18,16 @@ import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.effect.privateText
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Pendulum.Swing
-import me.vangoo.mysteries.pathways.door.abilities.AntiDivination
-import me.vangoo.mysteries.pathways.death.Spirits
-import me.vangoo.mysteries.pathways.fool.Faces
+import me.vangoo.mysteries.net.payload.FoolShape
+import me.vangoo.mysteries.net.payload.FoolShape.Pendulum.Swing
+import me.vangoo.mysteries.pathways.common.AntiDivination
+import me.vangoo.mysteries.pathways.common.Faces
 import me.vangoo.mysteries.pathways.fool.Marionettes
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.network.chat.Component
@@ -153,7 +153,7 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("fool_divination_arts"))
             nugget.setDeltaMovement(0.0, COIN_TOSS, 0.0)
             level.addFreshEntity(nugget)
             // A coin of the spirit world, not a nugget to keep: it does not come back from disk.
-            nugget.addTag(Spirits.EPHEMERAL)
+            nugget.addTag(Ephemeral.TAG)
             level.playSound(null, toss.x, toss.y, toss.z, SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 0.6f, 2.0f)
             scheduling.after(COIN_FALL_TICKS) {
                 val landed = nugget.position()
@@ -323,7 +323,7 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("fool_divination_arts"))
     private fun swing(holder: ServerPlayer, kind: Swing, yaw: Float, strength: Float, ticks: Int) {
         ModChannels.WORLD_EFFECT.sendTo(
             PlayerLookup.around(holder.level(), holder.position(), AUDIENCE),
-            WorldEffectPayload.Pendulum(holder.id, yaw, strength, kind, ticks),
+            FoolShape.Pendulum(holder.id, yaw, strength, kind, ticks),
         )
     }
 
@@ -383,7 +383,7 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("fool_divination_arts"))
             val near = (if (lie) goal.add(LIE_SHIFT * cos(angle), 0.0, LIE_SHIFT * sin(angle)) else goal)
                 .add(far * cos(angle), DREAM_RISE, far * sin(angle))
             Dreams.enter(sleeper, near, goal)
-            ModChannels.WORLD_EFFECT.sendTo(sleeper, WorldEffectPayload.Vision(DREAM_TICKS, if (clarity == Clarity.FOGGY) FOG_HAZE else DREAM_HAZE))
+            ModChannels.WORLD_EFFECT.sendTo(sleeper, FoolShape.Vision(DREAM_TICKS, if (clarity == Clarity.FOGGY) FOG_HAZE else DREAM_HAZE))
             try {
                 kotlinx.coroutines.delay(DREAM_TICKS.toLong() * 50)
             } finally {
@@ -508,7 +508,7 @@ object Dreams {
 
     fun install() {
         RETURN
-        ServerPlayConnectionEvents.JOIN.register { handler, _, _ -> wake(handler.player) }
+        ServerPlayerEvents.JOIN.register(::wake)
     }
 
     /** Out of bed and away, unseen, looking at [toward]. */

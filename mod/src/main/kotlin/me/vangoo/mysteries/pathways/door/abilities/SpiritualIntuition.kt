@@ -1,5 +1,7 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
+import me.vangoo.mysteries.pathways.common.Notebook
+import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityContext
@@ -8,7 +10,7 @@ import me.vangoo.mysteries.ability.Ticking
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.DoorShape
 import me.vangoo.mysteries.pathways.common.DangerSense
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
@@ -76,7 +78,7 @@ internal enum class Threat {
 
         /** What [owner] would feel of the spot at [feet], standing on this side; [NONE] for one without the intuition. */
         fun beyond(owner: ServerPlayer, level: ServerLevel, feet: BlockPos): Threat {
-            if (AbilityServices.beyonders.of(owner.uuid)?.abilityBy(SpiritualIntuition.IDENTITY) == null) return NONE
+            if (AbilityServices.beyonders.of(owner.uuid)?.abilities.orEmpty().none { Notebook.source(it.identity.id) == SpiritualIntuition.IDENTITY.id }) return NONE
             // One who flies does not fall: over the Spirit World's void every blink would be "into a pit".
             val flies = level === owner.level() && owner.abilities.flying
             if (deadly(level, feet, flies)) return DEADLY
@@ -108,6 +110,6 @@ internal enum class Threat {
 
 /** The door standing at [footing] feels what is beyond it: [owner] alone sees it redden and tremble. */
 internal fun wary(owner: ServerPlayer, footing: Vec3) {
-    ModChannels.WORLD_EFFECT.sendTo(owner, WorldEffectPayload.Jolt(footing, wary = true))
+    ModChannels.WORLD_EFFECT.sendTo(owner, DoorShape.Jolt(footing, wary = true))
     privateSound(owner, footing.add(0.0, 1.0, 0.0), SoundEvents.NOTE_BLOCK_BELL.value(), 0.8f, 0.5f)
 }

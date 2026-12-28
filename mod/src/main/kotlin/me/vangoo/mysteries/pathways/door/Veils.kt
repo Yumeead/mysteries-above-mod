@@ -1,7 +1,7 @@
 package me.vangoo.mysteries.pathways.door
 
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Trick
+import me.vangoo.mysteries.net.payload.TrickShape.Trick
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.phys.Vec3

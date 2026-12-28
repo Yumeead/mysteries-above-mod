@@ -1,11 +1,12 @@
 package me.vangoo.mysteries.pathways.justiciar
 
+import me.vangoo.mysteries.ability.runtime.WorldHooks
 import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.entities.PathwayGroup
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.mysteries.pathways.common.CombatProficiency
 import me.vangoo.mysteries.pathways.common.PhysicalEnhancement
-import me.vangoo.mysteries.pathways.door.abilities.AntiDivination
+import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.mysteries.pathways.justiciar.abilities.AreaOfJurisdiction
 import me.vangoo.mysteries.pathways.justiciar.abilities.ArbitersGaze
 import me.vangoo.mysteries.pathways.justiciar.abilities.Authority
@@ -31,7 +32,7 @@ import net.minecraft.world.effect.MobEffects
  * class outright, and so does this one — a Beyonder follows exactly one pathway, so the shared
  * identity never collides with itself.
  */
-object Justiciar {
+object Justiciar : WorldHooks {
 
     const val NAME: String = "Justiciar"
 
@@ -81,4 +82,10 @@ object Justiciar {
             ),
         ),
     )
+
+    override fun install() {
+        Dossiers.install()
+    }
+
+    override fun reset() = Punishments.reset()
 }

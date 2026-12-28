@@ -10,8 +10,9 @@ import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.effect.worldText
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.ProhibitionSign
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.pathways.justiciar.Prohibitions
+import me.vangoo.mysteries.net.payload.JusticiarShape
+import me.vangoo.mysteries.pathways.common.Prohibitions
+import me.vangoo.mysteries.pathways.justiciar.Punishments
 import me.vangoo.mysteries.pathways.justiciar.gavel
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.network.chat.Component
@@ -94,15 +95,16 @@ class PowerProhibition : ActiveAbility(AbilityIdentity.of("justiciar_power_prohi
         level.playSound(null, centre.x, centre.y, centre.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2f, 0.7f)
         ModChannels.WORLD_EFFECT.sendTo(
             PlayerLookup.around(level, centre, radius + AUDIENCE),
-            WorldEffectPayload.Prohibition(centre, radius.toFloat(), law.sign, duration, color.packed),
+            JusticiarShape.Prohibition(centre, radius.toFloat(), law.sign, duration, color.packed),
         )
 
-        val standing = Prohibitions.Law(level, centre, radius, law.sign, caster.uuid, color, level.server.tickCount.toLong() + duration)
+        // A Paladin's law punishes its breakers by itself.
+        val standing = Prohibitions.Law(level, centre, radius, law.sign, caster.uuid, color, level.server.tickCount.toLong() + duration, Punishments::onBreach)
         // The law holds once it has spread to its edge.
         val since = mutableMapOf<Int, Int>()
         val start = level.server.tickCount
-        context.scheduling.after(WorldEffectPayload.Prohibition.SPREAD_TICKS) { Prohibitions.proclaim(standing) }
-        val loop = context.scheduling.every(1, WorldEffectPayload.Prohibition.SPREAD_TICKS) {
+        context.scheduling.after(JusticiarShape.Prohibition.SPREAD_TICKS) { Prohibitions.proclaim(standing) }
+        val loop = context.scheduling.every(1, JusticiarShape.Prohibition.SPREAD_TICKS) {
             val now = level.server.tickCount
             // One breach a second for each offender: a law that is struck every tick would only be noise.
             fun breach(offender: Entity, deed: String) {

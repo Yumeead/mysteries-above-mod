@@ -3,7 +3,7 @@ package me.vangoo.mysteries.client.render
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import me.vangoo.mysteries.modId
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.JusticiarShape
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
@@ -35,9 +35,9 @@ internal object Marks {
     }
 
     private val marks = mutableListOf<Mark>()
-    private val LIFE = WorldEffectPayload.Lash.Shape.MARK.life
+    private val LIFE = JusticiarShape.Lash.Shape.MARK.life
 
-    fun accept(payload: WorldEffectPayload.Lash) {
+    fun accept(payload: JusticiarShape.Lash) {
         marks.removeAll { it.target == payload.to }
         marks += Mark(payload.from, payload.to, payload.color and 0xFFFFFF)
     }

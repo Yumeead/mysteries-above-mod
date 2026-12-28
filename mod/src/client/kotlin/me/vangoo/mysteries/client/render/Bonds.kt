@@ -4,8 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.net.payload.EdictKind
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Edict
+import me.vangoo.mysteries.net.payload.JusticiarShape
+import me.vangoo.mysteries.net.payload.JusticiarShape.Edict
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
@@ -40,12 +40,12 @@ internal object Bonds {
 
     private val bonds = mutableListOf<Bond>()
 
-    fun accept(payload: WorldEffectPayload.Edict) {
+    fun accept(payload: JusticiarShape.Edict) {
         bonds += Bond(payload.entity, payload.kind == EdictKind.CROWN, payload.color and 0xFFFFFF, payload.ticks)
     }
 
     /** The bonds on this body end sooner: they still come apart link by link, only in the packet's ticks. */
-    fun loosen(payload: WorldEffectPayload.Edict) {
+    fun loosen(payload: JusticiarShape.Edict) {
         for (bond in bonds) if (bond.entity == payload.entity) bond.ticks = minOf(bond.ticks, bond.age + payload.ticks)
     }
 

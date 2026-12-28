@@ -7,6 +7,7 @@ import me.vangoo.mysteries.beyonder.TheftRegistry
 import me.vangoo.domain.abilities.CastTicket
 import me.vangoo.domain.PathwayBranding
 import me.vangoo.domain.entities.Beyonder
+import me.vangoo.domain.entities.Pathway
 import me.vangoo.mysteries.effect.ward
 import me.vangoo.domain.valueobjects.SanityPenalty
 import me.vangoo.domain.valueobjects.SequenceBasedSuccessChance
@@ -63,7 +64,7 @@ class AbilityExecutor(
         if (Restraints.isRestrained(caster) && !ability.castsWhileRestrained) return report(caster, CastReport.Restrained)
 
         // A Judge's law over where the caster stands: a power it forbids does not happen, and costs nothing.
-        if (me.vangoo.mysteries.pathways.justiciar.Prohibitions.forbids(caster, ability.identity)) return report(caster, CastReport.Forbidden)
+        if (me.vangoo.mysteries.pathways.common.Prohibitions.forbids(caster, ability.identity)) return report(caster, CastReport.Forbidden)
 
         // The first call of something stolen starts its real term. Unconditional on purpose: the
         // gate lives inside the record, so nothing here knows what a reserve term is.
@@ -100,7 +101,7 @@ class AbilityExecutor(
                 return report(caster, CastReport.Resisted(chance))
             }
 
-            ability.cast(context)
+            Potency.from(caster.uuid, ability.identity.id) { ability.cast(context) }
         } catch (error: Exception) {
             log.error("Ability {} threw while casting", ability.identity, error)
             // The same settlement as on resistance: the cooldown is charged, the spirituality
@@ -161,7 +162,7 @@ class AbilityExecutor(
      * The Sequence-based resistance roll. Only another Beyonder resists: an ordinary creature
      * has nothing to put up. Returns the chance if the target held out.
      */
-    private fun contest(
+    internal fun contest(
         context: CastContext,
         ability: ActiveAbility,
     ): SequenceBasedSuccessChance? {
@@ -169,7 +170,7 @@ class AbilityExecutor(
         val defender = beyonders.of(target.uuid) ?: return null
 
         val chance = SequenceBasedSuccessChance(
-            casterSequence = context.beyonder.sequenceLevel,
+            casterSequence = (context.beyonder.sequenceLevel - Potency.edge(context.caster.uuid, target.uuid)).coerceIn(0, Pathway.SEQUENCE_COUNT - 1),
             targetSequence = defender.sequenceLevel,
         )
         if (chance.rollSuccess()) return null

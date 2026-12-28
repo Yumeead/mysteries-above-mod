@@ -135,7 +135,7 @@ object GameEventBridge {
         // better off not knowing about such "damage": it goes nowhere and would skew hit counters.
         if (victim.isInvulnerableTo(level, source)) return amount
 
-        val event = IncomingDamage(victim, source, amount)
+        val event = IncomingDamage(victim, source, amount * me.vangoo.mysteries.ability.Potency.reaching(victim).toFloat())
         sink(event)
         if (event.isCancelled) pending = event
         return event.amount

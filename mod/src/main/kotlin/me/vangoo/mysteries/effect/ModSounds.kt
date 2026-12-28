@@ -59,6 +59,21 @@ object ModSounds {
     /** The Scribe's quill running over paper: a pattern taken down. */
     val QUILL: SoundEvent = event("quill")
 
+    /** A page turned by nobody: something unread is near, something new is known (White Tower). */
+    val PAGE_RUSTLE: SoundEvent = event("page_rustle")
+
+    /** A piece of a thing taken apart coming loose or sitting back: dry and small. */
+    val PIECE_CLICK: SoundEvent = event("piece_click")
+
+    /** Plaster gives way: a weak place struck, a cast that cannot be known. */
+    val PLASTER_CRACK: SoundEvent = event("plaster_crack")
+
+    /** Dust running together over a floor, or back into it. */
+    val DUST_RUN: SoundEvent = event("dust_run")
+
+    /** Low brass: a conclusion. */
+    val BRASS_TOLL: SoundEvent = event("brass_toll")
+
     /** The Spirit World itself: a low endless swell that goes quiet as something there begins to look back. */
     val SPIRIT_SEA: SoundEvent = event("spirit_sea")
 
@@ -67,6 +82,42 @@ object ModSounds {
 
     /** The jellyfish's tentacle has closed round one. */
     val SPIRIT_GRASP: SoundEvent = event("spirit_grasp")
+
+    /** The film of a wall of spirituality closes. */
+    val RITE_WALL: SoundEvent = event("rite_wall")
+
+    /** A wick catches from spirituality alone. */
+    val RITE_WICK: SoundEvent = event("rite_wick")
+
+    /** A candle is put out as it should be. */
+    val RITE_SNUFF: SoundEvent = event("rite_snuff")
+
+    /** The offering catches fire; the prayer goes up. */
+    val RITE_PRAYER: SoundEvent = event("rite_prayer")
+
+    /** An answer: warm, bright. */
+    val RITE_ANSWER: SoundEvent = event("rite_answer")
+
+    /** An answer of the night. */
+    val RITE_NIGHT: SoundEvent = event("rite_night")
+
+    /** An answer of the storm. */
+    val RITE_STORM: SoundEvent = event("rite_storm")
+
+    /** An answer out of the gray mist. */
+    val RITE_MIST: SoundEvent = event("rite_mist")
+
+    /** The wall is let down. */
+    val RITE_FALL: SoundEvent = event("rite_fall")
+
+    /** The wall is torn, and the rite with it. */
+    val RITE_TEAR: SoundEvent = event("rite_tear")
+
+    /** A step of the lucky walk; a blow that misses. */
+    val RITE_LUCK: SoundEvent = event("rite_luck")
+
+    /** A charm is crushed in the hand. */
+    val CHARM_BREAK: SoundEvent = event("charm_break")
 
     /** Forces the class to initialise before the registries close. */
     fun register() {

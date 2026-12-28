@@ -5,7 +5,7 @@ import me.vangoo.domain.forage.ForageEntry
 
 /**
  * Where an ingredient comes from: a creature's loot or foraging. The source for the Ritual of
- * Revelation ([RitualType.BESTOWMENT]).
+ * Revelation, which waits for brewing.
  *
  * Pure domain: biomes stay raw keys, and the effect layer composes the hint text.
  * The index is built once at startup.

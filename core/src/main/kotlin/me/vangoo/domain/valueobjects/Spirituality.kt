@@ -20,6 +20,9 @@ data class Spirituality(val current: Int, val maximum: Int) {
         return current.toDouble() / maximum <= CRITICAL_THRESHOLD
     }
 
+    /** Whether spending [cost] would leave the tank so empty that it rattles the mind (`Beyonder.settle`). */
+    fun strainedBy(cost: Int): Boolean = hasSufficient(cost) && decrement(cost).isCritical()
+
     fun increment(amount: Int): Spirituality {
         require(amount >= 0) { "Cannot increment by negative amount: $amount" }
         return Spirituality(min(current + amount, maximum), maximum)

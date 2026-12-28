@@ -20,8 +20,8 @@ import net.minecraft.world.phys.Vec3
  * The effect depends on **what is in the attacker's hand**, not on who the attacker is, so it
  * cannot live on a per-ability subscription: a Beyonder who put the weapon down and handed it to
  * someone else must still see the bonus land, and a per-player scope is wiped on logout and on
- * every server stop besides. [onDamage] is called straight from `AbilityServices`'s own publish
- * sink instead — the same place [me.vangoo.mysteries.pathways.fool.RecentDamageLedger] hooks in.
+ * every server stop besides. [onDamage] is called from the pathway's own hooks ([Fool.onEvent])
+ * instead — the same place [me.vangoo.mysteries.pathways.fool.RecentDamageLedger] hooks in.
  */
 object PaperWeaponHits {
 

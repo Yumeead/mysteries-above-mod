@@ -1,8 +1,7 @@
 package me.vangoo.mysteries.client.render
 
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Ball
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Omen
+import me.vangoo.mysteries.net.payload.StarShape.Ball
+import me.vangoo.mysteries.net.payload.StarShape.Omen
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font

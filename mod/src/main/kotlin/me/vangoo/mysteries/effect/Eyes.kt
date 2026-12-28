@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.monster.Shulker
 
 /** Which eyes burn in a player's face: each is a texture of four pixels, drawn the way a spider's are. */
 enum class EyeGlow(val texture: String) {
@@ -23,6 +24,9 @@ enum class EyeGlow(val texture: String) {
 
     /** Glassy, dull eyes: a mind someone else is in. */
     GLASSY("glassy_eyes"),
+
+    /** A thin rim of matt brass round the pupil: a mind of the White Tower is reading. */
+    TOWER("tower_eyes"),
 }
 
 /**
@@ -47,10 +51,14 @@ object Eyes {
 
     /** Lights [entity]'s eyes — a no-op if they already burn so, so it may be asked every tick. */
     fun light(entity: Entity, glow: EyeGlow) {
-        if (entity.getAttached(GLOW) != glow) entity.setAttached(GLOW, glow)
+        if (entity.getAttached(GLOW) == glow) return
+        entity.setAttached(GLOW, glow)
+        // Eyes behind a shut shell look at nothing.
+        (entity as? Shulker)?.setRawPeekAmount(100)
     }
 
     fun dim(entity: Entity) {
         entity.removeAttached(GLOW)
+        (entity as? Shulker)?.setRawPeekAmount(0)
     }
 }

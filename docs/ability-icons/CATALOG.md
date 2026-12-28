@@ -1,6 +1,6 @@
 # Каталог концепцій здібностей
 
-156 унікальних ability identity; 163 входжень у Pathways з урахуванням спільних сил. Кожен сюжет спирається на поточну реалізацію, посилання на код наведені в таблицях. Готові PNG: [повний Fool — 18 здібностей](fool/README.md), [повний Door — 14 здібностей](door/README.md), [повний Sun — 18 здібностей](sun/README.md), [повний Justiciar — 16 здібностей](justiciar/README.md), [повний Death — 20 здібностей](death/README.md), [повний Error — 19 здібностей](error/README.md), [повний Tyrant — 31 здібність](tyrant/README.md) та [повний WhiteTower — 10 здібностей](whitetower/README.md).
+158 унікальних ability identity; 165 входжень у Pathways з урахуванням спільних сил. Кожен сюжет спирається на поточну реалізацію, посилання на код наведені в таблицях. Готові PNG: [повний Fool — 18 здібностей](fool/README.md), [повний Door — 14 здібностей](door/README.md), [повний Sun — 18 здібностей](sun/README.md), [повний Justiciar — 16 здібностей](justiciar/README.md), [повний Death — 20 здібностей](death/README.md), [повний Error — 19 здібностей](error/README.md), [повний Tyrant — 31 здібність](tyrant/README.md) та [повний WhiteTower — 10 здібностей](whitetower/README.md).
 
 Базовий RGB — `PathwayBranding.liquid`. Тіні й висвітлення будуються навколо нього; legacy-колір тексту не замінює цю палітру.
 
@@ -10,7 +10,7 @@
 | Visionary | `#8FB5F1` | 17 |
 | Door | `#6AE6F7` | 14 |
 | Justiciar | `#EBC38E` | 16 |
-| WhiteTower | `#7686E1` | 10 |
+| WhiteTower | `#7686E1` | 12 |
 | Fool | `#A26ED7` | 18 |
 | Sun | `#FBE86B` | 18 |
 | Tyrant | `#4673C7` | 31 |
@@ -233,8 +233,10 @@
 
 | Identity / назва | Що зображати | Pathways | Код |
 |---|---|---|---|
-| `whitetower_agility` — Спритність | Легка постать перестрибує розрив між уступами, залишаючи короткий світлий слід. | WhiteTower | [Agility](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/whitetower/abilities/Agility.kt) |
-| `whitetower_analysis` — Аналіз | Чужа магічна сила розбирається на складники й тимчасово відтворюється на долоні. | WhiteTower | [Analysis](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/whitetower/abilities/Analysis.kt) |
+| `whitetower_agility` — Спритність | Шкіряний чобіт на бігу, за ним три смуги вітру. | WhiteTower | [Agility](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/whitetower/abilities/Agility.kt) |
+| `whitetower_analysis` — Аналіз | Рука розмотує кулю чужої сили стрічка за стрічкою до розжареного осердя. | WhiteTower | [Analysis](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/whitetower/abilities/Analysis.kt) |
+| `whitetower_imitation` — Імітація | Одна долоня: за розпеченою тріщиною вона вже чужа, зі світла духовності. | WhiteTower | [Imitation](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/whitetower/abilities/Imitation.kt) |
+| `whitetower_reading` — Читання | Стара розкрита книга: рядки, барвінковий малюнок, латунні кути й закладка. | WhiteTower | [Reading](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/whitetower/abilities/Reading.kt) |
 | `whitetower_crime_reconstruction` — Реконструкція | Два примарні учасники минулого бою з’єднані відновленою траєкторією удару. | WhiteTower | [CrimeReconstruction](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/whitetower/abilities/CrimeReconstruction.kt) |
 | `whitetower_deduction` — Дедукція | Кілька слідів послідовних ударів сходяться у знайдену вразливу точку. | WhiteTower | [Deduction](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/whitetower/abilities/Deduction.kt) |
 | `whitetower_enhanced_mind` — Загострений розум | Профіль читача розпізнає внутрішню структуру каменю й живої цілі. | WhiteTower | [EnhancedMind](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/whitetower/abilities/EnhancedMind.kt) |

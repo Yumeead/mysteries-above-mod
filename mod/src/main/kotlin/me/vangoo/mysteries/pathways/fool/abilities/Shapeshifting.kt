@@ -18,8 +18,8 @@ import me.vangoo.mysteries.ability.sustain
 import me.vangoo.mysteries.ability.context.Fizzle
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.FaceGalleryPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Face.Kind
-import me.vangoo.mysteries.pathways.fool.Faces
+import me.vangoo.mysteries.net.payload.FoolShape.Face.Kind
+import me.vangoo.mysteries.pathways.common.Faces
 import me.vangoo.mysteries.pathways.fool.face
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.network.chat.Component

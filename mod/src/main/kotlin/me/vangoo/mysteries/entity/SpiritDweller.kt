@@ -254,12 +254,12 @@ class SpiritDweller(type: EntityType<out SpiritDweller>, level: Level) : Entity(
     private fun press(player: ServerPlayer, amount: Int) {
         val beyonder = AbilityServices.beyonders.of(player.uuid)
         if (beyonder != null) {
+            // The heart that answers is the client's own: it beats for every loss of sanity.
             beyonder.increaseSanityLoss(amount)
-            AbilityServices.statePump.markDirty(player.uuid)
         } else {
             player.addEffect(MobEffectInstance(MobEffects.NAUSEA, 120, 0, true, false))
+            privateSound(player, player.eyePosition, ModSounds.HEARTBEAT, 1f, 0.9f)
         }
-        privateSound(player, player.eyePosition, ModSounds.HEARTBEAT, 1f, 0.9f)
     }
 
     /** It has had enough, or has been left with nothing: it swims off and melts away. */

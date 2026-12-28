@@ -1,6 +1,6 @@
 package me.vangoo.mysteries.pathways.door
 
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Ball
+import me.vangoo.mysteries.net.payload.StarShape.Ball
 import me.vangoo.mysteries.pathways.door.abilities.DivinationArts
 import net.minecraft.world.phys.Vec3
 import org.junit.jupiter.api.Assertions.assertEquals

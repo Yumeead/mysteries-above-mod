@@ -1,8 +1,12 @@
 package me.vangoo.mysteries.client.render
 
+import me.vangoo.domain.spells.Honing
+import me.vangoo.domain.spells.Sign
+import me.vangoo.mysteries.client.beyonder.ClientArts
+import me.vangoo.mysteries.net.payload.ArtPayload
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState
-import me.vangoo.mysteries.pathways.door.Notebook
+import me.vangoo.mysteries.pathways.common.Notebook
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.resources.Identifier
@@ -43,7 +47,7 @@ object BookAbilityIcons {
         "tyrant_storm_heart", "tyrant_abyssal_dominion", "tyrant_lightning_strike", "tyrant_lightning_bolt_arrow",
         "tyrant_thunder_voice", "tyrant_singing", "tyrant_sea_tongue", "tyrant_water_curtain",
         "tyrant_corrosive_deluge", "tyrant_slick_water", "tyrant_wind_binding",
-        "whitetower_enhanced_mind", "whitetower_deduction", "whitetower_agility", "whitetower_physical_enhancement",
+        "whitetower_reading", "whitetower_enhanced_mind", "whitetower_deduction", "whitetower_agility", "whitetower_imitation",
         "whitetower_crime_reconstruction", "whitetower_analysis", "whitetower_spellcasting", "whitetower_mirror_curse",
     ).associateWith { modId("ability/$it") }
 
@@ -73,7 +77,7 @@ object BookAbilityIcons {
     )
 
     val whiteTowerOverrides = mapOf(
-        "common_ritual_magic" to modId("ability/whitetower_ritual_magic"),
+        "whitetower_ritual_magic" to modId("ability/whitetower_ritual_magic"),
         "common_combat_proficiency" to modId("ability/whitetower_combat_proficiency"),
     )
 
@@ -83,7 +87,7 @@ object BookAbilityIcons {
             .firstNotNullOfOrNull { it[identity] }
 
     fun texture(identity: String, pathway: String? = ClientAbilityState.roster?.pathwayId): Identifier? =
-        if (isPage(identity)) source(Notebook.source(identity)) else when (pathway) {
+        if (isCopy(identity)) source(Notebook.source(identity)) else when (pathway) {
             "Fool" -> foolOverrides[identity]
             "Door" -> doorOverrides[identity]
             "Sun" -> sunOverrides[identity]
@@ -95,17 +99,18 @@ object BookAbilityIcons {
         } ?: textures[identity]
 
     fun drawTexture(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, size: Int, alpha: Float = 1f): Boolean {
+        if (Notebook.isArt(identity)) return spell(graphics, identity, x, y, size, alpha)
         val texture = texture(identity)
         if (texture == null) {
-            if (!isPage(identity)) return false
+            if (!isCopy(identity)) return false
             graphics.fill(x, y, x + size, y + size, UiTheme.argb(0x0B2A33, alpha))
             engrave(graphics, identity, x, y, 0x5FD3E4, size, alpha)
-            leaf(graphics, x, y, size, alpha)
+            edge(graphics, identity, x, y, size, alpha)
             return true
         }
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, texture, x, y, size, size, UiTheme.argb(0xFFFFFF, alpha))
-        if (isPage(identity)) {
-            leaf(graphics, x, y, size, alpha)
+        if (isCopy(identity)) {
+            edge(graphics, identity, x, y, size, alpha)
             return true
         }
         // Keep the common bevel one GUI pixel wide at every display size.
@@ -120,6 +125,44 @@ object BookAbilityIcons {
 
     /** Whether this is a page of the Scribe's notebook: it shows the power written on it, on paper. */
     fun isPage(identity: String): Boolean = identity.startsWith(Notebook.PAGE_PREFIX)
+
+    /** Somebody else's power in one's own hands: a page, or what a Polymath of the White Tower holds ready for imitation. */
+    fun isCopy(identity: String): Boolean = isPage(identity) || Notebook.isHandmade(identity)
+
+    /** A composed spell shows its sign, a pixel to a pixel, on dark enamel in a brass rim; the rim is polished by use. */
+    private fun spell(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, size: Int, alpha: Float): Boolean {
+        val art = ClientArts.of(identity) ?: return false
+        val pose = graphics.pose()
+        pose.pushMatrix()
+        pose.translate(x.toFloat(), y.toFloat())
+        pose.scale(size / SIZE.toFloat(), size / SIZE.toFloat())
+        val colour = art.known.tint.takeIf { it != ArtPayload.NO_TINT }
+        val (first, second) = art.spell.first.carries.colour to (art.spell.second ?: art.spell.first).carries.colour
+        // The enamel takes a breath of the light that will come out of it.
+        graphics.fill(0, 0, SIZE, SIZE, UiTheme.argb(blend(0x14181C, colour ?: first, 0.14f), alpha))
+        val off = (SIZE - Sign.SIZE) / 2
+        for (py in 0 until Sign.SIZE) for (px in 0 until Sign.SIZE) {
+            val rgb = when (art.sign[px, py]) { 0 -> continue; Sign.FRAME -> 0xC9B48A; Sign.FIRST -> blend(colour ?: first, 0xFFFFFF, 0.2f); else -> blend(colour ?: second, 0xFFFFFF, 0.2f) }
+            graphics.fill(px + off + 1, py + off + 1, px + off + 2, py + off + 2, UiTheme.argb(0, 0.5f * alpha))
+            graphics.fill(px + off, py + off, px + off + 1, py + off + 1, UiTheme.argb(rgb, alpha))
+        }
+        val honed = Honing.level(art.known.hits)
+        graphics.outline(0, 0, SIZE, SIZE, UiTheme.argb(RIMS[honed], alpha))
+        // Every step of it leaves a bright corner; the fourth is the one it was born with.
+        for (k in 0 until honed) {
+            val (cx, cy) = (if (k % 2 == 0) 0 else SIZE - 4) to (if (k < 2) 0 else SIZE - 4)
+            graphics.fill(cx, if (k < 2) 0 else SIZE - 1, cx + 4, if (k < 2) 1 else SIZE, UiTheme.argb(0xFFF3CE, alpha))
+            graphics.fill(if (k % 2 == 0) 0 else SIZE - 1, cy, if (k % 2 == 0) 1 else SIZE, cy + 4, UiTheme.argb(0xFFF3CE, alpha))
+        }
+        pose.popMatrix()
+        return true
+    }
+
+    /** From dull brass to brass that has been held a hundred times. */
+    private val RIMS = intArrayOf(0x6E5B3C, 0x98793F, 0xC29747, 0xF0C160)
+
+    private fun edge(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, size: Int, alpha: Float) =
+        if (isPage(identity)) leaf(graphics, x, y, size, alpha) else Notebook.source(identity).let { MasteryFrame.draw(graphics, it, x, y, size, MasteryFrame.of(it), alpha) }
 
     /** Paper round an icon, with its lower corner turned up. */
     private fun leaf(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, alpha: Float) {
@@ -193,7 +236,7 @@ object BookAbilityIcons {
     private val families = mapOf(
         "lyre" to "sun_singing tyrant_singing tyrant_thunder_voice",
         "eye" to "sun_evil_detection death_death_sight death_eye_of_death death_spirit_perception death_spirit_vision door_spiritual_vision error_observation fool_danger_intuition fool_spirit_vision fool_thread_sight justiciar_arbiters_gaze justiciar_intuition justiciar_recognition visionary_intent_reader visionary_scan_gaze visionary_sharp_vision",
-        "hand" to "sun_physical_enhancement death_physique door_invisible_hand door_physical_enhancement error_physique justiciar_physique tyrant_physique tyrant_raging_blow tyrant_wind_imbued_hands visionary_physical_enhancement whitetower_physical_enhancement",
+        "hand" to "whitetower_imitation sun_physical_enhancement death_physique door_invisible_hand door_physical_enhancement error_physique justiciar_physique tyrant_physique tyrant_raging_blow tyrant_wind_imbued_hands visionary_physical_enhancement",
         "bolt" to "tyrant_lightning_bolt_arrow tyrant_lightning_strike tyrant_storm_heart tyrant_wrath",
         "flame" to "door_burning fool_burning fool_flame_jump sun_fire_of_light",
         "wave" to "sun_holy_wave tyrant_abyssal_dominion tyrant_azure_wave tyrant_corrosive_deluge tyrant_pressure_wave tyrant_sea_memory tyrant_sea_tongue tyrant_slick_water tyrant_water_control tyrant_water_curtain tyrant_water_film",
@@ -201,8 +244,8 @@ object BookAbilityIcons {
         "drop" to "sun_holy_water fool_aquatic_breath tyrant_restorative_water",
         "shield" to "sun_resistance_to_horror death_cadaveric_resilience death_gloomy_presence door_anti_divination error_mental_fortitude tyrant_illusory_scales visionary_dragon_scale",
         "scroll" to "sun_contract sun_holy_oath sun_notarization death_spirit_pact door_record",
-        "seal" to "common_ritual_magic door_ritual_magic sun_blessing",
-        "book" to "death_spirit_world_knowledge death_undead_knowledge whitetower_analysis whitetower_crime_reconstruction whitetower_deduction whitetower_spellcasting",
+        "seal" to "common_ritual_magic door_ritual_magic whitetower_ritual_magic sun_blessing",
+        "book" to "death_spirit_world_knowledge death_undead_knowledge whitetower_analysis whitetower_crime_reconstruction whitetower_deduction whitetower_reading whitetower_spellcasting",
         "mirror" to "whitetower_mirror_curse",
         "mind" to "error_decryption error_thought_misdirection visionary_alteration visionary_appeasement visionary_battle_hypnotism visionary_good_memory visionary_guidance visionary_psychic_cue visionary_telepathy whitetower_enhanced_mind door_decrypt_patterns",
         "mask" to "death_corpse_guise error_swindler_charm fool_expression_control fool_illusion_creation fool_shapeshifting visionary_psychological_invisibility",
@@ -229,7 +272,7 @@ object BookAbilityIcons {
 
     fun symbol(identity: String): String = abilities[identity] ?: when {
         identity.startsWith("error_conceptual_") -> "dagger"
-        isPage(identity) -> symbol(Notebook.source(identity))
+        isCopy(identity) -> symbol(Notebook.source(identity))
         else -> "star"
     }
 

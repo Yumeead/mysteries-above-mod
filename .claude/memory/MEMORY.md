@@ -2,3 +2,5 @@
 - [Resumed session: re-read files first](resumed-session-reread-files-first.md) — an interrupted session may have changed files since your earlier Read
 - [Visionary rework](visionary-rework-plan.md) — merged into main 22.12.2026; with the reading shown on the body; full two-client play still to do
 - [Door rework](door-rework-plan.md) — plan approved 22.12.2026 (all of §10); merged into main 24.12.2026: phases 0-7 built, 0-4 played; the reworked phase 5, phases 6 and 7, the reworked Two Faces and the weaker copies of Record not played yet
+- [White Tower rework](whitetower-rework-plan.md) — merged into main 28.12.2026, phases 0-6 with worn passives, mastery by real use and the reworked Mirror Curse; creatures and two-client play still to be played; Mystic Arts (Seq. 5) matters most to the user and has its own design file
+- [Creature models come later](creature-models-come-later.md) — build creature mechanics, do not polish their look on vanilla bodies

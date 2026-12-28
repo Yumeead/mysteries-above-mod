@@ -10,8 +10,8 @@ import me.vangoo.mysteries.client.beyonder.ClientAbilityState
 import me.vangoo.mysteries.client.render.WheelLayout
 import me.vangoo.mysteries.client.render.WorldEffects
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Page
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Pattern
+import me.vangoo.mysteries.net.payload.NotebookShape.Page
+import me.vangoo.mysteries.net.payload.NotebookShape.Pattern
 import me.vangoo.mysteries.pathways.door.abilities.Record
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext

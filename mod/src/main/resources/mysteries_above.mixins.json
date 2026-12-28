@@ -11,7 +11,8 @@
     "BedlessPlayerSleepMixin",
     "ServerGameEventMixin",
     "PlayerTeleportMixin",
-    "SpiritStillnessMixin"
+    "SpiritStillnessMixin",
+    "PlayerKnackMixin"
   ],
   "injectors": {
     "defaultRequire": 1

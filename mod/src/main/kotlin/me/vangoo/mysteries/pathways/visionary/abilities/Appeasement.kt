@@ -17,7 +17,7 @@ import me.vangoo.mysteries.effect.mindAura
 import me.vangoo.mysteries.effect.mindLens
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.event.IncomingDamage
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import me.vangoo.mysteries.pathways.visionary.Alterations
 import me.vangoo.mysteries.pathways.visionary.Psyche
 import me.vangoo.mysteries.pathways.visionary.Visionary

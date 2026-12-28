@@ -5,8 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.client.render.Doors.u
 import me.vangoo.mysteries.client.render.Doors.v
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Peephole
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Peephole.Kind
+import me.vangoo.mysteries.net.payload.DoorShape.Peephole
+import me.vangoo.mysteries.net.payload.DoorShape.Peephole.Kind
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel

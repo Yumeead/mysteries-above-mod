@@ -4,7 +4,7 @@ import com.mojang.authlib.GameProfile
 import io.netty.channel.embedded.EmbeddedChannel
 import me.vangoo.mysteries.client.render.MindDragon
 import me.vangoo.mysteries.client.render.WorldEffects
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.network.Connection

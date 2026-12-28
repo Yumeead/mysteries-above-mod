@@ -1,6 +1,7 @@
 package me.vangoo.mysteries.mixin.client;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import me.vangoo.mysteries.client.render.Deductions;
 import me.vangoo.mysteries.client.render.Tricks;
 import net.minecraft.client.Camera;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,6 +13,6 @@ abstract class TumbleEyeMixin {
 
     @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getEyeHeight()F"), require = 1)
     private float mysteries_above$lieDown(float height) {
-        return Tricks.lying(height);
+        return Deductions.kneel(Tricks.lying(height));
     }
 }

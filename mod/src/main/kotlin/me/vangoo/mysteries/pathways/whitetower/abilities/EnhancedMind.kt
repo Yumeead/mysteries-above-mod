@@ -1,118 +1,134 @@
 package me.vangoo.mysteries.pathways.whitetower.abilities
 
-import me.vangoo.domain.services.SequenceScaler
+import me.vangoo.domain.abilities.AbilitySpec
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityContext
 import me.vangoo.mysteries.ability.PermanentPassiveAbility
+import me.vangoo.mysteries.ability.context.on
 import me.vangoo.mysteries.ability.Ticking
-import me.vangoo.mysteries.ability.grantAttribute
-import me.vangoo.mysteries.ability.modifierId
-import me.vangoo.mysteries.ability.revokeAttribute
+import me.vangoo.mysteries.ability.runtime.AbilityServices
+import me.vangoo.mysteries.event.AbilityCast
+import me.vangoo.mysteries.event.CreatureCast
+import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.TowerPayload
+import me.vangoo.mysteries.pathways.ModPathways
+import me.vangoo.mysteries.pathways.common.Notebook
+import me.vangoo.mysteries.pathways.whitetower.arts.Repertoire
+import me.vangoo.mysteries.pathways.whitetower.Keepsakes
+import me.vangoo.mysteries.pathways.whitetower.Library
+import me.vangoo.mysteries.pathways.whitetower.Observation
+import me.vangoo.mysteries.pathways.whitetower.Library.Degree
+import me.vangoo.mysteries.pathways.whitetower.Remains
+import me.vangoo.mysteries.pathways.whitetower.Unread
 import net.minecraft.network.chat.Component
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.entity.ai.attributes.Attributes
-import net.minecraft.world.phys.BlockHitResult
-import net.minecraft.world.phys.HitResult
-import kotlin.math.roundToInt
+import net.minecraft.world.inventory.EnchantmentMenu
+import net.minecraft.world.item.enchantment.Enchantment
 
 /**
- * WhiteTower, Seq. 9 (Reader): **Enhanced Mind**.
+ * White Tower, Seq. 9 (Reader): **Enhanced Mind** (plan, §7.2–7.3).
  *
- * A Reader cannot look without reading. Take a closer look (sneak) — and whatever the gaze fell
- * on tells about itself: how much health and armour it has, whether it is a Beyonder and of which
- * pathway, how much hardness this stone has and whether it glows.
+ * Nothing slips past a Reader, and nothing is forgotten:
  *
- * ## Why this replaces `EnhancedMentalAttributes` (547 lines)
+ * - a power used before their eyes is recognised, and its sign comes to them ([Library]);
+ * - what lay in every chest they once shut is remembered ([Keepsakes]): [Reading] a thing in the hand shows where there is more;
+ * - an enchanting table's runes are words to them, all of them;
+ * - a book nobody has read calls ([Unread]);
+ * - from Seq. 8 a trap and a hiding place pale before they are stepped on, and a robbed chest shows what lay in it ([Observation]).
  *
- * The plugin's passive was a bag of everything: an experience multiplier, a chance to improve an
- * enchantment, duplicating a potion at a brewing stand, a "treasure sense", an "analysis", a
- * "trace". Six mechanics, none of them visible, and four separate ticks for them — 5, 10, 40 and
- * 600 ticks. The player saw nothing but numbers that occasionally got better.
- *
- * The Reader has **one** mechanic, and it shows exactly what a Reader is: they know more than
- * others about whatever they are looking at. Knowing someone's pathway and Sequence is no trifle
- * but the most valuable intelligence in a game where power depends on both.
- *
- * One item survived the bag, and precisely the one expressible in the game in a single line: the
- * vanilla [Attributes.LUCK] — "the attentive find better", and it works in every loot table in
- * the game with no handler at all.
- *
- * ## Why a tick rather than an event
- *
- * A gaze does not "arrive" anywhere: an event "the player looked at something" does not exist in
- * the game and cannot. This is the same case as `ResistanceToHorror` — a clock fits here. But it
- * only ticks while sneaking, so in ordinary play it costs one comparison twice a second.
+ * No numbers and no line above the hotbar: each of them is met where the thing itself is. Seeing hearts and Sequences is
+ * the Visionary's; what a thing is by nature is asked with [Reading].
  */
 class EnhancedMind :
     PermanentPassiveAbility(AbilityIdentity.of("whitetower_enhanced_mind")),
     Ticking {
 
-    /** Twice a second: the line above the hotbar hangs longer, so more often is unnecessary. */
-    override val tickPeriodTicks: Int = 10
+    override val tickPeriodTicks: Int = 2
 
     override val displayName: Component = Component.literal("Загострений розум")
 
-    private val luckModifier = modifierId(identity.id, "luck")
-
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Ви не вмієте просто дивитись: ви читаєте.\n" +
-            "▪ Присядьте, і ціль під прицілом розповість про себе: життя, броню, шлях і " +
-            "Послідовність, якщо перед вами Потойбічний\n" +
-            "▪ Удача: +${luck(sequence)} (уважний знаходить краще)",
+        "Ви помічаєте все й нічого не забуваєте.\n" +
+            "▪ Сила, застосована у вас на очах, стає на полицю Бібліотеки\n" +
+            "▪ Пам'ятаєте вміст усіх скринь, у які заглядали: прочитайте річ у руці й побачите, де лежить така сама\n" +
+            "▪ Руни на столі зачарування для вас звичайні слова\n" +
+            "▪ Непрочитаний трактат поруч шелестить сторінками" +
+            if (sequence.level > OBSERVES) "" else
+                "\n▪ Пастки, заражений камінь і підозрілий пісок за 8 бл. біліють, щойно потраплять вам на очі\n" +
+                    "▪ В обкраденій скрині видно, що там лежало",
     )
 
     override fun onActivate(context: AbilityContext) {
-        context.caster.grantAttribute(Attributes.LUCK, luckModifier, luck(context.sequence).toDouble())
+        val owner = context.caster.uuid
+        fun notice(body: LivingEntity, power: AbilitySpec?, sequence: Int, real: Boolean = true) {
+            if (body.uuid == owner || power == null || !Library.shelved(power)) return
+            val reader = AbilityServices.playerOf(owner) ?: return
+            val id = Notebook.source(power.identity.id)
+            if (!sees(reader, body)) return
+            val fresh = Library.learn(reader, mapOf(id to Degree.SEEN)).isNotEmpty()
+            // A Polymath sees it to work on; the rest see it once, and there is nothing to take apart in what a fellow has just put together.
+            if (!(real && Analysis.heap(reader, body, id, sequence)) && fresh) {
+                if (real) ModChannels.TOWER.sendTo(listOf(reader), TowerPayload.Used(body.id, id, foreign = true, known = false))
+                ModChannels.TOWER.sendTo(listOf(reader), TowerPayload.Learned(id, body.position().add(0.0, body.bbHeight * 0.7, 0.0)))
+            }
+        }
+        context.events.on<AbilityCast> { notice(it.caster, ModPathways.ability(AbilityIdentity.of(Notebook.source(it.spec.identity.id))), AbilityServices.beyonders.of(it.caster.uuid)?.sequenceLevel ?: LEAST, !Notebook.isImitation(it.spec.identity.id)) }
+        context.events.on<CreatureCast> { notice(it.caster, ModPathways.ability(it.power), it.sequence) }
+        Library.sync(context.caster)
+        Imitation.refresh(context.caster)
+        Repertoire.refresh(context.caster, always = true)
     }
 
     override fun onDeactivate(context: AbilityContext) {
-        context.caster.revokeAttribute(Attributes.LUCK, luckModifier)
+        Keepsakes.forget(context.caster.uuid)
+        Unread.forget(context.caster.uuid)
+        Observation.forget(context.caster.uuid)
     }
 
     override fun tick(context: AbilityContext) {
-        // Reading is the player's choice rather than a background: otherwise the line above the
-        // hotbar is occupied at all times.
-        if (!context.caster.isShiftKeyDown) return
-        val note = read(context) ?: return
-        context.messaging.actionBar(context.caster, note)
+        val reader = context.caster
+        Keepsakes.watch(reader)
+        val now = context.level.server.tickCount
+        if ((now + reader.id) % LISTEN < 2) {
+            Unread.listen(reader)
+            // An ascension, a fall or an operator may have changed what may be held ready.
+            Imitation.refresh(reader)
+            Repertoire.refresh(reader)
+        }
+        if ((now + reader.id) % 10 < 2) Repertoire.watch(reader)
+        if (context.sequence.level <= Imitation.POLYMATH && (now + reader.id) % LOOK < 2) Remains.show(reader)
+        if (context.sequence.level <= OBSERVES) {
+            if ((now + reader.id) % LOOK < 2) Observation.look(reader)
+            Observation.chest(reader)
+        }
+        if (now % 4 < 2) (reader.containerMenu as? EnchantmentMenu)?.let { runes(reader, it) }
     }
 
-    /** A living target first: the stone behind it is less interesting than it is. */
-    private fun read(context: AbilityContext): Component? =
-        context.targeting.lookingAt(RANGE)?.let { creature(context, it) } ?: block(context)
-
-    private fun creature(context: AbilityContext, target: LivingEntity): Component {
-        val vitals = "${target.name.string}, ❤ ${target.health.roundToInt()}/${target.maxHealth.roundToInt()}" +
-            if (target.armorValue > 0) ", броня ${target.armorValue}" else ""
-
-        val beyonder = context.beyonders.of(target) ?: return Component.literal(vitals)
-        val sequenceName = beyonder.pathway.sequenceName(beyonder.sequenceLevel)
-        return Component.literal("$vitals, ${beyonder.pathway.name} ${beyonder.sequenceLevel} ($sequenceName)")
+    /** All that each offer holds, not only the one the table hints at. ponytail: sent anew five times a second while the table is open; the client drops what it already has. */
+    private fun runes(reader: ServerPlayer, menu: EnchantmentMenu) {
+        val item = menu.getSlot(0).item
+        val offers = List(3) { slot ->
+            if (item.isEmpty || menu.costs[slot] <= 0) emptyList()
+            else menu.getEnchantmentList(reader.registryAccess(), item, slot, menu.costs[slot]).map { Enchantment.getFullname(it.enchantment(), it.level()) }
+        }
+        ModChannels.TOWER.sendTo(listOf(reader), TowerPayload.Runes(offers))
     }
 
-    private fun block(context: AbilityContext): Component? {
-        val hit = context.caster.pick(RANGE, 1.0f, false) as? BlockHitResult ?: return null
-        if (hit.type != HitResult.Type.BLOCK) return null
-
-        val pos = hit.blockPos
-        val state = context.level.getBlockState(pos)
-        val hardness = state.getDestroySpeed(context.level, pos)
-        val light = state.lightEmission
-
-        return Component.literal(
-            state.block.name.string +
-                ", міцність ${if (hardness < 0) "нескінченна" else "%.1f".format(hardness)}" +
-                if (light > 0) ", світло $light" else "",
-        )
+    private fun sees(reader: ServerPlayer, body: LivingEntity): Boolean {
+        val to = body.boundingBox.center.subtract(reader.eyePosition)
+        return body.level() === reader.level() && to.length() < RANGE && (to.length() < 2 || to.normalize().dot(reader.getViewVector(1f)) > SIGHT) && reader.hasLineOfSight(body)
     }
-
-    private fun luck(sequence: Sequence): Int =
-        scale(BASE_LUCK, sequence, SequenceScaler.ScalingStrategy.WEAK)
 
     private companion object {
-        const val RANGE = 24.0
-        /** +1 at Seq. 9, +2 near the top: luck in vanilla is a coarse quantity. */
-        const val BASE_LUCK = 1
+        const val RANGE = 30.0
+        /** A little wider than the screen: the corner of the eye counts. */
+        const val SIGHT = 0.5
+        const val LISTEN = 40
+        const val LEAST = 9
+        const val LOOK = 20
+        /** From this Sequence on. */
+        const val OBSERVES = 8
     }
 }

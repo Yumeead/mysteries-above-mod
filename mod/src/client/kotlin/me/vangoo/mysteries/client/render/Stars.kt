@@ -1,6 +1,6 @@
 package me.vangoo.mysteries.client.render
 
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Star
+import me.vangoo.mysteries.net.payload.StarShape.Star
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.world.level.ClipContext

@@ -4,8 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.math.Axis
 import me.vangoo.mysteries.modId
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.item.ItemStackRenderState
@@ -59,7 +59,7 @@ object MindSigns {
             Mind.Kind.RIPPLE -> {
                 val whisper = payload.detail == Mind.WHISPER
                 ripples += Ripple(payload.from, payload.to, whisper)
-                if (!whisper) Echoes.accept(WorldEffectPayload.Mind(Mind.Kind.ECHO, payload.to, payload.to, Mind.RIPPLE_TICKS + SPLIT_TICKS, Mind.Echo.SPLIT.ordinal))
+                if (!whisper) Echoes.accept(VisionaryShape.Mind(Mind.Kind.ECHO, payload.to, payload.to, Mind.RIPPLE_TICKS + SPLIT_TICKS, Mind.Echo.SPLIT.ordinal))
             }
             Mind.Kind.DREAM -> {
                 val thing = Mind.Dream.entries.getOrNull(payload.detail and 0xFF) ?: return

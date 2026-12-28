@@ -1,6 +1,7 @@
 ---
 paths:
   - "mod/src/**/mysteries/pathways/justiciar/**"
+  - "mod/src/**/mysteries/pathways/common/Prohibitions*"
   - "mod/src/**/mysteries/pathways/common/DangerSense*"
   - "mod/src/**/mysteries/client/render/Edicts*"
   - "mod/src/**/mysteries/client/render/Lashes*"

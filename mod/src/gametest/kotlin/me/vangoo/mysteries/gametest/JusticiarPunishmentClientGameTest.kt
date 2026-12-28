@@ -6,7 +6,7 @@ import me.vangoo.mysteries.ability.Ability
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.AbilityRequests
 import me.vangoo.mysteries.client.render.WorldEffects
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.JusticiarShape
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext
@@ -62,7 +62,7 @@ class JusticiarPunishmentClientGameTest : FabricClientGameTest {
             context.runOnClient<Throwable> { client ->
                 val me = client.player!!
                 val villager = client.level!!.entitiesForRendering().first { it.type == EntityTypes.VILLAGER }
-                WorldEffects.accept(WorldEffectPayload.Lash(villager.id, me.id, WorldEffectPayload.Lash.Shape.MARK, 0xEBC38E))
+                WorldEffects.accept(JusticiarShape.Lash(villager.id, me.id, JusticiarShape.Lash.Shape.MARK, 0xEBC38E))
             }
             series(context, "punishment-loom", listOf(0, 6, 12, 24))
             server.runCommand("kill @e[type=villager]")

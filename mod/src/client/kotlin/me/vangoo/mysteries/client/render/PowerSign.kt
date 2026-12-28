@@ -1,5 +1,8 @@
 package me.vangoo.mysteries.client.render
 
+import me.vangoo.domain.spells.Sign
+import me.vangoo.domain.spells.Spell
+import me.vangoo.mysteries.pathways.common.Notebook
 import com.mojang.blaze3d.platform.NativeImage
 import net.minecraft.client.Minecraft
 import net.minecraft.util.ARGB
@@ -20,7 +23,23 @@ class PowerSign private constructor(val cells: List<Cell>) {
 
         private val known = HashMap<String, PowerSign>()
 
-        fun of(power: String): PowerSign = known.getOrPut(power) { PowerSign(strokes(painted(power) ?: engraved(power))) }
+        fun of(power: String): PowerSign = known.getOrPut(power) { PowerSign(strokes(written(power) ?: painted(power) ?: engraved(power))) }
+
+        /** A spell has a sign of its own ([Sign]), a little larger than this one: its outermost pixels are left out. */
+        private fun written(power: String): IntArray? {
+            if (!Notebook.isArt(power)) return null
+            val spell = Spell.of(power.removePrefix(Notebook.ART_PREFIX)) ?: return null
+            val sign = Sign.of(spell)
+            val off = (Sign.SIZE - SIDE) / 2
+            return IntArray(SIDE * SIDE) { i ->
+                when (sign[i % SIDE + off, i / SIDE + off]) {
+                    0 -> 0
+                    Sign.FRAME -> 0xFF000000.toInt() or MasteryFrame.BRASS
+                    Sign.FIRST -> 0xFF000000.toInt() or spell.first.carries.colour
+                    else -> 0xFF000000.toInt() or (spell.second ?: spell.first).carries.colour
+                }
+            }
+        }
 
         /** The icons may have changed with the resource packs. */
         fun forget() = known.clear()

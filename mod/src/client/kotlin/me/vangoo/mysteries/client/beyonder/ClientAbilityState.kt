@@ -1,9 +1,11 @@
 package me.vangoo.mysteries.client.beyonder
 
+import me.vangoo.domain.abilities.AbilityType
 import me.vangoo.domain.valueobjects.Mastery
 import me.vangoo.domain.valueobjects.SanityLoss
 import me.vangoo.domain.valueobjects.Spirituality
 import me.vangoo.domain.hud.AuxiliaryValues
+import me.vangoo.mysteries.client.hud.Dread
 import me.vangoo.mysteries.net.payload.AbilityRosterPayload
 import me.vangoo.mysteries.net.payload.AbilityStatePayload
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
@@ -102,6 +104,9 @@ object ClientAbilityState {
         anchorClientTick = clientTick
         anchored = true
 
+        // The first snapshot of a world tells what has been lost before, not what is being lost.
+        val lost = payload.sanityLoss.scale - sanityLoss.scale
+        if (lost > 0 && spirituality != null) Dread.paid(lost)
         spirituality = payload.spirituality
         sanityLoss = payload.sanityLoss
         mastery = payload.mastery
@@ -180,6 +185,10 @@ object ClientAbilityState {
         if (index < 0) return identities[if (step > 0) 0 else identities.size - 1]
         return identities[Math.floorMod(index + step, identities.size)]
     }
+
+    /** Cast now, it would leave the tank so empty that the mind pays as well. */
+    fun costsSanity(entry: AbilityRosterPayload.Entry): Boolean =
+        entry.type != AbilityType.PERMANENT_PASSIVE && remainingTicks(entry.identity) == 0 && !isToggled(entry.identity) && spirituality?.strainedBy(entry.cost) == true
 
     /** A hint, not a ban: the key can always be pressed, the server is what refuses. */
     fun canAfford(entry: AbilityRosterPayload.Entry): Boolean =

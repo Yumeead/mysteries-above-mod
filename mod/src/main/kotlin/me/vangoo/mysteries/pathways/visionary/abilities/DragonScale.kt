@@ -7,7 +7,7 @@ import me.vangoo.mysteries.ability.PermanentPassiveAbility
 import me.vangoo.mysteries.ability.context.on
 import me.vangoo.mysteries.effect.mindScales
 import me.vangoo.mysteries.event.IncomingDamage
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.tags.DamageTypeTags

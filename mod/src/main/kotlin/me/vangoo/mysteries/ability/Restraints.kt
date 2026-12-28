@@ -74,7 +74,7 @@ object Restraints {
      */
     fun hold(body: LivingEntity, ticks: Int, binder: LivingEntity? = null) {
         val server = body.level().server ?: return
-        val until = server.tickCount.toLong() + ticks
+        val until = server.tickCount.toLong() + Potency.ticks(ticks, body)
         val held = holds[body.uuid]
         if (held != null && held.body === body) {
             if (until <= held.until) return

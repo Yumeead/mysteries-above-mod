@@ -1,6 +1,7 @@
 ---
 paths:
   - "mod/src/**/mysteries/pathways/fool/**"
+  - "mod/src/**/mysteries/pathways/common/Faces*"
   - "mod/src/**/mysteries/entity/Marionette*"
   - "mod/src/**/mysteries/client/render/Marionette*"
   - "mod/src/**/mysteries/client/render/Paper*"
@@ -63,10 +64,13 @@ paths:
 
 Ще в колесі: стояти, використати блок, говорити, помінятися місцями, вселитись, обрізати нитку (утримання 1 с, смерть
 маріонетки). Моб б'ється власним тілом; маріонетка з гравця обирає клинок, лук чи арбалет із кишень і має кіт свого шляху
-й Послідовності. Ескорти вмикає подія `AFTER_DAMAGE` → `Marionettes.mark`; ворога відпускають за 32 бл. Свої одна одну щадять
-(`Marionettes.isFoe`).
+й Послідовності. Ескорти вмикає подія `AFTER_DAMAGE` → `PuppetErrands.mark`; ворога відпускають за 32 бл. Свої одна одну щадять
+(`PuppetErrands.isFoe`).
 
 ## Маріонетка й вселення
+
+Файли: `Marionettes` (чия лялька, як її беруть і як вона гине), `PuppetErrands` (накази), `WornPuppets` (вселення),
+`MarionettistHands` (колесо, обмін місцями, стан для HUD).
 
 - Моб лишається живим. Гравець-жертва стає `MarionetteEntity : Avatar`; рендерер — `LivingEntityRenderer` з `PlayerModel`.
 - **Вселяється гравець, а не камера.** `setCamera` відкинуто: пів клієнта вважає камеру гравцем. Гравець стоїть у ляльці схований,

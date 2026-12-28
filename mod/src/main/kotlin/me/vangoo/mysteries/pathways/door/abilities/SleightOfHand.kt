@@ -1,5 +1,9 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
+import me.vangoo.mysteries.effect.sound
+import me.vangoo.mysteries.effect.later
+import me.vangoo.mysteries.effect.lasting
+import me.vangoo.mysteries.effect.trick
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
@@ -7,7 +11,7 @@ import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.Restraints
 import me.vangoo.mysteries.ability.context.Scheduling
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Trick
+import me.vangoo.mysteries.net.payload.TrickShape.Trick
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer

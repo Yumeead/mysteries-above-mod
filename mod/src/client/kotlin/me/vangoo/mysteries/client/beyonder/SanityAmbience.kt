@@ -1,6 +1,7 @@
 package me.vangoo.mysteries.client.beyonder
 
 import me.vangoo.domain.valueobjects.SanityLoss
+import me.vangoo.mysteries.client.hud.Dread
 import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.mixin.client.GameRendererInvoker
 import me.vangoo.mysteries.modId
@@ -63,6 +64,8 @@ object SanityAmbience {
 
     private fun chainFor(scale: SanityLoss): Identifier? = when {
         // Death's grey sight outranks the shaking mind: it is chosen, the other merely suffered.
+        // The world of the dead has no colour either.
+        me.vangoo.mysteries.client.render.LastSights.isShown -> DEATH_SIGHT
         GREY_SIGHT.any(ClientAbilityState::isSustaining) -> DEATH_SIGHT
         scale.isCritical() || scale.isExtreme() -> BROKEN
         scale.isSevere() -> STRAINED
@@ -103,17 +106,31 @@ object SanityAmbience {
             )
         }
 
-        // The heart is heard only at the very edge — and at a steady rhythm, unlike the whisper.
-        if (!scale.isCritical() && !scale.isExtreme()) {
-            untilBeat = 0
+        // Sanity has just been paid: one heavy beat, and the heart misses the next.
+        Dread.takeStroke()?.let {
+            untilBeat = MISSED_TICKS
+            beat(minecraft, 0.85f, 0.8f + 0.2f * it)
+            return
+        }
+
+        // The heart is heard at the very edge, slow and steady, unlike the whisper; and it is the same heart that hurries
+        // when a deed threatens the mind.
+        val edge = scale.isCritical() || scale.isExtreme()
+        val hurried = Dread.beatPeriod()
+        val period = hurried ?: if (edge) BEAT_PERIOD_TICKS else null
+        if (period == null) {
+            if (untilBeat > 0) untilBeat--
             return
         }
         if (--untilBeat <= 0) {
-            untilBeat = BEAT_PERIOD_TICKS
-            minecraft.soundManager.play(
-                SimpleSoundInstance.forLocalAmbience(ModSounds.HEARTBEAT, 1f, HEARTBEAT_VOLUME),
-            )
+            untilBeat = period
+            beat(minecraft, if (hurried != null) 1.05f else 1f, if (hurried != null) Dread.loudness else HEARTBEAT_VOLUME)
         }
+    }
+
+    private fun beat(minecraft: Minecraft, pitch: Float, volume: Float) {
+        Dread.beat()
+        minecraft.soundManager.play(SimpleSoundInstance.forLocalAmbience(ModSounds.HEARTBEAT, pitch, volume))
     }
 
     /** The default interval between whispers; `null` — the mind still holds, and silence fits. */
@@ -132,10 +149,11 @@ object SanityAmbience {
     private val GREY_SIGHT = listOf("death_spirit_vision", "death_eye_of_death")
 
     private const val WHISPER_VOLUME = 0.6f
-    private const val HEARTBEAT_VOLUME = 0.8f
+    private const val HEARTBEAT_VOLUME = 0.9f
     private const val MIN_PITCH = 0.85f
     private const val PITCH_SPREAD = 0.3f
 
     /** The rhythm at the edge: about 50 beats a minute — slower than a living one, and therefore alien. */
     private const val BEAT_PERIOD_TICKS = 24
+    private const val MISSED_TICKS = 26
 }

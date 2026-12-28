@@ -40,7 +40,7 @@ internal class PuppetGoal(private val mob: Mob) : Goal() {
     private var repathAt = 0
     private var swingReadyAt = 0
 
-    override fun canUse(): Boolean = !(fightsItself && Marionettes.stepOf(mob) is Order.Attack)
+    override fun canUse(): Boolean = !(fightsItself && PuppetErrands.stepOf(mob) is Order.Attack)
 
     override fun canContinueToUse(): Boolean = canUse()
 
@@ -51,15 +51,15 @@ internal class PuppetGoal(private val mob: Mob) : Goal() {
     }
 
     override fun tick() {
-        when (val step = Marionettes.stepOf(mob)) {
+        when (val step = PuppetErrands.stepOf(mob)) {
             is Order.GoTo -> if (mob.position().closerThan(step.target, ARRIVAL)) {
                 mob.navigation.stop()
-                Marionettes.command(mob, Order.Stand)
+                PuppetErrands.command(mob, Order.Stand)
             } else {
                 walk(step.target.x, step.target.y, step.target.z, WALK_SPEED)
             }
-            is Order.Follow -> Marionettes.ownerBeside(mob)?.let(::follow) ?: mob.navigation.stop()
-            is Order.Attack -> Marionettes.victimOf(mob, step)?.let(::strike) ?: mob.navigation.stop()
+            is Order.Follow -> PuppetErrands.ownerBeside(mob)?.let(::follow) ?: mob.navigation.stop()
+            is Order.Attack -> PuppetErrands.victimOf(mob, step)?.let(::strike) ?: mob.navigation.stop()
             else -> mob.navigation.stop()
         }
     }

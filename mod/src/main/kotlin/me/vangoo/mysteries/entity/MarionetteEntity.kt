@@ -153,14 +153,14 @@ class MarionetteEntity(type: EntityType<out MarionetteEntity>, level: Level) : A
     /**
      * Set when this is not a puppet at all but the **vessel**: the body a possessing Marionettist
      * left standing, in their own face. It stands still, is pushed and struck like anyone, and
-     * passes every blow on to the player it stands for — see `Marionettes.possess`.
+     * passes every blow on to the player it stands for — see `WornPuppets.possess`.
      */
     var vesselOf: UUID? = null
 
     /**
      * Server side: who is inside, or `null` when the puppet moves on its own.
      *
-     * While it is set the puppet only follows its driver (`Marionettes.steerPossessed`): it is
+     * While it is set the puppet only follows its driver (`WornPuppets.steerPossessed`): it is
      * not simulated here ([isClientAuthoritative]) and cannot be shoved ([isPushable]) — the
      * driver stands in the very same spot, and vanilla's entity push would shove the puppet off.
      */

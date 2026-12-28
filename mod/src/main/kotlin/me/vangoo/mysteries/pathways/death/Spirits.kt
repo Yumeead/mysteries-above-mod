@@ -3,8 +3,8 @@ package me.vangoo.mysteries.pathways.death
 import me.vangoo.mysteries.creature.CreatureRegistries
 import me.vangoo.mysteries.creature.CreatureSpec
 import me.vangoo.mysteries.creature.Creatures
+import me.vangoo.mysteries.entity.Ephemeral
 import me.vangoo.mysteries.modId
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents
 import net.minecraft.tags.TagKey
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.entity.Entity
@@ -38,17 +38,10 @@ import net.minecraft.world.phys.Vec3
  *
  * A bound spirit is held with [Vex.setLimitedLife], refreshed every tick by whoever holds it. If
  * that holder stops — a crash, a session cut short — the spirit fades by itself within seconds
- * rather than standing in the world forever. The [EPHEMERAL] tag covers the other hole: a spirit
+ * rather than standing in the world forever. The [Ephemeral] tag covers the other hole: a spirit
  * saved with its chunk would come back from disk with its vanilla goals restored, i.e. hostile.
  */
 object Spirits {
-
-    /**
-     * Entities the mod made for a moment and that must never come back from disk: bound spirits,
-     * the corpse guise's shell. The tag is added **after** the entity enters the level, so the
-     * load event of its own spawn does not see it; only a reload from a saved chunk does.
-     */
-    const val EPHEMERAL: String = "mysteries_above.ephemeral"
 
     fun isSpirit(entity: Entity): Boolean = entity is Vex
 
@@ -82,18 +75,12 @@ object Spirits {
         vex.setPersistenceRequired()
         vex.getAttribute(Attributes.ATTACK_DAMAGE)?.baseValue = 0.0
         vex.setLimitedLife(LEASH_TICKS)
-        vex.addTag(EPHEMERAL)
+        vex.addTag(Ephemeral.TAG)
     }
 
     /** Called every tick by the holder: the spirit stays exactly as long as it is held. */
     fun hold(vex: Vex) {
         vex.setLimitedLife(LEASH_TICKS)
-    }
-
-    fun install() {
-        ServerEntityEvents.ENTITY_LOAD.register { entity, _ ->
-            if (EPHEMERAL in entity.entityTags()) entity.discard()
-        }
     }
 
     /** Ten seconds without a holder and a bound spirit fades. */

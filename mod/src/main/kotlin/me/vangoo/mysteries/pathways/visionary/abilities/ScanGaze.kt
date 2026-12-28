@@ -20,7 +20,7 @@ import me.vangoo.mysteries.effect.mindLens
 import me.vangoo.mysteries.effect.mindTells
 import me.vangoo.mysteries.effect.privateGlow
 import me.vangoo.mysteries.effect.privateSound
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import me.vangoo.mysteries.pathways.visionary.tellsOf
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.network.chat.Component

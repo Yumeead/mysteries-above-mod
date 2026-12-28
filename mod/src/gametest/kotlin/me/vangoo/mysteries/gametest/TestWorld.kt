@@ -18,6 +18,9 @@ import java.util.UUID
 /** How far the stone yard reaches past the test's own 8×8. */
 private const val YARD = 14
 
+/** Longer than any run of the tests. */
+private const val CLEAR_TICKS = 72_000
+
 /**
  * A stone yard to stand on, wider than the test's own 8×8: its edge is a barrier wall even with
  * sky access, and a creature that must run or keep its distance needs more room than that. The
@@ -26,6 +29,9 @@ private const val YARD = 14
  */
 internal fun GameTestHelper.floor() {
     level.server.setDifficulty(Difficulty.NORMAL, true)
+    // The test world is kept between runs, and its weather with it: rain puts out what a power sets on fire.
+    level.server.setWeatherParameters(CLEAR_TICKS, 0, false, false)
+    level.setRainLevel(0f)
     for (x in -YARD..7 + YARD) for (z in -YARD..7 + YARD) {
         setBlock(x, 0, z, Blocks.STONE)
         for (y in 1..4) if (getBlockState(BlockPos(x, y, z)).`is`(Blocks.BARRIER)) setBlock(x, y, z, Blocks.AIR)

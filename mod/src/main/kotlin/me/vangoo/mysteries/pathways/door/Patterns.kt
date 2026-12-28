@@ -5,7 +5,7 @@ import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.NotebookShape
 import net.minecraft.resources.ResourceKey
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3
 import java.util.UUID
 
 /**
- * The patterns of powers just used, each standing for [WorldEffectPayload.Pattern.TICKS] over whoever used it and seen by
+ * The patterns of powers just used, each standing for [NotebookShape.Pattern.TICKS] over whoever used it and seen by
  * one Scribe: what they may still write down. Where it stands is worked out by the same rule on both sides.
  */
 object Patterns {
@@ -27,7 +27,7 @@ object Patterns {
         fun spot(reader: ServerPlayer): Vec3? {
             if (reader.level().dimension() != level) return null
             val now = reader.level().getEntity(body)?.position() ?: feet
-            return WorldEffectPayload.Pattern.spot(now, tall, reader.eyePosition)
+            return NotebookShape.Pattern.spot(now, tall, reader.eyePosition)
         }
     }
 
@@ -41,14 +41,14 @@ object Patterns {
         seen.values.removeAll { it.isEmpty() }
         if (reader.level() !== body.level() || reader.distanceToSqr(body) > RANGE * RANGE) return
         val pattern = Pattern(
-            ids++, power, sequence, now + WorldEffectPayload.Pattern.TICKS + LATE_TICKS,
+            ids++, power, sequence, now + NotebookShape.Pattern.TICKS + LATE_TICKS,
             body.level().dimension(), body.id, body.position(), body.bbHeight.toDouble(),
         )
         val spot = pattern.spot(reader) ?: return
         if (spot.subtract(reader.eyePosition).normalize().dot(reader.lookAngle) < IN_VIEW || !reader.hasLineOfSight(body)) return
         seen.getOrPut(reader.uuid) { mutableListOf() } += pattern
         val chance = chance(reader, pattern).calculateChance().toFloat()
-        ModChannels.WORLD_EFFECT.sendTo(reader, WorldEffectPayload.Pattern(pattern.id, body.id, power.identity.id, chance))
+        ModChannels.WORLD_EFFECT.sendTo(reader, NotebookShape.Pattern(pattern.id, body.id, power.identity.id, chance))
         privateSound(reader, spot, SoundEvents.ENCHANTMENT_TABLE_USE, 0.35f, 1.7f)
     }
 
@@ -62,7 +62,7 @@ object Patterns {
         val eye = reader.eyePosition
         val look = reader.lookAngle
         return seen[reader.uuid].orEmpty()
-            .filter { it.until >= now && WorldEffectPayload.Pattern.gazed(it.spot(reader) ?: return@filter false, eye, look) }
+            .filter { it.until >= now && NotebookShape.Pattern.gazed(it.spot(reader) ?: return@filter false, eye, look) }
             .maxByOrNull { it.spot(reader)!!.subtract(eye).normalize().dot(look) }
     }
 

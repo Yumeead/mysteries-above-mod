@@ -51,3 +51,24 @@ accessible	field	net/minecraft/world/level/levelgen/structure/templatesystem/Str
 # Door, Seq. 5 (Traveller) — an arrow caught in flight drops into the hand as the very item it was shot from, potion and all.
 # The arrow makes that item itself, for whoever picks it up off the ground; the method is protected.
 accessible	method	net/minecraft/world/entity/projectile/arrow/AbstractArrow	getPickupItem	()Lnet/minecraft/world/item/ItemStack;
+
+# White Tower, Seq. 7 (Detective) — a body in plaster (client/render/Casts) keeps the shape a texture cuts out of a model, a
+# helmet's face above all, so the texture a render type was made for has to be asked of it. Vanilla never needs to.
+accessible	field	net/minecraft/client/renderer/rendertype/RenderType	state	Lnet/minecraft/client/renderer/rendertype/RenderSetup;
+accessible	field	net/minecraft/client/renderer/rendertype/RenderSetup	textures	Ljava/util/Map;
+accessible	class	net/minecraft/client/renderer/rendertype/RenderSetup$TextureBinding
+
+# White Tower, Seq. 9 (Reader) — an enchanting table hints at one enchantment of each offer; the Reader reads them all. The
+# list is made afresh from the menu's own seed, so asking for it changes nothing; the method is private.
+accessible	method	net/minecraft/world/inventory/EnchantmentMenu	getEnchantmentList	(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/ItemStack;II)Ljava/util/List;
+
+# White Tower, Seq. 9 (Reader) — what a creature is afraid of is written in its own goals, and only there.
+accessible	field	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	avoidClass	Ljava/lang/Class;
+
+# White Tower, Seq. 8 (Student) — what was stolen out of a chest still shows in its empty places, and only the screen knows
+# where on it its slots are.
+accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	leftPos	I
+accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	topPos	I
+
+# White Tower, phase 6 — the beholder is a shulker, and whatever works with its eyes has to open its shell for it.
+accessible	method	net/minecraft/world/entity/monster/Shulker	setRawPeekAmount	(I)V

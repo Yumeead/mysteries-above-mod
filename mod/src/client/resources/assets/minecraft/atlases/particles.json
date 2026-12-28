@@ -1,0 +1,30 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:particle/flame"
+      ],
+      "palette_key": "mysteries_above:palettes/flame/key",
+      "permutations": {
+        "f9fffe": "mysteries_above:palettes/flame/f9fffe",
+        "f9801d": "mysteries_above:palettes/flame/f9801d",
+        "c74ebd": "mysteries_above:palettes/flame/c74ebd",
+        "3ab3da": "mysteries_above:palettes/flame/3ab3da",
+        "fed83d": "mysteries_above:palettes/flame/fed83d",
+        "80c71f": "mysteries_above:palettes/flame/80c71f",
+        "f38baa": "mysteries_above:palettes/flame/f38baa",
+        "8c97a6": "mysteries_above:palettes/flame/8c97a6",
+        "9d9d97": "mysteries_above:palettes/flame/9d9d97",
+        "169c9c": "mysteries_above:palettes/flame/169c9c",
+        "8932b8": "mysteries_above:palettes/flame/8932b8",
+        "3c44aa": "mysteries_above:palettes/flame/3c44aa",
+        "c07a3a": "mysteries_above:palettes/flame/c07a3a",
+        "5e7c16": "mysteries_above:palettes/flame/5e7c16",
+        "b02e26": "mysteries_above:palettes/flame/b02e26",
+        "4a2c8c": "mysteries_above:palettes/flame/4a2c8c",
+        "120a1c": "mysteries_above:palettes/flame/120a1c"
+      }
+    }
+  ]
+}

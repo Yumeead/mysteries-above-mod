@@ -3,7 +3,7 @@ package me.vangoo.mysteries.pathways.fool
 import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.FoolShape
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.sounds.SoundEvents
@@ -26,10 +26,10 @@ import net.minecraft.world.phys.Vec3
  * @return the ticks it takes to get there — a blow struck by the sheet lands then, not at the throw.
  */
 internal fun throwSheet(level: ServerLevel, from: Vec3, to: Vec3, hit: Boolean): Int {
-    val ticks = WorldEffectPayload.Sheet.flight(from.distanceTo(to))
+    val ticks = FoolShape.Sheet.flight(from.distanceTo(to))
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(level, from.add(to).scale(0.5), from.distanceTo(to) / 2 + AUDIENCE),
-        WorldEffectPayload.Sheet(from, to, ticks, hit),
+        FoolShape.Sheet(from, to, ticks, hit),
     )
     return ticks
 }
@@ -43,7 +43,7 @@ internal fun paperBody(level: ServerLevel, body: LivingEntity) {
     val at = body.position()
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(level, at, AUDIENCE),
-        WorldEffectPayload.Effigy(body.id, at, body.yBodyRot),
+        FoolShape.Effigy(body.id, at, body.yBodyRot),
     )
     // The blow lands on paper: a dry tear, and pages settling.
     level.playSound(null, at.x, at.y + 1.0, at.z, SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 1.0f, 1.6f)
@@ -66,15 +66,15 @@ internal fun scraps(
 }
 
 /**
- * A face coming off a head or going onto one (see [WorldEffectPayload.Face.Kind]); [to] matters only
- * for [WorldEffectPayload.Face.Kind.TAKE]. A [WorldEffectPayload.Face.Kind.DROP] must go out **before**
+ * A face coming off a head or going onto one (see [FoolShape.Face.Kind]); [to] matters only
+ * for [FoolShape.Face.Kind.TAKE]. A [FoolShape.Face.Kind.DROP] must go out **before**
  * the borrowed skin is handed back: the client peels off the skin the head wears when the packet lands.
  */
-internal fun face(level: ServerLevel, kind: WorldEffectPayload.Face.Kind, from: Entity, to: Entity = from) {
+internal fun face(level: ServerLevel, kind: FoolShape.Face.Kind, from: Entity, to: Entity = from) {
     val middle = from.position().add(to.position()).scale(0.5)
     ModChannels.WORLD_EFFECT.sendTo(
         PlayerLookup.around(level, middle, from.distanceTo(to) / 2 + AUDIENCE),
-        WorldEffectPayload.Face(kind, from.id, to.id),
+        FoolShape.Face(kind, from.id, to.id),
     )
 }
 

@@ -7,7 +7,7 @@ import me.vangoo.mysteries.ability.PermanentPassiveAbility
 import me.vangoo.mysteries.ability.Ticking
 import me.vangoo.mysteries.effect.mindEcho
 import me.vangoo.mysteries.effect.mindZoom
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Mind
+import me.vangoo.mysteries.net.payload.VisionaryShape.Mind
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.network.chat.Component
 import net.minecraft.world.effect.MobEffectInstance

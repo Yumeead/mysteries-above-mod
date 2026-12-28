@@ -19,7 +19,7 @@ import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.effect.dreamBubble
 import me.vangoo.mysteries.effect.mindSignature
 import me.vangoo.mysteries.effect.privateSound
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Bubble
+import me.vangoo.mysteries.net.payload.VisionaryShape.Bubble
 import me.vangoo.mysteries.pathways.visionary.Alterations
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import me.vangoo.mysteries.world.MindWorld

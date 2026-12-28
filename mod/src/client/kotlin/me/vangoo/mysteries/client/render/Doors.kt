@@ -13,7 +13,7 @@ import me.vangoo.domain.valueobjects.RgbColor
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.net.payload.DoorEnd
 import me.vangoo.mysteries.net.payload.DoorKind
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.DoorShape
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
@@ -85,7 +85,7 @@ object Doors {
         }
     }
 
-    private class Door(payload: WorldEffectPayload.Door) : Plane() {
+    private class Door(payload: DoorShape.Door) : Plane() {
         init {
             stand(payload.footing, cos(payload.facing), sin(payload.facing))
         }
@@ -178,7 +178,7 @@ object Doors {
     /** A grain's matter: a texture of the world's own and the light it lies in. */
     private class Dust(val sprite: TextureAtlasSprite, val light: Int)
 
-    private class Passage(payload: WorldEffectPayload.Passage) {
+    private class Passage(payload: DoorShape.Passage) {
         val from: Vec3 = payload.from
         val to: Vec3 = payload.to
         val palette = RgbColor(payload.color and 0xFFFFFF).shades(SHADES, SHADE_SPREAD).map { it.packed }.toIntArray()
@@ -192,19 +192,19 @@ object Doors {
     private val doors = mutableListOf<Door>()
     private val passages = mutableListOf<Passage>()
 
-    fun accept(payload: WorldEffectPayload.Door) {
+    fun accept(payload: DoorShape.Door) {
         // One rusted leaf is enough to bar the way, however often the power is called on it.
         if (payload.kind == DoorKind.RUSTED && doors.any { it.kind == DoorKind.RUSTED && it.age < it.kind.opened + it.hold && it.footing.distanceToSqr(payload.footing) < 4.0 }) return
         doors += Door(payload)
     }
 
-    fun accept(payload: WorldEffectPayload.Jolt) {
+    fun accept(payload: DoorShape.Jolt) {
         for (door in doors) if (door.footing.distanceToSqr(payload.footing) < 0.01) {
             if (payload.wary) door.waryAt = door.age.toFloat() else door.jolted = door.age.toFloat()
         }
     }
 
-    fun accept(payload: WorldEffectPayload.Shut) {
+    fun accept(payload: DoorShape.Shut) {
         for (door in doors) if (door.footing.distanceToSqr(payload.footing) < 0.01) door.shut(payload.ticks)
     }
 
@@ -214,7 +214,7 @@ object Doors {
     /** Whether the air is bent round any door: the frame's colour must be copied for it. */
     val bending: Boolean get() = doors.any { it.kind != DoorKind.RUSTED }
 
-    fun accept(payload: WorldEffectPayload.Passage) {
+    fun accept(payload: DoorShape.Passage) {
         passages += Passage(payload)
     }
 
@@ -719,7 +719,7 @@ object Doors {
         if (built <= gone) return
         // Where the Traveller is along it — the same curve the server pushes them by.
         val at = if (t < passage.delay) -length
-        else length * WorldEffectPayload.Passage.travelled((t - passage.delay) / passage.flight)
+        else length * DoorShape.Passage.travelled((t - passage.delay) / passage.flight)
 
         val flat = Vec3(span.x, 0.0, span.z).let { if (it.lengthSqr() < 1e-6) Vec3(0.0, 0.0, 1.0) else it.normalize() }
         val count = RIM[0].size / 2

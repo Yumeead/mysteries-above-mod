@@ -92,12 +92,12 @@ abstract class Ability(
     open fun contestedTarget(context: CastContext): LivingEntity? = null
 
     /**
-     * Losing the ability or shutting the mod down: clean up whatever is left in the world.
+     * The server has stopped: let go of whatever this one instance, shared by everybody, still holds.
      *
      * **Sessions need no cancelling** — the registry cancels them itself (the player leaving,
      * the server stopping, a recast), and cleanup after a session lives in its `finally`. Only
-     * what would outlive a cancelled session goes here: summoned creatures, changed blocks,
-     * sealed items.
+     * what would outlive a cancelled session goes here: memories, immunities, watches. The world
+     * itself is closed by now, so nothing in it can be touched.
      */
     open fun cleanUp() {}
 

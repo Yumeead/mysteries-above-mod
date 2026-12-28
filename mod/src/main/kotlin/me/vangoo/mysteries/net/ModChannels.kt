@@ -20,6 +20,16 @@ import me.vangoo.mysteries.net.payload.SpiritVillagePayload
 import me.vangoo.mysteries.net.payload.ThreadSightPayload
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import me.vangoo.mysteries.net.payload.MiniaturePayload
+import me.vangoo.mysteries.net.payload.ArtPayload
+import me.vangoo.mysteries.net.payload.RitePayload
+import me.vangoo.mysteries.net.payload.CrimePayload
+import me.vangoo.mysteries.net.payload.SanityThreatPayload
+import me.vangoo.mysteries.net.payload.SceneClockPayload
+import me.vangoo.mysteries.net.payload.WorkshopHandPayload
+import me.vangoo.mysteries.net.payload.TowerChoicePayload
+import me.vangoo.mysteries.net.payload.TowerPayload
+import me.vangoo.mysteries.net.payload.TowerReadyPayload
+import me.vangoo.mysteries.net.payload.WorkshopPayload
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
@@ -103,6 +113,42 @@ object ModChannels {
     val MINIATURE: ClientboundChannel<MiniaturePayload> =
         clientbound(MiniaturePayload.TYPE, MiniaturePayload.CODEC)
 
+    /** What a mind of the White Tower knows and reads: the shelf, a thing taken apart, remembered chests, all the runes. */
+    val TOWER: ClientboundChannel<TowerPayload> =
+        clientbound(TowerPayload.TYPE, TowerPayload.CODEC)
+
+    /** …and the one thing out of what is read that they mean to use. */
+    val TOWER_CHOICE: ServerboundChannel<TowerChoicePayload> =
+        serverbound(TowerChoicePayload.TYPE, TowerChoicePayload.CODEC)
+
+    /** …and, from the book, the power they mean to hold ready for imitation, or no longer. */
+    val TOWER_READY: ServerboundChannel<TowerReadyPayload> =
+        serverbound(TowerReadyPayload.TYPE, TowerReadyPayload.CODEC)
+
+    /** A rite as everybody near sees it, and what answers it. */
+    val RITE: ClientboundChannel<RitePayload> =
+        clientbound(RitePayload.TYPE, RitePayload.CODEC)
+
+    /** The Master of Mysticism's workshop over a lectern: opened and finished… */
+    val WORKSHOP: ClientboundChannel<WorkshopPayload> =
+        clientbound(WorkshopPayload.TYPE, WorkshopPayload.CODEC)
+
+    /** …the hand over it… */
+    val WORKSHOP_HAND: ServerboundChannel<WorkshopHandPayload> =
+        serverbound(WorkshopHandPayload.TYPE, WorkshopHandPayload.CODEC)
+
+    /** …and a spell in a fight, stage by stage. */
+    val ART: ClientboundChannel<ArtPayload> =
+        clientbound(ArtPayload.TYPE, ArtPayload.CODEC)
+
+    /** What happened at a place, for the Detective to walk through before everybody near… */
+    val SCENE: ClientboundChannel<CrimePayload> =
+        clientbound(CrimePayload.TYPE, CrimePayload.CODEC)
+
+    /** …by the wheel of their own mouse. */
+    val SCENE_CLOCK: ServerboundChannel<SceneClockPayload> =
+        serverbound(SceneClockPayload.TYPE, SceneClockPayload.CODEC)
+
     /** What one steers by in the Spirit World: the projection of a real village, once as one flies near it… */
     val SPIRIT_VILLAGE: ClientboundChannel<SpiritVillagePayload> =
         clientbound(SpiritVillagePayload.TYPE, SpiritVillagePayload.CODEC)
@@ -118,6 +164,10 @@ object ModChannels {
     /** A threat the Seer feels coming: an arrow around the crosshair turns towards it. */
     val DANGER: ClientboundChannel<DangerPayload> =
         clientbound(DangerPayload.TYPE, DangerPayload.CODEC)
+
+    /** What the player is about will cost them sanity, and can still be left. */
+    val SANITY_THREAT: ClientboundChannel<SanityThreatPayload> =
+        clientbound(SanityThreatPayload.TYPE, SanityThreatPayload.CODEC)
 
     /** A power that did not come: the fizzle at the hand, and the reason for those who want it. */
     val HINT: ClientboundChannel<HintPayload> =

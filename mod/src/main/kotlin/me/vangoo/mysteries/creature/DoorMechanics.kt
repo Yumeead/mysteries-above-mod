@@ -13,9 +13,9 @@ import me.vangoo.mysteries.event.CreatureCast
 import me.vangoo.mysteries.event.Teleported
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.DoorKind
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Page
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Passage
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Step
+import me.vangoo.mysteries.net.payload.NotebookShape.Page
+import me.vangoo.mysteries.net.payload.DoorShape.Passage
+import me.vangoo.mysteries.net.payload.DoorShape.Step
 import me.vangoo.mysteries.pathways.door.Door
 import me.vangoo.mysteries.pathways.door.Passages
 import me.vangoo.mysteries.pathways.door.abilities.Distraction
@@ -26,11 +26,11 @@ import me.vangoo.mysteries.pathways.door.abilities.doorFor
 import me.vangoo.mysteries.pathways.door.abilities.doorway
 import me.vangoo.mysteries.pathways.door.abilities.horizontal
 import me.vangoo.mysteries.pathways.door.abilities.jolt
-import me.vangoo.mysteries.pathways.door.abilities.lasting
-import me.vangoo.mysteries.pathways.door.abilities.later
-import me.vangoo.mysteries.pathways.door.abilities.sound
+import me.vangoo.mysteries.effect.lasting
+import me.vangoo.mysteries.effect.later
+import me.vangoo.mysteries.effect.sound
 import me.vangoo.mysteries.pathways.door.abilities.vault
-import me.vangoo.mysteries.pathways.justiciar.Prohibitions
+import me.vangoo.mysteries.pathways.common.Prohibitions
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
@@ -318,7 +318,7 @@ class PageOf(val skills: List<ResourceKey<CreatureSkill>>) : Mechanic {
         later(scheduling, Page.RELEASE) {
             if (!able(caster, level) || !target.isAlive || target.level() !== level) return@later
             sound(level, caster.position(), SoundEvents.FIRECHARGE_USE, 0.35f, 1.6f)
-            Creatures.sequenceOf(caster)?.let { AbilityServices.events.publish(CreatureCast(caster, power, it)) }
+            Creatures.sequenceOf(caster)?.let { AbilityServices.publish(CreatureCast(caster, power, it)) }
             skill.release(caster, target, target.position(), cast.power)
         }
     }

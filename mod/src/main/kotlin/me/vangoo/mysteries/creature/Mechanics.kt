@@ -1,5 +1,7 @@
 package me.vangoo.mysteries.creature
 
+import me.vangoo.mysteries.pathways.common.Notebook
+import me.vangoo.mysteries.ability.Potency
 import com.mojang.serialization.Codec
 import com.mojang.serialization.DataResult
 import com.mojang.serialization.MapCodec
@@ -73,6 +75,11 @@ class Repertoire(level: ServerLevel, val kit: CreatureKit) {
 
 /** The technique lands: first on [caster] itself, then on everyone it reaches. */
 fun CreatureSkill.release(caster: LivingEntity, target: LivingEntity?, impact: Vec3, power: Float) {
+    val name = this.power?.id ?: return land(caster, target, impact, power)
+    Potency.from(caster.uuid, name) { land(caster, target, impact, power) }
+}
+
+private fun CreatureSkill.land(caster: LivingEntity, target: LivingEntity?, impact: Vec3, power: Float) {
     val cast = SkillCast(caster, target, impact, power)
     self.forEach { it.apply(cast, caster) }
     subjects(caster, target, impact).forEach { subject -> this.target.forEach { it.apply(cast, subject) } }
@@ -104,7 +111,7 @@ private const val DODGE = 2.5
  * One thing a technique does to one living [subject]. The vocabulary is the plugin's MythicMobs
  * mechanics that its packs actually used, plus its own custom ones (`scatter`,
  * `drainsanity`, `sealabilities`, `stealability`, `stealitem`) — which here call the mod's real
- * services instead of a bridge. The Door's own are in `DoorMechanics.kt`.
+ * services instead of a bridge. The Door's own are in `DoorMechanics.kt`, the White Tower's in `TowerMechanics.kt`.
  */
 sealed interface Mechanic {
 
@@ -146,6 +153,13 @@ sealed interface Mechanic {
             "page" to PageOf.CODEC,
             "through_door" to ThroughDoor.CODEC,
             "catch_arrow" to CatchArrow.CODEC,
+            "read_weapon" to ReadWeapon.CODEC,
+            "ape" to Ape.CODEC,
+            "weak_spot" to WeakSpot.CODEC,
+            "imitate" to Imitate.CODEC,
+            "tear" to Tear.CODEC,
+            "hold_mirror" to HoldMirror.CODEC,
+            "compose" to Compose.CODEC,
         )
 
         private val KEY: Codec<String> = Codec.STRING.validate {
@@ -454,7 +468,7 @@ class StealPower(val seconds: Int) : Mechanic {
         if (subject !is ServerPlayer) return
         val beyonder = AbilityServices.beyonders.of(subject.uuid) ?: return
         val prey = beyonder.abilities
-            .filter { it.type == AbilityType.ACTIVE && !TheftRegistry.isSuppressed(subject.uuid, it.identity) }
+            .filter { it.type == AbilityType.ACTIVE && !Notebook.isHandmade(it.identity.id) && !TheftRegistry.isSuppressed(subject.uuid, it.identity) }
             .randomOrNull() ?: return
         val millis = seconds * 1000L
         TheftRegistry.steal(cast.caster.uuid, subject.uuid, prey.identity, hold = millis, suppression = millis)

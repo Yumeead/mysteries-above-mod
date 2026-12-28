@@ -10,10 +10,10 @@
   },
   "heartbeat": {
     "sounds": [
-      { "name": "minecraft:mob/warden/heartbeat_1", "volume": 0.55, "pitch": 0.85 },
-      { "name": "minecraft:mob/warden/heartbeat_2", "volume": 0.55, "pitch": 0.82 },
-      { "name": "minecraft:mob/warden/heartbeat_3", "volume": 0.55, "pitch": 0.88 },
-      { "name": "minecraft:mob/warden/heartbeat_4", "volume": 0.55, "pitch": 0.80 }
+      { "name": "minecraft:mob/warden/heartbeat_1" },
+      { "name": "minecraft:mob/warden/heartbeat_2" },
+      { "name": "minecraft:mob/warden/heartbeat_3" },
+      { "name": "minecraft:mob/warden/heartbeat_4" }
     ],
     "subtitle": "subtitles.mysteries_above.heartbeat"
   },
@@ -98,5 +98,125 @@
       { "name": "minecraft:block/amethyst/resonate4", "volume": 0.6, "pitch": 1.6 }
     ],
     "subtitle": "subtitles.mysteries_above.dream_chime"
+  },
+  "page_rustle": {
+    "sounds": [
+      { "name": "minecraft:item/book/open_flip1", "volume": 0.9, "pitch": 1.0 },
+      { "name": "minecraft:item/book/open_flip2", "volume": 0.9, "pitch": 1.0 },
+      { "name": "minecraft:item/book/open_flip3", "volume": 0.9, "pitch": 1.0 }
+    ],
+    "subtitle": "subtitles.mysteries_above.page_rustle"
+  },
+  "piece_click": {
+    "sounds": [
+      { "name": "minecraft:block/copper_bulb/toggle", "volume": 0.5, "pitch": 1.5 },
+      { "name": "minecraft:block/copper_bulb/toggle", "volume": 0.5, "pitch": 1.4 }
+    ],
+    "subtitle": "subtitles.mysteries_above.piece_click"
+  },
+  "plaster_crack": {
+    "sounds": [
+      { "name": "minecraft:block/decorated_pot/shatter1", "volume": 0.8, "pitch": 1.25 },
+      { "name": "minecraft:block/decorated_pot/shatter3", "volume": 0.8, "pitch": 1.2 },
+      { "name": "minecraft:block/calcite/break2", "volume": 1.0, "pitch": 0.9 }
+    ],
+    "subtitle": "subtitles.mysteries_above.plaster_crack"
+  },
+  "dust_run": {
+    "sounds": [
+      { "name": "minecraft:step/sand1", "volume": 0.8, "pitch": 0.7 },
+      { "name": "minecraft:step/sand3", "volume": 0.8, "pitch": 0.75 },
+      { "name": "minecraft:step/sand5", "volume": 0.8, "pitch": 0.65 }
+    ],
+    "subtitle": "subtitles.mysteries_above.dust_run"
+  },
+  "brass_toll": {
+    "sounds": [
+      { "name": "minecraft:block/bell/bell_use01", "volume": 0.5, "pitch": 0.55 },
+      { "name": "minecraft:block/bell/bell_use02", "volume": 0.5, "pitch": 0.52 }
+    ],
+    "subtitle": "subtitles.mysteries_above.brass_toll"
+  },
+  "rite_wall": {
+    "sounds": [
+      { "name": "minecraft:block/amethyst/resonate1", "volume": 0.9, "pitch": 0.6 },
+      { "name": "minecraft:block/amethyst/resonate2", "volume": 0.9, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.rite_wall"
+  },
+  "rite_wick": {
+    "sounds": [
+      { "name": "minecraft:fire/ignite", "volume": 0.35, "pitch": 1.5 }
+    ],
+    "subtitle": "subtitles.mysteries_above.rite_wick"
+  },
+  "rite_snuff": {
+    "sounds": [
+      { "name": "minecraft:block/candle/extinguish1", "volume": 1.0, "pitch": 1.0 },
+      { "name": "minecraft:block/candle/extinguish2", "volume": 1.0, "pitch": 1.0 }
+    ],
+    "subtitle": "subtitles.mysteries_above.rite_snuff"
+  },
+  "rite_prayer": {
+    "sounds": [
+      { "name": "minecraft:block/campfire/crackle1", "volume": 1.0, "pitch": 0.7 },
+      { "name": "minecraft:block/campfire/crackle2", "volume": 1.0, "pitch": 0.7 },
+      { "name": "minecraft:block/campfire/crackle3", "volume": 1.0, "pitch": 0.7 }
+    ],
+    "subtitle": "subtitles.mysteries_above.rite_prayer"
+  },
+  "rite_answer": {
+    "sounds": [
+      { "name": "minecraft:block/beacon/activate", "volume": 0.55, "pitch": 1.25 }
+    ],
+    "subtitle": "subtitles.mysteries_above.rite_answer"
+  },
+  "rite_night": {
+    "sounds": [
+      { "name": "minecraft:ambient/cave/cave13", "volume": 0.8, "pitch": 0.8 },
+      { "name": "minecraft:ambient/cave/cave7", "volume": 0.8, "pitch": 0.8 }
+    ],
+    "subtitle": "subtitles.mysteries_above.rite_night"
+  },
+  "rite_storm": {
+    "sounds": [
+      { "name": "minecraft:ambient/weather/thunder1", "volume": 0.5, "pitch": 0.6 },
+      { "name": "minecraft:ambient/weather/thunder2", "volume": 0.5, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.rite_storm"
+  },
+  "rite_mist": {
+    "sounds": [
+      { "name": "minecraft:ambient/cave/cave5", "volume": 0.8, "pitch": 0.7 },
+      { "name": "minecraft:ambient/cave/cave9", "volume": 0.8, "pitch": 0.7 }
+    ],
+    "subtitle": "subtitles.mysteries_above.rite_mist"
+  },
+  "rite_fall": {
+    "sounds": [
+      { "name": "minecraft:block/amethyst/resonate3", "volume": 0.7, "pitch": 1.3 },
+      { "name": "minecraft:block/amethyst/resonate4", "volume": 0.7, "pitch": 1.3 }
+    ],
+    "subtitle": "subtitles.mysteries_above.rite_fall"
+  },
+  "rite_tear": {
+    "sounds": [
+      { "name": "minecraft:random/glass1", "volume": 0.8, "pitch": 0.55 },
+      { "name": "minecraft:random/glass2", "volume": 0.8, "pitch": 0.55 },
+      { "name": "minecraft:random/glass3", "volume": 0.8, "pitch": 0.55 }
+    ],
+    "subtitle": "subtitles.mysteries_above.rite_tear"
+  },
+  "rite_luck": {
+    "sounds": [
+      { "name": "minecraft:random/orb", "volume": 0.35, "pitch": 0.7 }
+    ],
+    "subtitle": "subtitles.mysteries_above.rite_luck"
+  },
+  "charm_break": {
+    "sounds": [
+      { "name": "minecraft:random/break", "volume": 0.6, "pitch": 1.5 }
+    ],
+    "subtitle": "subtitles.mysteries_above.charm_break"
   }
 }

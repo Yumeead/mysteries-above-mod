@@ -43,6 +43,12 @@ class AbilityStatePump(
         if (current != sentAuxiliary[playerId]) markDirty(playerId)
     }
 
+    /** Lost sanity is felt the moment it is lost, not up to a second later. Called every tick. */
+    fun observeSanity(playerId: UUID) {
+        val known = sentAuxiliary[playerId]?.first ?: return
+        if ((readAuxiliary(playerId)?.first ?: return).scale > known.scale) pushNow(playerId)
+    }
+
     private fun sendState(playerId: UUID) {
         send(playerId)
         readAuxiliary(playerId)?.let { sentAuxiliary[playerId] = it }

@@ -6,6 +6,8 @@ import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.pathways.fool.Marionettes
+import me.vangoo.mysteries.pathways.fool.MarionettistHands
+import me.vangoo.mysteries.pathways.fool.WornPuppets
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -21,7 +23,7 @@ import net.minecraft.world.item.Items
  * The plugin moved the caster into the puppet and swapped inventories and looks. The port first
  * tried the opposite (the camera into the puppet, the player left home), and the vanilla client
  * refused it piece by piece: the hand, the run, the hotbar and the hearts all assume the camera
- * is a player. So the driver goes into the puppet again (`Marionettes.possess`), but without the
+ * is a player. So the driver goes into the puppet again (`WornPuppets.possess`), but without the
  * plugin's NBT exit item and appearance swap: the stash of their own things is persistent, the way
  * back is this same ability, and the skin is swapped on the client alone.
  *
@@ -59,8 +61,8 @@ class Possession : ActiveAbility(AbilityIdentity.of("fool_marionette_possession"
     override fun cast(context: CastContext): AbilityOutcome {
         val casterId = context.caster.uuid
 
-        if (Marionettes.isPossessing(casterId)) {
-            Marionettes.eject(context.caster)
+        if (WornPuppets.isPossessing(casterId)) {
+            WornPuppets.eject(context.caster)
             return AbilityOutcome.Done()
         }
 
@@ -75,8 +77,8 @@ class Possession : ActiveAbility(AbilityIdentity.of("fool_marionette_possession"
             return AbilityOutcome.failed("${Marionettes.nameOf(puppet)} поза зоною контролю")
         }
 
-        Marionettes.possess(context.caster, puppet)
-        Marionettes.pushState(context.caster)
+        WornPuppets.possess(context.caster, puppet)
+        MarionettistHands.pushState(context.caster)
         // The thread jerked taut between the two bodies says it; the book shows whose powers are lent.
         return AbilityOutcome.Done()
     }

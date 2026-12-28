@@ -1,7 +1,10 @@
 package me.vangoo.mysteries.effect
 
 import me.vangoo.domain.valueobjects.RgbColor
+import me.vangoo.mysteries.ability.AbilityOutcome
+import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.CommonShape
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
@@ -20,6 +23,15 @@ import net.minecraft.world.phys.Vec3
  * connection and nowhere else, and the client draws them itself.
  */
 
+/** A cast that comes to nothing, and why: written before the caster's eyes, or [at] the thing itself. Sparks in the hand alone tell nothing of what is missing. */
+fun CastContext.refused(why: Component, at: Vec3 = caster.eyePosition.add(look.scale(REFUSED_AHEAD))): AbilityOutcome {
+    privateText(caster, at, why, REFUSED_TICKS)
+    return AbilityOutcome.Failed(why)
+}
+
+private const val REFUSED_AHEAD = 2.5
+private const val REFUSED_TICKS = 80
+
 /**
  * Words only [viewer] sees, hanging at [at] for [durationTicks] and fading — or riding over the head
  * of [anchor], if given, wherever it goes. [color] tints whatever in [text] has no colour of its own.
@@ -36,7 +48,7 @@ fun privateText(
     // A vanilla client has no such channel: the list form asks before it sends.
     ModChannels.WORLD_EFFECT.sendTo(
         listOf(viewer),
-        WorldEffectPayload.Words(at, anchor?.id ?: WorldEffectPayload.NO_ANCHOR, text, color.packed, durationTicks),
+        CommonShape.Words(at, anchor?.id ?: WorldEffectPayload.NO_ANCHOR, text, color.packed, durationTicks),
     )
 }
 
@@ -47,7 +59,7 @@ fun privateGlow(viewer: ServerPlayer, entities: Collection<Entity>, durationTick
     // A vanilla client has no such channel: the list form asks before it sends.
     ModChannels.WORLD_EFFECT.sendTo(
         listOf(viewer),
-        WorldEffectPayload.Glow(entities.take(WorldEffectPayload.MAX_GLOW).map { it.id }, durationTicks),
+        CommonShape.Glow(entities.take(CommonShape.MAX_GLOW).map { it.id }, durationTicks),
     )
 }
 

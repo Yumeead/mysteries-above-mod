@@ -11,8 +11,10 @@ import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.DoorEnd
 import me.vangoo.mysteries.net.payload.DoorKind
 import me.vangoo.mysteries.net.payload.EdictKind
+import me.vangoo.mysteries.net.payload.JusticiarShape
+import me.vangoo.mysteries.net.payload.DoorShape
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Peephole
+import me.vangoo.mysteries.net.payload.DoorShape.Peephole
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext
@@ -88,13 +90,13 @@ abstract class DoorKit(private val parts: String) : FabricClientGameTest {
             context.waitTicks(20)
 
             val south = (PI / 2).toFloat()
-            fun wall(end: DoorEnd) = WorldEffectPayload.Door(at(0.5, 0.0, 3.0), south, DoorKind.WALL, 50, 3.75f, color, 0x3F8A94, end)
+            fun wall(end: DoorEnd) = DoorShape.Door(at(0.5, 0.0, 3.0), south, DoorKind.WALL, 50, 3.75f, color, 0x3F8A94, end)
 
             if ('d' in parts) {
             // Slightly from the side: the leaves, the bent bricks and the depth of the corridor all show.
             stand(1.5, 0.0, 0.7, 22f, 8f)
             show(wall(DoorEnd.STARS))
-            series("wall-stars", 3, 7, 12, 30, 46) { if (it == 30) show(WorldEffectPayload.Jolt(at(0.5, 0.0, 3.0))) }
+            series("wall-stars", 3, 7, 12, 30, 46) { if (it == 30) show(DoorShape.Jolt(at(0.5, 0.0, 3.0))) }
             wipe()
             stand(0.5, 0.0, 1.2, 0f, 4f)
             show(wall(DoorEnd.STARS))
@@ -110,13 +112,13 @@ abstract class DoorKit(private val parts: String) : FabricClientGameTest {
             stand(1.5, 0.0, 0.7, 22f, 8f)
             show(wall(DoorEnd.STARS))
             context.waitTicks(20)
-            show(WorldEffectPayload.Jolt(at(0.5, 0.0, 3.0)))
+            show(DoorShape.Jolt(at(0.5, 0.0, 3.0)))
             series("shudder", 0, 1, 3, 5, 8)
             wipe()
 
             // A door in the air, into the Spirit World.
             stand(-10.5, 0.0, 0.5, 0f, 6f)
-            val spirit = WorldEffectPayload.Door(at(-10.5, 0.0, 3.4), south, DoorKind.FREE, 60, 3f, color, 0xB2A0FF, DoorEnd.SPIRIT)
+            val spirit = DoorShape.Door(at(-10.5, 0.0, 3.4), south, DoorKind.FREE, 60, 3f, color, 0xB2A0FF, DoorEnd.SPIRIT)
             show(spirit)
             series("spirit", 5, 10, 30)
             stand(-9.0, 0.0, 1.4, 40f, 4f, 3)
@@ -125,7 +127,7 @@ abstract class DoorKit(private val parts: String) : FabricClientGameTest {
 
             // The rusted leaf.
             stand(-10.5, 0.0, 0.5, 0f, 6f)
-            show(WorldEffectPayload.Door(at(-10.5, 0.0, 3.0), south, DoorKind.RUSTED, 44, 0f, color, color))
+            show(DoorShape.Door(at(-10.5, 0.0, 3.0), south, DoorKind.RUSTED, 44, 0f, color, color))
             series("rusted", 3, 5, 7, 8, 12, 30, 54, 60, 66)
             context.waitTicks(30)
 
@@ -150,7 +152,7 @@ abstract class DoorKit(private val parts: String) : FabricClientGameTest {
             context.runOnClient<Throwable> { it.options.setCameraType(CameraType.THIRD_PERSON_FRONT) }
             server.on { _, me ->
                 Restraints.hold(me, 160, me)
-                ModChannels.WORLD_EFFECT.sendTo(me, WorldEffectPayload.Edict(EdictKind.BONDS, me.id, 0xEBC38E, 160))
+                ModChannels.WORLD_EFFECT.sendTo(me, JusticiarShape.Edict(EdictKind.BONDS, me.id, 0xEBC38E, 160))
             }
             context.waitTicks(40)
             context.takeScreenshot("door-kit-bonds-before")

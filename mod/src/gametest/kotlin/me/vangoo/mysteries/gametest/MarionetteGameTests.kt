@@ -4,6 +4,8 @@ import me.vangoo.mysteries.entity.MarionetteEntity
 import me.vangoo.mysteries.entity.MarionetteEntity.Order
 import me.vangoo.mysteries.entity.ModEntities
 import me.vangoo.mysteries.pathways.fool.Marionettes
+import me.vangoo.mysteries.pathways.fool.PuppetErrands
+import me.vangoo.mysteries.pathways.fool.WornPuppets
 import net.fabricmc.fabric.api.gametest.v1.GameTest
 import net.minecraft.core.BlockPos
 import net.minecraft.gametest.framework.GameTestHelper
@@ -53,7 +55,7 @@ class MarionetteGameTests {
         val owner = helper.player(1, 1)
         val pig = helper.mob(EntityTypes.PIG, 2, 2)
         Marionettes.seize(owner, pig)
-        Marionettes.command(pig, Order.Follow)
+        PuppetErrands.command(pig, Order.Follow)
         owner.teleportTo(helper.at(7, 7).x, owner.y, helper.at(7, 7).z)
         var last = pig.position()
         helper.failIfEver {
@@ -70,11 +72,11 @@ class MarionetteGameTests {
         val pig = helper.mob(EntityTypes.PIG, 0, 0)
         Marionettes.seize(owner, pig)
         val spot = owner.position()
-        Marionettes.command(pig, Order.GoTo(spot))
+        PuppetErrands.command(pig, Order.GoTo(spot))
         // The Marionettist walks off: the puppet goes where they were, not after them.
         owner.teleportTo(helper.at(7, 0).x, owner.y, helper.at(7, 0).z)
         helper.succeedWhen {
-            helper.expect(Marionettes.orderOf(pig) == Order.Stand, "маріонетка ще йде: ${Marionettes.orderOf(pig)}")
+            helper.expect(PuppetErrands.orderOf(pig) == Order.Stand, "маріонетка ще йде: ${PuppetErrands.orderOf(pig)}")
             helper.expect(pig.position().distanceTo(spot) < NEAR, "маріонетка стала не там: ${pig.position().distanceTo(spot)} бл.")
         }
     }
@@ -87,13 +89,13 @@ class MarionetteGameTests {
         val bystander = helper.mob(EntityTypes.SHEEP, 6, 2).also { it.isNoAi = true }
         val attacker = helper.mob(EntityTypes.COW, 2, 7).also { it.isNoAi = true }
         Marionettes.seize(owner, guard)
-        Marionettes.command(guard, Order.Guard)
+        PuppetErrands.command(guard, Order.Guard)
         // A blow on the guard itself is not a blow on its Marionettist.
         guard.hurtServer(helper.level, helper.level.damageSources().mobAttack(bystander), 1f)
         // A player who has just joined cannot be hurt for three seconds.
         helper.runAtTickTime(SPAWN_SHIELD) { owner.hurtServer(helper.level, helper.level.damageSources().mobAttack(attacker), 1f) }
         helper.failIfEver { helper.expect(bystander.lastHurtByMob !== guard, "охоронець ударив того, хто бив не власника") }
-        helper.succeedWhen { helper.expect(attacker.lastHurtByMob === guard, "охоронець не відповів за власника: ${Marionettes.orderOf(guard)}") }
+        helper.succeedWhen { helper.expect(attacker.lastHurtByMob === guard, "охоронець не відповів за власника: ${PuppetErrands.orderOf(guard)}") }
     }
 
     @GameTest(maxTicks = 200, skyAccess = true, padding = PADDING)
@@ -104,7 +106,7 @@ class MarionetteGameTests {
         val golem = helper.mob(EntityTypes.IRON_GOLEM, 4, 2)
         val cow = helper.mob(EntityTypes.COW, 2, 7).also { it.isNoAi = true }
         Marionettes.seize(owner, golem)
-        Marionettes.command(golem, Order.Assist)
+        PuppetErrands.command(golem, Order.Assist)
         helper.runAtTickTime(20) {
             helper.expect(cow.lastHurtByMob == null, "голем ударив до наказу")
             cow.hurtServer(helper.level, helper.level.damageSources().playerAttack(owner), 1f)
@@ -135,6 +137,26 @@ class MarionetteGameTests {
         helper.succeedWhen {
             helper.expect(pig.lastHurtByMob === puppet, "стріли не влучили: у руці ${puppet.mainHandItem}, стріл ${puppet.capture?.inventory?.get(2)?.count}")
             helper.expect(puppet.distanceTo(pig) > 6f, "маріонетка підійшла, а не стріляла")
+        }
+    }
+
+    @GameTest(maxTicks = 60, skyAccess = true, padding = PADDING)
+    fun aPuppetBrokenAsItsOwnerLeavesItDoesNotSpoilTheNextPossession(helper: GameTestHelper) {
+        helper.floor()
+        val owner = helper.player(1, 1)
+        val pig = helper.mob(EntityTypes.PIG, 4, 4)
+        Marionettes.seize(owner, pig)
+        WornPuppets.possess(owner, pig)
+        // The puppet's last hit point goes, and in that same tick its owner is out of it: what quitting the game does.
+        owner.kill(helper.level)
+        helper.expect(owner.isAlive, "водій загинув замість маріонетки")
+        WornPuppets.eject(owner)
+        WornPuppets.possess(owner, pig)
+        helper.runAtTickTime(10) {
+            helper.expect(WornPuppets.isPossessing(owner.uuid), "наступне вселення обірвалось само")
+            helper.expect(pig.isAlive, "маріонетку вбито старою поломкою")
+            WornPuppets.eject(owner)
+            helper.succeed()
         }
     }
 

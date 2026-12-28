@@ -1,5 +1,9 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
+import me.vangoo.mysteries.effect.sound
+import me.vangoo.mysteries.effect.lasting
+import me.vangoo.mysteries.effect.trick
+import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.domain.PathwayBranding
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
@@ -16,11 +20,11 @@ import me.vangoo.mysteries.ability.session
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.MiniaturePayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Ball
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Omen
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Star
-import me.vangoo.mysteries.pathways.fool.Faces
+import me.vangoo.mysteries.net.payload.TrickShape
+import me.vangoo.mysteries.net.payload.StarShape.Ball
+import me.vangoo.mysteries.net.payload.StarShape.Omen
+import me.vangoo.mysteries.net.payload.StarShape.Star
+import me.vangoo.mysteries.pathways.common.Faces
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.BlockPos
@@ -237,7 +241,7 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("door_divination_arts"))
         val odds = AntiDivination.odds(beyonder ?: return false, person) ?: return false
         val away = if (target.level() === diviner.level()) horizontal(at.subtract(target.position())) else horizontal(target.lookAngle)
         val eye = target.eyePosition.add(away.scale(EYE_AHEAD)).add(0.0, EYE_ABOVE, 0.0)
-        trick(target, WorldEffectPayload.Trick(WorldEffectPayload.Trick.Kind.EYE, eye, target.eyePosition.subtract(eye).normalize(), target.id, EYE_TICKS))
+        trick(target, TrickShape.Trick(TrickShape.Trick.Kind.EYE, eye, target.eyePosition.subtract(eye).normalize(), target.id, EYE_TICKS))
         privateSound(target, eye, SoundEvents.SCULK_CLICKING, 1f, 0.5f)
         return target.random.nextDouble() >= odds.successProbability()
     }

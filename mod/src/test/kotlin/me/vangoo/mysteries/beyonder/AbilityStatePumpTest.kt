@@ -42,6 +42,22 @@ class AbilityStatePumpTest {
     }
 
 
+    @Test fun lostSanityIsSentAtOnceAndRegainedSanityWaits() {
+        var auxiliary = SanityLoss.of(20) to Mastery.zero()
+        val player = UUID.randomUUID()
+        var sent = 0
+        val pump = AbilityStatePump(send = { sent++ }, now = { 0L }, readAuxiliary = { auxiliary })
+        pump.observeSanity(player)
+        assertEquals(0, sent, "Nothing is known of the player yet: the first snapshot is not a loss")
+        pump.pushNow(player)
+        auxiliary = SanityLoss.of(28) to Mastery.zero()
+        repeat(3) { pump.observeSanity(player) }
+        assertEquals(2, sent)
+        auxiliary = SanityLoss.of(10) to Mastery.zero()
+        pump.observeSanity(player)
+        assertEquals(2, sent)
+    }
+
     private val sent = mutableListOf<UUID>()
     private var tick = 0L
 

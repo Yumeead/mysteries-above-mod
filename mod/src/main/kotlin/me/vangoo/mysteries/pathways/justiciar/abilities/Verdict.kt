@@ -10,8 +10,8 @@ import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.Restraints
 import me.vangoo.mysteries.effect.worldText
 import me.vangoo.mysteries.net.payload.EdictKind
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Edict
+import me.vangoo.mysteries.net.payload.JusticiarShape
+import me.vangoo.mysteries.net.payload.JusticiarShape.Edict
 import me.vangoo.mysteries.pathways.justiciar.clang
 import me.vangoo.mysteries.pathways.justiciar.edict
 import me.vangoo.mysteries.pathways.justiciar.gavel
@@ -178,7 +178,7 @@ class Verdict : ActiveAbility(AbilityIdentity.of("justiciar_verdict")) {
         val level = context.level
         val start = caster.position()
         val damage = part(DEATH_DAMAGE, context.sequence).toFloat()
-        lash(level, caster, target, WorldEffectPayload.Lash.Shape.DASH, context.effects.pathwayColor)
+        lash(level, caster, target, JusticiarShape.Lash.Shape.DASH, context.effects.pathwayColor)
         level.playSound(null, start.x, start.y, start.z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 1f, 0.7f)
         for (step in 1..Edict.DEATH_DASH_TICKS) {
             context.scheduling.after(step) {
@@ -207,7 +207,7 @@ class Verdict : ActiveAbility(AbilityIdentity.of("justiciar_verdict")) {
         val level = context.level
         val damage = part(FLOG_DAMAGE, context.sequence).toFloat()
         val tear = part(FLOG_TEAR, context.sequence)
-        lash(level, caster, target, WorldEffectPayload.Lash.Shape.FLOG, context.effects.pathwayColor)
+        lash(level, caster, target, JusticiarShape.Lash.Shape.FLOG, context.effects.pathwayColor)
         for (stroke in 0 until Edict.FLOG_STROKES) {
             context.scheduling.after(stroke * Edict.FLOG_STROKE_TICKS) {
                 if (!target.isAlive) return@after

@@ -1,5 +1,10 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
+import me.vangoo.mysteries.entity.Ephemeral
+import me.vangoo.mysteries.effect.sound
+import me.vangoo.mysteries.effect.later
+import me.vangoo.mysteries.effect.lasting
+import me.vangoo.mysteries.effect.trick
 import com.mojang.authlib.GameProfile
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.RgbColor
@@ -14,8 +19,7 @@ import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.entity.HumanEntity
 import me.vangoo.mysteries.event.IncomingDamage
 import me.vangoo.mysteries.event.MobTargeting
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Trick
-import me.vangoo.mysteries.pathways.death.Spirits
+import me.vangoo.mysteries.net.payload.TrickShape.Trick
 import me.vangoo.mysteries.pathways.door.Diversions
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.core.component.DataComponents
@@ -53,7 +57,7 @@ import net.minecraft.world.phys.Vec3
  *
  * The one left behind is a vanilla [Mannequin] with the player's profile and clothes. Mobs turn on it, arrows stick in
  * it, the client draws it like any player, so there is nothing to tell it by except that it says nothing and does not
- * turn round. It is [Spirits.EPHEMERAL]: one caught by a server stop never comes back from disk.
+ * turn round. It is [Ephemeral.TAG]: one caught by a server stop never comes back from disk.
  */
 class EscapeTrick : ActiveAbility(AbilityIdentity.of("door_escape_trick")) {
 
@@ -135,7 +139,7 @@ class EscapeTrick : ActiveAbility(AbilityIdentity.of("door_escape_trick")) {
         decoy.pose = caster.pose
         EquipmentSlot.entries.forEach { slot -> decoy.setItemSlot(slot, caster.getItemBySlot(slot).copy()) }
         level.addFreshEntity(decoy)
-        decoy.addTag(Spirits.EPHEMERAL)
+        decoy.addTag(Ephemeral.TAG)
         return decoy
     }
 
@@ -150,7 +154,7 @@ class EscapeTrick : ActiveAbility(AbilityIdentity.of("door_escape_trick")) {
         copy.setYBodyRot(caster.yBodyRot)
         copy.setYHeadRot(caster.yHeadRot)
         level.addFreshEntity(copy)
-        copy.addTag(Spirits.EPHEMERAL)
+        copy.addTag(Ephemeral.TAG)
         return copy
     }
 

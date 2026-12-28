@@ -5,17 +5,7 @@
       "text": "Призматичний Хамелеон",
       "color": "green"
     },
-    "scale": 1.35,
-    "aura": {
-      "particle": {
-        "type": "minecraft:end_rod"
-      },
-      "count": 4,
-      "spread": 0.3,
-      "rise": 0.5,
-      "y": 1,
-      "speed": 0.01
-    }
+    "scale": 1.35
   },
   "stats": {
     "health": 198,

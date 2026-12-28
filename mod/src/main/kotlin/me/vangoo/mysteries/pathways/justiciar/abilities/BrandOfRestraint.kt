@@ -6,7 +6,7 @@ import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.Restraints
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Edict
+import me.vangoo.mysteries.net.payload.JusticiarShape.Edict
 import me.vangoo.mysteries.pathways.justiciar.bonds
 import me.vangoo.mysteries.pathways.justiciar.clang
 import me.vangoo.mysteries.pathways.justiciar.ratchet

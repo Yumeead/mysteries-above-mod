@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack
  * What a possessing Marionettist left at home: their own things, health and place.
  *
  * While inside a puppet the player carries the puppet's inventory and hit points (see
- * `Marionettes.possess`), so their own wait here — on the player, and **persistent**. A server
+ * `WornPuppets.possess`), so their own wait here — on the player, and **persistent**. A server
  * that goes down mid-possession saves the player with the puppet's things on; on the next join
  * this is still attached and puts everything back. Anything shorter-lived than the player's own
  * save file could lose their inventory, and that is the one thing this must never do.

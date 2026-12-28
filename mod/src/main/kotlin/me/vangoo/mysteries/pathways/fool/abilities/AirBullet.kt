@@ -9,8 +9,8 @@ import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.context.Scheduling
 import me.vangoo.mysteries.effect.privateSound
 import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.AirShot
+import me.vangoo.mysteries.net.payload.FoolShape
+import me.vangoo.mysteries.net.payload.FoolShape.AirShot
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.BlockPos
 import net.minecraft.core.particles.BlockParticleOption
@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3
  * Fool, Seq. 7 (Magician): **Air Bullet**.
  *
  * Compressed air, fired as a round — Klein Moretti's "finger gun". The round is never seen as a
- * thing, as in the novel: it is seen as the air it bends. The client draws it ([WorldEffectPayload.AirShot]);
+ * thing, as in the novel: it is seen as the air it bends. The client draws it ([FoolShape.AirShot]);
  * the server decides where it goes and when it lands.
  *
  * It **flies** — [AirShot.SPEED] blocks a tick, so a shot across the whole range takes three — and

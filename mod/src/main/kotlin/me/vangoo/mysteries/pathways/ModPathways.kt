@@ -1,5 +1,7 @@
 package me.vangoo.mysteries.pathways
 
+import me.vangoo.mysteries.ability.Ability
+import me.vangoo.mysteries.ability.runtime.WorldHooks
 import me.vangoo.domain.abilities.AbilitySpec
 import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.valueobjects.AbilityIdentity
@@ -24,7 +26,7 @@ import me.vangoo.mysteries.pathways.whitetower.WhiteTower
  * **All twenty-two.** Nine are filled for Seq. 9–5; the other thirteen are [StubPathways] —
  * potion, Characteristic and colour, no abilities yet.
  */
-object ModPathways {
+object ModPathways : WorldHooks {
 
     private val byName: Map<String, Pathway> =
         (
@@ -38,10 +40,13 @@ object ModPathways {
 
     val names: List<String> get() = byName.keys.toList()
 
-    /** Any pathway's ability by its identity — how a save names a power it cannot hold itself. */
-    fun ability(identity: AbilityIdentity): AbilitySpec? = all.asSequence()
+    private val abilities: Sequence<AbilitySpec> get() = all.asSequence()
         .flatMap { pathway -> (0 until Pathway.SEQUENCE_COUNT).asSequence().flatMap(pathway::abilitiesFor) }
-        .firstOrNull { it.identity == identity }
+
+    override fun reset() = abilities.filterIsInstance<Ability>().forEach(Ability::cleanUp)
+
+    /** Any pathway's ability by its identity — how a save names a power it cannot hold itself. */
+    fun ability(identity: AbilityIdentity): AbilitySpec? = abilities.firstOrNull { it.identity == identity }
 
     /** Case does not matter: pathway names travel in commands typed by hand. */
     fun byName(name: String): Pathway? =

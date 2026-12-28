@@ -31,6 +31,21 @@ object ModComponents {
         it.persistent(CharacteristicData.CODEC).networkSynchronized(CharacteristicData.STREAM_CODEC)
     }
 
+    /** What a treatise tells of somebody's pathway (White Tower). */
+    val TREATISE: DataComponentType<TreatiseData> = register("treatise") {
+        it.persistent(TreatiseData.CODEC).networkSynchronized(TreatiseData.STREAM_CODEC)
+    }
+
+    /** Whose power is caught in this charm: the id of a realm of rites. */
+    val CHARM: DataComponentType<String> = register("charm") {
+        it.persistent(com.mojang.serialization.Codec.STRING).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8)
+    }
+
+    /** What stands on the stand of a Magister's workshop, whole or not, as it is kept in the book: `Draft.code`. */
+    val SPELL: DataComponentType<String> = register("spell") {
+        it.persistent(com.mojang.serialization.Codec.STRING).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8)
+    }
+
     /** Which Oath this scroll is the original of (Sun, Seq. 6). */
     val OATH: DataComponentType<UUID> = register("oath") {
         it.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC)

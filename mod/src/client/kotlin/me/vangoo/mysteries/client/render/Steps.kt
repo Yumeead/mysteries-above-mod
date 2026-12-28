@@ -1,10 +1,10 @@
 package me.vangoo.mysteries.client.render
 
 import me.vangoo.mysteries.client.ClientOptions
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Charges
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Step
-import me.vangoo.mysteries.net.payload.WorldEffectPayload.Trick
+import me.vangoo.mysteries.net.payload.DoorShape
+import me.vangoo.mysteries.net.payload.DoorShape.Charges
+import me.vangoo.mysteries.net.payload.DoorShape.Step
+import me.vangoo.mysteries.net.payload.TrickShape.Trick
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
@@ -97,7 +97,7 @@ object Steps : HudElement {
 
     /** How much of the way is behind the body at [t] ticks; below nothing while the door is still opening. */
     private fun along(step: Stepping, t: Float): Float =
-        if (t < step.shown.delay) -1f else WorldEffectPayload.Passage.travelled((t - step.shown.delay) / step.shown.flight)
+        if (t < step.shown.delay) -1f else DoorShape.Passage.travelled((t - step.shown.delay) / step.shown.flight)
 
     /** Running along the way, each image at another moment of the stride. */
     private fun stride(state: EntityRenderState, shown: Step, i: Int) {

@@ -1,5 +1,10 @@
 package me.vangoo.mysteries.pathways.fool
 
+import me.vangoo.mysteries.pathways.fool.abilities.PaperDolls
+import me.vangoo.mysteries.pathways.fool.abilities.Dreams
+import me.vangoo.mysteries.event.IncomingDamage
+import me.vangoo.mysteries.event.GameEvent
+import me.vangoo.mysteries.ability.runtime.WorldHooks
 import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.entities.PathwayGroup
 import me.vangoo.mysteries.pathways.common.RitualMagic
@@ -28,7 +33,7 @@ import me.vangoo.mysteries.pathways.fool.abilities.ThreadSight
  * **Phase 08, Seq. 9-5 filled.** The plugin never went above Seq. 5 on any pathway, so this is
  * the whole of the Fool there is to port.
  */
-object Fool {
+object Fool : WorldHooks {
 
     const val NAME: String = "Fool"
 
@@ -61,4 +66,26 @@ object Fool {
             5 to listOf(ThreadSight(), MarionetteControl(), Possession()),
         ),
     )
+
+    override fun install() {
+        // "Hold paper, right-click, throw" has no cast and no menu: the Beyonder's own list decides whether it bites.
+        PaperThrowTrigger.install()
+        PaperDolls.register()
+        // Orders and possession are not casts, so they have their own channel and their own clock rather than a place in
+        // the ability pipeline.
+        Marionettes.install()
+        // Where to wake lies on the player, so a quit mid-dream wakes them on the next join.
+        Dreams.install()
+    }
+
+    override fun onEvent(event: GameEvent) {
+        if (event !is IncomingDamage) return
+        RecentDamageLedger.record(event)
+        PaperWeaponHits.onDamage(event)
+    }
+
+    override fun reset() {
+        RecentDamageLedger.reset()
+        Marionettes.reset()
+    }
 }

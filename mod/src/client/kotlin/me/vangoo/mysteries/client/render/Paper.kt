@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.math.Axis
 import me.vangoo.mysteries.effect.ModParticles
 import me.vangoo.mysteries.modId
-import me.vangoo.mysteries.net.payload.WorldEffectPayload
+import me.vangoo.mysteries.net.payload.FoolShape
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.model.player.PlayerModel
@@ -48,7 +48,7 @@ object Paper {
         val forwardZ = cos(Math.toRadians(yaw.toDouble())).toFloat()
     }
 
-    private class Face(val kind: WorldEffectPayload.Face.Kind, val from: Int, val to: Int, val texture: Identifier, val start: Head) {
+    private class Face(val kind: FoolShape.Face.Kind, val from: Int, val to: Int, val texture: Identifier, val start: Head) {
         var age = 0
     }
 
@@ -62,11 +62,11 @@ object Paper {
     private val wide by lazy { PlayerModel(Minecraft.getInstance().entityModels.bakeLayer(ModelLayers.PLAYER), false) }
     private val slim by lazy { PlayerModel(Minecraft.getInstance().entityModels.bakeLayer(ModelLayers.PLAYER_SLIM), true) }
 
-    fun accept(payload: WorldEffectPayload.Sheet) {
+    fun accept(payload: FoolShape.Sheet) {
         sheets += Sheet(payload.from, payload.to, payload.ticks, payload.hit)
     }
 
-    fun accept(payload: WorldEffectPayload.Effigy) {
+    fun accept(payload: FoolShape.Effigy) {
         val client = Minecraft.getInstance()
         val entity = client.level?.getEntity(payload.entity)
         // The pose is the body's at the moment it was struck; a body this client never had stands upright.
@@ -75,21 +75,21 @@ object Paper {
         bodies += Body(state, payload.at, payload.yaw, slim)
     }
 
-    fun accept(payload: WorldEffectPayload.Face) {
+    fun accept(payload: FoolShape.Face) {
         val client = Minecraft.getInstance()
         val entity = client.level?.getEntity(payload.from) ?: return
         val texture = when (payload.kind) {
             // The face the head wears now: for a drop, the borrowed one, still on until the skin goes back.
-            WorldEffectPayload.Face.Kind.TAKE, WorldEffectPayload.Face.Kind.DROP, WorldEffectPayload.Face.Kind.SKETCH ->
+            FoolShape.Face.Kind.TAKE, FoolShape.Face.Kind.DROP, FoolShape.Face.Kind.SKETCH ->
                 (client.entityRenderDispatcher.extractEntity(entity, 1f) as? AvatarRenderState)?.skin?.body()?.texturePath() ?: return
-            WorldEffectPayload.Face.Kind.MASK, WorldEffectPayload.Face.Kind.UNMASK -> BODY
+            FoolShape.Face.Kind.MASK, FoolShape.Face.Kind.UNMASK -> BODY
         }
         faces += Face(payload.kind, payload.from, payload.to, texture, head(entity, 1f))
     }
 
     fun tick() {
         faces.removeAll { face ->
-            val falls = face.kind == WorldEffectPayload.Face.Kind.DROP || face.kind == WorldEffectPayload.Face.Kind.UNMASK
+            val falls = face.kind == FoolShape.Face.Kind.DROP || face.kind == FoolShape.Face.Kind.UNMASK
             if (++face.age < FACE_LIFE) return@removeAll false
             if (falls) tear(fallen(face, FACE_LIFE.toFloat()))
             true
@@ -161,7 +161,7 @@ object Paper {
             if (shown <= 0f) continue
             val light = LightCoordsUtil.getLightCoords(level, BlockPos.containing(frame.center))
             // A sketch is smaller than a face, and drawn in the dull ink of pencil on paper.
-            val sketch = face.kind == WorldEffectPayload.Face.Kind.SKETCH
+            val sketch = face.kind == FoolShape.Face.Kind.SKETCH
             collector.submitCustomGeometry(poses, RenderTypes.entityTranslucent(face.texture)) { pose, buffer ->
                 square(pose, buffer, camera, frame, argbOf(if (sketch) SKETCH_INK else 0xFFFFFF, shown), light, if (sketch) SKETCH_HALF else FACE_HALF)
             }
@@ -185,7 +185,7 @@ object Paper {
 
     /** Where the face is at [age] and how opaque — or `null` while it has nowhere to be. */
     private fun place(face: Face, age: Float, partial: Float): Pair<Frame, Float>? = when (face.kind) {
-        WorldEffectPayload.Face.Kind.TAKE -> {
+        FoolShape.Face.Kind.TAKE -> {
             val from = face.start
             val to = live(face.to, partial) ?: return null
             val t = ease((age / TAKE_FLIGHT).coerceIn(0f, 1f))
@@ -195,7 +195,7 @@ object Paper {
             val yaw = Mth.rotLerp(t, from.yaw, to.yaw)
             frame(eye, Mth.lerp(t, from.pitch, to.pitch), yaw, FACE_OUT - SINK * sink) to (1f - sink)
         }
-        WorldEffectPayload.Face.Kind.SKETCH -> {
+        FoolShape.Face.Kind.SKETCH -> {
             // A scrap with the face drawn on it, off the head and into the Faceless's hand, and gone.
             val from = face.start
             val to = live(face.to, partial) ?: return null
@@ -206,7 +206,7 @@ object Paper {
             val gone = ((age - SKETCH_FLIGHT) / SKETCH_FADE).coerceIn(0f, 1f)
             frame(eye, Mth.lerp(t, from.pitch, SKETCH_PITCH), Mth.rotLerp(t, from.yaw, to.yaw + 180f), FACE_OUT * (1 - t)) to (1f - gone)
         }
-        WorldEffectPayload.Face.Kind.MASK -> {
+        FoolShape.Face.Kind.MASK -> {
             val head = live(face.from, partial) ?: return null
             val settle = ease((age / MASK_SETTLE).coerceIn(0f, 1f))
             val sink = ((age - MASK_SETTLE) / (FACE_LIFE - MASK_SETTLE)).coerceIn(0f, 1f)

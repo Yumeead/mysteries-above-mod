@@ -1,5 +1,7 @@
 package me.vangoo.mysteries.pathways.error
 
+import me.vangoo.mysteries.pathways.error.abilities.ConceptualTheft
+import me.vangoo.mysteries.ability.runtime.WorldHooks
 import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.entities.PathwayGroup
 import me.vangoo.domain.valueobjects.AbilityIdentity
@@ -47,7 +49,7 @@ import net.minecraft.world.effect.MobEffects
  * beside it. The identity is its own, not shared with other pathways — it is a global key, and a
  * shared one would mean the Marauder's body and the Justiciar's body substituting for each other.
  */
-object Error {
+object Error : WorldHooks {
 
     const val NAME: String = "Error"
 
@@ -121,4 +123,7 @@ object Error {
             ),
         ),
     )
+
+    /** A stolen dream refuses its owner a bed: the theft registry decides whether the hook bites. */
+    override fun install() = ConceptualTheft.install()
 }

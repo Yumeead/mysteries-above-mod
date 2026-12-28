@@ -1,1 +1,18 @@
-{}
+{
+  "skills": [
+    {
+      "skill": "mysteries_above:whitetower/ape",
+      "cooldown": 120
+    },
+    {
+      "skill": "mysteries_above:whitetower/deduction",
+      "cooldown": 260
+    },
+    {
+      "skill": "mysteries_above:whitetower/read_weapon",
+      "cooldown": 300
+    }
+  ],
+  "gcd": 60,
+  "range": 12
+}
