@@ -132,6 +132,7 @@ object Deductions {
     fun bend(model: Model<*>, state: Any?) {
         Imitations.bend(model, state)
         Mirrors.bend(model, state)
+        Unwinding.bend(model, state)
         me.vangoo.mysteries.client.render.arts.Shots.bend(model, state)
         val bent = (state as? LivingEntityRenderState)?.getData(BENT) ?: return
         val root = model.root()
@@ -274,7 +275,7 @@ object Deductions {
     }
 
     /** A second skin over [body], a hair wider than it. */
-    private fun cast(context: LevelRenderContext, body: LivingEntity, partial: Float, look: Casts.Look) {
+    internal fun cast(context: LevelRenderContext, body: LivingEntity, partial: Float, look: Casts.Look) {
         val view = context.levelState().cameraRenderState
         val at = body.getPosition(partial)
         val poses = context.poseStack()
@@ -423,7 +424,7 @@ object Deductions {
     }
 
     /** The poses stand at [at], [out] of it towards the eye, turned to the eye. */
-    private inline fun facing(context: LevelRenderContext, at: Vec3, out: Double, draw: (PoseStack, Int) -> Unit) {
+    internal inline fun facing(context: LevelRenderContext, at: Vec3, out: Double, draw: (PoseStack, Int) -> Unit) {
         val level = Minecraft.getInstance().level ?: return
         val to = context.levelState().cameraRenderState.pos.subtract(at)
         val poses = context.poseStack()

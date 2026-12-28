@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.client.render
 
+import me.vangoo.mysteries.pathways.whitetower.abilities.Imitation
 import com.mojang.math.Axis
 import me.vangoo.mysteries.client.net.sendToServer
 import me.vangoo.mysteries.effect.ModSounds
@@ -9,6 +10,8 @@ import me.vangoo.mysteries.net.payload.TowerPayload.Trace
 import me.vangoo.mysteries.net.payload.TowerPayload.Traced
 import me.vangoo.mysteries.net.payload.TowerPayload.Undone
 import me.vangoo.mysteries.net.payload.TowerPayload.Used
+import me.vangoo.mysteries.net.payload.VisionaryShape
+import me.vangoo.mysteries.net.payload.WorldEffectPayload
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
@@ -24,30 +27,36 @@ import kotlin.math.atan2
  * its current ([Currents]) from the heart to where it leaves the body.
  *
  * What is followed is in the very body one is fighting, so nothing comes between. From afar it is enough to keep the eyes on
- * whoever it is; from near they have to go down the arm. Off it, the light dims and runs back to the last knot.
+ * whoever it is; from near they have to go down the arm. Off it, the light stops where it is and beats till it is found again:
+ * where to look is always to be seen, and the thread that is drawn from it leads there ([Unwinding]).
  *
- * What lies in a thing and not in a body rises from it as the shade of one, before the eyes.
+ * What lies in a thing and not in a body rises from it as the shade of one, before the eyes. The dead are worked on where they
+ * lie ([Fallen]).
  */
 object Tracing {
 
-    private class Open(val told: Trace, val body: LivingEntity?, val flow: Currents.Flow, aim: Vec3) : Readings.Hover(aim) {
+    private class Open(val told: Trace, val body: LivingEntity?, val lies: Fallen.Cast?, val flow: Currents.Flow, val pull: Unwinding.Pull, aim: Vec3) : Readings.Hover(aim) {
         val n = Trace.knots(told.power)
         var done = told.set.countOneBits()
-        val shade: LivingEntity? = if (body != null) null else Minecraft.getInstance().level?.let { Mannequin.create(EntityTypes.MANNEQUIN, it) }
+        val shade: LivingEntity? = if (body != null || lies != null) null else Minecraft.getInstance().level?.let { Mannequin.create(EntityTypes.MANNEQUIN, it) }
         var age = 0
         var end: Traced.End? = null
         var ending = 0
         var averted = false
+        /** The gaze has the light; it is not lost by a tremble of the hand. */
+        var caught = false
         val from get() = if (done == 0) 0f else Currents.knot(done - 1, n)
         val steady get() = end == null && age >= Trace.OPEN
     }
+
+    private fun reach(away: Double) = maxOf(WIDE / away, LEAST)
 
     private var open: Open? = null
 
     fun accept(payload: Used) {
         // What is being followed is not swept away by the next one.
         if (open?.let { it.end == null && it.body?.id == payload.body } == true) return
-        Currents.show(payload.body, Currents.Flow(payload.power, Used.TICKS).apply { foreign = payload.foreign; known = payload.known })
+        Currents.show(payload.body, Currents.Flow(payload.power, Used.TICKS).apply { foreign = payload.foreign })
     }
 
     fun accept(payload: Trace) {
@@ -56,16 +65,23 @@ object Tracing {
         val body = mc.level?.getEntity(payload.body) as? LivingEntity
         val flow = body?.let { Currents.of(it.id) }?.takeIf { it.power == payload.power }
             ?: Currents.Flow(payload.power, 0).also { fresh -> body?.let { Currents.show(it.id, fresh) } }
+        val lies = if (body == null) Fallen.at(payload.from) else null
+        lies?.flow = flow
         flow.foreign = payload.foreign
-        flow.known = payload.known
+        flow.cut = Imitation.wearable(payload.power)
+        flow.knots = Trace.knots(payload.power)
         flow.ticks = flow.age + Trace.OPEN + payload.ticks + 40
-        open = Open(payload, body, flow, player.lookAngle)
+        val pull = Unwinding.begin(player.id, payload.body, flow, payload.danger, payload.ticks)
+        open = Open(payload, body, lies, flow, pull, player.lookAngle).also { pull.share = it.from / Vessels.END; pull.shareWas = pull.share }
+        MindLens.look(VisionaryShape.Mind.Lens.UNWIND, body?.id ?: WorldEffectPayload.NO_ANCHOR, Trace.OPEN + payload.ticks + 20)
         Readings.sound(ModSounds.MIND_PULSE, payload.from, 0.4f, 1.3f)
     }
 
     fun accept(payload: Traced) {
         val o = open ?: return
         o.end = payload.end
+        Unwinding.finish(o.pull, payload.end)
+        MindLens.release(VisionaryShape.Mind.Lens.UNWIND)
         val torn = o.body != null && Currents.of(o.body.id) !== o.flow
         when (payload.end) {
             Traced.End.SOLVED -> {
@@ -85,12 +101,15 @@ object Tracing {
 
     fun clear() { open = null }
 
+    /** Whether one is drawing something out of [body] oneself. */
+    internal fun follows(body: Int): Boolean = open?.let { it.end == null && it.body?.id == body } == true
+
     /** For the client tests, whose gaze has to follow it: where the head of the light is now. */
     fun head(): Vec3? = open?.takeIf { it.end == null && it.done < it.n }?.let(::target)
     /** How many knots are passed; below nought nothing is followed. */
     val passed: Int get() = open?.takeIf { it.end == null }?.done ?: -1
 
-    private fun target(o: Open): Vec3 = o.flow.headAt?.takeIf { o.age > Trace.OPEN + 1 } ?: o.body?.boundingBox?.center ?: Minecraft.getInstance().player!!.eyePosition.add(o.aim)
+    private fun target(o: Open): Vec3 = o.flow.headAt?.takeIf { o.age > Trace.OPEN + 1 } ?: o.body?.boundingBox?.center ?: o.lies?.told?.at ?: Minecraft.getInstance().player!!.eyePosition.add(o.aim)
 
     fun tick() {
         val o = open ?: return
@@ -105,20 +124,24 @@ object Tracing {
         if (o.end != null) { if (++o.ending > LINGERS || o.flow.age > o.flow.ticks) open = null; return }
         if (o.body?.isRemoved == true) { open = null; return }
         val eye = player.eyePosition
-        val centre = o.body?.boundingBox?.center?.subtract(eye)?.normalize() ?: o.aim
+        val centre = (o.body?.boundingBox?.center ?: o.lies?.told?.at)?.subtract(eye)?.normalize() ?: o.aim
         if (o.told.danger && o.steady && !o.averted && angle(look, centre) > AWAY) {
             o.averted = true
             ModChannels.TOWER_CHOICE.sendToServer(TowerChoicePayload(TowerChoicePayload.AVERTED, true))
         }
-        if (o.age == Trace.OPEN) { o.flow.knots = o.n; o.flow.follow(o.from) }
+        if (o.age == Trace.OPEN) { o.flow.knots = o.n; o.flow.follow(o.from); o.flow.lit = 0f; o.flow.litWas = 0f }
         if (o.told.danger && (0 until o.n step 2).any { Readings.EYES + it * 7 == o.age }) Readings.sound(ModSounds.BRASS_TOLL, eye.add(centre), 0.35f, 0.6f)
         if (!o.steady) return
-        if (o.done >= o.n) { o.flow.read = (o.flow.read + 0.04f).coerceAtMost(1f); return }
+        if (o.done >= o.n) { Unwinding.pull(o.pull, true, o.flow.read / Vessels.END); o.flow.read = (o.flow.read + 0.04f).coerceAtMost(1f); return }
         val to = target(o).subtract(eye)
-        val on = angle(look, to.normalize()) < maxOf(WIDE / to.length(), LEAST)
+        val on = angle(look, to.normalize()) < reach(to.length()) * if (o.caught) HELD else 1.0
+        o.caught = on
         o.flow.lit = (o.flow.lit + if (on) 0.25f else -0.12f).coerceIn(0f, 1f)
         val step = Currents.knot(0, o.n) / Trace.HOLD
-        o.flow.read = if (on) o.flow.read + step else maxOf(o.from, o.flow.read - step * 0.5f)
+        if (on) o.flow.read += step
+        Unwinding.pull(o.pull, on, o.flow.read / Vessels.END)
+        // What looks back draws one to itself.
+        if (o.told.danger && on && o.body != null && to.horizontalDistance() > 2.5) player.addDeltaMovement(Vec3(to.x, 0.0, to.z).normalize().scale(TUGS))
         if (o.flow.read < Currents.knot(o.done, o.n) - 0.001f) return
         ModChannels.TOWER_CHOICE.sendToServer(TowerChoicePayload(o.done, true))
         o.done++
@@ -178,11 +201,13 @@ object Tracing {
     }
 
     /** How near to the light the gaze has to be: so many blocks, but never less than so much of a turn. */
-    private const val WIDE = 0.28
-    private const val LEAST = 0.06
+    private const val WIDE = 0.45
+    private const val LEAST = 0.09
+    private const val HELD = 1.4
     private const val LIMIT = 0.62f
     private const val AWAY = 0.85
     private const val LINGERS = 34
+    private const val TUGS = 0.03
     private const val TALL = 0.62f
     private const val EYE = 0.26
 }

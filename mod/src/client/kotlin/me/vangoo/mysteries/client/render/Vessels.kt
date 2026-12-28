@@ -30,12 +30,15 @@ enum class Outlet {
         val NAMED: Map<String, Outlet> = mapOf(
             EYES to "death_eye_of_death death_spirit_vision sun_night_vision visionary_scan_gaze visionary_intent_reader visionary_awe visionary_battle_hypnotism " +
                 "visionary_surge_of_insanity visionary_telepathy visionary_guidance visionary_alteration visionary_good_memory justiciar_psychic_piercing " +
-                "error_thought_misdirection error_mental_disruption error_theft_of_heavenly_secrets error_decryption door_decrypt_patterns tyrant_eavesdrop tyrant_sea_memory",
+                "error_thought_misdirection error_mental_disruption error_theft_of_heavenly_secrets error_decryption door_decrypt_patterns tyrant_eavesdrop tyrant_sea_memory " +
+                "death_death_sight death_spirit_perception death_spirit_world_knowledge sun_evil_detection justiciar_arbiters_gaze error_observation visionary_sharp_vision fool_thread_sight",
             THROAT to "sun_singing sun_holy_oath sun_notarization tyrant_singing tyrant_sea_tongue tyrant_thunder_voice justiciar_authority justiciar_verdict " +
-                "justiciar_power_prohibition death_language_of_the_dead death_voice_of_the_dead death_spirit_channeling error_eloquence error_swindler_charm visionary_appeasement",
+                "justiciar_power_prohibition death_language_of_the_dead death_voice_of_the_dead death_spirit_channeling error_eloquence error_swindler_charm visionary_appeasement fool_aquatic_breath",
             CHEST to "sun_halo sun_blessing sun_sunshine sun_daytime death_resurrection death_internal_underworld death_corpse_guise tyrant_wrath tyrant_water_film " +
-                "fool_damage_transfer fool_paper_substitution visionary_psychological_invisibility visionary_dream_traversal justiciar_area_of_jurisdiction",
-            FEET to "door_blink door_escape_trick fool_flame_jump tyrant_sea_lunge tyrant_wind_sprint tyrant_wind_flight tyrant_slick_water death_gatekeeper_step",
+                "fool_damage_transfer fool_paper_substitution visionary_psychological_invisibility visionary_dream_traversal justiciar_area_of_jurisdiction " +
+                "tyrant_storm_heart tyrant_illusory_scales tyrant_abyssal_dominion visionary_dragon_scale death_cadaveric_resilience death_gloomy_presence sun_resistance_to_horror " +
+                "error_mental_fortitude fool_danger_intuition door_spiritual_intuition justiciar_intuition",
+            FEET to "door_blink door_escape_trick fool_flame_jump tyrant_sea_lunge tyrant_wind_sprint tyrant_wind_flight tyrant_slick_water death_gatekeeper_step fool_agility tyrant_stance",
         ).flatMap { (outlet, powers) -> powers.split(" ").map { it to outlet } }.toMap()
 
         fun of(power: String): Outlet = NAMED[power] ?: PALM
@@ -287,7 +290,8 @@ internal class Paint {
         }
     }
 
-    fun thread(beads: List<Bead>, spread: Float = 1.5f) {
+    /** [burns]: a pack shades what is solid, by day down to grey, so what is made of light is laid on it once more as light. */
+    fun thread(beads: List<Bead>, spread: Float = 1.5f, burns: Boolean = false) {
         if (beads.none { it.wide > 0.02f }) return
         val sides = beads.indices.map { i ->
             val way = Vector3f(beads[minOf(i + 1, beads.lastIndex)].at).sub(beads[maxOf(i - 1, 0)].at)
@@ -298,6 +302,7 @@ internal class Paint {
             val (a, b) = beads[i] to beads[i + 1]
             if (a.wide <= 0.02f && b.wide <= 0.02f) continue
             quad(false, edge(i, -a.wide / 2), argb(a.rgb, 1f), edge(i, a.wide / 2), argb(a.rgb, 1f), edge(i + 1, b.wide / 2), argb(b.rgb, 1f), edge(i + 1, -b.wide / 2), argb(b.rgb, 1f))
+            if (burns && ShaderPacks.inUse) quad(true, edge(i, -a.wide / 2, 0.04f), argb(a.rgb, 0.8f), edge(i, a.wide / 2, 0.04f), argb(a.rgb, 0.8f), edge(i + 1, b.wide / 2, 0.04f), argb(b.rgb, 0.8f), edge(i + 1, -b.wide / 2, 0.04f), argb(b.rgb, 0.8f))
             for (side in SIDES) for ((wide, much) in listOf(spread to 0.34f, spread * 0.45f to 0.5f)) {
                 val (ra, rb) = side * (a.wide * 0.4f + wide * minOf(1f, a.wide * 2)) to side * (b.wide * 0.4f + wide * minOf(1f, b.wide * 2))
                 quad(true, edge(i, 0f, 0.05f), argb(a.glowing, a.glow * much), edge(i, ra, 0.05f), argb(a.glowing, 0f), edge(i + 1, rb, 0.05f), argb(b.glowing, 0f), edge(i + 1, 0f, 0.05f), argb(b.glowing, b.glow * much))

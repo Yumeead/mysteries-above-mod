@@ -22,6 +22,7 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.component.ResolvableProfile
 import java.util.Optional
 
@@ -42,11 +43,13 @@ object Library {
 
     /**
      * [pieces]: which pieces of a power's sign Analysis has set so far, as bits. [practice]: how much its imitations have
-     * taught, to [MASTERY]. [ready]: the powers held ready for imitation. [sources]: whom each was taken from.
+     * taught, to [MASTERY]. [ready]: the powers held ready for imitation. [sources]: whom each was taken from. [worn]: the
+     * passive powers put into one's own body: any number of mastered ones, and one that is not.
      */
     private data class Shelf(
         val powers: Map<String, Degree> = emptyMap(), val read: Set<String> = emptySet(), val pieces: Map<String, Int> = emptyMap(),
         val practice: Map<String, Int> = emptyMap(), val ready: List<String> = emptyList(), val sources: Map<String, Source> = emptyMap(),
+        val worn: List<String> = emptyList(),
     )
 
     private val DEGREE: Codec<Degree> = Codec.STRING.xmap({ name -> Degree.entries.firstOrNull { it.name.equals(name, true) } ?: Degree.SEEN }, { it.name.lowercase() })
@@ -67,7 +70,8 @@ object Library {
             named(Codec.INT).optionalFieldOf("practice", emptyMap()).forGetter(Shelf::practice),
             Codec.STRING.listOf().optionalFieldOf("ready", emptyList()).forGetter(Shelf::ready),
             named(SOURCE).optionalFieldOf("sources", emptyMap()).forGetter(Shelf::sources),
-        ).apply(row) { powers, read, pieces, practice, ready, sources -> Shelf(powers, read.toSet(), pieces, practice, ready, sources) }
+            Codec.STRING.listOf().optionalFieldOf("worn", emptyList()).forGetter(Shelf::worn),
+        ).apply(row) { powers, read, pieces, practice, ready, sources, worn -> Shelf(powers, read.toSet(), pieces, practice, ready, sources, worn) }
     }
 
     /** Lazy, and touched in [install]: Fabric registers attachments through a mixin, unit tests have none. */
@@ -111,6 +115,8 @@ object Library {
             val ready = old.ready + understood.filter { it !in old.ready && Imitation.copyable(it) }
             old.copy(powers = old.powers + better, ready = ready.take(READY), pieces = old.pieces - understood)
         }
+        // So is a passive one, while there is none to learn yet; which is worn after that, is the owner's to say.
+        if (worn(player).all { of(player)[it] == Degree.MASTERED }) better.keys.firstOrNull { it in understood && it !in worn(player) && Imitation.wearable(it) }?.let { wear(player, it) }
         quench(player, better.keys.map { "power/$it" })
         sync(player)
         if (understood.isNotEmpty()) Imitation.refresh(player)
@@ -151,13 +157,29 @@ object Library {
     fun sourceOf(player: ServerPlayer, power: String): Source? = shelf(player).sources[power]
     fun takenFrom(player: ServerPlayer, power: String, source: Source) = change(player) { it.copy(sources = it.sources + (power to source)) }
 
+    /** Whom [body] was, for the eyes of whoever imitates what was taken from it. */
+    fun sourceFrom(body: LivingEntity) = Source(body.type, Optional.ofNullable((body as? ServerPlayer)?.let { ResolvableProfile.createResolved(it.gameProfile) }))
+
     fun ready(player: ServerPlayer): List<String> = shelf(player).ready
+
+    /** The passive powers put into one's own body. */
+    fun worn(player: ServerPlayer): List<String> = shelf(player).worn
+
+    /** Puts [power] into the body. The mastered ones there make room; one that is still being learnt gives up its place. */
+    private fun wear(player: ServerPlayer, power: String) {
+        val known = of(player)
+        change(player) { it.copy(worn = (it.worn - power).filter { other -> known[power] == Degree.MASTERED || known[other] == Degree.MASTERED } + power) }
+        Imitation.putIn(player)
+    }
 
     /** Puts [power] among those held ready, or away from them. Of a full row nothing is pushed out: which to give up is the owner's to say. */
     fun hold(player: ServerPlayer, power: String) {
         if (!belongsTo(player)) return
         val ready = ready(player)
-        if (power in ready) change(player) { it.copy(ready = ready - power) }
+        if (Imitation.wearable(power)) {
+            if ((of(player)[power] ?: return) < Degree.UNDERSTOOD) return
+            if (power in worn(player)) change(player) { it.copy(worn = it.worn - power) } else wear(player, power)
+        } else if (power in ready) change(player) { it.copy(ready = ready - power) }
         else if (ready.size < READY && (of(player)[power] ?: return) >= Degree.UNDERSTOOD && Imitation.copyable(power)) change(player) { it.copy(ready = ready + power) }
         else return
         sync(player)
@@ -183,9 +205,10 @@ object Library {
         change(player) {
             it.copy(
                 powers = it.powers + (power to if (percent >= 100) Degree.MASTERED else Degree.UNDERSTOOD), pieces = it.pieces - power,
-                practice = it.practice + (power to tries(power) * percent / 100), ready = (it.ready + power).distinct().take(READY),
+                practice = it.practice + (power to tries(power) * percent / 100), ready = if (Imitation.wearable(power)) it.ready else (it.ready + power).distinct().take(READY),
             )
         }
+        if (Imitation.wearable(power)) wear(player, power)
         sync(player)
         Imitation.refresh(player)
     }
@@ -194,7 +217,7 @@ object Library {
     fun tries(power: String): Int = if (Notebook.isHigh(Notebook.levelOf(AbilityIdentity.of(power)))) MASTERY * 5 / 3 else MASTERY
 
     fun sync(player: ServerPlayer) = ModChannels.TOWER.sendTo(
-        listOf(player), TowerPayload.Shelf(of(player), ready(player), shelf(player).practice.mapValues { (power, _) -> (practice(player, power) * 100).toInt() }),
+        listOf(player), TowerPayload.Shelf(of(player), ready(player), shelf(player).practice.mapValues { (power, _) -> (practice(player, power) * 100).toInt() }, worn(player)),
     )
 
     /** How many powers are held ready at once. */

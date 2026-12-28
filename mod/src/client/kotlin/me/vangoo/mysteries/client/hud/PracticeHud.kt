@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.client.hud
 
+import me.vangoo.mysteries.pathways.whitetower.abilities.Imitation
 import me.vangoo.mysteries.MOD_ID
 import me.vangoo.mysteries.client.ClientOptions
 import me.vangoo.mysteries.client.render.BookAbilityIcons
@@ -29,7 +30,7 @@ object PracticeHud : HudElement {
         val fresh = ((to - from) * Library.tries(power)).roundToInt()
         val words: Component = when {
             to >= 1f -> Component.translatable("hud.$MOD_ID.mastered")
-            fresh <= 0 -> Component.translatable("hud.$MOD_ID.understood")
+            fresh <= 0 -> Component.translatable("hud.$MOD_ID.${if (Imitation.wearable(power)) "extracted" else "understood"}")
             else -> Component.literal("${(to * 100).roundToInt()} %")
         }
     }

@@ -14,6 +14,7 @@ import me.vangoo.mysteries.effect.EyeGlow
 import me.vangoo.mysteries.effect.Eyes
 import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.effect.privateSound
+import me.vangoo.mysteries.effect.refused
 import me.vangoo.mysteries.item.ModComponents
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.SanityThreatPayload
@@ -24,10 +25,12 @@ import me.vangoo.mysteries.net.payload.TowerPayload.Used
 import me.vangoo.mysteries.net.payload.TowerPayload.Trace
 import me.vangoo.mysteries.net.payload.TowerPayload.Traced
 import me.vangoo.mysteries.pathways.common.Notebook
+import me.vangoo.mysteries.pathways.death.DeathTraces
 import me.vangoo.mysteries.pathways.whitetower.arts.Sources
 import me.vangoo.mysteries.pathways.whitetower.Library
 import me.vangoo.mysteries.pathways.whitetower.Library.Degree
 import me.vangoo.mysteries.pathways.whitetower.Nature
+import me.vangoo.mysteries.pathways.whitetower.Remains
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.network.chat.Component
@@ -36,7 +39,6 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Mob
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.component.ResolvableProfile
 import net.minecraft.world.phys.Vec3
 import java.util.Optional
 import java.util.UUID
@@ -56,7 +58,8 @@ import java.util.UUID
  * To the end: the power is understood, and the current torn, and whoever used it is seen through for [UNDONE] ticks. Not to the
  * end: what is passed waits for the next time. How much is passed from the first is what the Library already knows of the pathway.
  *
- * Off a Characteristic, a potion or a Beyonder's body that lies still, the same is done at leisure, one power at a time.
+ * Off a Characteristic, a potion or a Beyonder's body that lies still, the same is done at leisure, one power at a time. A body,
+ * dead or bound, is opened too for the powers that are never used and only are ([Remains]): there is no other way to those.
  */
 class Analysis : ActiveAbility(IDENTITY) {
 
@@ -67,14 +70,16 @@ class Analysis : ActiveAbility(IDENTITY) {
     override fun cooldownSeconds(sequence: Sequence): Int = 4
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Вивчає чужу силу. Проведіть поглядом її течію в тілі від серця до кінця, і зможете застосовувати її Імітацією.\n" +
-            "▪ Застосовуйте, доки течія світиться в тілі того, хто щойно скористався силою: це ${Used.TICKS / TICKS_PER_SECOND} с, до ${RANGE.toInt()} бл.\n" +
-            "▪ На це є ${RUSH / TICKS_PER_SECOND} с. Не встигли: пройдене дочекається наступного разу\n" +
-            "▪ Знайомий шлях дається легше: частину течії вже пройдено\n" +
-            "▪ Проведена до кінця течія рветься й ослаблює супротивника на ${UNDONE / TICKS_PER_SECOND} с: його сили б'ють вас на чверть м'якше, Опір падає на Послідовність, а Дедукція має готовий доказ\n" +
-            "▪ Течія яскрава й майже вся пройдена: цю силу ви вже знаєте. Розірвіть її, щоб ослабити супротивника знову\n" +
-            "▪ Характеристику, зілля чи нерухоме тіло Потойбічного розбирайте без поспіху\n" +
-            "▪ Сила, набагато вища за вас, дивиться у відповідь. Відверніться, якщо не готові заплатити глуздом",
+        "Ви розбираєте чужу силу, щоб потім повторити її Імітацією.\n" +
+            "\n1. Дочекайтеся, доки хтось за ${RANGE.toInt()} бл. перед вами застосує силу. Його тілом потече світло.\n" +
+            "2. Застосуйте Аналіз, поки це світло видно. Воно тримається ${Used.TICKS / TICKS_PER_SECOND} с.\n" +
+            "3. З грудей того, хто застосував силу, у вашу вільну руку вихопиться світла нитка. Дивіться туди, де вона виходить з тіла, і вона намотуватиметься в клубок. Місце рухається: до руки, до очей чи до ніг, у кожної сили по-своєму. Ведіть погляд слідом.\n" +
+            "4. Витягніть нитку до кінця за ${RUSH / TICKS_PER_SECOND} с, і сила ваша.\n" +
+            "\nНитка провисла, отже ви дивитеся не туди: гляньте, куди вона веде. З неї лізуть волокна, отже час спливає. Порветься, то намотане лишиться вам, і наступного разу почнете з того самого місця.\n" +
+            "\n▪ Зілля чи Характеристику в руці, а також скутого чи сплячого Потойбічного можна розбирати без поспіху\n" +
+            "▪ Загиблий Потойбічний ще ${DeathTraces.CORPSE_TICKS / 60 / TICKS_PER_SECOND} хв лежить перед вами гіпсовим зліпком. Розітніть його й витягніть з органа силу, яка діяла сама, без застосування\n" +
+            "▪ Після розбору супротивник слабший ${UNDONE / TICKS_PER_SECOND} с: б'є вас на чверть м'якше, гірше опирається, а Дедукція одразу має проти нього доказ. Заради цього варто розбирати й відомі сили, вони коротші\n" +
+            "▪ Сила, набагато вища за вашу, дивиться на вас очима, а нитка темніє й тягне вас до себе. Дійдете до кінця, і втратите глузд. Щоб урятуватися, відверніться",
     )
 
     /** The current in a body, for one Polymath: [level] is its owner's Sequence. */
@@ -101,14 +106,21 @@ class Analysis : ActiveAbility(IDENTITY) {
         val (work, from) = if (pile != null) {
             piles[caster.uuid]?.remove(pile)
             work(caster, context.sequence, pile.power, pile.body, true, pile.level, RUSH) to pile.body.eyePosition.add(0.0, 0.7, 0.0)
-        } else calm(context) ?: return Sources.draw(context) ?: AbilityOutcome.failed("Сила ще не показала себе. Дочекайтесь, доки її застосують")
-        if (work == null) return AbilityOutcome.failed("Тут вам уже все зрозуміло")
+        } else calm(context) ?: return Sources.draw(context) ?: context.refused(Component.literal(unseen(caster)))
+        if (work == null) return context.refused(Component.literal("Тут вам уже все зрозуміло"))
 
         val danger = work.gap >= ABOVE
         val pending = context.cast
         works[caster.uuid] = work
         fun threaten(reader: ServerPlayer) = SanityThreatPayload.over(reader, if (danger) PRICE * work.gap else 0, work.set.countOneBits().toFloat() / work.all.countOneBits())
         threaten(caster)
+        /** The thread is seen by all who are near, and by whoever it is drawn from. */
+        fun tell(reader: ServerPlayer, end: Traced.End?) {
+            val body = work.body ?: return
+            val near = (PlayerLookup.tracking(reader) + PlayerLookup.tracking(body) + listOfNotNull(body as? ServerPlayer)).distinct() - reader
+            ModChannels.TOWER.sendTo(near, TowerPayload.Pulled(reader.id, body.id, work.power, work.set.countOneBits() / work.all.countOneBits().toFloat(), work.ticks, danger, end))
+        }
+        tell(caster, null)
         context.session {
             var end = Traced.End.KEPT
             try {
@@ -124,6 +136,7 @@ class Analysis : ActiveAbility(IDENTITY) {
                         work.set = work.set or (1 shl piece)
                         // The nearer the whole, the nearer the price.
                         if (danger) threaten(reader)
+                        tell(reader, null)
                         if (!pending.isComplete) pending.complete()
                     }
                     if (work.set != work.all) continue
@@ -141,12 +154,19 @@ class Analysis : ActiveAbility(IDENTITY) {
                         Eyes.dim(it)
                         if (danger) SanityThreatPayload.lift(it)
                         ModChannels.TOWER.sendTo(listOf(it), Traced(end))
+                        tell(it, end)
                     }
                 }
             }
         }
         ModChannels.TOWER.sendTo(listOf(caster), Trace(work.body?.id ?: NOBODY, work.power, from, work.set, work.ticks, danger, foreign(caster, work.power), knows(caster, work.power)))
         return AbilityOutcome.Awaiting()
+    }
+
+    /** Why there is nothing to take apart. */
+    private fun unseen(caster: ServerPlayer): String {
+        val last = justSeen(caster).firstOrNull() ?: return "Спершу хтось має застосувати силу у вас на очах"
+        return if (AbilityServices.beyonders.of(caster.uuid)?.abilities.orEmpty().any { it.identity.id == last }) "Цю силу ви й так маєте" else "Світло вже згасло, дочекайтеся наступного разу"
     }
 
     private fun solve(reader: ServerPlayer, work: Work) {
@@ -157,22 +177,19 @@ class Analysis : ActiveAbility(IDENTITY) {
         if (work.gap >= ABOVE) AbilityServices.beyonders.of(reader.uuid)?.increaseSanityLoss(PRICE * work.gap)
         AbilityServices.statePump.markDirty(reader.uuid)
         val body = work.body?.takeIf { work.fresh && it.isAlive && it.level() === reader.level() } ?: return
-        seen.getOrPut(reader.uuid, ::HashMap)[body.uuid] = AbilityServices.scheduling.tick + UNDONE
-        ModChannels.TOWER.sendTo((PlayerLookup.tracking(body) + listOfNotNull(reader, body as? ServerPlayer)).distinct(), TowerPayload.Undone(body.id, work.power, UNDONE))
+        tear(reader, body, work.power)
     }
 
     // ── What there is to take apart ─────────────────────────────────────────
 
-    private fun work(caster: ServerPlayer, sequence: Sequence, power: String, body: LivingEntity?, fresh: Boolean, level: Int, ticks: Int): Work {
-        val source = body?.let { Library.Source(it.type, Optional.ofNullable((it as? ServerPlayer)?.let { person -> ResolvableProfile.createResolved(person.gameProfile) })) }
-        return Work(power, body, fresh, sequence.level - level, begun(caster, power), ticks, source)
+    private fun work(caster: ServerPlayer, sequence: Sequence, power: String, body: LivingEntity?, fresh: Boolean, level: Int, ticks: Int, source: Library.Source? = null): Work {
+        return Work(power, body, fresh, sequence.level - level, begun(caster, power), ticks, body?.let(Library::sourceFrom) ?: source)
     }
 
     /** What lies still: a thing in the hand or on the ground with a power's trace in it, or a body that cannot stir. `null` for the work: nothing in it is new. */
     private fun calm(context: CastContext): Pair<Work?, Vec3>? {
         val caster = context.caster
-        val shelf = Library.of(caster)
-        fun new(powers: Collection<String>) = powers.filter { Imitation.copyable(it) && (shelf[it] ?: Degree.SEEN) < Degree.UNDERSTOOD }.maxByOrNull { Notebook.levelOf(AbilityIdentity.of(it)) }
+        fun new(powers: Collection<String>, fit: (String) -> Boolean = Imitation::copyable) = powers.filter { fit(it) && (Library.of(caster)[it] ?: Degree.SEEN) < Degree.UNDERSTOOD }.maxByOrNull { Notebook.levelOf(AbilityIdentity.of(it)) }
         fun off(stack: ItemStack, at: Vec3): Pair<Work?, Vec3>? {
             // A treatise is there to be read.
             if (stack.isEmpty || stack.has(ModComponents.TREATISE)) return null
@@ -186,12 +203,15 @@ class Analysis : ActiveAbility(IDENTITY) {
             .filter { (_, to) -> to.dot(context.look) > 0 && to.cross(context.look).length() < 0.5 }
             .minByOrNull { (_, to) -> to.cross(context.look).length() }
             ?.let { (thing, _) -> off(thing.item, thing.boundingBox.center) }?.let { return it }
+        // The dead keep what they had in their organs; what they could do has left with the life.
+        Remains.before(caster, context.look)?.let { body -> return new(body.passives, Imitation::wearable)?.let { work(caster, context.sequence, it, null, false, body.level, LEISURE, body.source) } to body.at }
         val body = context.targeting.lookingAt(NEAR) ?: return null
         if (!(Restraints.isRestrained(body) || body.isSleeping || body is Mob && body.isNoAi)) return null
         val answer = Nature.of(body, caster)
         val powers = answer.facts.filter { it.kind == Fact.Kind.POWER && it.id.isNotEmpty() }.map { it.id }
-        if (powers.isEmpty()) return null
-        return new(powers)?.let { work(caster, context.sequence, it, body, false, answer.level ?: context.sequence.level, LEISURE) } to body.boundingBox.center
+        val passives = Nature.passives(body)
+        if (powers.isEmpty() && passives.isEmpty()) return null
+        return (new(powers) ?: new(passives, Imitation::wearable))?.let { work(caster, context.sequence, it, body, false, answer.level ?: context.sequence.level, LEISURE) } to body.boundingBox.center
     }
 
     companion object {
@@ -243,6 +263,12 @@ class Analysis : ActiveAbility(IDENTITY) {
         /** The knots passed by now, as bits; `null`: nothing is being followed. */
         fun setBy(reader: ServerPlayer): Int? = works[reader.uuid]?.set
 
+        /** [reader], whoever it is, has followed the current of [power] in [body] to its end: it is rent, and everybody sees it. */
+        fun tear(reader: LivingEntity, body: LivingEntity, power: String, ticks: Int = UNDONE) {
+            seen.getOrPut(reader.uuid, ::HashMap)[body.uuid] = AbilityServices.scheduling.tick + ticks
+            ModChannels.TOWER.sendTo((PlayerLookup.tracking(body) + listOfNotNull(reader as? ServerPlayer, body as? ServerPlayer)).distinct(), TowerPayload.Undone(body.id, power, ticks))
+        }
+
         fun sawThrough(reader: UUID, body: UUID): Boolean = (seen[reader]?.get(body) ?: return false) > AbilityServices.scheduling.tick
 
         /** What share of a power of [caster]'s reaches [body], who may have seen through them. */
@@ -273,7 +299,7 @@ class Analysis : ActiveAbility(IDENTITY) {
 
         const val RANGE = 30.0
         /** Time enough in the middle of a fight, and time enough for anybody. */
-        const val RUSH = 5 * TICKS_PER_SECOND
+        const val RUSH = 10 * TICKS_PER_SECOND
         const val LEISURE = 40 * TICKS_PER_SECOND
         const val UNDONE = 30 * TICKS_PER_SECOND
         private const val SOFTER = 0.75

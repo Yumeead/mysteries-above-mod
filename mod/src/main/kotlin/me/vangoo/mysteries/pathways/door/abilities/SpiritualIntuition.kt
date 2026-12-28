@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
+import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
@@ -77,7 +78,7 @@ internal enum class Threat {
 
         /** What [owner] would feel of the spot at [feet], standing on this side; [NONE] for one without the intuition. */
         fun beyond(owner: ServerPlayer, level: ServerLevel, feet: BlockPos): Threat {
-            if (AbilityServices.beyonders.of(owner.uuid)?.abilityBy(SpiritualIntuition.IDENTITY) == null) return NONE
+            if (AbilityServices.beyonders.of(owner.uuid)?.abilities.orEmpty().none { Notebook.source(it.identity.id) == SpiritualIntuition.IDENTITY.id }) return NONE
             // One who flies does not fall: over the Spirit World's void every blink would be "into a pit".
             val flies = level === owner.level() && owner.abilities.flying
             if (deadly(level, feet, flies)) return DEADLY

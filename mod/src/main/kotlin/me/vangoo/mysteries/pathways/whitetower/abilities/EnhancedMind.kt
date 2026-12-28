@@ -19,6 +19,7 @@ import me.vangoo.mysteries.pathways.whitetower.Keepsakes
 import me.vangoo.mysteries.pathways.whitetower.Library
 import me.vangoo.mysteries.pathways.whitetower.Observation
 import me.vangoo.mysteries.pathways.whitetower.Library.Degree
+import me.vangoo.mysteries.pathways.whitetower.Remains
 import me.vangoo.mysteries.pathways.whitetower.Unread
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
@@ -97,6 +98,7 @@ class EnhancedMind :
             Repertoire.refresh(reader)
         }
         if ((now + reader.id) % 10 < 2) Repertoire.watch(reader)
+        if (context.sequence.level <= Imitation.POLYMATH && (now + reader.id) % LOOK < 2) Remains.show(reader)
         if (context.sequence.level <= OBSERVES) {
             if ((now + reader.id) % LOOK < 2) Observation.look(reader)
             Observation.chest(reader)

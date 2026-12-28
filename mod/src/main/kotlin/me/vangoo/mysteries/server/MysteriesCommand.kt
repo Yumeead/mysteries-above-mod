@@ -94,7 +94,7 @@ object MysteriesCommand {
                 .then(
                     Commands.literal("imitation").requires(OPERATOR).then(
                         Commands.argument("ability", StringArgumentType.word())
-                            .suggests { _, into -> SharedSuggestionProvider.suggest(ModPathways.all.flatMap { path -> (0..9).flatMap(path::abilitiesFor) }.map { it.identity.id }.distinct().filter(Imitation::copyable), into) }
+                            .suggests { _, into -> SharedSuggestionProvider.suggest(ModPathways.all.flatMap { path -> (0..9).flatMap(path::abilitiesFor) }.map { it.identity.id }.distinct().filter { Imitation.copyable(it) || Imitation.wearable(it) }, into) }
                             .forPlayers { context, player -> imitation(context, player, 100) }
                             .then(Commands.argument("percent", IntegerArgumentType.integer(0, 100)).forPlayers { context, player -> imitation(context, player, IntegerArgumentType.getInteger(context, "percent")) }),
                     ),
@@ -310,7 +310,7 @@ object MysteriesCommand {
     private fun imitation(context: CommandContext<CommandSourceStack>, player: ServerPlayer, percent: Int): Reply {
         val power = StringArgumentType.getString(context, "ability")
         if (!Library.belongsTo(player)) return refused("Імітація є лише в Білої Вежі")
-        if (!Imitation.copyable(power)) return refused("Цю силу не імітують: $power")
+        if (!Imitation.copyable(power) && !Imitation.wearable(power)) return refused("Цю силу не імітують: $power")
         Library.set(player, power, percent)
         return done("опановано на $percent %: $power")
     }

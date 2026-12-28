@@ -49,8 +49,9 @@ object Casts {
         val grown: Float = 1f, val known: Float = 0f, val tall: Float = 2f, val tint: Int = 0xFFFFFF, val pinch: Pinch? = null,
         val plaster: Boolean = true, val loot: Boolean = false, val patch: Patch? = null,
     ) {
-        internal var foot = 0f
-        internal var height = 1f
+        /** Its feet, and the way from them to its crown: a cast may lie as well as stand. */
+        internal var foot = Vector3f()
+        internal var tallness = Vector3f(0f, 1f, 0f)
         internal var pull: Pinch? = null
         internal var spot: Patch? = null
     }
@@ -74,8 +75,8 @@ object Casts {
         if (look.grown <= 0f) return
         still(state)
         val space = poses.last().pose()
-        look.foot = space.transformPosition(0f, 0f, 0f, Vector3f()).y
-        look.height = space.transformPosition(0f, look.tall, 0f, Vector3f()).y - look.foot
+        look.foot = space.transformPosition(0f, 0f, 0f, Vector3f())
+        look.tallness = space.transformDirection(0f, look.tall, 0f, Vector3f())
         look.pull = look.pinch?.let { Pinch(space.transformPosition(it.at, Vector3f()), space.transformDirection(it.by, Vector3f()), it.radius * space.transformDirection(0f, 1f, 0f, Vector3f()).length()) }
         look.spot = look.patch?.let { Patch(space.transformPosition(it.at, Vector3f()), it.radius * space.transformDirection(0f, 1f, 0f, Vector3f()).length()) }
         // Its own place is not where it is drawn, and a flame or a shadow must not look for it there.
@@ -148,7 +149,8 @@ object Casts {
     /** Vertices on their way to the buffer: what is not raised yet is given to the mask, what is pinched is drawn out. */
     private class Rising(private val inner: VertexConsumer, private val look: Look, private val share: Float) : VertexConsumer by inner {
         override fun addVertex(x: Float, y: Float, z: Float, color: Int, u: Float, v: Float, overlay: Int, light: Int, nx: Float, ny: Float, nz: Float) {
-            val up = ((y - look.foot) / look.height).coerceIn(0f, 1f)
+            val way = look.tallness
+            val up = (((x - look.foot.x) * way.x + (y - look.foot.y) * way.y + (z - look.foot.z) * way.z) / way.lengthSquared()).coerceIn(0f, 1f)
             val raised = (look.grown * (1 + EDGE) - up) / EDGE
             // A finished cast must have no hole in it: the mask never asks for the last sliver of alpha.
             val alpha = (minOf(raised, share).coerceIn(0f, 1f) * 255).toInt()

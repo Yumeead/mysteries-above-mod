@@ -162,21 +162,7 @@ object BookAbilityIcons {
     private val RIMS = intArrayOf(0x6E5B3C, 0x98793F, 0xC29747, 0xF0C160)
 
     private fun edge(graphics: GuiGraphicsExtractor, identity: String, x: Int, y: Int, size: Int, alpha: Float) =
-        if (isPage(identity)) leaf(graphics, x, y, size, alpha) else seams(graphics, Notebook.source(identity), x, y, size, alpha)
-
-    /** Put together: brass round it, as much of it as has been mastered, and the ends of the seams that go in from every side. */
-    private fun seams(graphics: GuiGraphicsExtractor, power: String, x: Int, y: Int, size: Int, alpha: Float) {
-        val brass = UiTheme.argb(0xE0A94A, alpha)
-        MasteryFrame.draw(graphics, power, x, y, size, MasteryFrame.of(power), alpha)
-        val deep = size / 6
-        val (third, far) = size / 3 to size - size / 3
-        graphics.fill(x + third, y + 2, x + third + 1, y + 2 + deep, brass)
-        graphics.fill(x + third, y + 1 + deep, x + third + deep / 2 + 1, y + 2 + deep, brass)
-        graphics.fill(x + far, y + size - 2 - deep, x + far + 1, y + size - 2, brass)
-        graphics.fill(x + far - deep / 2, y + size - 2 - deep, x + far, y + size - 1 - deep, brass)
-        graphics.fill(x + 2, y + far, x + 2 + deep, y + far + 1, brass)
-        graphics.fill(x + size - 2 - deep, y + third, x + size - 2, y + third + 1, brass)
-    }
+        if (isPage(identity)) leaf(graphics, x, y, size, alpha) else Notebook.source(identity).let { MasteryFrame.draw(graphics, it, x, y, size, MasteryFrame.of(it), alpha) }
 
     /** Paper round an icon, with its lower corner turned up. */
     private fun leaf(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, alpha: Float) {

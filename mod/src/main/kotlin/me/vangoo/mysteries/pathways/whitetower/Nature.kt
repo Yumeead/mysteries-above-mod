@@ -1,5 +1,8 @@
 package me.vangoo.mysteries.pathways.whitetower
 
+import me.vangoo.mysteries.pathways.whitetower.abilities.Imitation
+import me.vangoo.mysteries.pathways.ModPathways
+import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.rituals.RiteBook
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.mysteries.ability.runtime.AbilityServices
@@ -162,6 +165,15 @@ object Nature {
         val mind = Creatures.mindOf(body) ?: return emptyList()
         val key = Creatures.keyOf(body)?.let { Creatures.spec(level, it)?.kit } ?: Creatures.kitFor(level, mind.pathway, mind.sequence) ?: return emptyList()
         return Creatures.kit(level, key)?.skills.orEmpty().mapNotNull { Creatures.skill(level, it.skill)?.power?.id }.distinct().map { Fact(Kind.POWER, id = it) }
+    }
+
+    /** The powers that [body] never uses and only has: nothing but a study of the body itself ever shows them. */
+    fun passives(body: LivingEntity): List<String> {
+        if (body is ServerPlayer) return AbilityServices.beyonders.of(body.uuid)?.abilities.orEmpty().map { it.identity.id }.filter(Imitation::wearable)
+        val sequence = Creatures.sequenceOf(body) ?: return emptyList()
+        // A beast of a pathway is told by what it fights with.
+        val pathway = Creatures.mindOf(body)?.pathway?.let(ModPathways::byName) ?: powers(body, body.level() as? ServerLevel ?: return emptyList()).firstNotNullOfOrNull { Imitation.pathwayOf(it.id) } ?: return emptyList()
+        return (Pathway.SEQUENCE_COUNT - 1 downTo sequence).flatMap(pathway::abilitiesFor).map { it.identity.id }.distinct().filter(Imitation::wearable)
     }
 
     /** What it runs from by its own goals, what vanilla keeps in code, and what is death to it. */

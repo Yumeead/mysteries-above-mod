@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.client.screen
 
+import me.vangoo.domain.abilities.AbilitySpec
 import me.vangoo.domain.PathwayBranding
 import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.valueobjects.AbilityIdentity
@@ -9,6 +10,7 @@ import me.vangoo.mysteries.ability.Ability
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState
 import me.vangoo.mysteries.client.beyonder.ClientLibrary
 import me.vangoo.mysteries.client.net.sendToServer
+import me.vangoo.mysteries.client.render.BookAbilityIcons
 import me.vangoo.mysteries.client.render.GrimoireSkin
 import me.vangoo.mysteries.client.render.MasteryFrame
 import me.vangoo.mysteries.client.render.Plaster
@@ -38,8 +40,9 @@ import net.minecraft.util.FormattedCharSequence
  * by Sequences. Empty: never met. A pale cast: seen. In colour: understood, and the brass round it closes as imitation teaches
  * it, with the percent beneath. The brass is whole: mastered, or one's own.
  *
- * A Polymath has a row of eight more beneath the bookcase: the powers held ready for imitation. A click on an understood
- * power puts it there, or takes it away.
+ * A Polymath has two rows more beneath the bookcase. In the upper, the eight powers held ready for imitation: a click on an
+ * understood power puts it there, or takes it away. In the lower, what is worn in the body: first the one still being learnt,
+ * and apart from it those mastered; more of them than fit are turned with the mouse wheel.
  *
  * Under the hand each of them says what is to be done with it next.
  */
@@ -57,6 +60,8 @@ internal class ShelfPage(private val font: Font) {
     private var built: Any? = null
     private var spines: List<Spine> = emptyList()
     private var recesses: List<Recess> = emptyList()
+    /** The cells under the bookcase; one without a power is empty. */
+    private var held: List<Recess> = emptyList()
     private var rows: List<Pair<FormattedCharSequence, Int>> = emptyList()
     private var empty: List<FormattedCharSequence> = emptyList()
     private var opened = 0
@@ -64,6 +69,9 @@ internal class ShelfPage(private val font: Font) {
     private var low = 0
     private var scroll = 0
     private var over = 0
+    /** The first of the mastered ones in the lower row, and how many it can be moved by. */
+    private var turned = 0
+    private var spare = 0
 
     fun layout(cx: Int, cy: Int, lw: Int, rx: Int, rw: Int, ch: Int) {
         this.cx = cx; this.cy = cy; this.lw = lw; this.rx = rx; this.rw = rw; this.ch = ch
@@ -75,13 +83,25 @@ internal class ShelfPage(private val font: Font) {
         if (built != state()) rebuild()
     }
 
-    private fun state() = Triple(ClientLibrary.powers, ClientLibrary.ready, ClientAbilityState.roster?.sequence)
+    private fun state() = listOf(ClientLibrary.powers, ClientLibrary.ready, ClientLibrary.worn, ClientAbilityState.roster?.sequence)
 
     private fun rebuild() {
         built = state()
-        low = if ((ClientAbilityState.roster?.sequence?.level ?: 9) <= 6) READY_ROW else 0
+        val (settled, learning) = ClientLibrary.worn.partition { ClientLibrary.powers[it] == Degree.MASTERED }
+        low = if ((ClientAbilityState.roster?.sequence?.level ?: 9) > 6) 0 else READY_ROW + CELL
+        spare = (settled.size - SETTLED).coerceAtLeast(0)
+        turned = turned.coerceIn(0, spare)
+        held = if (low == 0) emptyList() else {
+            val top = cy + ch - low - 1
+            val left = cx + (lw - Library.READY * CELL + CELL - HOLE) / 2
+            val shown = settled.drop(turned).take(SETTLED)
+            val lower = cx + (lw - HOLE - if (shown.isEmpty()) 0 else APART + shown.size * CELL) / 2
+            List(Library.READY) { Recess(ClientLibrary.ready.getOrElse(it) { "" }, left + it * CELL, top) } +
+                Recess(learning.firstOrNull().orEmpty(), lower, top + CELL) +
+                shown.mapIndexed { i, power -> Recess(power, lower + CELL + APART + i * CELL, top + CELL) }
+        }
         spines = ModPathways.all.map { pathway ->
-            Spine(pathway, (9 downTo 0).flatMap { pathway.abilitiesFor(it) }.filter(Library::shelved).map { it.identity.id }.distinct())
+            Spine(pathway, (9 downTo 0).flatMap { pathway.abilitiesFor(it) }.filter(::kept).map { it.identity.id }.distinct())
         }
         if (chosen == null || spines.first { it.pathway.name == chosen }.known == 0) chosen = spines.maxByOrNull { it.known }?.takeIf { it.known > 0 }?.pathway?.name
         val boards = 2
@@ -111,7 +131,7 @@ internal class ShelfPage(private val font: Font) {
         val heads = ArrayList<Pair<FormattedCharSequence, Int>>()
         var y = 0
         for (level in 9 downTo 0) {
-            val powers = spine.pathway.abilitiesFor(level).filter(Library::shelved).map { it.identity.id }.distinct()
+            val powers = spine.pathway.abilitiesFor(level).filter(::kept).map { it.identity.id }.distinct()
             if (powers.isEmpty()) continue
             val name = font.split(Component.literal(spine.pathway.sequenceName(level)), LABEL - 6).take(2)
             name.forEachIndexed { i, line -> heads += line to y + (HOLE - name.size * 9) / 2 + i * 9 + 1 }
@@ -127,15 +147,20 @@ internal class ShelfPage(private val font: Font) {
     /** A Polymath's recesses have the percent under them. */
     private fun tall() = if (low > 0) CELL + 6 else CELL
 
-    /** [step] is a notch of the wheel; only a volume taller than the page moves. */
-    fun scrollBy(step: Int) {
+    /** [step] is a notch of the wheel; only a volume taller than the page moves, and a lower row longer than its place. */
+    fun scrollBy(x: Int, y: Int, step: Int) {
+        if (x < rx) {
+            if (spare == 0 || y < cy + ch - low - 1 + CELL) return
+            turned = (turned + step).coerceIn(0, spare)
+            return rebuild()
+        }
         scroll = (scroll + step * CELL).coerceIn(0, over)
         open()
     }
 
     fun click(x: Int, y: Int) {
         (readyAt(x, y) ?: recesses.firstOrNull { within(it, x, y) }?.power)?.let { power ->
-            val put = power !in ClientLibrary.ready
+            val put = power !in ClientLibrary.ready && power !in ClientLibrary.worn
             if (low == 0 || put && (ClientLibrary.powers[power] ?: Degree.SEEN) < Degree.UNDERSTOOD) return
             ModChannels.TOWER_READY.sendToServer(TowerReadyPayload(power))
             Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(ModSounds.PIECE_CLICK, if (put) 1.2f else 0.8f))
@@ -151,10 +176,7 @@ internal class ShelfPage(private val font: Font) {
 
     private fun within(it: Recess, x: Int, y: Int) = y >= cy + TOP && y < cy + ch - 3 && x in it.x until it.x + HOLE && y in it.y until it.y + HOLE
 
-    private fun readyX(i: Int) = cx + (lw - Library.READY * CELL + CELL - HOLE) / 2 + i * CELL
-    private fun readyY() = cy + ch - low - 1
-    private fun readyAt(x: Int, y: Int): String? =
-        if (low == 0) null else ClientLibrary.ready.withIndex().firstOrNull { (i, _) -> x in readyX(i) until readyX(i) + HOLE && y in readyY() until readyY() + HOLE }?.value
+    private fun readyAt(x: Int, y: Int): String? = held.lastOrNull { x in it.x until it.x + HOLE && y in it.y until it.y + HOLE }?.power?.ifEmpty { null }
 
     private fun spineAt(x: Int, y: Int): Spine? = spines.firstOrNull { x in it.x..it.x + it.wide && y in it.floor - room()..it.floor }
 
@@ -171,10 +193,10 @@ internal class ShelfPage(private val font: Font) {
         } else page(graphics, spine)
 
         if (over != null) graphics.setTooltipForNextFrame(font, if (over.known > 0) title(over) else tr("blank"), mouseX, mouseY)
-        if (low > 0) for (i in 0 until Library.READY) {
-            val power = ClientLibrary.ready.getOrNull(i)
-            if (power == null) hollow(graphics, readyX(i), readyY()) else recess(graphics, Recess(power, readyX(i), readyY()), 1f)
-        }
+        for (cell in held) recess(graphics, cell, 1f, shelved = false)
+        // There are more to that side.
+        if (turned > 0) more(graphics, held[Library.READY + 1].x - 4, held.last().y, -1)
+        if (turned < spare) more(graphics, held.last().x + HOLE + 3, held.last().y, 1)
         (readyAt(mouseX, mouseY) ?: recesses.firstOrNull { within(it, mouseX, mouseY) }?.power)?.let { power ->
             val degree = ClientLibrary.powers[power] ?: return@let
             val name = (nameOf(power) ?: return@let).copy().withStyle { it.withColor(GrimoireSkin.readableAccent(PathwayBranding.liquidOf(Imitation.pathwayOf(power)?.name ?: "").packed)) }
@@ -240,23 +262,28 @@ internal class ShelfPage(private val font: Font) {
         graphics.disableScissor()
     }
 
-    private fun recess(graphics: GuiGraphicsExtractor, it: Recess, shown: Float) {
+    /** [shelved]: in the volume, and not under the bookcase. */
+    private fun recess(graphics: GuiGraphicsExtractor, it: Recess, shown: Float, shelved: Boolean = true) {
         val degree = ClientLibrary.powers[it.power]
         val (x, y) = it.x to it.y
         hollow(graphics, x, y)
         if (degree == null) return
-        if (degree == Degree.MASTERED) {
-            brass(graphics, x, y, HOLE, 1); brass(graphics, x, y + HOLE - 1, HOLE, 1); brass(graphics, x, y, 1, HOLE); brass(graphics, x + HOLE - 1, y, 1, HOLE)
-        } else if (degree == Degree.UNDERSTOOD && low > 0) {
-            MasteryFrame.draw(graphics, it.power, x, y, HOLE, MasteryFrame.of(it.power))
-            if (y != readyY()) MasteryFrame.small(graphics, MasteryFrame.percent(it.power), x + HOLE / 2, y + HOLE + 1, UiTheme.argb(MasteryFrame.BRASS, shown))
-        }
-        MasteryFrame.sign(graphics, it.power, x + 1, y + 1, shown, pale = degree == Degree.SEEN)
+        // Understood, it is seen as it is; only seen, it is a bare cast of its sign.
+        val icon = if (degree == Degree.SEEN) null else BookAbilityIcons.source(it.power)
+        if (icon != null) graphics.blitSprite(RenderPipelines.GUI_TEXTURED, icon, x + 1, y + 1, HOLE - 2, HOLE - 2, UiTheme.argb(0xFFFFFF, shown))
+        else MasteryFrame.sign(graphics, it.power, x + 1, y + 1, shown, pale = degree == Degree.SEEN)
+        if (degree == Degree.MASTERED || degree == Degree.UNDERSTOOD && low > 0) MasteryFrame.draw(graphics, it.power, x, y, HOLE, MasteryFrame.of(it.power))
+        if (degree == Degree.UNDERSTOOD && low > 0 && shelved) MasteryFrame.small(graphics, MasteryFrame.percent(it.power), x + HOLE / 2, y + HOLE + 1, UiTheme.argb(MasteryFrame.BRASS, shown))
         // A ribbon marks what is held ready.
-        if (low > 0 && it.power in ClientLibrary.ready && it.y != readyY()) {
+        if (low > 0 && shelved && (it.power in ClientLibrary.ready || it.power in ClientLibrary.worn)) {
             graphics.fill(x + HOLE - 6, y - 1, x + HOLE - 3, y + 6, 0xFFB5322E.toInt())
             graphics.fill(x + HOLE - 5, y + 5, x + HOLE - 4, y + 6, HOLLOW)
         }
+    }
+
+    /** A small brass point to the [side] where the row goes on. */
+    private fun more(graphics: GuiGraphicsExtractor, x: Int, y: Int, side: Int) {
+        for (i in 0..2) graphics.fill(x + side * i, y + HOLE / 2 - 3 + i, x + side * i + 1, y + HOLE / 2 + 3 - i, UiTheme.argb(MasteryFrame.BRASS, 1f))
     }
 
     private fun hollow(graphics: GuiGraphicsExtractor, x: Int, y: Int) {
@@ -287,6 +314,7 @@ internal class ShelfPage(private val font: Font) {
             val polymath = (ClientAbilityState.roster?.sequence?.level ?: 9) <= 6
             val key = when {
                 ClientAbilityState.entry(power) != null -> "own"
+                Imitation.wearable(power) -> if (power in ClientLibrary.worn) (if (degree == Degree.MASTERED) "worn_mastered" else "worn") else if (degree == Degree.MASTERED) "wearable_mastered" else "understood"
                 !Imitation.copyable(power) -> if (degree == Degree.SEEN) "seen_only" else "understood_only"
                 degree == Degree.SEEN -> if (polymath) "seen" else "seen_only"
                 degree == Degree.UNDERSTOOD -> if (polymath) "understood" else "understood_only"
@@ -301,6 +329,12 @@ internal class ShelfPage(private val font: Font) {
         private const val LABEL = 84
         private const val TOP = 31
         private const val READY_ROW = 24
+        private const val APART = 6
+        /** How many mastered passive powers the lower row shows at once. */
+        private const val SETTLED = 6
+
+        /** What has a recess: whatever is used, and what can be cut out of a body and worn. */
+        private fun kept(power: AbilitySpec) = Library.shelved(power) || Imitation.wearable(power.identity.id)
         private val BACK = 0xFF1C1713.toInt()
         private val HOLLOW = 0xFF15110E.toInt()
         private val DIM = 0xFFB9B0A2.toInt()

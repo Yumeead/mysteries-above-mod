@@ -16,6 +16,7 @@ import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.pathways.whitetower.Library
 import me.vangoo.mysteries.pathways.whitetower.Library.Degree
 import me.vangoo.mysteries.pathways.whitetower.Mutation
+import me.vangoo.mysteries.pathways.whitetower.abilities.Analysis
 import me.vangoo.mysteries.pathways.whitetower.abilities.Imitation
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -88,21 +89,36 @@ class TowerPolymathClientGameTest : FabricClientGameTest {
                     // Within the body or, for a potion, before the eyes: a pack's shadow pass once threw it to the ground.
                     val off = context.computeOnClient<Double, Throwable> { mc -> mc.player!!.eyePosition.let { eye -> (at.y - eye.y) / maxOf(at.distanceTo(eye), 0.01) } }
                     check(off > -0.6) { "Вогник не на тілі: $at" }
-                    look(at)
+                    // A hand is behind the light, and not quite on it.
+                    if (ticks % 5 == 0) look(at.add(0.12, 0.1, 0.0))
                     context.waitTicks(1)
                     val passed = context.computeOnClient<Int, Throwable> { Tracing.passed }
                     if (passed > shots) { shots = passed; shot("$name-knot-$passed") }
-                    check(++ticks < 110) { "Течія не йде за поглядом: вузлів $passed" }
+                    check(++ticks < 180) { "Течія не йде за поглядом: вузлів $passed" }
                 }
             }
 
+            // Nothing to repeat: it is said why.
+            hud(true)
+            cast(true, "whitetower_imitation")
+            series("nothing", 8)
+            context.waitTicks(90)
             // Foreign, familiar and high: taken apart before the eyes.
             on { me, rival -> me.lookAt(EntityAnchorArgument.Anchor.EYES, rival.eyePosition) }
             context.waitTicks(3)
             cast(false, "sun_holy_light_summoning")
             series("used", 3, 6, 10, 16, 26)
             cast(true, "whitetower_analysis")
+            // Eyes over the head: nothing goes, but the light beats on the breast and shows where to look.
+            on { me, rival -> me.lookAt(EntityAnchorArgument.Anchor.EYES, rival.eyePosition.add(0.0, 1.3, 0.0)) }
             series("open", 3, 6, 9, 13, 16, 20)
+            series("waits", 4, 8, 12, 16, 40)
+            // Far aside, and behind one's back: the sparks show which way to turn.
+            on { me, rival -> me.lookAt(EntityAnchorArgument.Anchor.EYES, rival.eyePosition.add(-4.0, 0.6, 0.0)) }
+            series("aside", 4)
+            on { me, rival -> me.lookAt(EntityAnchorArgument.Anchor.EYES, me.eyePosition.add(3.0, 0.0, -4.0)) }
+            series("behind", 4)
+            check(context.computeOnClient<Int, Throwable> { Tracing.passed } == 0) { "Вогник рушив без погляду" }
             follow("follow")
             series("solved", 2, 5, 10, 16, 24)
             on { me, rival -> me.lookAt(EntityAnchorArgument.Anchor.EYES, rival.eyePosition) }
@@ -110,13 +126,95 @@ class TowerPolymathClientGameTest : FabricClientGameTest {
             shot("undone")
             check(on { me, _ -> Library.of(me)["sun_holy_light_summoning"] == Degree.UNDERSTOOD }) { "Силу не зрозуміли" }
 
-            // Out of a potion rises the shade of a body, and the same runs in it.
-            on { me, _ -> fill(me); me.setItemInHand(InteractionHand.MAIN_HAND, ModItems.potionOf(ModPathways.byName("Sun")!!, Sequence(9))); me.lookAt(EntityAnchorArgument.Anchor.EYES, me.eyePosition.add(2.0, 0.0, 6.0)) }
-            context.waitTicks(4)
-            cast(true, "whitetower_analysis")
-            series("shade", 4, 10, 18)
-            follow("shade")
-            series("shade-torn", 3, 8, 16, 30)
+            val part = System.getenv("TOWER_PART").orEmpty()
+            // Of the brief ones the shortest: a power much above one, and nothing else.
+            val high = "high" in part
+            val brief = high || "trace" in part
+            hud(brief)
+
+            if (!high) {
+                // Out of a potion rises the shade of a body, and the same runs in it.
+                on { me, _ -> fill(me); me.setItemInHand(InteractionHand.MAIN_HAND, ModItems.potionOf(ModPathways.byName("Sun")!!, Sequence(9))); me.lookAt(EntityAnchorArgument.Anchor.EYES, me.eyePosition.add(2.0, 0.0, 6.0)) }
+                context.waitTicks(4)
+                cast(true, "whitetower_analysis")
+                series("shade", 4, 10, 18)
+                follow("shade")
+                series("shade-torn", 3, 8, 16, 30)
+            }
+            if (brief) {
+                val light = "sun_holy_light_summoning"
+                fun stand(away: Double) = on { me, rival ->
+                    AbilityServices.scheduling.stopAll(rival.uuid)
+                    rival.snapTo(me.x, me.y, me.z + away, 180f, 0f)
+                    me.removeAllEffects()
+                    Library.set(me, light, 0)
+                    me.lookAt(EntityAnchorArgument.Anchor.EYES, rival.eyePosition)
+                }
+                if (!high) {
+                    on { me, _ -> me.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY) }
+                    // Left alone it frays, and snaps.
+                    stand(11.0)
+                    context.waitTicks(30)
+                    cast(false, light)
+                    context.waitTicks(12)
+                    cast(true, "whitetower_analysis")
+                    on { me, rival -> me.lookAt(EntityAnchorArgument.Anchor.EYES, rival.eyePosition.add(-2.5, 0.8, 0.0)) }
+                    series("frays", 30, 150, 190, 205, 220, 222, 224, 226, 228, 230, 232, 235, 240)
+                    // As far as it can be seen at all, and by night.
+                    server.runCommand("fill ~-9 ~ ~12 ~9 ~4 ~12 minecraft:air")
+                    server.runCommand("time set midnight")
+                    stand(27.0)
+                    context.waitTicks(30)
+                    // It strikes a surface, and no farther than twenty blocks.
+                    on { _, rival -> fill(rival); rival.lookAt(EntityAnchorArgument.Anchor.EYES, rival.position().add(0.0, 0.0, -5.0)); AbilityRequests.cast(rival, AbilityIdentity.of(light)) }
+                    context.waitTicks(12)
+                    cast(true, "whitetower_analysis")
+                    on { me, rival -> me.lookAt(EntityAnchorArgument.Anchor.EYES, rival.eyePosition.add(-6.0, 1.0, 0.0)) }
+                    series("far", 28)
+                    follow("far")
+                    series("far-solved", 2, 5, 8, 11)
+                    server.runCommand("time set noon")
+                    // Drawn out of oneself by somebody else, as one sees it and as it is seen from aside.
+                    on { me, rival ->
+                        for ((who, pathway) in listOf(me to "Sun", rival to "WhiteTower")) { Ascension.forget(who); Ascension.bestow(who, ModPathways.byName(pathway)!!, Sequence(6)) }
+                        rival.snapTo(me.x, me.y, me.z + 5, 180f, 0f)
+                    }
+                    for ((name, camera) in listOf("victim" to CameraType.FIRST_PERSON, "beside" to CameraType.THIRD_PERSON_BACK)) {
+                        context.runOnClient<Throwable> { it.options.cameraType = camera }
+                        context.waitTicks(30)
+                        if (name == "beside") on { me, rival -> rival.snapTo(me.x - 3.6, me.y, me.z + 1.6, -115f, 0f) }
+                        context.waitTicks(4)
+                        on { me, rival -> me.lookAt(EntityAnchorArgument.Anchor.EYES, if (name == "beside") me.position().add(-1.0, 0.0, 6.0) else rival.position().add(0.0, 0.6, 0.0)); rival.lookAt(EntityAnchorArgument.Anchor.EYES, me.eyePosition); rival.yBodyRot = rival.yRot; rival.yHeadRot = rival.yRot }
+                        cast(true, light)
+                        context.waitTicks(10)
+                        on { _, rival -> fill(rival); println("TOWER POLYMATH rival analysis ${AbilityRequests.cast(rival, AbilityIdentity.of("whitetower_analysis"))}") }
+                        series("$name-open", 6, 12, 24)
+                        for (knot in 0 until 5) { on { _, rival -> Analysis.place(rival, knot) }; context.waitTicks(if (knot == 4) 2 else 9); if (knot % 2 == 1) shot("$name-knot-$knot") }
+                        series("$name-solved", 1, 3, 5, 8, 12)
+                    }
+                    context.runOnClient<Throwable> { it.options.cameraType = CameraType.FIRST_PERSON }
+                }
+                // One much above draws back, and comes no nearer once the eyes are averted.
+                on { me, rival ->
+                    for ((who, pathway) in listOf(me to "WhiteTower", rival to "Sun")) { Ascension.forget(who); Ascension.bestow(who, ModPathways.byName(pathway)!!, Sequence(if (who === me) 6 else 3)) }
+                    rival.snapTo(me.x, me.y, me.z + 8, 180f, 0f)
+                    me.lookAt(EntityAnchorArgument.Anchor.EYES, rival.eyePosition)
+                }
+                context.waitTicks(20)
+                cast(false, "sun_singing")
+                context.waitTicks(8)
+                cast(true, "whitetower_analysis")
+                val stood = on { me, _ -> me.z }
+                series("danger", 12, 20)
+                repeat(12) { tick -> context.computeOnClient<Vec3?, Throwable> { Tracing.head() }?.let(::look); context.waitTicks(1); if (tick % 4 == 3) shot("danger-pulls-$tick") }
+                val drawn = on { me, _ -> me.z } - stood
+                println("TOWER POLYMATH drawn by $drawn")
+                check(drawn > 0.1) { "Нитка не тягне: $drawn" }
+                on { me, _ -> me.lookAt(EntityAnchorArgument.Anchor.EYES, me.eyePosition.add(5.0, 0.0, 1.0)) }
+                series("danger-averted", 2, 5, 8, 12)
+                check(context.computeOnClient<Int, Throwable> { Tracing.passed } < 0) { "Очі відведено, а розбір триває" }
+                return@use
+            }
             on { me, _ -> me.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY) }
             context.waitTicks(20)
 
@@ -209,7 +307,7 @@ class TowerPolymathClientGameTest : FabricClientGameTest {
             // The book and the wheel.
             on { me, _ ->
                 Library.learn(me, mapOf("tyrant_lightning_strike" to Degree.UNDERSTOOD, "fool_air_bullet" to Degree.UNDERSTOOD, "door_blink" to Degree.MASTERED, "visionary_awe" to Degree.UNDERSTOOD, "error_power_theft" to Degree.UNDERSTOOD))
-                repeat(6) { Library.practise(me, "tyrant_lightning_strike", 1) }
+                Library.set(me, "tyrant_lightning_strike", 50)
             }
             context.waitTicks(5)
             hud(true)

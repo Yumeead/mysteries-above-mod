@@ -50,6 +50,7 @@ object WhiteTower : WorldHooks {
         CrimeReconstruction.install()
         Observation.install()
         Analysis.install()
+        Remains.install()
         MirrorCurse.install()
     }
 
@@ -66,6 +67,7 @@ object WhiteTower : WorldHooks {
         CrimeReconstruction.reset()
         Deduction.reset()
         Analysis.reset()
+        Remains.reset()
         Imitation.reset()
         Arts.reset()
         MirrorCurse.reset()

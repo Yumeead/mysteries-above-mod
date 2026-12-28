@@ -662,7 +662,7 @@ class AbilityBookScreen(initial: Page? = null) : Screen(Component.translatable("
             Page.STATUS -> statusScroll = (statusScroll + step * LINE * 2).coerceIn(0, (statusHeight - ch + 16).coerceAtLeast(0))
             Page.CASES -> cases.scrollBy(mouseX, step)
             Page.MEMORY -> memory.scrollBy(mouseX, step)
-            Page.SHELF -> shelf.scrollBy(step)
+            Page.SHELF -> shelf.scrollBy(mouseX.toInt(), mouseY.toInt(), step)
         }
         return true
     }

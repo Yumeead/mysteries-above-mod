@@ -20,6 +20,7 @@ import net.minecraft.client.renderer.entity.state.HumanoidRenderState
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
 import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.client.renderer.texture.OverlayTexture
+import net.minecraft.util.Mth
 import net.minecraft.util.RandomSource
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.PlayerModelPart
@@ -29,6 +30,7 @@ import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 
 /**
@@ -39,9 +41,10 @@ import kotlin.math.sin
  * | | |
  * |---|---|
  * | used | the body dims, the light starts from the heart and arrives where it leaves; pulses run along it |
- * | followed | what the gaze has passed burns, the rest is a pale thread; knots flare as they are passed ([Tracing]) |
+ * | followed | it is drawn out of the body as the gaze passes along it: an empty channel is left ([Tracing], [Unwinding]) |
  * | torn | it bursts on the breast; the light spurts out and then drips from a dark rent, which everybody sees |
  * | made | the same current in one's own arms, wound into a clew between the palms ([Imitations]) |
+ * | mastered | it runs down the arms once, evenly, and sets into brass behind itself |
  */
 object Currents {
 
@@ -54,8 +57,6 @@ object Currents {
         var age = 0
         /** Of a pathway of which nothing is understood: it is seen less clearly. */
         var foreign = false
-        /** Understood already: it keeps its colour even where nobody follows it. */
-        var known = false
 
         /** How much of it the gaze has followed, 0 → 1; below nought nobody follows it. */
         var read = -1f
@@ -75,6 +76,17 @@ object Currents {
         /** How unsteadily it runs, and whether it tangles at the last. */
         var rough = 0f
         var crooked = false
+        /** Mastered: it runs over the brass it once left. */
+        var brass = false
+        /** It is being mastered now: nothing is wound, the brass sets. */
+        var sealing = false
+        /** It runs to an organ of one's own and is no business of anybody's hands or eyes. */
+        var inward = false
+        /** The brass of it falls apart, or is drawn back to the heart. */
+        var breaks = false
+        var withdrawn = false
+        /** The body is opened over it, for it never comes out by itself. */
+        var cut = false
         /** The age it left the palms at. */
         var released = -1
 
@@ -98,6 +110,13 @@ object Currents {
     fun of(body: Int): Flow? = flows[body]
     fun rentOf(body: Int): Flow? = rents[body]
     internal fun makingOf(body: Int): Flow? = makings[body]
+
+    /** What is being made by those who have no hands to make it in. */
+    internal fun wild(act: (LivingEntity, Flow) -> Unit) = makings.forEach { (id, flow) ->
+        (Minecraft.getInstance().level?.getEntity(id) as? LivingEntity)?.takeIf(Imitations::handless)?.let { act(it, flow) }
+    }
+
+    internal fun sealing(act: (Int, Flow) -> Unit) = makings.forEach { (id, flow) -> if (flow.sealing) act(id, flow) }
 
     /** What was wound has left the palms of [body]: the arms go dark within [over] ticks. */
     fun release(body: Int, over: Int = 10): Flow? = makings[body]?.also { it.released = it.age; it.ticks = it.age + over }
@@ -125,6 +144,7 @@ object Currents {
         val here = all.mapNotNull { it[entity.id] }
         state.setData(FLOW, if (here.isEmpty()) null else here.map { Shown(it, it.age + partial, partial) })
         val making = makings[entity.id]
+        Unwinding.hold(entity, state, partial)
         Imitations.hold(state, making?.let { held(it, it.age + partial) } ?: 0f, (making?.age ?: 0) + partial)
     }
 
@@ -132,7 +152,7 @@ object Currents {
     internal fun put(state: LivingEntityRenderState, flow: Flow, age: Float, partial: Float = 0f, shade: Boolean = false) = state.setData(FLOW, listOf(Shown(flow, age, partial, shade)))
 
     /** How far the arms are up to wind it. */
-    private fun held(flow: Flow, age: Float) = smooth(age / 8f) * if (flow.released < 0) 1f else 1 - smooth((age - flow.released) / 7f)
+    private fun held(flow: Flow, age: Float) = smooth(age / 8f) * if (flow.sealing) 1 - smooth((age - flow.ticks + 9) / 9f) else if (flow.released < 0) 1f else 1 - smooth((age - flow.released) / 7f)
 
     // ── On the skin ─────────────────────────────────────────────────────────
 
@@ -142,21 +162,47 @@ object Currents {
         val age = shown.age
         val torn = if (flow.torn >= 0) age - flow.torn else -1f
         val left = (1 - smooth((age - flow.ticks + 12) / 12f)) * if (flow.released < 0 || torn >= 0) 1f else 1 - smooth((age - flow.released) / 9f)
-        val grown = smooth(age / 18f) * 1.3f
+        val grown = (if (flow.sealing) smooth((age - 5) / 20f) else smooth(age / 18f)) * 1.3f
+        /** How far along it is brass. */
+        val set = if (flow.sealing) smooth((age - 14) / (SET - 14f)) * 1.3f else 0f
         val pale = blend(flow.colour, 0x7088B8, 0.7f)
         val deep = blend(flow.colour, deep(flow.colour), 0.5f)
         val read = flow.readWas + (flow.read - flow.readWas) * shown.partial
         val lit = flow.litWas + (flow.lit - flow.litWas) * shown.partial
         val clear = if (flow.foreign) 0.6f else 1f
         val paled = if (flow.read >= 0) smooth((age - flow.readSince) / 14f) else 0f
-        val base = if (flow.known) 0.6f else if (flow.foreign) 0f else 0.25f
-        fun known(s: Float): Float {
-            if (flow.read < 0) return clear
-            val passed = smooth((read - s) * 12 + 0.5f) * (0.55f + 0.45f * lit)
-            return clear + (maxOf(base, passed) - clear) * paled
-        }
+        /** How far the current is gone from there already. */
+        fun gone(s: Float) = if (flow.read < 0) 0f else smooth((read - s) * 12 + 0.5f) * paled
+        fun known(s: Float) = clear * (1 - 0.25f * paled) * (1 - gone(s))
+        if (flow.cut && (part == "body" || part == "wild")) opened(paint, skin, if (part == "wild") course.trunk.first().second.u else skin.w / 2, course.trunk.first().second.v, age, left)
         if (torn < 26) for (vessel in course.all) {
             if (vessel.part != part) continue
+            fun metal(s: Float): Int {
+                val glint = maxOf(0f, 1 - abs(((s * 0.8f - age * 0.03f) % 1f + 1) % 1f - 0.5f) * 8)
+                return blend(blend(0xA8702C, MasteryFrame.BRASS, 0.5f + 0.5f * sin(s * 31)), 0xFFF6D8, glint)
+            }
+            if (flow.brass) {
+                val going = smooth((age - 12) / (flow.ticks - 20f).coerceAtLeast(1f))
+                paint.thread(vessel.points.mapIndexed { i, c ->
+                    val spot = skin.spot(c.u, c.v, -0.1f)
+                    val whole = when {
+                        // Bit by bit, and nobody knows which goes next.
+                        flow.breaks -> smooth((((vessel.points.size * 7 + i / 2 * 37) % 41) / 41f - going * 1.2f) * 8 + 1)
+                        flow.withdrawn -> smooth((1 - going * 1.15f - c.s) * 8)
+                        else -> 1f
+                    }
+                    Bead(spot.at, spot.out, c.wide * thick * 1.7f * left * smooth(age / 6f) * whole, metal(c.s), 0f, MasteryFrame.BRASS)
+                }, 1.5f * thick)
+                // What is worn is seen by its brass; one beat of light goes through it as it wakes.
+                if (flow.inward) {
+                    if (!flow.breaks && !flow.withdrawn) paint.thread(vessel.points.map { c ->
+                        val spot = skin.spot(c.u, c.v)
+                        val beat = smooth(1 - abs(age / 22f - 0.2f - c.s) * 6) * left
+                        Bead(spot.at, spot.out, c.wide * thick * 0.8f * beat, blend(flow.colour, WHITE, 0.6f), beat, flow.colour)
+                    }, 1.5f * thick)
+                    continue
+                }
+            }
             paint.thread(vessel.points.map { c ->
                 // It comes thin and swells; torn, it runs dry from the rent outwards.
                 var life = smooth((grown - c.s) * 5) * left
@@ -165,13 +211,20 @@ object Currents {
                 // A pulse has a steep head and a long tail.
                 var heat = if (wave > 0.75f) smooth((1 - wave) * 4) else smooth((wave - 0.25f) * 2)
                 val known = known(c.s)
-                if (flow.read >= 0) heat = maxOf(heat * known, (1 - abs(read - c.s) * 14) * lit * paled)
+                if (flow.read >= 0) heat = maxOf(heat * known, (1 - abs(read - c.s) * 14) * paled)
                 if (vessel.twig) heat *= 0.5f
                 // In unpractised arms it wavers.
                 val waver = flow.rough * 0.42f
                 val spot = skin.spot(c.u + if (waver > 0) waver * sin(c.v * 2.3f + age * 0.9f) else 0f, c.v + if (waver > 0) waver * 0.6f * sin(c.v * 3.1f - age * 1.3f) else 0f)
                 val own = blend(pale, blend(deep, flow.colour, 0.4f + 0.6f * heat), known)
-                Bead(spot.at, spot.out, c.wide * thick * life * (0.55f + 0.2f * known + 0.45f * heat), blend(own, WHITE, 0.15f * known + 0.8f * heat * heat), life * (0.25f + 0.25f * known + 0.5f * heat) * (if (vessel.twig) 0.6f else 1f), own)
+                val empty = gone(c.s) * (1 - heat)
+                val wide = c.wide * thick * life * (0.55f + 0.2f * known + 0.45f * heat) * (1 - 0.3f * empty)
+                val core = blend(blend(own, WHITE, 0.15f * known + 0.8f * heat * heat), HOLLOW, empty)
+                val glow = life * (0.25f + 0.25f * known + 0.5f * heat) * (if (vessel.twig) 0.6f else 1f) * (1 - empty)
+                val hard = smooth((set - c.s) * 6)
+                if (hard <= 0f) Bead(spot.at, spot.out, wide, core, glow, own)
+                // White hot where it is just setting.
+                else Bead(spot.at, spot.out, Mth.lerp(hard, wide, c.wide * thick * left * 1.35f), blend(blend(core, WHITE, 1 - abs(hard * 2 - 1)), metal(c.s), smooth(hard * 2 - 1)), glow * (1 - 0.8f * hard), blend(own, MasteryFrame.BRASS, hard))
             }, 1.5f * thick)
         }
         if (flow.read >= 0 && torn < 0) for (i in 0 until flow.knots) {
@@ -180,18 +233,60 @@ object Currents {
             val passed = read - k.s
             val flare = if (passed > -0.005f) 1 - smooth(passed * 7) else 0f
             val spot = skin.spot(k.u, k.v, 0.12f)
-            val r = (if (passed > -0.005f) 0.62f + 0.4f * flare else 0.5f + 0.06f * sin(age * 0.3f + k.s * 9)) * left * thick * paled
-            paint.disc(spot, r, if (passed > -0.005f) WHITE else 0x22304A, if (passed > -0.005f) flow.colour else blend(pale, 0xFFFFFF, 0.5f))
-            paint.shine(spot, (if (passed > -0.005f) 2.6f + 4 * flare else 1.6f) * left * thick, if (passed > -0.005f) flow.colour else pale, (0.6f + 0.4f * flare) * paled)
+            val r = (if (passed > -0.005f) 0.42f + 0.7f * flare else 0.5f + 0.06f * sin(age * 0.3f + k.s * 9)) * left * thick * paled
+            paint.disc(spot, r, if (passed > -0.005f) blend(HOLLOW, WHITE, flare) else 0x22304A, if (passed > -0.005f) blend(HOLLOW, flow.colour, 0.25f + 0.75f * flare) else blend(pale, 0xFFFFFF, 0.5f))
+            paint.shine(spot, (if (passed > -0.005f) 6f * flare else 1.6f) * left * thick, if (passed > -0.005f) flow.colour else pale, (if (passed > -0.005f) flare else 0.6f) * paled)
         }
-        if (part == "body" || part == "wild") heart(paint, skin, course, flow, age, thick, left * (if (torn >= 0) 1 - smooth(torn / 14f) else 1f))
-        if (torn < 0) outlet(paint, part, skin, flow, age, left * smooth((grown - Vessels.END) * 5) * known(0.96f))
+        // The light that is followed. Where nobody looks at it it beats, larger: that is where to look.
+        if (flow.read >= 0 && torn < 0 && flow.knots > 0 && read < Vessels.END - 0.004f) course.at(read.coerceAtLeast(0f)).let { (where, at) ->
+            if (where != part) return@let
+            val spot = skin.spot(at.u, at.v, 0.2f)
+            val call = (1 - lit) * (0.5f + 0.5f * sin(age * 0.5f))
+            val much = left * paled * thick
+            paint.disc(spot, (1f + 0.5f * call) * much, WHITE, blend(flow.colour, WHITE, 0.4f))
+            paint.shine(spot, (4.5f + 5f * call) * much, flow.colour, 0.9f)
+        }
+        if ((part == "body" || part == "wild") && !(flow.brass && flow.inward)) heart(paint, skin, course, flow, age, thick, left * (if (torn >= 0) 1 - smooth(torn / 14f) else 1f) * (1 - 0.85f * gone(0.06f)))
+        if (torn < 0 && !(flow.brass && flow.inward)) outlet(paint, part, skin, flow, age, left * smooth((grown - Vessels.END) * 5) * known(0.96f) * (1 - smooth((set - Vessels.END) * 5)))
         if (flow.crooked && flow.released < 0 && part.endsWith("arm")) sparks(paint, skin, flow, age)
         if (torn >= 0) course.at(Vessels.TEAR).let { (where, at) -> if (where == part) rent(paint, skin.spot(at.u, at.v + 0.6f, 0.14f), flow, torn, left, thick) }
     }
 
     /** How far along the [i]-th of [n] knots is. */
     internal fun knot(i: Int, n: Int) = Vessels.END * (i + 1) / n
+
+    /** The breast is cut from the neck down, and the lips of the cut are drawn apart on brass pins: dark inside, and the ribs across it. */
+    private fun opened(paint: Paint, skin: Skin, middle: Float, heart: Float, age: Float, left: Float) {
+        val (top, foot) = (heart - skin.h * 0.24f).coerceAtLeast(0.4f) to (heart + skin.h * 0.52f).coerceAtMost(skin.h - 0.4f)
+        val wide = skin.w * 0.24f * smooth((age - 9) / 11f) * left
+        /** The knife goes down first, and only then is it opened. */
+        val down = smooth(age / 9f)
+        if (down <= 0.02f || left <= 0.02f) return
+        val n = 12
+        fun lip(i: Int, side: Float, more: Float = 0f, out: Float = -0.1f): Vector3f {
+            val t = i / n.toFloat()
+            val open = (sin(t * PI.toFloat()).coerceAtLeast(0f).pow(0.6f)) * wide + 0.07f * left + more
+            return skin.spot(middle + side * open, top + (foot - top) * down * t, out).at
+        }
+        val dark = Paint.argb(0x160A0C, 1f)
+        for (i in 0 until n) paint.quad(false, lip(i, -1f), dark, lip(i, 1f), dark, lip(i + 1, 1f), dark, lip(i + 1, -1f), dark)
+        val bone = Paint.argb(0xCFC3A8, 1f)
+        val shade = Paint.argb(0x7E7462, 1f)
+        if (wide > 0.3f) for (i in listOf(3, 5, 7, 9)) for (side in Paint.SIDES) {
+            // They stop short of the middle, where the light has to be seen.
+            fun rib(k: Float, low: Float) = lip(i, side * k, 0f, -0.06f).add(0f, low * 0.6f + 0.5f * k, 0f)
+            paint.quad(false, rib(1f, 0f), shade, rib(0.42f, 0f), bone, rib(0.42f, 1f), bone, rib(1f, 1f), shade)
+        }
+        val plaster = Paint.argb(0xE9E1CF, 1f)
+        for (i in 0 until n) for (side in Paint.SIDES) paint.quad(false, lip(i, side, 0f, 0.06f), plaster, lip(i, side, 0.32f, 0.06f), plaster, lip(i + 1, side, 0.32f, 0.06f), plaster, lip(i + 1, side, 0f, 0.06f), plaster)
+        val brass = Paint.argb(MasteryFrame.BRASS, 1f)
+        val worn = Paint.argb(0x8A5C24, 1f)
+        if (age > 14) for (i in listOf(3, 6, 9)) for (side in Paint.SIDES) {
+            val pin = smooth((age - 14 - i) / 5f) * 1.5f
+            fun at(by: Float, v: Float) = lip(i, side, by, 0.14f).add(0f, v, 0f)
+            paint.quad(false, at(-0.15f, -0.24f), brass, at(pin, -0.24f), brass, at(pin, 0.24f), worn, at(-0.15f, 0.24f), worn)
+        }
+    }
 
     /** Two beats and a rest, as a heart has it. */
     private fun heart(paint: Paint, skin: Skin, course: Vessels, flow: Flow, age: Float, thick: Float, left: Float) {
@@ -290,11 +385,13 @@ object Currents {
 
     /**
      * The current wound up like yarn, [r] pixels large, its middle at [middle], as [eye] sees it. [loose], 0 → 1, is how far it
-     * has come undone, and [lumpy] how unevenly it was wound.
+     * has come undone, and [lumpy] how unevenly it was wound. [gloom]: how a dark one glows; it has no white in it.
      */
-    internal fun clew(paint: Paint, middle: Vector3f, eye: Vector3f, colour: Int, r: Float, age: Float, loose: Float = 0f, lumpy: Float = 0f) {
+    internal fun clew(paint: Paint, middle: Vector3f, eye: Vector3f, colour: Int, r: Float, age: Float, loose: Float = 0f, lumpy: Float = 0f, gloom: Int? = null) {
         if (r <= 0.05f || loose >= 1f) return
         val turn = age * 0.13f
+        // Whatever is laid on as light a pack makes white.
+        val dim = if (gloom != null && ShaderPacks.inUse) 0.15f else 1f
         // A closed winding: it goes round one way eight times while it goes round the other way three.
         paint.thread((0..220).map { i ->
             val t = i / 220f * 2 * PI.toFloat()
@@ -302,15 +399,15 @@ object Currents {
             val from = Vector3f(cos(a) * sin(b), cos(b), sin(a) * sin(b))
             val heat = maxOf(0f, 1 - abs(((i / 220f * 3 - age * 0.05f) % 1f + 1) % 1f - 0.5f) * 4)
             val far = r * (1 + loose * (0.8f + 0.5f * sin(i * 0.37f)) + lumpy * 0.45f * sin(b * 5 + age * 0.8f) * sin(a * 0.5f))
-            Bead(Vector3f(middle).fma(far, from), from, 0.12f * r * (1 - loose), blend(blend(colour, deep(colour), 0.4f), WHITE, 0.2f + 0.8f * heat), (0.35f + 0.4f * heat) * (1 - loose), colour)
-        }, 0.32f * r)
+            Bead(Vector3f(middle).fma(far, from), from, 0.12f * r * (1 - loose), blend(blend(colour, deep(colour), 0.4f), gloom ?: WHITE, if (gloom == null) 0.2f + 0.8f * heat else 0.7f * heat), (0.35f + 0.4f * heat) * (1 - loose) * dim, gloom ?: colour)
+        }, 0.32f * r, gloom == null)
         val right = Vector3f(0f, 1f, 0f).cross(eye).normalize()
-        paint.shine(Spot(Vector3f(middle).fma(r, eye), right, Vector3f(right).cross(eye), eye), 3.2f * r, colour, 0.7f * (1 - loose))
+        paint.shine(Spot(Vector3f(middle).fma(r, eye), right, Vector3f(right).cross(eye), eye), 3.2f * r, gloom ?: colour, 0.7f * (1 - loose) * dim)
     }
 
     /** The clew between two palms, and the threads it is wound from. */
-    private fun winding(paint: Paint, flow: Flow, age: Float, palms: List<Vector3f>, middle: Vector3f, eye: Vector3f, size: Float) {
-        if (flow.released >= 0 || flow.torn >= 0) return
+    internal fun winding(paint: Paint, flow: Flow, age: Float, palms: List<Vector3f>, middle: Vector3f, eye: Vector3f, size: Float) {
+        if (flow.released >= 0 || flow.torn >= 0 || flow.sealing) return
         val much = smooth((age - 8) / (flow.wound * 0.72f - 8).coerceAtLeast(8f))
         if (much <= 0.02f) return
         val tangled = if (flow.crooked) smooth((age / flow.wound - 0.6f) * 6) else 0f
@@ -386,7 +483,6 @@ object Currents {
             val own = PoseStack()
             own.last().pose().set(where)
             for (shown in all) {
-                if (shown.flow.making) continue
                 if (shown.flow.side < 0) shown.flow.side = facing(skin, where)
                 val course = Vessels.wild(shown.flow.seed, skin.w, skin.h, skin.d, shown.flow.side)
                 val paint = Paint()
@@ -474,9 +570,11 @@ object Currents {
     fun submit(context: LevelRenderContext) {
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return
-        val flow = (rents[player.id] ?: makings[player.id])?.takeIf { it.torn >= 0 } ?: return
         if (mc.options.cameraType != CameraType.FIRST_PERSON) return
-        val age = flow.age + mc.deltaTracker.getGameTimeDeltaPartialTick(false)
+        val partial = mc.deltaTracker.getGameTimeDeltaPartialTick(false)
+        flows[player.id]?.takeIf { it.knots == 0 && !it.inward }?.let { followed(context, it, it.age + partial) }
+        val flow = (rents[player.id] ?: makings[player.id])?.takeIf { it.torn >= 0 } ?: return
+        val age = flow.age + partial
         val there = maxOf(1 - smooth((age - flow.torn - 40) / 14f), smooth((age - flow.ticks + 46) / 12f) * (1 - smooth((age - flow.ticks + 10) / 10f)))
         if (there <= 0.02f) return
         val poses = context.poseStack()
@@ -489,7 +587,29 @@ object Currents {
         poses.popPose()
     }
 
+    /** Somebody follows one's own current with their eyes: it is drawn together under one's breast, tighter and tighter, till it is torn. */
+    private fun followed(context: LevelRenderContext, flow: Flow, age: Float) {
+        val there = smooth(age / 8f) * (1 - smooth((age - FOLLOWED) / 8f))
+        if (there <= 0.02f) return
+        val tight = (age / FOLLOWED).coerceAtMost(1f)
+        val poses = context.poseStack()
+        poses.pushPose()
+        poses.mulPose(context.levelState().cameraRenderState.orientation)
+        poses.translate(0f, -0.4f - 0.2f * (1 - there), -0.85f)
+        val paint = Paint()
+        winding(paint, flow, 8 + (flow.wound * 0.72f - 8) * tight * there + age * 0.001f, listOf(Vector3f(-7f, -5f, 0f), Vector3f(7f, -5f, 0f)), Vector3f(0.12f * tight * sin(age * 2.3f), 0f, 0f), Vector3f(0f, 0f, 1f), 0.5f)
+        paint.submit(poses, context.submitNodeCollector())
+        poses.popPose()
+    }
+
+    /** How long the hands are up while a power is being mastered, and when all of the brass is there. */
+    internal const val SEALS = 80
+    internal const val SET = 36
+    /** As long as a creature takes over it. */
+    private const val FOLLOWED = 40
     private const val DIM = 0.62f
+    /** Where a current has been drawn out. */
+    private const val HOLLOW = 0x080C16
     /** Right before the eyes a vessel is a hair. */
     private const val NEAR = 0.5f
     /** One nobody saw coming bursts at once, and so is on its way already. */

@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.net.payload
 
+import net.minecraft.world.entity.EntityType
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.pathways.common.Notebook
@@ -24,8 +25,8 @@ sealed interface TowerPayload : CustomPacketPayload {
 
     override fun type(): CustomPacketPayload.Type<TowerPayload> = TYPE
 
-    /** The whole Library: which powers are known and how well, which are held [ready], and how far [practice] has come, in hundredths. */
-    data class Shelf(val powers: Map<String, Degree>, val ready: List<String> = emptyList(), val practice: Map<String, Int> = emptyMap()) : TowerPayload
+    /** The whole Library: which powers are known and how well, which are held [ready], how far [practice] has come, in hundredths, and which are [worn]. */
+    data class Shelf(val powers: Map<String, Degree>, val ready: List<String> = emptyList(), val practice: Map<String, Int> = emptyMap(), val worn: List<String> = emptyList()) : TowerPayload
 
     /**
      * A thing comes apart at [at] and says its nature in [facts]. [stack] or [block] (a state's id, 0 for none) is the thing
@@ -134,7 +135,7 @@ sealed interface TowerPayload : CustomPacketPayload {
      */
     data class Used(val body: Int, val power: String, val foreign: Boolean, val known: Boolean) : TowerPayload {
         companion object {
-            const val TICKS = 60
+            const val TICKS = 100
         }
     }
 
@@ -166,6 +167,12 @@ sealed interface TowerPayload : CustomPacketPayload {
         }
     }
 
+    /**
+     * To everybody else: [reader] draws the current of [power] out of [body] as a thread, and has [share] of it by now, in [ticks]
+     * at the most. With [end] it is over.
+     */
+    data class Pulled(val reader: Int, val body: Int, val power: String, val share: Float, val ticks: Int, val danger: Boolean, val end: Traced.End?) : TowerPayload
+
     /** To everybody: the current of [power] is torn in [body], which is the weaker for it for [ticks]. */
     data class Undone(val body: Int, val power: String, val ticks: Int) : TowerPayload
 
@@ -173,7 +180,7 @@ sealed interface TowerPayload : CustomPacketPayload {
 
     /**
      * To everybody: [caster] winds the current of [power] between their palms in [ticks]. [rough], 0 to 1, is how unsteadily
-     * it runs in unpractised arms; [crooked]: at the last it tangles.
+     * it runs in unpractised arms, and nought is a master's; [crooked]: at the last it tangles.
      */
     data class Making(val caster: Int, val power: String, val ticks: Int, val rough: Float, val crooked: Boolean) : TowerPayload {
         companion object {
@@ -206,6 +213,22 @@ sealed interface TowerPayload : CustomPacketPayload {
             const val LATE = 40
         }
     }
+
+    /** To everybody: with this cast [caster] has mastered [power], and its course sets into brass on their arms. */
+    data class Mastered(val caster: Int, val power: String) : TowerPayload
+
+    /** To everybody: the passive [power] in an organ of [wearer]'s own body, and what has become of it. */
+    data class Worn(val wearer: Int, val power: String, val state: State) : TowerPayload {
+        enum class State { SETS, SLIPS, WAKES, LEAVES }
+    }
+
+    /** The dead Beyonders round a Polymath with something in them to be cut out, told anew every second. */
+    data class Remains(val bodies: List<Lying>) : TowerPayload {
+        companion object { const val MOST = 16 }
+    }
+
+    /** One of them, by the number it had alive: it lies [at] and faced along [yaw]. */
+    data class Lying(val id: Int, val type: EntityType<*>, val at: Vec3, val yaw: Float, val face: Optional<ResolvableProfile>)
 
     /** The spells a Magister has in mind, all of them. */
     data class Arts(val arts: List<Known>) : TowerPayload {
@@ -251,6 +274,7 @@ sealed interface TowerPayload : CustomPacketPayload {
                     powers, { HashMap(it.powers) },
                     ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(16)), Shelf::ready,
                     ByteBufCodecs.map(::HashMap, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT, 1024), { HashMap(it.practice) },
+                    ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(256)), Shelf::worn,
                     ::Shelf,
                 )
             }.cast()
@@ -312,6 +336,12 @@ sealed interface TowerPayload : CustomPacketPayload {
 
         private val TRACED: StreamCodec<RegistryFriendlyByteBuf, Traced> = of(Traced.End.entries).map(::Traced, Traced::end).cast()
 
+        private val PULLED: StreamCodec<RegistryFriendlyByteBuf, Pulled> = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, Pulled::reader, ByteBufCodecs.VAR_INT, Pulled::body, ByteBufCodecs.STRING_UTF8, Pulled::power, ByteBufCodecs.FLOAT, Pulled::share,
+            ByteBufCodecs.VAR_INT, Pulled::ticks, ByteBufCodecs.BOOL, Pulled::danger, ByteBufCodecs.VAR_INT, { it.end?.ordinal ?: -1 },
+            { reader, body, power, share, ticks, danger, end -> Pulled(reader, body, power, share, ticks, danger, Traced.End.entries.getOrNull(end)) },
+        )
+
         private val UNDONE: StreamCodec<RegistryFriendlyByteBuf, Undone> =
             StreamCodec.composite(ByteBufCodecs.VAR_INT, Undone::body, ByteBufCodecs.STRING_UTF8, Undone::power, ByteBufCodecs.VAR_INT, Undone::ticks, ::Undone)
 
@@ -324,6 +354,17 @@ sealed interface TowerPayload : CustomPacketPayload {
             ByteBufCodecs.VAR_INT, Made::caster, of(Made.End.entries), Made::end, Vec3.STREAM_CODEC, Made::at,
             ByteBufCodecs.FLOAT, Made::yaw, ByteBufCodecs.FLOAT, Made::pitch, ByteBufCodecs.STRING_UTF8, Made::other, ::Made,
         )
+
+        private val MASTERED: StreamCodec<RegistryFriendlyByteBuf, Mastered> =
+            StreamCodec.composite(ByteBufCodecs.VAR_INT, Mastered::caster, ByteBufCodecs.STRING_UTF8, Mastered::power, ::Mastered)
+
+        private val WORN: StreamCodec<RegistryFriendlyByteBuf, Worn> =
+            StreamCodec.composite(ByteBufCodecs.VAR_INT, Worn::wearer, ByteBufCodecs.STRING_UTF8, Worn::power, of(Worn.State.entries), Worn::state, ::Worn)
+
+        private val REMAINS: StreamCodec<RegistryFriendlyByteBuf, Remains> = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, Lying::id, ByteBufCodecs.registry(Registries.ENTITY_TYPE), Lying::type, Vec3.STREAM_CODEC, Lying::at, ByteBufCodecs.FLOAT, Lying::yaw,
+            ByteBufCodecs.optional(ResolvableProfile.STREAM_CODEC), Lying::face, ::Lying,
+        ).apply(ByteBufCodecs.list(Remains.MOST)).map(::Remains, Remains::bodies)
 
         private val ARTS: StreamCodec<RegistryFriendlyByteBuf, Arts> = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, Arts.Known::spell, ByteBufCodecs.STRING_UTF8, Arts.Known::name, ByteBufCodecs.INT, Arts.Known::tint, ByteBufCodecs.VAR_INT, Arts.Known::hits,
@@ -363,6 +404,10 @@ sealed interface TowerPayload : CustomPacketPayload {
                     is Arts -> { buffer.writeByte(16); ARTS.encode(buffer, payload) }
                     is Drawn -> { buffer.writeByte(17); DRAWN.encode(buffer, payload) }
                     is Mirror -> { buffer.writeByte(18); MIRROR.encode(buffer, payload) }
+                    is Mastered -> { buffer.writeByte(20); MASTERED.encode(buffer, payload) }
+                    is Pulled -> { buffer.writeByte(21); PULLED.encode(buffer, payload) }
+                    is Worn -> { buffer.writeByte(22); WORN.encode(buffer, payload) }
+                    is Remains -> { buffer.writeByte(23); REMAINS.encode(buffer, payload) }
                 }
             },
             { buffer ->
@@ -386,6 +431,10 @@ sealed interface TowerPayload : CustomPacketPayload {
                     16 -> ARTS.decode(buffer)
                     17 -> DRAWN.decode(buffer)
                     18 -> MIRROR.decode(buffer)
+                    20 -> MASTERED.decode(buffer)
+                    21 -> PULLED.decode(buffer)
+                    22 -> WORN.decode(buffer)
+                    23 -> REMAINS.decode(buffer)
                     else -> throw IllegalArgumentException("Unknown tower payload $kind")
                 }
             },

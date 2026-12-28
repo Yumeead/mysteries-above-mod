@@ -5,14 +5,19 @@ import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.net.payload.TowerPayload.Made
 import me.vangoo.mysteries.net.payload.TowerPayload.Made.End
 import me.vangoo.mysteries.net.payload.TowerPayload.Making
+import me.vangoo.mysteries.net.payload.TowerPayload.Mastered
+import me.vangoo.mysteries.net.payload.TowerPayload.Worn
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.CameraType
 import net.minecraft.client.Minecraft
+import net.minecraft.client.model.HumanoidModel
 import net.minecraft.client.model.Model
+import net.minecraft.client.renderer.entity.LivingEntityRenderer
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
 import net.minecraft.util.Mth
 import net.minecraft.util.RandomSource
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3
 import org.joml.Vector3f
@@ -29,6 +34,9 @@ import kotlin.math.sin
  * | → 1 | the clew is whole. One that will go wrong tangles, and the arms spark |
  * | then | it goes the way it was made to go ([Made.End]) |
  *
+ * The cast that makes a master is followed by one thing more: the hands come up empty, the current runs down the arms for once
+ * without a tremble, and what it leaves behind sets into brass. From then on the brass is there under every cast of that power.
+ *
  * Before one's own eyes both hands come up with it ([Currents.hands]).
  */
 object Imitations {
@@ -42,9 +50,11 @@ object Imitations {
     private val HELD: RenderStateDataKey<Held> = RenderStateDataKey.create { "mysteries_above:assembling" }
 
     private val gone = ArrayList<Gone>()
+    /** Those whose last try is still leaving their hands. */
+    private val due = ArrayList<Mastered>()
 
     fun accept(payload: Making) {
-        Currents.show(payload.caster, Currents.Flow(payload.power, payload.ticks, making = true).apply { rough = payload.rough; crooked = payload.crooked; ticks += LATE })
+        Currents.show(payload.caster, Currents.Flow(payload.power, payload.ticks, making = true).apply { rough = payload.rough; crooked = payload.crooked; brass = payload.rough == 0f; ticks += LATE })
         Minecraft.getInstance().level?.getEntity(payload.caster)?.let { Readings.sound(ModSounds.MIND_PULSE, it.eyePosition, 0.6f, 0.8f) }
     }
 
@@ -64,13 +74,49 @@ object Imitations {
         Readings.sound(sound, from, 0.5f, pitch)
     }
 
-    fun clear() = gone.clear()
+    fun accept(payload: Mastered) { due += payload }
+
+    /** A passive power in an organ of somebody's own body: it sets in brass there, and the brass shows again whenever something becomes of it. */
+    fun accept(payload: Worn) {
+        val body = Minecraft.getInstance().level?.getEntity(payload.wearer) ?: return
+        val state = payload.state
+        // Put in with one's own hands.
+        if (state == Worn.State.SETS) due += Mastered(payload.wearer, payload.power)
+        Currents.show(payload.wearer, Currents.Flow(payload.power, if (state == Worn.State.SETS) Currents.SEALS + 30 else SHOWS).apply {
+            inward = true
+            sealing = state == Worn.State.SETS
+            brass = !sealing
+            breaks = state == Worn.State.SLIPS
+            withdrawn = state == Worn.State.LEAVES
+        })
+        when (state) {
+            Worn.State.SETS -> Unit
+            Worn.State.SLIPS -> Readings.sound(ModSounds.PLASTER_CRACK, body.eyePosition, 0.7f, 0.8f)
+            Worn.State.WAKES -> Readings.sound(ModSounds.MIND_PULSE, body.eyePosition, 0.4f, 0.9f)
+            Worn.State.LEAVES -> Readings.sound(ModSounds.PIECE_CLICK, body.eyePosition, 0.7f, 0.7f)
+        }
+    }
+
+    fun clear() { gone.clear(); due.clear() }
 
     fun tick() {
         gone.removeAll {
             // It has turned on whoever made it.
             if (++it.since == INTO && it.made.end == End.INWARD) Currents.makingOf(it.made.caster)?.takeIf { flow -> flow.released >= 0 }?.let { flow -> flow.torn = flow.age }
             it.since > if (it.made.end == End.LATE) Made.LATE + OUT else OUT
+        }
+        val mc = Minecraft.getInstance()
+        due.removeAll {
+            if (Currents.makingOf(it.caster) != null) return@removeAll false
+            val body = mc.level?.getEntity(it.caster) ?: return@removeAll true
+            Currents.show(it.caster, Currents.Flow(it.power, Currents.SEALS, making = true).apply { sealing = true })
+            Readings.sound(ModSounds.MIND_PULSE, body.eyePosition, 0.6f, 1.1f)
+            true
+        }
+        Currents.sealing { id, flow ->
+            if (flow.age == Currents.SET) mc.level?.getEntity(id)?.let { Readings.sound(ModSounds.BRASS_TOLL, it.eyePosition, 0.8f, 1f) }
+            // One's own hands are wanted for something else.
+            if (id == mc.player?.id && flow.age > 8 && mc.player?.swinging == true) flow.fade(8)
         }
     }
 
@@ -100,15 +146,44 @@ object Imitations {
             val look = body.getViewVector(partial)
             return body.getEyePosition(partial).add(look.scale(0.95)).add(Facing(look, Vec3.ZERO).up.scale(-0.36))
         }
-        val yaw = Mth.rotLerp(partial, body.yBodyRotO, body.yBodyRot) * Mth.DEG_TO_RAD
-        return body.getPosition(partial).add(Vec3(-sin(yaw).toDouble(), 0.0, cos(yaw).toDouble()).scale(0.42 + body.bbWidth * 0.5)).add(0.0, body.bbHeight * 0.62, 0.0)
+        return before(body, partial, 0.62)
     }
+
+    /** What has no hands holds what it makes before its muzzle. */
+    internal fun handless(body: Entity): Boolean =
+        (Minecraft.getInstance().entityRenderDispatcher.getRenderer(body) as? LivingEntityRenderer<*, *, *>)?.model !is HumanoidModel<*>
+
+    /** Which way it holds it: the breast says so, and where there is none, the head. A shulker's body never turns at all. */
+    internal fun ahead(body: LivingEntity, partial: Float): Vec3 {
+        val yaw = (if (handless(body)) body.getViewYRot(partial) else Mth.rotLerp(partial, body.yBodyRotO, body.yBodyRot)) * Mth.DEG_TO_RAD
+        return Vec3(-sin(yaw).toDouble(), 0.0, cos(yaw).toDouble())
+    }
+
+    /** The place before [body], [high] of its height up. */
+    internal fun before(body: LivingEntity, partial: Float, high: Double): Vec3 =
+        body.getPosition(partial).add(ahead(body, partial).scale(0.42 + body.bbWidth * 0.5)).add(0.0, if (handless(body)) body.eyeHeight + 0.15 else body.bbHeight * high, 0.0)
 
     // ── What has left the hands ─────────────────────────────────────────────
 
     fun submit(context: LevelRenderContext) {
         val partial = Minecraft.getInstance().deltaTracker.getGameTimeDeltaPartialTick(false)
         for (it in gone) made(context, it, partial)
+        Currents.wild { body, flow -> muzzle(context, body, flow, partial) }
+    }
+
+    /** A beast winds it before its muzzle, out of both its sides. */
+    private fun muzzle(context: LevelRenderContext, body: LivingEntity, flow: Currents.Flow, partial: Float) {
+        val camera = context.levelState().cameraRenderState.pos
+        val at = palms(body, partial)
+        val ahead = ahead(body, partial)
+        val side = ahead.cross(Vec3(0.0, 1.0, 0.0)).scale(body.bbWidth * 0.5)
+        val paint = Paint()
+        Currents.winding(paint, flow, flow.age + partial, listOf(side, side.reverse()).map { it.subtract(ahead.scale(0.4)).scale(16.0).toVector3f() }, Vector3f(), camera.subtract(at).normalize().toVector3f(), 1f)
+        val poses = context.poseStack()
+        poses.pushPose()
+        poses.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z)
+        paint.submit(poses, context.submitNodeCollector())
+        poses.popPose()
     }
 
     private fun made(context: LevelRenderContext, it: Gone, partial: Float) {
@@ -198,6 +273,8 @@ object Imitations {
         poses.popPose()
     }
 
+    /** How long the brass of a worn power shows when something becomes of it. */
+    private const val SHOWS = 44
     private const val OUT = 26
     /** How long it is waited for what came of it. */
     private const val LATE = 40

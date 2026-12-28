@@ -9,6 +9,7 @@ import me.vangoo.mysteries.ability.AbilityMode
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
+import me.vangoo.mysteries.ability.PermanentPassiveAbility
 import me.vangoo.mysteries.ability.Potency
 import me.vangoo.mysteries.ability.Restraints
 import me.vangoo.mysteries.ability.context.Fizzle
@@ -20,14 +21,19 @@ import me.vangoo.mysteries.beyonder.BeyonderStatus
 import me.vangoo.mysteries.effect.EyeGlow
 import me.vangoo.mysteries.effect.Eyes
 import me.vangoo.mysteries.effect.ModSounds
+import me.vangoo.mysteries.effect.refused
 import me.vangoo.mysteries.event.IncomingDamage
 import me.vangoo.mysteries.item.TreatiseData
 import me.vangoo.mysteries.item.Treatises
 import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.TowerPayload
 import me.vangoo.mysteries.net.payload.TowerPayload.Made
 import me.vangoo.mysteries.net.payload.TowerPayload.Making
+import me.vangoo.mysteries.net.payload.TowerPayload.Mastered
 import me.vangoo.mysteries.pathways.ModPathways
+import me.vangoo.mysteries.pathways.common.CombatProficiency
 import me.vangoo.mysteries.pathways.common.Notebook
+import me.vangoo.mysteries.pathways.common.PhysicalEnhancement
 import me.vangoo.mysteries.pathways.door.abilities.Record
 import me.vangoo.domain.spells.Bend
 import me.vangoo.mysteries.pathways.whitetower.arts.Repertoire
@@ -37,6 +43,8 @@ import me.vangoo.mysteries.pathways.whitetower.Mutation
 import me.vangoo.mysteries.pathways.whitetower.Retold
 import me.vangoo.mysteries.pathways.whitetower.Stance
 import me.vangoo.mysteries.pathways.whitetower.Told
+import me.vangoo.mysteries.pathways.whitetower.WhiteTower
+import me.vangoo.mysteries.pathways.whitetower.Worn
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import me.vangoo.mysteries.schedule.TaskHandle
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
@@ -77,20 +85,23 @@ class Imitation : ActiveAbility(IDENTITY) {
     override fun description(sequence: Sequence): Component = Component.literal(
         "Застосовує чужу силу, яку ви розібрали Аналізом. Ця здібність повторює ту, що хтось щойно застосував у вас на очах.\n" +
             "▪ Ще ${Library.READY} розібраних сил завжди напоготові в другому колі колеса: оберіть їх у Бібліотеці\n" +
+            "▪ Силу, витягнуту з мертвого тіла, ви вживляєте у власне. Вона діє сама, але постійно забирає трохи духовності. Неопанована вміщається лише одна, опановані живуть поруч із нею: оберіть їх у Бібліотеці\n" +
             "▪ Сила збирається між долонь від 1 до 2,5 с, удар вибиває силу з рук\n" +
             "▪ Копія слабша за справжню щонайменше вдвічі: що більше тремтить світло в руках, то слабша\n" +
             "▪ Світло сплуталось і заіскрило: сила вийде не так. Застосуйте її ще раз, щоб встигнути розтиснути долоні\n" +
-            "▪ Кожна спроба додає частину до латунної рамки довкола іконки, а помилка дві. Рамка замкнулась: силу опановано, вона сильніша й майже не схиблює\n" +
+            "▪ Кожна спроба додає частину до латунної рамки довкола іконки, а помилка дві\n" +
+            "▪ Рамка замкнулась, і на руках застигла латунь: силу опановано, вона сильніша й майже не схиблює\n" +
             "▪ З книгою з пером у руці опанована сила стає трактатом. Його прочитає інший гравець Білої Вежі",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
         val caster = context.caster
         val seen = Analysis.justSeen(caster)
-        if (seen.isEmpty()) return AbilityOutcome.failed("Перед вами щойно ніхто не застосовував сили")
+        if (seen.isEmpty()) return context.refused(Component.literal("Спершу хтось має застосувати силу у вас на очах"))
         val known = Library.of(caster)
         val own = context.beyonder.abilities.map { it.identity.id }.toSet()
-        val power = seen.firstOrNull { it !in own && (known[it] ?: Degree.SEEN) >= Degree.UNDERSTOOD } ?: return AbilityOutcome.failed("Цієї сили ви ще не розібрали")
+        val power = seen.firstOrNull { it !in own && (known[it] ?: Degree.SEEN) >= Degree.UNDERSTOOD } 
+            ?: return context.refused(Component.literal(if (seen.all(own::contains)) "Цю силу ви й так маєте" else "Спершу розберіть цю силу Аналізом"))
         lent[caster.uuid] = power
         refresh(caster)
         AbilityRequests.cast(caster, AbilityIdentity.of(Notebook.IMITATION_PREFIX + power))
@@ -202,7 +213,7 @@ class Imitation : ActiveAbility(IDENTITY) {
                 }
                 if (work.over) blow.cancel()
             }
-            toAll(caster, Making(caster.id, power, length, 1 - Library.practice(caster, power).toFloat() * 0.85f, mutation != null))
+            toAll(caster, Making(caster.id, power, length, if (degree == Degree.MASTERED) 0f else 1 - Library.practice(caster, power).toFloat() * 0.85f, mutation != null))
             return AbilityOutcome.Awaiting()
         }
 
@@ -311,7 +322,7 @@ class Imitation : ActiveAbility(IDENTITY) {
         }
 
         private fun learn(caster: ServerPlayer, much: Int) {
-            if (Library.practise(caster, power, much)) sound(caster, ModSounds.BRASS_TOLL, 0.8f, 1f)
+            if (Library.practise(caster, power, much)) toAll(caster, Mastered(caster.id, power))
         }
 
         /** What is mastered can be told: it goes into the book in the hand, with whatever else is known of its pathway. */
@@ -337,13 +348,14 @@ class Imitation : ActiveAbility(IDENTITY) {
         val IDENTITY: AbilityIdentity = AbilityIdentity.of("whitetower_imitation")
 
         private const val WEAKEST = Pathway.SEQUENCE_COUNT - 1
-        private const val POLYMATH = 6
+        internal const val POLYMATH = 6
 
         /** The power each has called on out of turn, last seen and not held ready. */
         private val lent = HashMap<UUID, String>()
         /** What each has between their palms. */
         private val works = HashMap<UUID, Copy>()
         private val fated = HashMap<UUID, Mutation?>()
+        private val putting = HashSet<UUID>()
 
         /** For the tests, that cannot wait for luck: what the next imitation of [caster] turns into; `null`: it goes right. */
         fun fate(caster: ServerPlayer, mutation: Mutation?) { fated[caster.uuid] = mutation }
@@ -352,10 +364,23 @@ class Imitation : ActiveAbility(IDENTITY) {
             lent.clear()
             works.clear()
             fated.clear()
+            putting.clear()
         }
 
         /** What can be put together at all: whatever can be written down can. */
         fun copyable(power: String): Boolean = ModPathways.ability(AbilityIdentity.of(power))?.let { it.type == AbilityType.ACTIVE && Record.isRecordable(it) } ?: false
+
+        /** What can be put into one's own body: a power that simply is. A strong arm and a trained hand are no powers. */
+        fun wearable(power: String): Boolean = ModPathways.ability(AbilityIdentity.of(power))
+            .let { it is PermanentPassiveAbility && it !is PhysicalEnhancement && it !is CombatProficiency } && pathwayOf(power)?.name != WhiteTower.NAME
+
+        /** What [player] wears has just been changed by them: it is put in before everybody's eyes, and not merely there. */
+        fun putIn(player: ServerPlayer) { putting += player.uuid }
+
+        /** For the tests, that cannot wait for luck: what [player] wears and has not mastered slips at the next beat. */
+        fun slip(player: ServerPlayer) = wornBy(player).forEach { if (Library.practice(player, it.power) < 1) it.faulty = true }
+
+        private fun wornBy(player: ServerPlayer): List<Worn> = AbilityServices.beyonders.of(player.uuid)?.abilities.orEmpty().filterIsInstance<Worn>()
 
         fun pathwayOf(power: String): Pathway? = ModPathways.all.firstOrNull { pathway -> (0..WEAKEST).any { level -> pathway.abilitiesFor(level).any { it.identity.id == power } } }
 
@@ -373,21 +398,32 @@ class Imitation : ActiveAbility(IDENTITY) {
             val beyonder = AbilityServices.beyonders.of(player.uuid) ?: return
             val able = Library.belongsTo(player) && beyonder.sequenceLevel <= POLYMATH
             val there = beyonder.abilities.filterIsInstance<Copy>()
-            if (!able && there.isEmpty()) return
+            val worn = wornBy(player)
+            if (!able && there.isEmpty() && worn.isEmpty()) return
             val known = if (able) Library.of(player) else emptyMap()
             val own = beyonder.abilities.map { it.identity.id }.toSet()
             val wanted = (Library.ready(player) + listOfNotNull(lent[player.uuid])).distinct()
                 .filter { it !in own && (known[it] ?: Degree.SEEN) >= Degree.UNDERSTOOD && copyable(it) }
             val gone = there.filter { it.power !in wanted && (!able || !it.busy) }
             val fresh = wanted.filter { power -> there.none { it.power == power } }
-            if (gone.isEmpty() && fresh.isEmpty()) return
+            val wear = Library.worn(player).filter { it !in own && (known[it] ?: Degree.SEEN) >= Degree.UNDERSTOOD && wearable(it) }
+            val putting = putting.remove(player.uuid)
+            val out = worn.filter { it.power !in wear }
+            val into = wear.filter { power -> worn.none { it.power == power } }
+            if (gone.isEmpty() && fresh.isEmpty() && out.isEmpty() && into.isEmpty()) return
             for (copy in gone) beyonder.remove(copy.identity)
             for (power in fresh) beyonder.grantOffPathway(Copy(ModPathways.ability(AbilityIdentity.of(power)) as ActiveAbility))
+            if (out.isNotEmpty() || into.isNotEmpty()) {
+                // What takes a place is seen instead of what gives it up.
+                for (power in out) { beyonder.remove(power.identity); if (into.isEmpty()) power.show(player, TowerPayload.Worn.State.LEAVES) }
+                for (power in into) beyonder.grantOffPathway(Worn(ModPathways.ability(AbilityIdentity.of(power)) as PermanentPassiveAbility, putting))
+                AbilityServices.passives.activate(player)
+            }
             BeyonderStatus.pushRoster(player)
             AbilityServices.statePump.markDirty(player.uuid)
         }
 
-        private fun toAll(caster: ServerPlayer, payload: me.vangoo.mysteries.net.payload.TowerPayload) =
+        private fun toAll(caster: ServerPlayer, payload: TowerPayload) =
             ModChannels.TOWER.sendTo((PlayerLookup.tracking(caster) + caster).distinct(), payload)
 
         private fun sound(at: ServerPlayer, sound: SoundEvent, volume: Float, pitch: Float) =

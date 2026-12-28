@@ -3,6 +3,7 @@ package me.vangoo.mysteries.client.beyonder
 import me.vangoo.mysteries.client.hud.PracticeHud
 import me.vangoo.mysteries.net.payload.TowerPayload
 import me.vangoo.mysteries.pathways.whitetower.Library.Degree
+import me.vangoo.mysteries.pathways.whitetower.abilities.Imitation
 
 /** The White Tower's Library as the server last sent it: colours the signs a Reader sees, and fills the book's shelf. */
 object ClientLibrary {
@@ -14,6 +15,9 @@ object ClientLibrary {
         private set
     /** The powers held ready for imitation, in the order they stand. */
     var ready: List<String> = emptyList()
+        private set
+    /** The passive powers worn in one's own body. */
+    var worn: List<String> = emptyList()
         private set
     /** How far the imitations of each have come towards mastering it, 0 to 1. */
     var practice: Map<String, Float> = emptyMap()
@@ -29,12 +33,14 @@ object ClientLibrary {
             val before = practice[power] ?: 0f
             val after = if (degree == Degree.MASTERED) 1f else now[power] ?: 0f
             when {
-                was == Degree.UNDERSTOOD && after > before -> PracticeHud.show(power, before, after)
+                // What is worn is learnt all day long: it says so at every quarter only.
+                was == Degree.UNDERSTOOD && after > before && (!Imitation.wearable(power) || (after * 4).toInt() > (before * 4).toInt()) -> PracticeHud.show(power, before, after)
                 degree == Degree.UNDERSTOOD && (was ?: Degree.SEEN) < degree -> PracticeHud.show(power, after, after)
             }
         }
         stocked = true
         ready = payload.ready
+        worn = payload.worn
         practice = now
         powers = payload.powers
     }
@@ -43,6 +49,7 @@ object ClientLibrary {
         stocked = false
         powers = emptyMap()
         ready = emptyList()
+        worn = emptyList()
         practice = emptyMap()
     }
 }
