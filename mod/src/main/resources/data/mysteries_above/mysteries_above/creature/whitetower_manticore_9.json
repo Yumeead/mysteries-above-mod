@@ -5,17 +5,7 @@
       "text": "Мантикора",
       "color": "yellow"
     },
-    "sun_proof": true,
-    "aura": {
-      "particle": {
-        "type": "minecraft:end_rod"
-      },
-      "count": 4,
-      "spread": 0.3,
-      "rise": 0.5,
-      "y": 1,
-      "speed": 0.01
-    }
+    "sun_proof": true
   },
   "stats": {
     "health": 53,

@@ -206,23 +206,10 @@ class Deduction : ActiveAbility(IDENTITY) {
         if (now >= study.weakUntil || !reaches(part, body, student, damage)) return
         study.weak = null
         study.caught.clear()
-        val lasts = when (part) { Weakness.HAND -> HANDS; Weakness.KNEE -> LEGS; Weakness.BACK -> BOW; Weakness.HEAD -> STUN }
-        when (part) {
-            Weakness.HAND -> Numbness.strike(body, Numbness.Limb.HANDS, HANDS)
-            Weakness.KNEE -> Numbness.strike(body, Numbness.Limb.LEGS, LEGS)
-            Weakness.BACK -> damage.scale(2.0)
-            Weakness.HEAD -> {
-                Restraints.hold(body, STUN)
-                body.stopUsingItem()
-                Creatures.mindOf(body)?.interrupt()
-            }
-        }
+        if (part == Weakness.BACK) damage.scale(2.0)
+        val lasts = crack(part, body)
         // Nothing new is said while this lasts: the wound of this very blow would speak over what it has done.
         Weakness.entries.forEach { study.rests[it] = now + maxOf(lasts, REST) }
-        val spot = part.spot(body)
-        val level = body.level() as ServerLevel
-        ModChannels.TOWER.sendTo((PlayerLookup.tracking(body) + listOfNotNull(student, body as? ServerPlayer)).distinct(), Clue(body.id, part, Clue.Stage.CRACKED, Potency.ticks(lasts, body)))
-        level.playSound(null, spot.x, spot.y, spot.z, ModSounds.PLASTER_CRACK, SoundSource.PLAYERS, 1f, 1f)
     }
 
     private fun reaches(part: Weakness, body: LivingEntity, student: ServerPlayer, damage: IncomingDamage): Boolean {
@@ -250,6 +237,25 @@ class Deduction : ActiveAbility(IDENTITY) {
         fun caughtBy(student: ServerPlayer): Int = studies[student.uuid]?.caught?.size ?: 0
 
         fun reset() = studies.clear()
+
+        /** The weak [part] of [body] has been struck and does not obey for the ticks returned. A blow in the back is all in its weight, and that is the striker's. */
+        fun crack(part: Weakness, body: LivingEntity): Int {
+            val lasts = when (part) { Weakness.HAND -> HANDS; Weakness.KNEE -> LEGS; Weakness.BACK -> BOW; Weakness.HEAD -> STUN }
+            when (part) {
+                Weakness.HAND -> Numbness.strike(body, Numbness.Limb.HANDS, HANDS)
+                Weakness.KNEE -> Numbness.strike(body, Numbness.Limb.LEGS, LEGS)
+                Weakness.BACK -> {}
+                Weakness.HEAD -> {
+                    Restraints.hold(body, STUN)
+                    body.stopUsingItem()
+                    Creatures.mindOf(body)?.interrupt()
+                }
+            }
+            val spot = part.spot(body)
+            ModChannels.TOWER.sendTo((PlayerLookup.tracking(body) + listOfNotNull(body as? ServerPlayer)).distinct(), Clue(body.id, part, Clue.Stage.CRACKED, Potency.ticks(lasts, body)))
+            body.level().playSound(null, spot.x, spot.y, spot.z, ModSounds.PLASTER_CRACK, SoundSource.PLAYERS, 1f, 1f)
+            return lasts
+        }
 
         const val CLUES = 3
         const val CLUE = 60

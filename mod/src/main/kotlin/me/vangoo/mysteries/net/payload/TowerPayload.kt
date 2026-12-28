@@ -258,6 +258,21 @@ sealed interface TowerPayload : CustomPacketPayload {
         data class Wound(val much: Float, val side: Float, val high: Float)
     }
 
+    /**
+     * To everybody: [reader] reads the weapon [item] in the hand of [holder], where it comes apart for [READ] ticks; or, with [TURNED] for
+     * a holder, a blow with it has done little to the reader, [at] that place on their body.
+     */
+    data class Weapon(val reader: Int, val holder: Int, val item: ItemStack, val at: Vec3) : TowerPayload {
+        companion object {
+            const val READ = 30
+            const val TURNED = -1
+
+            /** [reader] raises [item] to strike with it, and for so many ticks holds it up. */
+            const val RAISED = -2
+            const val UP = 14
+        }
+    }
+
     companion object {
         val TYPE: CustomPacketPayload.Type<TowerPayload> = CustomPacketPayload.Type(modId("tower"))
 
@@ -382,6 +397,10 @@ sealed interface TowerPayload : CustomPacketPayload {
             ::Mirror,
         )
 
+        private val WEAPON: StreamCodec<RegistryFriendlyByteBuf, Weapon> = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, Weapon::reader, ByteBufCodecs.INT, Weapon::holder, ItemStack.OPTIONAL_STREAM_CODEC, Weapon::item, Vec3.STREAM_CODEC, Weapon::at, ::Weapon,
+        )
+
         val CODEC: StreamCodec<RegistryFriendlyByteBuf, TowerPayload> = StreamCodec.of(
             { buffer, payload ->
                 when (payload) {
@@ -404,6 +423,7 @@ sealed interface TowerPayload : CustomPacketPayload {
                     is Arts -> { buffer.writeByte(16); ARTS.encode(buffer, payload) }
                     is Drawn -> { buffer.writeByte(17); DRAWN.encode(buffer, payload) }
                     is Mirror -> { buffer.writeByte(18); MIRROR.encode(buffer, payload) }
+                    is Weapon -> { buffer.writeByte(19); WEAPON.encode(buffer, payload) }
                     is Mastered -> { buffer.writeByte(20); MASTERED.encode(buffer, payload) }
                     is Pulled -> { buffer.writeByte(21); PULLED.encode(buffer, payload) }
                     is Worn -> { buffer.writeByte(22); WORN.encode(buffer, payload) }
@@ -431,6 +451,7 @@ sealed interface TowerPayload : CustomPacketPayload {
                     16 -> ARTS.decode(buffer)
                     17 -> DRAWN.decode(buffer)
                     18 -> MIRROR.decode(buffer)
+                    19 -> WEAPON.decode(buffer)
                     20 -> MASTERED.decode(buffer)
                     21 -> PULLED.decode(buffer)
                     22 -> WORN.decode(buffer)

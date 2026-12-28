@@ -99,7 +99,10 @@ object Deductions {
             Clue.Stage.WEAK -> {
                 study.tiles.forEach { if (it.stage == Clue.Stage.CAUGHT) { it.stage = Clue.Stage.WEAK; it.age = 0 } else it.fade() }
                 study.weak = payload.part
-                study.weakAge = 0
+                // With no clues to come together there is nothing to wait for or to measure: a creature has thought it out by itself.
+                val alone = study.tiles.isEmpty()
+                study.weakAge = if (alone) GATHER + SINK - 3 else 0
+                if (alone) study.age = MEASURED
                 study.closing = -1
             }
             Clue.Stage.CRACKED -> {}
@@ -133,6 +136,7 @@ object Deductions {
         Imitations.bend(model, state)
         Mirrors.bend(model, state)
         Unwinding.bend(model, state)
+        Weapons.bend(model, state)
         me.vangoo.mysteries.client.render.arts.Shots.bend(model, state)
         val bent = (state as? LivingEntityRenderState)?.getData(BENT) ?: return
         val root = model.root()
@@ -256,6 +260,10 @@ object Deductions {
         }
         for ((id, study) in studies) {
             val body = mc.level?.getEntity(id) as? LivingEntity ?: continue
+            if (body === mc.player && mc.options.cameraType == CameraType.FIRST_PERSON) {
+                study.weak?.let { warned(context, it, study, partial) }
+                continue
+            }
             measure(context, body, study.age + partial, partial)
             study.weak?.let { weak(context, body, it, study, partial) }
             nests(context, body, study, partial)
@@ -269,7 +277,7 @@ object Deductions {
 
     /** The study takes hold: brass runs up the body from the feet and down again. */
     private fun measure(context: LevelRenderContext, body: LivingEntity, age: Float, partial: Float) {
-        val up = smooth(age / 9f) * (1 - smooth((age - 12) / 9f))
+        val up = smooth(age / 9f) * (1 - smooth((age - MEASURED + 9) / 9f))
         if (up <= 0.01f) return
         cast(context, body, partial, Casts.Look(grown = up, tall = body.bbHeight, tint = SceneCast.BRASS))
     }
@@ -317,6 +325,22 @@ object Deductions {
         poses.mulPose(view.orientation)
         poses.translate(0f, -0.25f, -0.8f)
         tablet(context, poses, LightCoordsUtil.FULL_BRIGHT, it, 0.5f, partial)
+        poses.popPose()
+    }
+
+    /** Somebody has worked out where one is weak oneself: the tablet of the part, still whole, where the broken one would stand. */
+    private fun warned(context: LevelRenderContext, part: Weakness, study: Study, partial: Float) {
+        val size = 0.5f * Dismantle.back((study.weakAge + partial - GATHER - SINK + 3) / 6f) * if (study.closing < 0) 1f else 1 - smooth((study.closing + partial) / CLOSE)
+        if (size <= 0.02f) return
+        val poses = context.poseStack()
+        poses.pushPose()
+        poses.mulPose(context.levelState().cameraRenderState.orientation)
+        poses.translate(0f, -0.25f, -0.8f)
+        poses.scale(size, size, size)
+        val collector = context.submitNodeCollector()
+        PLATE.submit(poses, collector, RenderTypes.entityCutout(Plaster.PLAIN), LightCoordsUtil.FULL_BRIGHT)
+        FRAME.submit(poses, collector, RenderTypes.entityCutout(Plaster.BRASS), LightCoordsUtil.FULL_BRIGHT)
+        GLYPHS.getValue(part).submit(poses, collector, RenderTypes.entityCutout(Plaster.PLAIN), LightCoordsUtil.FULL_BRIGHT, tint = CUT)
         poses.popPose()
     }
 
@@ -490,6 +514,8 @@ object Deductions {
     private const val CUT = 0x3A2F26
     private const val GATHER = 6
     private const val SINK = 8
+    /** When a body has been measured, and the brass is gone from it. */
+    private const val MEASURED = 21
     private const val CLOSE = 14
     private const val MEND = 7
 }

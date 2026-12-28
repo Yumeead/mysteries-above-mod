@@ -218,8 +218,10 @@ object AbilityServices {
      *
      * The record could have subscribed to [AbilityCast] like any ability, but it is not an
      * ability: it must see every cast, including those nobody is subscribed to.
+     *
+     * [events] alone reaches only subscribers: a creature's cast told there passed every pathway's hooks by.
      */
-    private fun publish(event: GameEvent) {
+    fun publish(event: GameEvent) {
         if (event is AbilityCast) EvidenceLog.record(event)
         hooks.forEach { it.onEvent(event) }
         events.publish(event)

@@ -11,6 +11,7 @@ import me.vangoo.domain.spells.Limits
 import me.vangoo.domain.spells.Link
 import me.vangoo.domain.spells.Sign
 import me.vangoo.domain.spells.Spell
+import me.vangoo.mysteries.client.render.Imitations
 import me.vangoo.mysteries.client.render.Mesh
 import me.vangoo.mysteries.client.render.Plaster
 import me.vangoo.mysteries.client.render.Refraction
@@ -247,6 +248,7 @@ internal object Shots {
         val rest = Whips.grip(caster, partial)
         if (Whips.firstPerson(caster)) return rest
         val how = gesture(caster.id, partial) ?: return rest
+        if (caster is LivingEntity && Imitations.handless(caster)) return Imitations.before(caster, partial, 0.0)
         val look = caster.getViewVector(partial)
         val aside = look.cross(Vec3(0.0, 1.0, 0.0)).let { if (it.lengthSqr() < 1e-6) Vec3.ZERO else it.normalize() }
         val tall = caster.bbHeight / 1.8

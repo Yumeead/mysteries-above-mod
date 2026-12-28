@@ -318,7 +318,7 @@ class PageOf(val skills: List<ResourceKey<CreatureSkill>>) : Mechanic {
         later(scheduling, Page.RELEASE) {
             if (!able(caster, level) || !target.isAlive || target.level() !== level) return@later
             sound(level, caster.position(), SoundEvents.FIRECHARGE_USE, 0.35f, 1.6f)
-            Creatures.sequenceOf(caster)?.let { AbilityServices.events.publish(CreatureCast(caster, power, it)) }
+            Creatures.sequenceOf(caster)?.let { AbilityServices.publish(CreatureCast(caster, power, it)) }
             skill.release(caster, target, target.position(), cast.power)
         }
     }

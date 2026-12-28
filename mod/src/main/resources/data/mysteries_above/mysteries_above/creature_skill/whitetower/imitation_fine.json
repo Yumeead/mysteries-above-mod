@@ -1,0 +1,15 @@
+{
+  "range": 14,
+  "self": [
+    {
+      "type": "imitate",
+      "known": [
+        "mysteries_above:tyrant/lightning_strike",
+        "mysteries_above:tyrant/windblades",
+        "mysteries_above:sun/holy_light"
+      ],
+      "share": 0.7,
+      "risk": 0.12
+    }
+  ]
+}

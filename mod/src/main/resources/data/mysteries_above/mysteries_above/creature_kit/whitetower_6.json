@@ -2,9 +2,17 @@
   "skills": [
     {
       "skill": "mysteries_above:whitetower/analysis",
-      "cooldown": 140
+      "cooldown": 300
+    },
+    {
+      "skill": "mysteries_above:whitetower/imitation",
+      "cooldown": 160
+    },
+    {
+      "skill": "mysteries_above:whitetower/deduction_keen",
+      "cooldown": 240
     }
   ],
-  "gcd": 120,
-  "range": 12
+  "gcd": 70,
+  "range": 14
 }

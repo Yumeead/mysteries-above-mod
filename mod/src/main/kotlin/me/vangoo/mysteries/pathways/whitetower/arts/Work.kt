@@ -10,6 +10,8 @@ import me.vangoo.domain.spells.Link
 import me.vangoo.domain.spells.Spell
 import me.vangoo.mysteries.ability.Potency
 import me.vangoo.mysteries.ability.runtime.AbilityServices
+import me.vangoo.mysteries.creature.Creatures
+import me.vangoo.mysteries.creature.Owners
 import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.effect.flare
 import me.vangoo.mysteries.event.IncomingDamage
@@ -49,6 +51,8 @@ class Work(
     val number = ++count
     val owner: UUID = body.uuid
     private val isPlayer = body is ServerPlayer
+    /** It has a side of its own, and that says whom it spares. */
+    private val ruled = !isPlayer && (Creatures.mindOf(body) != null || Owners.ownerOf(body) != null)
     private var hit = false
     private var fired = false
     private var entities = 0
@@ -487,7 +491,7 @@ class Work(
         level.getEntitiesOfClass(LivingEntity::class.java, box) { it.isAlive && !it.isSpectator && (self || it.uuid != owner) && which(it) }
 
     /** One's own: they are spared, and only what heals reaches them. */
-    fun friend(who: LivingEntity): Boolean = who.uuid == (turned ?: owner) || striker?.let { it.isAlliedTo(who) || (who as? OwnableEntity)?.owner === it } == true
+    fun friend(who: LivingEntity): Boolean = who.uuid == (turned ?: owner) || turned == null && ruled && !Creatures.isFoe(body, who) || striker?.let { it.isAlliedTo(who) || (who as? OwnableEntity)?.owner === it } == true
 
     /** Whoever has turned it back: from then on it is their spell, and its maker is a stranger to it. */
     private var turned: UUID? = null

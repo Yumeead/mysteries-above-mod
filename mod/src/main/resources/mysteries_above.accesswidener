@@ -69,3 +69,6 @@ accessible	field	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	avoidClass	L
 # where on it its slots are.
 accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	leftPos	I
 accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	topPos	I
+
+# White Tower, phase 6 — the beholder is a shulker, and whatever works with its eyes has to open its shell for it.
+accessible	method	net/minecraft/world/entity/monster/Shulker	setRawPeekAmount	(I)V

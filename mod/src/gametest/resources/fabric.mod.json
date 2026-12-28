@@ -29,6 +29,10 @@
       },
       {
         "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TowerCreatureGameTests"
+      },
+      {
+        "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.CreatureGameTests"
       },
       {
@@ -164,6 +168,18 @@
       {
         "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.TowerPolymathClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TowerCreatureBladeClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TowerCreatureWindClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TowerCreatureMagisterClientGameTest"
       },
       {
         "adapter": "kotlin",

@@ -112,6 +112,7 @@ object MysteriesAboveClient : ClientModInitializer {
                 is TowerPayload.Arts -> me.vangoo.mysteries.client.beyonder.ClientArts.accept(payload)
                 is TowerPayload.Drawn -> me.vangoo.mysteries.client.render.arts.Drawings.accept(payload)
                 is TowerPayload.Mirror -> me.vangoo.mysteries.client.render.Mirrors.accept(payload)
+                is TowerPayload.Weapon -> me.vangoo.mysteries.client.render.Weapons.accept(payload)
                 else -> me.vangoo.mysteries.client.render.Readings.accept(payload)
             }
         }

@@ -50,6 +50,8 @@ class HumanRenderer(context: EntityRendererProvider.Context) :
                 context.equipmentRenderer,
             ),
         )
+        // A wild Beyonder's eyes light up at work as a player's do.
+        addLayer(SunEyesLayer(this))
     }
 
     override fun createRenderState(): AvatarRenderState = AvatarRenderState()

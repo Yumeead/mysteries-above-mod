@@ -1,6 +1,8 @@
 package me.vangoo.mysteries.pathways.whitetower
 
 import me.vangoo.mysteries.pathways.whitetower.arts.Arts
+import me.vangoo.mysteries.creature.Noticed
+import me.vangoo.mysteries.creature.resetTower
 import me.vangoo.mysteries.event.IncomingDamage
 import me.vangoo.mysteries.event.MobTargeting
 import me.vangoo.mysteries.event.GameEvent
@@ -55,6 +57,7 @@ object WhiteTower : WorldHooks {
     }
 
     override fun onEvent(event: GameEvent) {
+        Noticed.onEvent(event)
         if (event is AbilityCast) Scenes.record(event)
         if (event is IncomingDamage) Arts.onEvent(event)
         if (event is CreatureCast) Scenes.record(event)
@@ -71,6 +74,7 @@ object WhiteTower : WorldHooks {
         Imitation.reset()
         Arts.reset()
         MirrorCurse.reset()
+        resetTower()
     }
 
     fun create(): Pathway = Pathway(

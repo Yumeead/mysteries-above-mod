@@ -1,1 +1,10 @@
-{}
+{
+  "skills": [
+    {
+      "skill": "mysteries_above:whitetower/read_weapon",
+      "cooldown": 200
+    }
+  ],
+  "gcd": 60,
+  "range": 10
+}

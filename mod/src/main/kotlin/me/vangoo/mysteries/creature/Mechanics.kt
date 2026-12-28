@@ -111,7 +111,7 @@ private const val DODGE = 2.5
  * One thing a technique does to one living [subject]. The vocabulary is the plugin's MythicMobs
  * mechanics that its packs actually used, plus its own custom ones (`scatter`,
  * `drainsanity`, `sealabilities`, `stealability`, `stealitem`) — which here call the mod's real
- * services instead of a bridge. The Door's own are in `DoorMechanics.kt`.
+ * services instead of a bridge. The Door's own are in `DoorMechanics.kt`, the White Tower's in `TowerMechanics.kt`.
  */
 sealed interface Mechanic {
 
@@ -153,6 +153,13 @@ sealed interface Mechanic {
             "page" to PageOf.CODEC,
             "through_door" to ThroughDoor.CODEC,
             "catch_arrow" to CatchArrow.CODEC,
+            "read_weapon" to ReadWeapon.CODEC,
+            "ape" to Ape.CODEC,
+            "weak_spot" to WeakSpot.CODEC,
+            "imitate" to Imitate.CODEC,
+            "tear" to Tear.CODEC,
+            "hold_mirror" to HoldMirror.CODEC,
+            "compose" to Compose.CODEC,
         )
 
         private val KEY: Codec<String> = Codec.STRING.validate {

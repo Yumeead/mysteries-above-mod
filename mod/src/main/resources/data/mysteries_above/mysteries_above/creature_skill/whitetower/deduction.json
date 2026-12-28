@@ -1,0 +1,10 @@
+{
+  "power": "whitetower_deduction",
+  "range": 6,
+  "self": [
+    {
+      "type": "weak_spot",
+      "damage": 7
+    }
+  ]
+}

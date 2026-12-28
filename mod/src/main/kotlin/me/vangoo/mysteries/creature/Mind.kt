@@ -252,7 +252,7 @@ class Mind(
     /** The technique begins: its animation, told to whoever sees the caster (windup included), and its pattern, to those who read them. */
     private fun perform(skill: CreatureSkill) {
         val level = sequence
-        if (skill.power != null && level != null) AbilityServices.events.publish(CreatureCast(mob, skill.power, level))
+        if (skill.power != null && level != null) AbilityServices.publish(CreatureCast(mob, skill.power, level))
         val move = skill.animation ?: return
         ModChannels.CREATURE_MOVE.sendTo(PlayerLookup.tracking(mob), CreatureMovePayload(mob.id, move))
     }

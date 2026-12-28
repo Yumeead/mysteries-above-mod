@@ -91,7 +91,7 @@ object Arts {
     }
 
     /** The same out of the hands of whoever has no memory to keep it in: a creature, a test. */
-    fun conjure(level: ServerLevel, caster: LivingEntity, spell: Spell, sequence: Int): Work = Work(level, caster, spell, sequence).also { it.begin() }
+    fun conjure(level: ServerLevel, caster: LivingEntity, spell: Spell, sequence: Int, power: String = ""): Work = Work(level, caster, spell, sequence, power = power).also { it.begin() }
 
     /** Between any two spells of one caster. */
     const val PAUSE = Limits.BETWEEN
