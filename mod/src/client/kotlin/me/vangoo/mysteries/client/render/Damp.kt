@@ -83,30 +83,51 @@ internal object Damp {
     }
 
     /** A wave broke upon what stands before [from] on its [way]: it is wet as high as the water was thrown. */
-    fun wall(level: ClientLevel, from: Vec3, way: Vec3, floor: Double) {
+    fun wall(level: ClientLevel, from: Vec3, way: Vec3, floor: Double, half: Double = 1.6, thrown: Double = THROWN) {
         val aside = Vec3(-way.z, 0.0, way.x)
-        for (a in -7..7) {
+        val many = (half / SIZE / 0.9).toInt()
+        for (a in -many..many) {
             val off = a * SIZE * 0.9
-            val high = THROWN * (1 - 0.22 * off * off) * (0.6 + 0.4 * chance(a, from.x.toInt(), 3))
+            val high = thrown * (1 - 0.56 * (off / half) * (off / half)) * (0.6 + 0.4 * chance(a, from.x.toInt(), 3))
             var y = floor + SIZE / 2
             while (y - floor < high) {
-                val start = Vec3(from.x, y, from.z).add(aside.scale(off)).add(way.scale(-0.8))
-                val hit = level.clip(ClipContext(start, start.add(way.scale(2.4)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()))
-                val side = hit.direction
-                if (hit.type != HitResult.Type.MISS && !hit.isInside && side.axis.isHorizontal) {
-                    val on = hit.location
-                    fun low(v: Double) = floor(v / SIZE) * SIZE
-                    val right = across(side)
-                    // The grid runs along the face; its own plane is where the ray has met it.
-                    val corner = if (side.axis == Direction.Axis.X) Vec3(on.x, low(on.y), low(on.z) + if (right.z < 0) SIZE else 0.0)
-                    else Vec3(low(on.x) + if (right.x < 0) SIZE else 0.0, low(on.y), on.z)
-                    val share = ((y - floor) / high).toFloat()
-                    put(level, Key(floor(on.x * 16 + side.stepX * 0.1).toInt(), floor(on.y / SIZE).toInt() * 4, floor(on.z / SIZE).toInt() * 4, side), corner, 1f - 0.6f * share * share, now + ((y - floor) * 2.5).toInt())
-                }
+                val share = ((y - floor) / high).toFloat()
+                face(level, Vec3(from.x, y, from.z).add(aside.scale(off)).add(way.scale(-0.8)), way, 1f - 0.6f * share * share, now + ((y - floor) * 2.5).toInt())
                 y += SIZE
             }
         }
     }
+
+    /** What stands in the way of a jet from [start] going [way] is wet where it strikes. */
+    private fun face(level: ClientLevel, start: Vec3, way: Vec3, strength: Float, born: Int) {
+        val hit = level.clip(ClipContext(start, start.add(way.scale(2.4)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()))
+        val side = hit.direction
+        if (hit.type == HitResult.Type.MISS || hit.isInside || !side.axis.isHorizontal) return
+        val on = hit.location
+        fun low(v: Double) = floor(v / SIZE) * SIZE
+        val right = across(side)
+        // The grid runs along the face; its own plane is where the ray has met it.
+        val corner = if (side.axis == Direction.Axis.X) Vec3(on.x, low(on.y), low(on.z) + if (right.z < 0) SIZE else 0.0)
+        else Vec3(low(on.x) + if (right.x < 0) SIZE else 0.0, low(on.y), on.z)
+        put(level, Key(floor(on.x * 16 + side.stepX * 0.1).toInt(), floor(on.y / SIZE).toInt() * 4, floor(on.z / SIZE).toInt() * 4, side), corner, strength, born)
+    }
+
+    /** Water spreads over a surface at [at] that faces [side], out to [radius], a block in [slow] ticks. */
+    fun spread(level: ClientLevel, at: Vec3, side: Vec3, radius: Double, slow: Double) {
+        val flat = kotlin.math.abs(side.y) > 0.5
+        val aside = if (flat) Vec3(1.0, 0.0, 0.0) else Vec3(-side.z, 0.0, side.x)
+        val up = if (flat) Vec3(0.0, 0.0, 1.0) else Vec3(0.0, 1.0, 0.0)
+        val many = (radius / STEP).toInt()
+        for (a in -many..many) for (b in -many..many) {
+            val far = kotlin.math.hypot(a * STEP, b * STEP)
+            if (far > radius * (0.86 + 0.14 * chance(a, b, 7))) continue
+            val on = at.add(aside.scale(a * STEP)).add(up.scale(b * STEP))
+            val strength = (1 - 0.5 * (far / radius) * (far / radius)).toFloat()
+            if (flat) touch(level, on.x, on.z, at.y, strength, flows = true) else face(level, on.add(side.scale(0.8)), side.scale(-1.0), strength, now + (far * slow).toInt())
+        }
+    }
+
+    private const val STEP = 0.2
 
     private fun across(side: Direction): Vec3 = if (side == Direction.UP) Vec3(1.0, 0.0, 0.0) else Vec3(0.0, 1.0, 0.0).cross(side.unitVec3)
 

@@ -261,13 +261,13 @@ object Tides {
         for (ride in rides) {
             val body = if (ride.broke < 0) level.getEntity(ride.body) else null
             val place = body?.getPosition(partial) ?: ride.at
-            val light = LightCoordsUtil.getLightCoords(level, BlockPos.containing(place.add(0.0, 1.2, 0.0)))
+            val light = Waters.lit(level, place.add(0.0, 1.2, 0.0), place.add(0.0, 2.4, 0.0), place.subtract(ride.way))
             if (ride.kind == Lunge.Kind.WAVE) wave(context, level, camera, ride, place, partial, light, sight(level.getEntity(ride.body)))
             else strands(context, camera, ride, body?.let { place.add(0.0, it.bbHeight / 2.0, 0.0) }, partial, light, body === client.player && client.options.cameraType.isFirstPerson)
         }
         if (drops.isNotEmpty()) Waters(drops.first().at, camera).apply {
             for (d in drops) drop(d.was.lerp(d.at, partial.toDouble()), d.size, d.rgb)
-        }.submit(context.poseStack(), context.submitNodeCollector(), camera, LightCoordsUtil.getLightCoords(level, BlockPos.containing(drops.first().at)))
+        }.submit(context.poseStack(), context.submitNodeCollector(), camera, Waters.lit(level, drops.first().at, drops[drops.size / 2].at, drops.last().at))
         for (wake in wakes.values) {
             if (wake.size < 3) continue
             val waters = Waters(wake.last().at, camera)
@@ -304,7 +304,7 @@ object Tides {
         val run = place.subtract(ride.from).dot(ride.way) - 0.075 * since.coerceAtLeast(0.0)
         val roll = ease((age - 5) / 6) * if (since < 0) 1.0 else 1 - ease(since / 8)
         Waters(here, camera).apply {
-            wave(here, ride.way, WIDE, HIGH, life, age, ride.seed, ground::at, run, roll, touch.takeIf { ride.damp != ride.age && there > 0.5f })
+            wave(here, ride.way, WIDE, HIGH, life, age, ride.seed, ground::at, run, roll, touch = touch.takeIf { ride.damp != ride.age && there > 0.5f })
         }.submit(context.poseStack(), context.submitNodeCollector(), camera, light, there)
         ride.damp = ride.age
         // What it ran together from.
@@ -341,20 +341,20 @@ object Tides {
     }
 
     /** [keys]: at what tick it is how far on; between them it goes evenly. */
-    private fun along(keys: List<Pair<Double, Double>>, t: Double): Double {
+    internal fun along(keys: List<Pair<Double, Double>>, t: Double): Double {
         val k = keys.indexOfLast { it.first <= t }.coerceIn(0, keys.size - 2)
         val (a, b) = keys[k] to keys[k + 1]
         return a.second + (b.second - a.second) * ((t - a.first) / (b.first - a.first)).coerceIn(0.0, 1.0)
     }
 
-    /** How high the ground or still water is, asked once for a place in a frame. */
-    internal class Ground(private val level: ClientLevel, private val near: Double) {
+    /** How high the ground or still water is, asked once for a place in a frame. [wall]: how high over the feet of the water it is taken to be where something stands in the way. */
+    internal class Ground(private val level: ClientLevel, private val near: Double, private val wall: Double = -1.0) {
         private val known = HashMap<Long, Double>()
         fun at(x: Double, z: Double): Double {
             val (i, k) = floor(x * 8).toInt() to floor(z * 8).toInt()
             return known.getOrPut(i.toLong() shl 32 or (k.toLong() and 0xFFFFFFFFL)) {
                 val hit = level.clip(ClipContext(Vec3(x, near + 1.2, z), Vec3(x, near - 5, z), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, CollisionContext.empty()))
-                if (hit.type == HitResult.Type.MISS) near - 1 else if (hit.isInside) near - 1 else hit.location.y
+                if (hit.type == HitResult.Type.MISS) near - 1 else if (hit.isInside) near + wall else hit.location.y
             }
         }
     }
@@ -373,6 +373,6 @@ object Tides {
 
     /** The life of a wave ([Waters.wave]) while it carries, and once it has let go. */
     private val RISE = listOf(0.0 to 0.0, 4.0 to 0.1, 8.0 to 0.22, 14.0 to 0.38, 24.0 to 0.48, 34.0 to 0.54)
-    private val FALL = listOf(0.0 to 0.5, 5.0 to 0.61, 11.0 to 0.73, 23.0 to 0.86, 42.0 to 1.0)
-    private val DASH = listOf(0.0 to 0.5, 4.0 to 0.69, 14.0 to 0.86, 32.0 to 1.0)
+    internal val FALL = listOf(0.0 to 0.5, 5.0 to 0.61, 11.0 to 0.73, 23.0 to 0.86, 42.0 to 1.0)
+    internal val DASH = listOf(0.0 to 0.5, 4.0 to 0.69, 14.0 to 0.86, 32.0 to 1.0)
 }

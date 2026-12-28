@@ -5,6 +5,9 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import me.vangoo.mysteries.client.render.arts.chance
 import me.vangoo.mysteries.modId
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.util.LightCoordsUtil
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector
 import net.minecraft.client.renderer.rendertype.RenderTypes
@@ -77,9 +80,11 @@ internal class Waters(private val origin: Vec3, camera: Vec3) {
      * ground, 0.35 a steep hill, 0.6 the lip hangs over, 0.72 it falls, 1 a film. [ground]: how high the ground is at a place.
      * [run]: how far its stuff has gone back over it. A swell that travels passes *through* the water: carried along with it, the water would make it a thing
      * that is dragged. [roll] 0 → 1: its lip keeps lapping over along the front, and it throws water to its sides.
+     * [deep]: how long it is from back to front for its height; a wall of water is steeper than a swell.
+     * [there]: how much of it there is at a place across it, for one that parts round what it does not go over.
      * [touch]: told of every place it is over, and how near the middle of it that is, 0 → 1.
      */
-    fun wave(at: Vec3, way: Vec3, wide: Double, high: Double, life: Double, age: Double, seed: Int, ground: (Double, Double) -> Double, run: Double = -age * 0.075, roll: Double = 0.0, touch: ((Double, Double, Double) -> Unit)? = null) {
+    fun wave(at: Vec3, way: Vec3, wide: Double, high: Double, life: Double, age: Double, seed: Int, ground: (Double, Double) -> Double, run: Double = -age * 0.075, roll: Double = 0.0, deep: Double = high * 0.82, there: (Double) -> Double = { 1.0 }, touch: ((Double, Double, Double) -> Unit)? = null) {
         val side = Vec3(-way.z, 0.0, way.x)
         val cols = (wide / CELL).toInt().coerceAtLeast(6) + 1
         val rows = (WAVE_POINTS - 1) * PER + 1
@@ -94,14 +99,15 @@ internal class Waters(private val origin: Vec3, camera: Vec3) {
             val lap = roll * (0.075 * sin(x * 1.7 - age * 0.42 + seed) + 0.03 * sin(x * 3.7 + age * 0.61))
             val own = (life + 0.035 * ripple * ease(life * 4) + lap - 0.07 * (1 - rise)).coerceIn(0.0, 1.0)
             profile(own, z, y, f)
-            val tall = high * rise * (1 + 0.1 * ripple + 0.07 * roll * sin(age * 0.37 - x * 1.1))
+            val open = there(x)
+            val tall = high * rise * open * (1 + 0.1 * ripple + 0.07 * roll * sin(age * 0.37 - x * 1.1))
             var far = 0.0
             var last = Vec3.ZERO
             for (i in 0 until rows) {
                 val s = i / PER.toDouble()
                 // The ends are drawn in to the middle of it, unevenly: water has no corners.
                 val round = (0.12 + 0.88 * sqrt(rise)) * (1 + 0.1 * sin(x * 2.1 + seed) + 0.05 * sin(x * 5.7))
-                val pz = (spline(z, s) - 0.1) * round * high * 0.82 - (1 - rise) * 0.3 * high
+                val pz = (spline(z, s) - 0.1) * round * deep - (1 - rise) * 0.36 * deep
                 val py = spline(y, s).coerceAtLeast(0.0)
                 val gx = at.x + side.x * x + way.x * pz
                 val gz = at.z + side.z * x + way.z * pz
@@ -114,7 +120,7 @@ internal class Waters(private val origin: Vec3, camera: Vec3) {
                 val p = Vec3(gx - origin.x, floor + (even - floor) * lift + 0.02 + tall * py + 0.03 * lift * sin(x * 4.1 + s * 1.7 - age * 0.35) + 0.075 * roll * ease(py * 4) * sin((far + run) * 3.4 + x * 1.3) - origin.y, gz - origin.z)
                 if (i > 0) far += p.distanceTo(last)
                 last = p
-                val froth = spline(f, s) * (0.35 + 0.65 * rise) * (0.86 + 0.24 * sin(x * 2.3 + s + seed)) + if (rise < 0.6 && own in 0.05..0.97) 0.4 * (0.6 - rise) else 0.0
+                val froth = spline(f, s) * (0.35 + 0.65 * rise) * (0.86 + 0.24 * sin(x * 2.3 + s + seed)) + (if (rise < 0.6 && own in 0.05..0.97) 0.4 * (0.6 - rise) else 0.0) + 0.9 * (1 - open) * ease(open * 5)
                 val thin = 0.16 + 0.75 * ease((py - 0.62) * 2.4) + 0.5 * ease((own - 0.8) * 5)
                 skin.set(i, j, p.x, p.y, p.z, x / TILE, (far + run) / TILE, thin, froth + roll * 0.4 * ease(py * 3) * (sin((far + run) * 2.3 + x * 2.6) - 0.35).coerceAtLeast(0.0))
             }
@@ -400,6 +406,10 @@ internal class Waters(private val origin: Vec3, camera: Vec3) {
     }
 
     companion object {
+        /** The light on something big: of the brightest of the places [at], for one of them may well be inside a block, and there it is night. */
+        internal fun lit(level: ClientLevel, vararg at: Vec3): Int =
+            at.map { LightCoordsUtil.getLightCoords(level, BlockPos.containing(it)) }.reduce(LightCoordsUtil::max)
+
         private const val FROTHS = 8
         internal const val DAMPS = 8
         /** A block of the texture's own length: 64 pixels, sixteen to a block. */

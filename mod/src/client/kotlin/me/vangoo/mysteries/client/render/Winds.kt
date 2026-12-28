@@ -97,6 +97,8 @@ internal class Winds(private val context: LevelRenderContext, private val level:
     private fun tumble(at: Vec3, sprite: TextureAtlasSprite, tint: Int, size: Float, turn: Float, i: Int) {
         val a = Vector3f(cos(turn), 0.4f * sin(turn * 0.7f), sin(turn)).normalize(size / 2)
         val b = Vector3f(-sin(turn * 0.6f), cos(turn * 0.8f), 0.5f).cross(a).normalize(size / 2)
+        // Right at the eye a blade of grass is a tree.
+        if (at.distanceTo(camera) < 1.4) return
         val p = v(at)
         val n = (size * 16).toInt().coerceAtLeast(1)
         // Grass is only in the lower part of its picture.
