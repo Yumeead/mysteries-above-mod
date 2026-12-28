@@ -52,7 +52,7 @@ internal object Remains {
     /** The bodies within [radius] of [reader] with something in them that is new to them. */
     private fun near(reader: ServerPlayer, radius: Double): List<Body> {
         return DeathTraces.corpses(reader.level().dimension(), reader.position(), radius, reader.uuid).distinctBy { it.victimId }.mapNotNull { bodies[it.victimId] }
-            .filter { body -> body.passives.any { (Library.of(reader)[it] ?: Library.Degree.SEEN) < Library.Degree.UNDERSTOOD } }
+            .filter { body -> body.passives.any { Library.seeks(reader, it) } }
     }
 
     /** The body [reader] stands over and looks at. */

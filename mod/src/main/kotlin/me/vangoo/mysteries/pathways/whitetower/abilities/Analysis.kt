@@ -173,6 +173,7 @@ class Analysis : ActiveAbility(IDENTITY) {
         work.source?.let { Library.takenFrom(reader, work.power, it) }
         Library.learn(reader, mapOf(work.power to Degree.UNDERSTOOD))
         Library.keep(reader, work.power, 0)
+        Library.behold(reader, work.power)
         privateSound(reader, reader.eyePosition, ModSounds.BRASS_TOLL, 0.8f, 1f)
         if (work.gap >= ABOVE) AbilityServices.beyonders.of(reader.uuid)?.increaseSanityLoss(PRICE * work.gap)
         AbilityServices.statePump.markDirty(reader.uuid)
@@ -189,7 +190,7 @@ class Analysis : ActiveAbility(IDENTITY) {
     /** What lies still: a thing in the hand or on the ground with a power's trace in it, or a body that cannot stir. `null` for the work: nothing in it is new. */
     private fun calm(context: CastContext): Pair<Work?, Vec3>? {
         val caster = context.caster
-        fun new(powers: Collection<String>, fit: (String) -> Boolean = Imitation::copyable) = powers.filter { fit(it) && (Library.of(caster)[it] ?: Degree.SEEN) < Degree.UNDERSTOOD }.maxByOrNull { Notebook.levelOf(AbilityIdentity.of(it)) }
+        fun new(powers: Collection<String>, fit: (String) -> Boolean = Imitation::copyable) = powers.filter { fit(it) && Library.seeks(caster, it) }.maxByOrNull { Notebook.levelOf(AbilityIdentity.of(it)) }
         fun off(stack: ItemStack, at: Vec3): Pair<Work?, Vec3>? {
             // A treatise is there to be read.
             if (stack.isEmpty || stack.has(ModComponents.TREATISE)) return null

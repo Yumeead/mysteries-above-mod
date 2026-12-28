@@ -8,7 +8,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 /**
  * How far a power taken apart is mastered: brass that grows from the four corners along the sides of its icon, a little with
  * every good try, and meets in a stud in the middle of each side when the power is mastered. The Library, the wheel and the
- * flash after a cast all show it with this; the Library and the flash say it in percent too.
+ * flash after a cast all show it with this; the Library and the flash say it in percent too. At three quarters the last corner
+ * goes dark, till the real power has been seen once more.
  */
 object MasteryFrame {
 
@@ -17,6 +18,7 @@ object MasteryFrame {
         val tries = Library.tries(power)
         val done = (much * tries + 0.01f).toInt()
         val whole = done >= tries
+        val stuck = done == tries * 3 / 4
         val half = (size + 1) / 2
         fun arm(of: Int) = if (of >= tries) half else CORNER + (half - 1 - CORNER) * of.coerceAtLeast(0) / tries
         graphics.outline(x, y, size, size, UiTheme.argb(EMPTY, alpha))
@@ -24,10 +26,10 @@ object MasteryFrame {
         // A try too small for a pixel lights the last one all the same.
         val old = if (fresh <= 0) long else minOf(arm(done - fresh), long - 1)
         // On a large icon the brass has a thickness: a dark inner edge.
-        if (size >= THICK) arms(graphics, x + 1, y + 1, size - 2, 0, long - 1, UiTheme.argb(INNER, alpha), UiTheme.argb(INNER, alpha))
+        if (size >= THICK) arms(graphics, x + 1, y + 1, size - 2, 0, long - 1, UiTheme.argb(INNER, alpha), UiTheme.argb(INNER, alpha), stuck)
         fun metal(rgb: Int, lit: Float) = UiTheme.argb(blend(if (done == 0) blend(rgb, EMPTY, 0.5f) else rgb, 0xFFFFFF, lit), alpha)
-        arms(graphics, x, y, size, 0, old, metal(LIGHT, 0f), metal(SHADE, 0f))
-        arms(graphics, x, y, size, old, long, metal(LIGHT, glow), metal(SHADE, glow))
+        arms(graphics, x, y, size, 0, old, metal(LIGHT, 0f), metal(SHADE, 0f), stuck)
+        arms(graphics, x, y, size, old, long, metal(LIGHT, glow), metal(SHADE, glow), stuck)
         if (!whole) return
         // A stud where they meet, and one on every corner.
         val (from, to) = (size - 1) / 2 to size / 2 + 1
@@ -37,13 +39,13 @@ object MasteryFrame {
         for (cx in intArrayOf(x, x + size - 1)) for (cy in intArrayOf(y, y + size - 1)) graphics.fill(cx, cy, cx + 1, cy + 1, stud)
     }
 
-    /** From every corner of the square both ways, the stretch between [from] and [to]: lit from above and from the left. */
-    private fun arms(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, from: Int, to: Int, light: Int, shade: Int) {
+    /** From every corner of the square both ways, the stretch between [from] and [to]: lit from above and from the left. [open]: but for the last corner. */
+    private fun arms(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, from: Int, to: Int, light: Int, shade: Int, open: Boolean) {
         if (to <= from) return
         val (right, low) = x + size to y + size
         graphics.fill(x + from, low - 1, x + to, low, shade)
         graphics.fill(right - 1, y + from, right, y + to, shade)
-        graphics.fill(right - to, low - 1, right - from, low, shade); graphics.fill(right - 1, low - to, right, low - from, shade)
+        if (!open) { graphics.fill(right - to, low - 1, right - from, low, shade); graphics.fill(right - 1, low - to, right, low - from, shade) }
         graphics.fill(x + from, y, x + to, y + 1, light); graphics.fill(right - to, y, right - from, y + 1, light)
         graphics.fill(x, y + from, x + 1, y + to, light); graphics.fill(x, low - to, x + 1, low - from, light)
     }
@@ -71,9 +73,13 @@ object MasteryFrame {
     /** How far the practice of [power] has come, 0 to 1. */
     fun of(power: String): Float = if (ClientLibrary.powers[power] == Degree.MASTERED) 1f else ClientLibrary.practice[power] ?: 0f
 
+    /** Whether practice has nothing more to teach till [power] is seen again. */
+    fun isStuck(power: String): Boolean = percent(power) == STUCK
+
     fun percent(power: String): Int = (of(power) * 100 + 0.5f).toInt()
 
     const val BRASS = 0xE0A94A
+    const val STUCK = 75
     private const val LIGHT = 0xF0BE68
     private const val SHADE = 0xB07C34
     private const val INNER = 0x6E4A1E

@@ -31,6 +31,7 @@ object PracticeHud : HudElement {
         val words: Component = when {
             to >= 1f -> Component.translatable("hud.$MOD_ID.mastered")
             fresh <= 0 -> Component.translatable("hud.$MOD_ID.${if (Imitation.wearable(power)) "extracted" else "understood"}")
+            (to * 100).roundToInt() == MasteryFrame.STUCK -> Component.translatable("hud.$MOD_ID.stuck")
             else -> Component.literal("${(to * 100).roundToInt()} %")
         }
     }

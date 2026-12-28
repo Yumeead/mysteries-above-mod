@@ -190,14 +190,35 @@ object Library {
     fun practice(player: ServerPlayer, power: String): Double =
         if (of(player)[power] == Degree.MASTERED) 1.0 else ((shelf(player).practice[power] ?: 0) / tries(power).toDouble()).coerceAtMost(1.0)
 
-    /** One more imitation of [power] is behind, and has taught [much]. `true`: it is mastered by it. */
-    fun practise(player: ServerPlayer, power: String, much: Int): Boolean {
+    /**
+     * [power] has been used once more, and that has taught [much]. Alone with oneself ([lesson] is `false`) one learns no more
+     * than the first quarter; nobody gets past the third without having seen the real thing again ([behold]). `true`: it is
+     * mastered by it.
+     */
+    fun practise(player: ServerPlayer, power: String, much: Int, lesson: Boolean = true): Boolean {
         if (of(player)[power] != Degree.UNDERSTOOD) return false
-        val now = (shelf(player).practice[power] ?: 0) + much
+        val (was, all, gate) = Triple(shelf(player).practice[power] ?: 0, tries(power), gate(power))
+        val now = (was + much).coerceAtMost(if (!lesson) all / 4 else if (was <= gate) gate else all)
+        if (now <= was) return false
         change(player) { it.copy(practice = it.practice + (power to now)) }
-        if (now >= tries(power)) return learn(player, mapOf(power to Degree.MASTERED)).isNotEmpty()
+        if (now >= all) return learn(player, mapOf(power to Degree.MASTERED)).isNotEmpty()
         sync(player)
         return false
+    }
+
+    private fun gate(power: String) = tries(power) * 3 / 4
+
+    /** Whether practice alone teaches [player] no more of [power]: it is to be taken apart once again. */
+    private fun awaits(player: ServerPlayer, power: String): Boolean = of(player)[power] == Degree.UNDERSTOOD && shelf(player).practice[power] == gate(power)
+
+    /** Whether there is anything in [power] for [player] to find by taking it apart. */
+    fun seeks(player: ServerPlayer, power: String): Boolean = (of(player)[power] ?: Degree.SEEN) < Degree.UNDERSTOOD || awaits(player, power)
+
+    /** [player] has taken [power] apart where it is at home: if that was what they lacked, the way on is open. */
+    fun behold(player: ServerPlayer, power: String) {
+        if (!awaits(player, power)) return
+        change(player) { it.copy(practice = it.practice + (power to gate(power) + LESSON)) }
+        sync(player)
     }
 
     /** For the operator's command: [power] is mastered by so many [percent], whatever it was before. One's own is left alone. */
@@ -213,8 +234,8 @@ object Library {
         Imitation.refresh(player)
     }
 
-    /** How many good tries make a master of [power]; those of the middle Sequences take more. */
-    fun tries(power: String): Int = if (Notebook.isHigh(Notebook.levelOf(AbilityIdentity.of(power)))) MASTERY * 5 / 3 else MASTERY
+    /** How much is to be learnt to make a master of [power], a [LESSON] at a time; those of the middle Sequences take twice as much. */
+    fun tries(power: String): Int = if (Notebook.isHigh(Notebook.levelOf(AbilityIdentity.of(power)))) MASTERY * 2 else MASTERY
 
     fun sync(player: ServerPlayer) = ModChannels.TOWER.sendTo(
         listOf(player), TowerPayload.Shelf(of(player), ready(player), shelf(player).practice.mapValues { (power, _) -> (practice(player, power) * 100).toInt() }, worn(player)),
@@ -222,7 +243,9 @@ object Library {
 
     /** How many powers are held ready at once. */
     const val READY = 8
-    private const val MASTERY = 12
+    /** What real work with a power teaches; an exercise is worth 1. */
+    const val LESSON = 4
+    private const val MASTERY = 30 * LESSON
 
     /** What one new thing is worth, in spirituality; a little over the price of reading it. */
     private const val SIP = 12

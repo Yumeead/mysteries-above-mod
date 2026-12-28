@@ -314,6 +314,7 @@ internal class ShelfPage(private val font: Font) {
             val polymath = (ClientAbilityState.roster?.sequence?.level ?: 9) <= 6
             val key = when {
                 ClientAbilityState.entry(power) != null -> "own"
+                polymath && degree == Degree.UNDERSTOOD && MasteryFrame.isStuck(power) -> if (Imitation.wearable(power)) "stuck_body" else "stuck"
                 Imitation.wearable(power) -> if (power in ClientLibrary.worn) (if (degree == Degree.MASTERED) "worn_mastered" else "worn") else if (degree == Degree.MASTERED) "wearable_mastered" else "understood"
                 !Imitation.copyable(power) -> if (degree == Degree.SEEN) "seen_only" else "understood_only"
                 degree == Degree.SEEN -> if (polymath) "seen" else "seen_only"

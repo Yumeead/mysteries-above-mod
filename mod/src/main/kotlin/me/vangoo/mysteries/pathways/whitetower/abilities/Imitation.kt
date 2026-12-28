@@ -53,6 +53,7 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.InteractionHand
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import java.util.UUID
@@ -75,6 +76,8 @@ import kotlin.random.Random
  * A blow knocks it out of the hands. It is a share of the real thing ([strength]), and goes wrong now and then in one of the
  * ways of [Mutation]: a mistake teaches twice as much as a success.
  *
+ * It teaches where it is needed: on somebody, or in a fight, and no oftener than once in [REST] ticks ([Trial]).
+ *
  * With a book and quill in a hand, a mastered power goes into the book instead: a treatise for whoever reads it. One that is
  * not mastered comes out as ever: there is nothing to write about it yet.
  */
@@ -89,7 +92,8 @@ class Imitation : ActiveAbility(IDENTITY) {
             "▪ Сила збирається між долонь від 1 до 2,5 с, удар вибиває силу з рук\n" +
             "▪ Копія слабша за справжню щонайменше вдвічі: що більше тремтить світло в руках, то слабша\n" +
             "▪ Світло сплуталось і заіскрило: сила вийде не так. Застосуйте її ще раз, щоб встигнути розтиснути долоні\n" +
-            "▪ Кожна спроба додає частину до латунної рамки довкола іконки, а помилка дві\n" +
+            "▪ Силу опановують у ділі: на комусь або в бою, раз на ${REST / TICKS_PER_SECOND} с, помилка вчить удвічі більше. Вправи наодинці дають лише першу чверть латунної рамки\n" +
+            "▪ На трьох чвертях рамка завмирає: розберіть цю силу Аналізом ще раз у того, хто нею володіє\n" +
             "▪ Рамка замкнулась, і на руках застигла латунь: силу опановано, вона сильніша й майже не схиблює\n" +
             "▪ З книгою з пером у руці опанована сила стає трактатом. Його прочитає інший гравець Білої Вежі",
     )
@@ -240,6 +244,7 @@ class Imitation : ActiveAbility(IDENTITY) {
         private fun release(work: Work, caster: ServerPlayer) {
             val context = work.context
             if (work.writing) return write(context, caster)
+            val trial = Trial(context, caster)
             if (work.mutation == null) {
                 val plain = told(context, inner)
                 AbilityServices.executor.contest(plain, inner)?.let {
@@ -247,6 +252,7 @@ class Imitation : ActiveAbility(IDENTITY) {
                     show(caster, Made.End.BACK)
                     return
                 }
+                val foe = inner.contestedTarget(plain)
                 val outcome = Potency.at(share(caster)) { inner.cast(plain) }
                 if (outcome is AbilityOutcome.Failed) {
                     show(caster, Made.End.BACK)
@@ -255,7 +261,7 @@ class Imitation : ActiveAbility(IDENTITY) {
                 }
                 show(caster, Made.End.OUT)
                 follow(context, inner, outcome)
-                learn(caster, SUCCESS)
+                trial.over(SUCCESS, foe)
                 return
             }
             val stance = Stance(caster)
@@ -289,7 +295,7 @@ class Imitation : ActiveAbility(IDENTITY) {
                 Mutation.CRUMBLED -> show(caster, Made.End.CRUMBLED)
             }
             if (!context.cast.isComplete && work.mutation == Mutation.CRUMBLED) context.cast.complete()
-            learn(caster, MISTAKE)
+            trial.over(MISTAKE)
         }
 
         /** The power as it has gone wrong. Whether it finds anything to work on or not, it is spent. */
@@ -321,8 +327,33 @@ class Imitation : ActiveAbility(IDENTITY) {
             }
         }
 
-        private fun learn(caster: ServerPlayer, much: Int) {
-            if (Library.practise(caster, power, much)) toAll(caster, Mastered(caster.id, power))
+        /** What one imitation teaches: a lesson, if it was done on somebody or in a fight; else an exercise. Whom it hurts is known only a while after. */
+        private inner class Trial(context: CastContext, caster: ServerPlayer) {
+            private val owner = caster.uuid
+            private var met = fighting(caster)
+            private var worth = 0
+
+            init {
+                context.events.on<IncomingDamage>(durationTicks = AFTERMATH) {
+                    if (met || it.victim.uuid == owner || it.amount <= 0f || !Potency.isOf(owner, identity.id)) return@on
+                    met = true
+                    if (worth > 0) tell()
+                }
+            }
+
+            fun over(much: Int, foe: LivingEntity? = null) {
+                worth = much
+                if (foe != null && foe.uuid != owner) met = true
+                if (met) tell() else AbilityServices.scheduler.after(AFTERMATH) { if (!met) tell() }
+            }
+
+            private fun tell() {
+                val caster = AbilityServices.playerOf(owner) ?: return
+                val now = AbilityServices.scheduler.tick
+                val lesson = met && (taught[owner to power] ?: now) <= now
+                if (lesson) taught[owner to power] = now + REST
+                if (Library.practise(caster, power, if (lesson) worth * Library.LESSON else worth, lesson)) toAll(caster, Mastered(caster.id, power))
+            }
         }
 
         /** What is mastered can be told: it goes into the book in the hand, with whatever else is known of its pathway. */
@@ -356,6 +387,11 @@ class Imitation : ActiveAbility(IDENTITY) {
         private val works = HashMap<UUID, Copy>()
         private val fated = HashMap<UUID, Mutation?>()
         private val putting = HashSet<UUID>()
+        /** When a power will have something to teach each again. */
+        private val taught = HashMap<Pair<UUID, String>, Long>()
+
+        private fun fighting(body: ServerPlayer): Boolean =
+            body.lastHurtMob != null && body.tickCount - body.lastHurtMobTimestamp < FIGHT || body.lastHurtByMob != null && body.tickCount - body.lastHurtByMobTimestamp < FIGHT
 
         /** For the tests, that cannot wait for luck: what the next imitation of [caster] turns into; `null`: it goes right. */
         fun fate(caster: ServerPlayer, mutation: Mutation?) { fated[caster.uuid] = mutation }
@@ -365,7 +401,11 @@ class Imitation : ActiveAbility(IDENTITY) {
             works.clear()
             fated.clear()
             putting.clear()
+            taught.clear()
         }
+
+        /** For the tests, that cannot wait a minute: everything has something to teach [caster] again. */
+        fun rested(caster: ServerPlayer) { taught.keys.removeIf { it.first == caster.uuid } }
 
         /** What can be put together at all: whatever can be written down can. */
         fun copyable(power: String): Boolean = ModPathways.ability(AbilityIdentity.of(power))?.let { it.type == AbilityType.ACTIVE && Record.isRecordable(it) } ?: false
@@ -429,6 +469,9 @@ class Imitation : ActiveAbility(IDENTITY) {
         private fun sound(at: ServerPlayer, sound: SoundEvent, volume: Float, pitch: Float) =
             at.level().playSound(null, at.x, at.eyeY, at.z, sound, SoundSource.PLAYERS, volume, pitch)
 
+        private const val REST = 60 * TICKS_PER_SECOND
+        private const val FIGHT = 10 * TICKS_PER_SECOND
+        private const val AFTERMATH = 3 * TICKS_PER_SECOND
         private const val SUCCESS = 1
         private const val MISTAKE = 2
         /** How long a power that waits for something may be answered by a second cast. */

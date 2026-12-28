@@ -15,6 +15,7 @@ import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.util.Util
 import net.minecraft.world.item.ItemStack
 import kotlin.random.Random
 
@@ -110,8 +111,10 @@ internal class Worn(private val inner: PermanentPassiveAbility, private var sett
         context.messaging.hint(context.caster, Component.literal("Вживлена сила затихла"), Fizzle.SPARK)
     }
 
+    /** Whoever has left the keyboard learns nothing. */
     private fun learn(wearer: ServerPlayer) {
-        if (Library.practise(wearer, power, 1)) toAll(wearer, TowerPayload.Mastered(wearer.id, power))
+        if (Util.getMillis() - wearer.lastActionTime > IDLE) return
+        if (Library.practise(wearer, power, Library.LESSON / 2)) toAll(wearer, TowerPayload.Mastered(wearer.id, power))
     }
 
     fun show(wearer: ServerPlayer, state: TowerPayload.Worn.State) = toAll(wearer, TowerPayload.Worn(wearer.id, power, state))
@@ -127,5 +130,6 @@ internal class Worn(private val inner: PermanentPassiveAbility, private var sett
         const val LESSON = 60 * TICKS_PER_SECOND
         /** Of one that is quite new, on the average. */
         const val OFTEN = 240.0 * TICKS_PER_SECOND
+        const val IDLE = 120_000L
     }
 }
