@@ -1,6 +1,7 @@
 package me.vangoo.mysteries.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import me.vangoo.mysteries.client.render.Billows;
 import me.vangoo.mysteries.client.render.Currents;
 import me.vangoo.mysteries.client.render.Deductions;
 import me.vangoo.mysteries.client.render.Mirrors;
@@ -34,6 +35,7 @@ abstract class DroopingHandsMixin {
         Deductions.droop(poses);
         Shots.thrust(poses);
         Rages.shake(poses);
+        Billows.thrust(poses);
     }
 
     /** That hand is winding a thread or has a mirror in it; what it held is out of the way meanwhile. */

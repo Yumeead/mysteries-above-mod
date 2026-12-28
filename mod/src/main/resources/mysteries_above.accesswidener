@@ -76,3 +76,7 @@ accessible	method	net/minecraft/world/entity/monster/Shulker	setRawPeekAmount	(I
 # Tyrant, Seq. 9 (Sailor) — in water the Sea Lunge spins its caster as a trident does. The pose hangs on this one flag; the
 # public way to it (`startAutoSpinAttack`) also strikes and stops at the first body met, and these are to be carried along.
 accessible	method	net/minecraft/world/entity/LivingEntity	setLivingEntityFlag	(IZ)V
+
+# Tyrant, Seq. 7 (Seafarer) — a great wave washes away what a stream of water would, a torch or a flower, and nothing else. The
+# game asks this of a block in one place, and the method is private.
+accessible	method	net/minecraft/world/level/material/FlowingFluid	canHoldAnyFluid	(Lnet/minecraft/world/level/block/state/BlockState;)Z

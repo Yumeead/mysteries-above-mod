@@ -34,7 +34,7 @@ enum class Outlet {
                 "death_death_sight death_spirit_perception death_spirit_world_knowledge sun_evil_detection justiciar_arbiters_gaze error_observation visionary_sharp_vision fool_thread_sight",
             THROAT to "sun_singing sun_holy_oath sun_notarization tyrant_singing tyrant_sea_tongue tyrant_thunder_voice justiciar_authority justiciar_verdict " +
                 "justiciar_power_prohibition death_language_of_the_dead death_voice_of_the_dead death_spirit_channeling error_eloquence error_swindler_charm visionary_appeasement fool_aquatic_breath",
-            CHEST to "sun_halo sun_blessing sun_sunshine sun_daytime death_resurrection death_internal_underworld death_corpse_guise tyrant_wrath tyrant_water_film " +
+            CHEST to "sun_halo sun_blessing sun_sunshine sun_daytime death_resurrection death_internal_underworld death_corpse_guise tyrant_wrath " +
                 "fool_damage_transfer fool_paper_substitution visionary_psychological_invisibility visionary_dream_traversal justiciar_area_of_jurisdiction " +
                 "tyrant_storm_heart tyrant_illusory_scales tyrant_abyssal_dominion visionary_dragon_scale death_cadaveric_resilience death_gloomy_presence sun_resistance_to_horror " +
                 "error_mental_fortitude fool_danger_intuition door_spiritual_intuition justiciar_intuition",

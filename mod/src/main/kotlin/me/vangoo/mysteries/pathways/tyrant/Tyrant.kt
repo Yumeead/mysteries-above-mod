@@ -2,22 +2,22 @@ package me.vangoo.mysteries.pathways.tyrant
 
 import me.vangoo.domain.entities.Pathway
 import me.vangoo.domain.entities.PathwayGroup
+import me.vangoo.mysteries.event.GameEvent
+import me.vangoo.mysteries.event.ProjectileLaunched
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import me.vangoo.mysteries.ability.Fear
 import me.vangoo.mysteries.ability.Restraints
 import me.vangoo.mysteries.ability.runtime.WorldHooks
-import me.vangoo.mysteries.pathways.tyrant.abilities.AzureWave
-import me.vangoo.mysteries.pathways.tyrant.abilities.CleansingLight
 import me.vangoo.mysteries.pathways.tyrant.abilities.CorrosiveDeluge
 import me.vangoo.mysteries.pathways.tyrant.abilities.Eavesdrop
+import me.vangoo.mysteries.pathways.tyrant.abilities.Navigation
 import me.vangoo.mysteries.pathways.tyrant.abilities.IllusoryScales
 import me.vangoo.mysteries.pathways.tyrant.abilities.LightningBoltArrow
 import me.vangoo.mysteries.pathways.tyrant.abilities.LightningStrike
-import me.vangoo.mysteries.pathways.tyrant.abilities.PreciseThrow
 import me.vangoo.mysteries.pathways.tyrant.abilities.PressureWave
 import me.vangoo.mysteries.pathways.tyrant.abilities.RestorativeWater
 import me.vangoo.mysteries.pathways.tyrant.abilities.SailorBody
 import me.vangoo.mysteries.pathways.tyrant.abilities.SeaLunge
-import me.vangoo.mysteries.pathways.tyrant.abilities.SeaMemory
 import me.vangoo.mysteries.pathways.tyrant.abilities.SeaTongue
 import me.vangoo.mysteries.pathways.tyrant.abilities.Singing
 import me.vangoo.mysteries.pathways.tyrant.abilities.SlickWater
@@ -25,7 +25,6 @@ import me.vangoo.mysteries.pathways.tyrant.abilities.StormHeart
 import me.vangoo.mysteries.pathways.tyrant.abilities.ThunderVoice
 import me.vangoo.mysteries.pathways.tyrant.abilities.WaterControl
 import me.vangoo.mysteries.pathways.tyrant.abilities.WaterCurtain
-import me.vangoo.mysteries.pathways.tyrant.abilities.WaterFilm
 import me.vangoo.mysteries.pathways.tyrant.abilities.WindBinding
 import me.vangoo.mysteries.pathways.tyrant.abilities.WindFlight
 import me.vangoo.mysteries.pathways.tyrant.abilities.WindImbuedHands
@@ -41,7 +40,7 @@ import me.vangoo.mysteries.pathways.tyrant.abilities.Wrath
  * `initializeAbilities()`, i.e. the subclass filled a field that did not exist yet. Here a
  * pathway is simply a value, and this is the factory that assembles it.
  *
- * Being reworked by `docs/pathways/tyrant-rework-plan.md`: Seq. 9 and 8 are new, the rest is still the port. The body and the
+ * Being reworked by `docs/pathways/tyrant-rework-plan.md`: Seq. 9 to 7 are new, the rest is still the port. The body and the
  * scales are one trait each for all Sequences and read their strength off the Sequence.
  *
  * **Seq. 9-5.** The plugin never went above Seq. 5 for any pathway, so this roster
@@ -60,12 +59,20 @@ object Tyrant : WorldHooks {
     override fun install() {
         Soaked.install()
         Anger.install()
+        Film.install()
         SailorBody.SEA
+        ServerTickEvents.END_SERVER_TICK.register { SureHand.tick() }
+    }
+
+    override fun onEvent(event: GameEvent) {
+        if (event is ProjectileLaunched) SureHand.launched(event.projectile)
     }
 
     override fun reset() {
         Soaked.reset()
         Anger.reset()
+        Film.reset()
+        SureHand.reset()
         Fear.steady.clear()
         Restraints.slippery.clear()
     }
@@ -84,12 +91,9 @@ object Tyrant : WorldHooks {
                 Wrath(),
             ),
             7 to listOf(
-                SeaMemory(),
-                PreciseThrow(),
-                WaterFilm(),
-                AzureWave(),
+                Navigation(),
+                WaterControl(),
                 RestorativeWater(),
-                CleansingLight(),
             ),
             6 to listOf(
                 Windblades(),
@@ -99,7 +103,6 @@ object Tyrant : WorldHooks {
                 WindImbuedHands(),
                 WindPull(),
                 Eavesdrop(),
-                WaterControl(),
             ),
             5 to listOf(
                 StormHeart(),

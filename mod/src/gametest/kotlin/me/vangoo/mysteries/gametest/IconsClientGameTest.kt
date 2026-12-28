@@ -35,7 +35,7 @@ class IconsClientGameTest : FabricClientGameTest {
                 }
                 check(samples.isNotEmpty()) { "No painted samples in $pathway roster" }
                 if (pathway == "WhiteTower") check(samples.size == 11) { "WhiteTower artwork is incomplete: ${samples.size}/11" }
-                if (pathway == "Tyrant") check(samples.size == 28) { "Tyrant artwork is incomplete: ${samples.size}/28" }
+                if (pathway == "Tyrant") check(samples.size == 24) { "Tyrant artwork is incomplete: ${samples.size}/24" }
                 if (pathway == "Error") check(samples.size == 19) { "Error artwork is incomplete: ${samples.size}/19" }
                 if (pathway == "Death") check(samples.size == 20) { "Death artwork is incomplete: ${samples.size}/20" }
                 if (pathway == "Justiciar") check(samples.size == 15) { "Justiciar artwork is incomplete: ${samples.size}/15" }

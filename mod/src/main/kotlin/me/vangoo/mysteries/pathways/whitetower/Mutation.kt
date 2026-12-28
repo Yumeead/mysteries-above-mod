@@ -39,7 +39,7 @@ enum class Mutation {
         /** They go where the caster looks or strike all round, and never notice who they were told to aim at. */
         internal val OUTWARD = setOf(
             "fool_air_bullet", "fool_burning", "error_mental_disruption", "justiciar_brand_of_restraint", "death_undead_knowledge",
-            "tyrant_lightning_bolt_arrow", "tyrant_windblades", "tyrant_azure_wave", "tyrant_sea_lunge", "tyrant_corrosive_deluge", "sun_sunshine", "door_burning", "door_blink", "door_flash",
+            "tyrant_lightning_bolt_arrow", "tyrant_windblades", "tyrant_water_control", "tyrant_sea_lunge", "tyrant_corrosive_deluge", "sun_sunshine", "door_burning", "door_blink", "door_flash",
         )
 
         /** They work on the caster or on the whole place: neither a turn nor a target is anything to them. */

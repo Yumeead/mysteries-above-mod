@@ -1,156 +1,184 @@
 package me.vangoo.mysteries.pathways.tyrant.abilities
 
-import me.vangoo.mysteries.ability.AbilityMode
 import me.vangoo.domain.services.SequenceScaler
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
+import me.vangoo.mysteries.ability.AbilityMode
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
-import me.vangoo.mysteries.pathways.tyrant.Soaked
-import net.minecraft.core.particles.ParticleTypes
+import me.vangoo.mysteries.ability.SessionScope
+import me.vangoo.mysteries.ability.session
+import me.vangoo.mysteries.ability.sessionRunning
+import me.vangoo.mysteries.ability.stopSession
+import me.vangoo.mysteries.effect.ModSounds
+import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.TyrantShape
+import me.vangoo.mysteries.pathways.tyrant.Billow
+import me.vangoo.mysteries.pathways.tyrant.Film
+import me.vangoo.mysteries.pathways.tyrant.Spring
+import me.vangoo.mysteries.pathways.tyrant.Swell
+import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.network.chat.Component
-import net.minecraft.sounds.SoundEvents
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundSource
-import net.minecraft.world.effect.MobEffectInstance
-import net.minecraft.world.effect.MobEffects
-import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3
 
 /**
- * Tyrant, Seq. 6 (Wind-Blessed): **Water Control**.
+ * Tyrant, from Seq. 7 (Seafarer) up: **Command of water**. All the great shapes a Tyrant gives to water are one power; which of
+ * them, is chosen on the wheel.
  *
- * The Wind-Blessed commands water that is already there — so the power only works near water or
- * under rain. One ability with three outlets, a sneaking cast cycles between them: **Jet**,
- * **Shield**, **Soak**.
+ * - **Wave**: azure lights cross before the chest, and a wall of water rises out of them and rolls away ([Billow]).
+ * - **Film**: a clot of water flies into a face and closes over the head ([Film]).
+ *
+ * It is drawn from what water there is about ([Spring]); where all is dry it comes out of the palms, and there is a third less
+ * of it. Called upon again while its water stands, it lets the water go: that costs nothing.
  */
 class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
 
-    override val displayName: Component = Component.literal("Владарювання Водою")
+    override val displayName: Component = Component.literal("Володіння водою")
 
     override val spiritualityCost: Int = 60
 
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
-    override fun description(sequence: Sequence): Component = Component.literal(
-        "Керує наявною водою, лише біля води або під дощем.\n" +
-            "▪ Струмінь: ${jetDamage(sequence)} шкоди й відкид цілі\n" +
-            "▪ Щит: водяна завіса, Опір і Регенерація на ${SHIELD_TICKS / 20} с\n" +
-            "▪ Просочення: ${soakDamage(sequence)} шкоди, сповільнення й збите полум'я\n" +
-            "▪ Присід + застосування: перемкнути режим",
+    override fun modes(sequence: Sequence): List<AbilityMode> = listOf(
+        AbilityMode(WAVE, Component.literal("Хвиля")),
+        AbilityMode(FILM, Component.literal("Плівка")),
     )
 
+    override fun description(sequence: Sequence): Component = Component.literal(
+        "Вода слухається ваших рук. Поруч вода чи дощ: сила повна; сухо: вода виступає з долонь, і її на третину менше.\n" +
+            "▪ Хвиля: вал до ${TyrantShape.Wave.reach(true).toInt()} бл. несе всіх із собою, шкода ${contact(sequence)}, об стіну ще ${slam(sequence)}. За стовпом чи блоком від неї можна сховатись\n" +
+            "▪ Плівка: до ${FILM_RANGE.toInt()} бл., обтягує голову на ${FILM_TICKS / TICKS_PER_SECOND} с. Повітря тане, далі шкода ${choke(sequence)}/с, а сили голосу зриваються\n" +
+            "▪ Плівку знімають вогонь, вода й важкий удар по вас. Нежить і риби не дихають\n" +
+            "▪ Повторне застосування розсіює воду, відкат ${COOLDOWN_SECONDS} с",
+    )
+
+    override fun contestedTarget(context: CastContext): LivingEntity? =
+        if (mode(context) == FILM && !context.sessionRunning) context.targeting.lookingAt(FILM_RANGE) else null
+
     override fun cast(context: CastContext): AbilityOutcome {
-        val caster = context.caster
-        val owner = caster.uuid
-
-        if (caster.isShiftKeyDown) {
-            val next = context.modes.cycle(owner, this, context.sequence)
-            caster.playSound(SoundEvents.BUCKET_FILL, 0.8f, 1.4f)
-            return AbilityOutcome.Awaiting(Component.literal("Режим води: ${next?.name?.string}"))
+        if (context.sessionRunning) {
+            context.stopSession()
+            // The ticket is never settled: to let go of what is one's own is free.
+            return AbilityOutcome.Awaiting()
         }
-
-        if (!nearWater(context)) {
-            return AbilityOutcome.failed("Поруч немає води, і дощу теж")
-        }
-
-        return when (Mode.entries.firstOrNull { it.name.lowercase() == mode(context) } ?: Mode.JET) {
-            Mode.JET -> jet(context)
-            Mode.SHIELD -> shield(context)
-            Mode.SOAK -> soak(context)
-        }
+        val spring = Spring.near(context.caster)
+        return if (mode(context) == FILM) film(context, spring) else wave(context, spring)
     }
 
-    override fun modes(sequence: Sequence): List<AbilityMode> =
-        Mode.entries.map { AbilityMode(it.name.lowercase(), Component.literal(it.label)) }
+    // ── The wave ─────────────────────────────────────────────────────────────
 
-    /** In water, under open-sky rain, or a water block within a small scan radius. */
-    private fun nearWater(context: CastContext): Boolean {
+    private fun wave(context: CastContext, spring: Spring): AbilityOutcome {
         val caster = context.caster
-        if (caster.isInWater) return true
+        val look = context.look
+        val way = Vec3(look.x, 0.0, look.z).let { if (it.lengthSqr() < 1e-4) Vec3.directionFromRotation(0f, caster.yRot) else it.normalize() }
+        val ahead = caster.position().add(way.scale(if (spring.full) 3.0 else 2.3))
+        // Before a wall there is nowhere for it to stand up: it rises where its caster is.
+        val from = Swell.floor(context.level, caster, ahead, 1.2, 4.0)?.let { Vec3(ahead.x, it, ahead.z) }
+            ?: Swell.floor(context.level, caster, caster.position(), 0.6, 4.0)?.let { Vec3(caster.x, it, caster.z) }
+            ?: return AbilityOutcome.failed("Хвилі нізвідки здійнятися: під ногами порожньо")
+        val share = if (spring.full) 1f else DRY
+        val told = TyrantShape.Wave(--waves, from, way, spring.full)
+        val billow = Billow(told, Swell(contact(context.sequence) * share, slam(context.sequence) * share, key = told.id))
 
-        val level = context.level
-        val pos = caster.blockPosition()
-        if (level.isRaining && level.canSeeSky(pos)) return true
-
-        for (x in -WATER_SCAN_RADIUS..WATER_SCAN_RADIUS) {
-            for (y in -WATER_SCAN_RADIUS..WATER_SCAN_RADIUS) {
-                for (z in -WATER_SCAN_RADIUS..WATER_SCAN_RADIUS) {
-                    if (level.getFluidState(pos.offset(x, y, z)).`is`(net.minecraft.tags.FluidTags.WATER)) return true
+        tell(caster, TyrantShape.Draw(caster.id, spring.at, TyrantShape.Wave.GATHER, lights = true))
+        tell(caster, told)
+        sound(caster, caster.position(), ModSounds.TIDE_GATHER)
+        held(context) {
+            var end = Billow.End.SPENT
+            var at = from
+            try {
+                waitTicks(TyrantShape.Wave.GATHER)
+                owner?.let { sound(it, at, ModSounds.WAVE_ROLLS) }
+                var gone = 0.0
+                var tick = 0
+                while (true) {
+                    end = billow.roll(owner ?: break)
+                    gone += TyrantShape.Wave.pace(tick++, gone, told.full)
+                    at = from.add(way.scale(gone))
+                    if (end != Billow.End.ROLLS) break
+                    waitTicks(1)
+                }
+            } finally {
+                if (end == Billow.End.ROLLS) billow.fall()
+                owner?.let {
+                    tell(it, TyrantShape.Break(told.id, end == Billow.End.WALL))
+                    sound(it, at, ModSounds.TIDE_CRASH)
                 }
             }
         }
-        return false
+        return AbilityOutcome.Done()
     }
 
-    private fun jet(context: CastContext): AbilityOutcome {
-        val target = context.targeting.lookingAt(MAX_RANGE)
-            ?: return AbilityOutcome.failed("Немає цілі на лінії зору")
+    // ── The film ─────────────────────────────────────────────────────────────
+
+    private fun film(context: CastContext, spring: Spring): AbilityOutcome {
         val caster = context.caster
-        val damage = jetDamage(context.sequence)
+        val prey = context.targeting.lookingAt(FILM_RANGE) ?: return AbilityOutcome.failed("Немає цілі на лінії зору")
+        if (!Film.breathes(prey)) return AbilityOutcome.failed("Ціль не дихає, плівка їй не завадить")
+        if (prey.isInWater) return AbilityOutcome.failed("У воді плівка розчиниться")
+        val ticks = (FILM_TICKS * if (spring.full) 1f else DRY).toInt()
+        val harm = choke(context.sequence).toFloat()
 
-        target.hurtServer(context.level, context.level.damageSources().indirectMagic(caster, caster), damage.toFloat())
-        Soaked.soak(target)
-        var push = target.position().subtract(caster.position())
-        push = Vec3(push.x, 0.0, push.z)
-        push = if (push.lengthSqr() < 1.0e-4) Vec3(caster.lookAngle.x, 0.0, caster.lookAngle.z) else push.normalize()
-        push = push.scale(JET_KNOCKBACK)
-        target.deltaMovement = target.deltaMovement.add(push.x, 0.35, push.z)
-        target.hurtMarked = true
-
-        val at = target.position()
-        context.level.sendParticles(ParticleTypes.SPLASH, at.x, at.y + 0.5, at.z, 12, 0.4, 0.4, 0.4, 0.06)
-        context.level.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 1.2f, 0.9f)
-        val casterAt = caster.position()
-        context.level.playSound(
-            null, casterAt.x, casterAt.y, casterAt.z,
-            SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 1.0f, 1.2f,
-        )
-        return AbilityOutcome.done("Струмінь води б'є в ${target.name.string}")
+        tell(caster, TyrantShape.Draw(caster.id, spring.at, GATHERS, lights = false))
+        sound(caster, caster.position(), ModSounds.WATER_DRAWN)
+        held(context) {
+            try {
+                waitTicks(GATHERS)
+                owner?.let {
+                    tell(it, TyrantShape.Clot(it.id, prey.id))
+                    waitTicks(TyrantShape.Clot.FLIGHT)
+                }
+                val by = owner ?: return@held
+                if (!prey.isAlive || prey.level() !== by.level()) return@held
+                Film.wrap(prey, by, ticks, harm)
+                sound(by, prey.eyePosition, ModSounds.FILM_CLOSES)
+                while (Film.covers(prey)) waitTicks(1)
+            } finally {
+                Film.takeOff(prey)
+            }
+        }
+        return AbilityOutcome.Done()
     }
 
-    private fun shield(context: CastContext): AbilityOutcome {
-        val caster = context.caster
-        caster.addEffect(MobEffectInstance(MobEffects.RESISTANCE, SHIELD_TICKS, 1))
-        caster.addEffect(MobEffectInstance(MobEffects.REGENERATION, SHIELD_TICKS, 0))
-        caster.clearFire()
-        context.effects.bodyAura(caster, SHIELD_TICKS, counterFlow = ParticleTypes.DRIPPING_WATER)
+    // ── Both ─────────────────────────────────────────────────────────────────
 
-        val at = caster.position()
-        context.level.playSound(null, at.x, at.y, at.z, SoundEvents.AMBIENT_UNDERWATER_ENTER, SoundSource.PLAYERS, 1.0f, 0.9f)
-        return AbilityOutcome.done("Водяна завіса огортає вас")
+    /** As long as the water stands it may be let go, so the cooldown waits for it and is then as much shorter. */
+    private fun held(context: CastContext, body: suspend SessionScope.() -> Unit) {
+        val cooldowns = context.cooldowns
+        context.session {
+            try {
+                waitTicks(1)
+                cooldowns.clear(ownerId, identity)
+                body()
+            } finally {
+                cooldowns.set(ownerId, identity, (COOLDOWN_SECONDS - ticksAlive.toInt() / TICKS_PER_SECOND).coerceAtLeast(1))
+            }
+        }
     }
 
-    private fun soak(context: CastContext): AbilityOutcome {
-        val target = context.targeting.lookingAt(MAX_RANGE)
-            ?: return AbilityOutcome.failed("Немає цілі на лінії зору")
-        val damage = soakDamage(context.sequence)
+    private fun tell(caster: ServerPlayer, shape: TyrantShape) = ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(caster) + caster, shape)
 
-        Soaked.soak(target)
-        target.hurtServer(context.level, context.level.damageSources().indirectMagic(context.caster, context.caster), damage.toFloat())
-        target.addEffect(MobEffectInstance(MobEffects.SLOWNESS, SOAK_TICKS, 1))
-        target.addEffect(MobEffectInstance(MobEffects.MINING_FATIGUE, SOAK_TICKS, 1))
-        context.effects.bodyAura(target, SOAK_TICKS, counterFlow = ParticleTypes.DRIPPING_WATER)
+    private fun sound(caster: ServerPlayer, at: Vec3, sound: SoundEvent) =
+        caster.level().playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, 1f, 0.95f + caster.random.nextFloat() * 0.1f)
 
-        val at = target.position()
-        context.level.sendParticles(ParticleTypes.SPLASH, at.x, at.y + 0.5, at.z, 10, 0.4, 0.4, 0.4, 0.06)
-        context.level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 1.0f, 0.8f)
-        return AbilityOutcome.done("${target.name.string} набрякає водою")
-    }
+    private fun contact(sequence: Sequence): Int = scale(4, sequence, SequenceScaler.ScalingStrategy.MODERATE)
+    private fun slam(sequence: Sequence): Int = scale(6, sequence, SequenceScaler.ScalingStrategy.MODERATE)
+    private fun choke(sequence: Sequence): Int = scale(2, sequence, SequenceScaler.ScalingStrategy.MODERATE)
 
-    private fun jetDamage(sequence: Sequence): Int = scale(BASE_JET_DAMAGE, sequence, SequenceScaler.ScalingStrategy.MODERATE)
-    private fun soakDamage(sequence: Sequence): Int = scale(BASE_SOAK_DAMAGE, sequence, SequenceScaler.ScalingStrategy.MODERATE)
-
-    private enum class Mode(val label: String) { JET("Струмінь"), SHIELD("Щит"), SOAK("Просочення") }
-
-    private companion object {
-        const val BASE_JET_DAMAGE = 7
-        const val BASE_SOAK_DAMAGE = 3
-        const val MAX_RANGE = 20.0
-        const val JET_KNOCKBACK = 1.6
-        const val SHIELD_TICKS = 120
-        const val SOAK_TICKS = 100
-        const val WATER_SCAN_RADIUS = 4
-        const val COOLDOWN_SECONDS = 8
+    companion object {
+        const val WAVE = "wave"
+        const val FILM = "film"
+        private const val COOLDOWN_SECONDS = 15
+        private const val FILM_RANGE = 20.0
+        private const val FILM_TICKS = 160
+        private const val GATHERS = 8
+        private const val DRY = 2 / 3f
+        private var waves = 0
     }
 }

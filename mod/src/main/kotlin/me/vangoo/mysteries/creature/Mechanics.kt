@@ -1,6 +1,8 @@
 package me.vangoo.mysteries.creature
 
+import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.common.Notebook
+import me.vangoo.mysteries.pathways.tyrant.Film
 import me.vangoo.mysteries.ability.Potency
 import com.mojang.serialization.Codec
 import com.mojang.serialization.DataResult
@@ -66,11 +68,14 @@ class Repertoire(level: ServerLevel, val kit: CreatureKit) {
         val distance = caster.distanceTo(target).toDouble()
         val pick = planner.pickNext(now) { id ->
             val skill = skills[id]
-            skill != null && distance <= (skill.range ?: kit.range) && (sees || skill.aroundSelf) &&
+            skill != null && distance <= (skill.range ?: kit.range) && (sees || skill.aroundSelf) && !(Film.covers(caster) && spoken(skill)) &&
                 (!skill.beyondersOnly || Creatures.sequenceOf(target) != null) && skill.fits(caster, target)
         } ?: return null
         return skills.getValue(pick)
     }
+
+    /** What is done with the voice cannot be done with water over the mouth. */
+    private fun spoken(skill: CreatureSkill): Boolean = skill.power?.let { ModPathways.ability(it) as? Ability }?.spoken == true
 }
 
 /** The technique lands: first on [caster] itself, then on everyone it reaches. */

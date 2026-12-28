@@ -1,6 +1,8 @@
 package me.vangoo.mysteries.mixin.client;
 
+import me.vangoo.mysteries.client.render.Billows;
 import me.vangoo.mysteries.client.render.Currents;
+import me.vangoo.mysteries.client.render.Films;
 import me.vangoo.mysteries.client.render.Mirrors;
 import me.vangoo.mysteries.client.render.arts.Shots;
 import me.vangoo.mysteries.client.render.Deductions;
@@ -39,6 +41,8 @@ abstract class MindBodyStateMixin {
         Drenched.extract(entity, state);
         Tides.extract(entity, state, partial);
         Rages.extract(entity, state, partial);
+        Billows.extract(entity, state, partial);
+        Films.extract(entity, state, partial);
     }
 
     /** The shadow of one who lies is where the feet are: on bare ground it is a grey disc beside the body. */

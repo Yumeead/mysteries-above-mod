@@ -30,6 +30,9 @@ sealed interface CastReport {
     /** The caster is bound ([Restraints]): no power answers them until they are let go. Nothing is charged. */
     data object Restrained : CastReport
 
+    /** It takes a voice, and the caster has none ([Ability.spoken]). Nothing is charged. */
+    data object Voiceless : CastReport
+
     /** The player is not a Beyonder at all. */
     data object NotBeyonder : CastReport
 }
@@ -52,6 +55,8 @@ object CastMessages {
         is CastReport.Forbidden -> Component.literal("Тут це заборонено")
 
         is CastReport.Restrained -> Component.literal("Ви скуті")
+
+        is CastReport.Voiceless -> Component.literal("Вода на обличчі не дає вимовити ні слова")
 
         is CastReport.Resisted ->
             Component.literal("Ціль чинила опір! (шанс успіху ${report.chance.getFormattedChance()})")
@@ -80,6 +85,7 @@ object CastMessages {
         is CastReport.Suppressed -> Fizzle.SPARK
         is CastReport.Forbidden -> Fizzle.SPARK
         is CastReport.Restrained -> Fizzle.CLICK
+        is CastReport.Voiceless -> Fizzle.SPARK
         is CastReport.Resisted -> Fizzle.NONE
         is CastReport.Refused -> when (report.reason) {
             is CastRefusal.NotOwned -> Fizzle.NONE

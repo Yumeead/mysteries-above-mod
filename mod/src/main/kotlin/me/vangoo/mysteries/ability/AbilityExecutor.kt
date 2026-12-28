@@ -63,6 +63,8 @@ class AbilityExecutor(
         // A bound body calls on nothing but its own calm: refused before anything is charged.
         if (Restraints.isRestrained(caster) && !ability.castsWhileRestrained) return report(caster, CastReport.Restrained)
 
+        if (ability.spoken && me.vangoo.mysteries.pathways.tyrant.Film.covers(caster)) return report(caster, CastReport.Voiceless)
+
         // A Judge's law over where the caster stands: a power it forbids does not happen, and costs nothing.
         if (me.vangoo.mysteries.pathways.common.Prohibitions.forbids(caster, ability.identity)) return report(caster, CastReport.Forbidden)
 

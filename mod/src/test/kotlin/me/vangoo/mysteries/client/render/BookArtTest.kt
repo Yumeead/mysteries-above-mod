@@ -155,7 +155,7 @@ class BookArtTest {
         val icons = identities.map { identity ->
             BookAbilityIcons.texture(identity, "Tyrant").also { assertNotNull(it, identity) }
         }
-        assertEquals(28, identities.size)
+        assertEquals(24, identities.size)
         assertEquals(icons.size, icons.toSet().size)
         assertNull(BookAbilityIcons.texture("common_combat_proficiency", "Tyrant"))
         assertNull(BookAbilityIcons.texture("common_ritual_magic", "Tyrant"))

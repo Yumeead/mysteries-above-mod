@@ -146,6 +146,26 @@ object ModSounds {
     /** The sea comes out of a fist. */
     val RAGING_BLOW: SoundEvent = event("raging_blow")
 
+    /** Water rises out of a pool, or out of the palms, towards the hands. */
+    val WATER_DRAWN: SoundEvent = event("water_drawn")
+
+    /** A wall of water on its way: lower and longer than a swell. */
+    val WAVE_ROLLS: SoundEvent = event("wave_rolls")
+
+    /** Water shuts over a face; it falls off it; fire boils it away. */
+    val FILM_CLOSES: SoundEvent = event("film_closes")
+    val FILM_FALLS: SoundEvent = event("film_falls")
+    val FILM_BOILS: SoundEvent = event("film_boils")
+
+    /** Living water climbs a body, or runs over the ground. */
+    val LIVING_WATER: SoundEvent = event("living_water")
+
+    /** A compass takes a place in. */
+    val PLACE_REMEMBERED: SoundEvent = event("place_remembered")
+
+    /** The wind that shows the way. */
+    val WIND_GUIDES: SoundEvent = event("wind_guides")
+
     /** Forces the class to initialise before the registries close. */
     fun register() {
         declared.forEach { Registry.register(BuiltInRegistries.SOUND_EVENT, it.location(), it) }

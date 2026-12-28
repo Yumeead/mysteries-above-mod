@@ -520,6 +520,14 @@
   "subtitles.mysteries_above.anger_heart": "Важко б'ється серце",
   "subtitles.mysteries_above.wrath": "Лють виривається назовні",
   "subtitles.mysteries_above.raging_blow": "Нищівний удар",
+  "subtitles.mysteries_above.water_drawn": "Вода здіймається до рук",
+  "subtitles.mysteries_above.wave_rolls": "Котиться велика хвиля",
+  "subtitles.mysteries_above.film_closes": "Вода змикається на обличчі",
+  "subtitles.mysteries_above.film_falls": "Вода спадає з обличчя",
+  "subtitles.mysteries_above.film_boils": "Вода википає",
+  "subtitles.mysteries_above.living_water": "Дзюркоче жива вода",
+  "subtitles.mysteries_above.place_remembered": "Компас запам'ятовує місце",
+  "subtitles.mysteries_above.wind_guides": "Вітер кличе за собою",
   "death.attack.mysteries_above.raging_blow": "%1$s гине від нищівного удару %2$s",
   "death.attack.mysteries_above.raging_blow.item": "%1$s гине від нищівного удару %2$s, у руці якого %3$s"
 }

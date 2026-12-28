@@ -27,17 +27,18 @@ import java.util.UUID
  * dashes them with [slam] against what it runs into. Everyone it touches is wet, and fire in its way is put out.
  *
  * [kind]: what sort of harm it does, if it is not the plain blow of a player. It comes on the heels of such a blow then, and is
- * not lost in the moment of safety that one gives.
+ * not lost in the moment of safety that one gives. [key]: what the client knows this water by, if it goes by itself and not under
+ * the feet of its caster.
  */
-internal class Swell(private val contact: Float, private val slam: Float, private val kind: ResourceKey<DamageType>? = null) {
+internal class Swell(private val contact: Float, private val slam: Float, private val kind: ResourceKey<DamageType>? = null, private val key: Int? = null) {
 
     private val met = HashSet<UUID>()
     private val carried = ArrayList<LivingEntity>()
 
-    /** Takes whoever is in [box] into the water. */
-    fun take(caster: ServerPlayer, box: AABB) {
+    /** Takes whoever is in [box] into the water; [within]: whether there is water at that place of it. */
+    fun take(caster: ServerPlayer, box: AABB, within: (Vec3) -> Boolean = { true }) {
         val level = caster.level()
-        for (body in level.getEntitiesOfClass(LivingEntity::class.java, box) { it !== caster && it.isAlive && !it.isSpectator }) {
+        for (body in level.getEntitiesOfClass(LivingEntity::class.java, box) { it !== caster && it.isAlive && !it.isSpectator && within(it.position()) }) {
             if (!met.add(body.uuid)) continue
             Soaked.soak(body)
             if (kind != null) body.invulnerableTime = 0
@@ -45,17 +46,17 @@ internal class Swell(private val contact: Float, private val slam: Float, privat
             // Too big for the water, rooted, held down or sitting on something: it breaks round them.
             if (body.bbWidth <= WIDEST && !body.isPassenger && !Restraints.isRestrained(body) && body.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) < 1.0) {
                 carried += body
-                if (kind == null) ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(caster) + caster, TyrantShape.Caught(caster.id, body.id))
+                if (kind == null) ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(caster) + caster, TyrantShape.Caught(key ?: caster.id, body.id))
             }
         }
-        for (pos in BlockPos.betweenClosed(box)) if (level.getBlockState(pos).block is BaseFireBlock) level.removeBlock(pos, false)
+        if (key == null) for (pos in BlockPos.betweenClosed(box)) if (level.getBlockState(pos).block is BaseFireBlock) level.removeBlock(pos, false)
     }
 
     /**
      * One tick of carrying at [velocity], everybody drawn towards [heart]. `true`: somebody was dashed against a wall, and
      * the water has spent itself on it.
      */
-    fun carry(caster: ServerPlayer, velocity: Vec3, heart: Vec3): Boolean {
+    fun carry(caster: ServerPlayer, velocity: Vec3, heart: Vec3, things: AABB = AABB.ofSize(heart, 2.4, 2.0, 2.4), within: (Vec3) -> Boolean = { true }): Boolean {
         val level = caster.level()
         var dashed = false
         carried.removeIf { body ->
@@ -72,7 +73,7 @@ internal class Swell(private val contact: Float, private val slam: Float, privat
             push(body, velocity.add(pull))
             false
         }
-        for (item in level.getEntitiesOfClass(ItemEntity::class.java, AABB.ofSize(heart, 2.4, 2.0, 2.4))) item.deltaMovement = velocity
+        for (item in level.getEntitiesOfClass(ItemEntity::class.java, things)) if (within(item.position())) item.deltaMovement = velocity
         return dashed
     }
 

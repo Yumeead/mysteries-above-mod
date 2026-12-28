@@ -287,5 +287,59 @@
       { "name": "minecraft:liquid/heavy_splash", "volume": 1.0, "pitch": 0.75 }
     ],
     "subtitle": "subtitles.mysteries_above.raging_blow"
+  },
+  "water_drawn": {
+    "sounds": [
+      { "name": "minecraft:ambient/underwater/exit1", "volume": 0.8, "pitch": 0.8 },
+      { "name": "minecraft:ambient/underwater/exit2", "volume": 0.8, "pitch": 0.75 }
+    ],
+    "subtitle": "subtitles.mysteries_above.water_drawn"
+  },
+  "wave_rolls": {
+    "sounds": [
+      { "name": "minecraft:item/trident/riptide3", "volume": 1.0, "pitch": 0.45 },
+      { "name": "minecraft:item/trident/riptide1", "volume": 1.0, "pitch": 0.42 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wave_rolls"
+  },
+  "film_closes": {
+    "sounds": [
+      { "name": "minecraft:ambient/underwater/enter1", "volume": 0.9, "pitch": 1.15 },
+      { "name": "minecraft:ambient/underwater/enter2", "volume": 0.9, "pitch": 1.1 }
+    ],
+    "subtitle": "subtitles.mysteries_above.film_closes"
+  },
+  "film_falls": {
+    "sounds": [
+      { "name": "minecraft:liquid/splash", "volume": 0.7, "pitch": 1.0 },
+      { "name": "minecraft:liquid/splash2", "volume": 0.7, "pitch": 1.0 }
+    ],
+    "subtitle": "subtitles.mysteries_above.film_falls"
+  },
+  "film_boils": {
+    "sounds": [
+      { "name": "minecraft:random/fizz", "volume": 0.7, "pitch": 1.2 }
+    ],
+    "subtitle": "subtitles.mysteries_above.film_boils"
+  },
+  "living_water": {
+    "sounds": [
+      { "name": "minecraft:liquid/swim5", "volume": 0.8, "pitch": 0.8 },
+      { "name": "minecraft:liquid/swim9", "volume": 0.8, "pitch": 0.75 }
+    ],
+    "subtitle": "subtitles.mysteries_above.living_water"
+  },
+  "place_remembered": {
+    "sounds": [
+      { "name": "minecraft:ambient/underwater/enter2", "volume": 0.7, "pitch": 0.9 }
+    ],
+    "subtitle": "subtitles.mysteries_above.place_remembered"
+  },
+  "wind_guides": {
+    "sounds": [
+      { "name": "minecraft:block/deadbush/sandblock_version/howlingwind1", "volume": 0.6, "pitch": 1.1 },
+      { "name": "minecraft:mob/breeze/idle_air2", "volume": 0.5, "pitch": 0.8 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_guides"
   }
 }
