@@ -87,14 +87,14 @@
     меню з кількох сплячих завжди будить найближчого; `Alteration` з дев'яти тригерів лишила
     два, які справді ловить шина подій мода; навігаційний апгрейд `PsychicCue` (Посл. 6+)
     чекає на примітив прицілювання по блоку, якого ще немає.
-  - **Tyrant** (Посл. 9–5, 28 здібностей, іде переробка: `docs/pathways/tyrant-rework-plan.md`): `Balance`/`AirCushion` (те саме тіло — параметризований
+  - **Tyrant** (Посл. 9–5, 24 здібності, іде переробка: `docs/pathways/tyrant-rework-plan.md`): `Balance`/`AirCushion` (те саме тіло — параметризований
     `Balance`, не підклас, бо спільна ідентичність мусить нести спільний клас), `SeaLunge`,
-    `Wrath` (з нищівним ударом), `SeaMemory`, `PreciseThrow`, `WaterFilm`, `AzureWave`, `RestorativeWater`,
-    `CleansingLight`, `Windblades`, `PressureWave`, `WindFlight`, `WindSprint`, `WindImbuedHands`,
-    `WindPull`, `Eavesdrop`, `WaterControl`, `StormHeart`, `AbyssalDominion`, `LightningStrike`,
+    `Wrath` (з нищівним ударом), `Navigation` (з точною рукою), `WaterControl` (Хвиля, Плівка), `RestorativeWater`,
+    `Windblades`, `PressureWave`, `WindFlight`, `WindSprint`, `WindImbuedHands`,
+    `WindPull`, `Eavesdrop`, `StormHeart`, `AbyssalDominion`, `LightningStrike`,
     `LightningBoltArrow`, `ThunderVoice`, `Singing`, `SeaTongue`, `WaterCurtain`, `CorrosiveDeluge`,
     `SlickWater`, `WindBinding`. `IllusoryScales` — фаза 06. Костилі, замінені справжньою механікою:
-    `SeaMemory` (десять іменованих міток у меню → лодестон-компас без лодестона,
+    `Navigation` (десять іменованих міток у меню → лодестон-компас без лодестона,
     `LodestoneTracker(tracked = false)`; кілька міток — кілька компасів), `WindFlight`
     (ручний цикл швидкості → `abilities.mayfly` для Польоту, `SLOW_FALLING` для Ковзання),
     `AirCushion` (формула падіння вручну → `FALL_DAMAGE_MULTIPLIER`, той самий прийом, що
