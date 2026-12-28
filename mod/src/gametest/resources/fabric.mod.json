@@ -61,6 +61,10 @@
       },
       {
         "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TyrantSeafarerGameTests"
+      },
+      {
+        "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.DoorTrickGameTests"
       },
       {
@@ -428,6 +432,18 @@
       {
         "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.TyrantFistClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TyrantBillowClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TyrantFilmClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.TyrantGuideClientGameTest"
       }
     ]
   },
