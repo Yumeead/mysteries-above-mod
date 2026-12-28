@@ -10,10 +10,12 @@ import me.vangoo.mysteries.client.render.Tricks;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** What the local Visionary reads off a body rides on its render state, so all that is drawn from it agrees ({@link MindBody}). */
 @Mixin(LivingEntityRenderer.class)
@@ -29,5 +31,11 @@ abstract class MindBodyStateMixin {
         Currents.extract(entity, state, partial);
         Mirrors.extract(entity, state, partial);
         Shots.extract(entity, state, partial);
+    }
+
+    /** The shadow of one who lies is where the feet are: on bare ground it is a grey disc beside the body. */
+    @Inject(method = "getShadowRadius(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)F", at = @At("HEAD"), cancellable = true, require = 1)
+    private void mysteries_above$noShadowLying(LivingEntityRenderState state, CallbackInfoReturnable<Float> cir) {
+        if (state.hasPose(Pose.SLEEPING)) cir.setReturnValue(0f);
     }
 }
