@@ -55,6 +55,9 @@ object Restraints {
 
     private val holds = HashMap<UUID, Hold>()
 
+    /** Those whom physical bonds keep only half as long: they slip out, as a fish does (Tyrant, Illusory Scales). */
+    val slippery: MutableSet<UUID> = HashSet()
+
     fun install() {
         BOUND
         ServerTickEvents.END_SERVER_TICK.register(::enforce)
@@ -74,7 +77,8 @@ object Restraints {
      */
     fun hold(body: LivingEntity, ticks: Int, binder: LivingEntity? = null) {
         val server = body.level().server ?: return
-        val until = server.tickCount.toLong() + Potency.ticks(ticks, body)
+        val grip = if (binder != null && body.uuid in slippery) (ticks / 2).coerceAtLeast(1) else ticks
+        val until = server.tickCount.toLong() + Potency.ticks(grip, body)
         val held = holds[body.uuid]
         if (held != null && held.body === body) {
             if (until <= held.until) return

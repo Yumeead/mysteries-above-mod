@@ -3,6 +3,7 @@ package me.vangoo.mysteries.pathways.sun.abilities
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityContext
+import me.vangoo.mysteries.ability.Fear
 import me.vangoo.mysteries.ability.PermanentPassiveAbility
 import me.vangoo.mysteries.ability.Ticking
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
@@ -11,7 +12,6 @@ import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.effect.MobEffect
-import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.effect.MobEffects
 
 /**
@@ -40,39 +40,7 @@ class ResistanceToHorror :
     )
 
     override fun tick(context: AbilityContext) {
-        FEAR_EFFECTS.forEach { effect -> shorten(context, effect) }
-    }
-
-    /**
-     * Shortens one debuff by [REDUCTION_TICKS].
-     *
-     * `addEffect` will not do here: the vanilla `update` takes the stronger of the two, so it
-     * simply ignores a shorter duration. `forceAddEffect` puts the instance in place of the
-     * previous one and notifies the client itself — otherwise the icon would show the old duration.
-     */
-    private fun shorten(context: AbilityContext, effect: Holder<MobEffect>) {
-        val player = context.caster
-        val active = player.getEffect(effect) ?: return
-        if (active.isInfiniteDuration) return
-
-        val remaining = active.duration - REDUCTION_TICKS
-        if (remaining <= 0) {
-            player.removeEffect(effect)
-            burnOff(context, player)
-            return
-        }
-
-        player.forceAddEffect(
-            MobEffectInstance(
-                effect,
-                remaining,
-                active.amplifier,
-                active.isAmbient,
-                active.isVisible,
-                active.showIcon(),
-            ),
-            null,
-        )
+        FEAR_EFFECTS.forEach { effect -> if (Fear.hurry(context.caster, effect, REDUCTION_TICKS)) burnOff(context, context.caster) }
     }
 
     /** A debuff burned out — the light is visible. While it is only being shortened, the passive stays silent. */

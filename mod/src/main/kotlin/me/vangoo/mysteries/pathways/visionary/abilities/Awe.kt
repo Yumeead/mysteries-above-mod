@@ -6,6 +6,7 @@ import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
+import me.vangoo.mysteries.ability.Fear
 import me.vangoo.mysteries.ability.Restraints
 import me.vangoo.mysteries.ability.context.Beyonders
 import me.vangoo.mysteries.ability.context.Scheduling
@@ -111,9 +112,9 @@ class Awe : ActiveAbility(AbilityIdentity.of("visionary_awe")) {
                         continue
                     }
                     if (target is ServerPlayer) {
-                        mindLens(target, Mind.Lens.AWE, SWAY_TICKS)
+                        mindLens(target, Mind.Lens.AWE, Fear.ticks(target, SWAY_TICKS))
                         privateSound(target, target.eyePosition, ModSounds.MIND_PULSE, 1f, 0.6f)
-                        glaze(target, SWAY_TICKS, scheduling)
+                        glaze(target, Fear.ticks(target, SWAY_TICKS), scheduling)
                     }
                     strike(owner, target, sequence, beyonders, scheduling, mobsInAwe)
                 }
@@ -137,7 +138,7 @@ class Awe : ActiveAbility(AbilityIdentity.of("visionary_awe")) {
             is ServerPlayer -> {
                 val slipping = (beyonders.of(target.uuid)?.sanityLoss?.scale ?: 0) >= SLIPPING
                 if (below >= FREEZE_GAP || slipping) freeze(target, below) else {
-                    Psyche.mark(target, Psyche.Mark.AWE, PANIC_TICKS, caster.uuid, Psyche.Sway(Psyche.Sway.Kind.AVOID, entity = caster.id))
+                    Psyche.mark(target, Psyche.Mark.AWE, Fear.ticks(target, PANIC_TICKS), caster.uuid, Psyche.Sway(Psyche.Sway.Kind.AVOID, entity = caster.id))
                 }
             }
             is Mob -> {
@@ -157,7 +158,7 @@ class Awe : ActiveAbility(AbilityIdentity.of("visionary_awe")) {
 
     /** Stupor: the body stands where it was, the weaker the longer. */
     private fun freeze(target: LivingEntity, below: Int) {
-        val ticks = (FREEZE_BASE_TICKS + FREEZE_STEP_TICKS * (below - FREEZE_GAP).coerceIn(0, FREEZE_STEPS))
+        val ticks = Fear.ticks(target, FREEZE_BASE_TICKS + FREEZE_STEP_TICKS * (below - FREEZE_GAP).coerceIn(0, FREEZE_STEPS))
         Restraints.hold(target, ticks)
         Psyche.mark(target, Psyche.Mark.AWE, ticks)
     }
