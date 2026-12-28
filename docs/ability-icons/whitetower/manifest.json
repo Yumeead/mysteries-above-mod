@@ -44,9 +44,9 @@
       "identity": "whitetower_agility",
       "sequence": 7,
       "name": "Спритність",
-      "concept": "Легка постать перестрибує розрив між уступами, залишаючи короткий світлий слід.",
-      "mode": "generate",
-      "source": "source/whitetower_agility.png"
+      "concept": "Шкіряний чобіт на бігу, за ним три смуги вітру.",
+      "mode": "generate+hand",
+      "source": "../../../tools/whitetower/icons/agility.png"
     },
     {
       "asset": "whitetower_physical_enhancement",
@@ -67,13 +67,13 @@
       "source": "source/whitetower_crime_reconstruction.png"
     },
     {
-      "asset": "whitetower_analysis",
-      "identity": "whitetower_analysis",
+      "asset": "whitetower_imitation",
+      "identity": "whitetower_imitation",
       "sequence": 6,
-      "name": "Аналіз",
-      "concept": "Чужа магічна сила розбирається на складники й тимчасово відтворюється на долоні.",
-      "mode": "generate",
-      "source": "source/whitetower_analysis.png"
+      "name": "Імітація",
+      "concept": "Одна долоня: за розпеченою тріщиною вона вже чужа, зі світла духовності.",
+      "mode": "painted",
+      "source": "../../../tools/whitetower/icons/hand.png"
     },
     {
       "asset": "whitetower_spellcasting",
@@ -92,6 +92,24 @@
       "concept": "Латунне дзеркало відбиває постать із тріщинами давніх ран.",
       "mode": "generate",
       "source": "source/whitetower_mirror_curse.png"
+    },
+    {
+      "asset": "whitetower_reading",
+      "identity": "whitetower_reading",
+      "sequence": 9,
+      "name": "Читання",
+      "concept": "Стара розкрита книга: рядки, барвінковий малюнок, латунні кути й закладка.",
+      "mode": "drawn",
+      "source": "../../../tools/whitetower/icons.py"
+    },
+    {
+      "asset": "whitetower_analysis",
+      "identity": "whitetower_analysis",
+      "sequence": 6,
+      "name": "Аналіз",
+      "concept": "Рука розмотує кулю чужої сили стрічка за стрічкою до розжареного осердя.",
+      "mode": "generate+hand",
+      "source": "../../../tools/whitetower/icons/analysis.png"
     }
   ]
 }

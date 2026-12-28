@@ -169,12 +169,11 @@ class BookArtTest {
     fun everyWhiteTowerPowerHasItsOwnIconAndSharedVariantsStayDistinct() {
         GameRegistries.bootstrap()
         val tower = ModPathways.byName("WhiteTower")!!
-        // The rework paints its icons in its last phase; till then Reading and Imitation go by their glyphs.
-        val identities = (0..9).flatMap { tower.abilitiesFor(it) }.map { it.identity.id }.toSet() - "whitetower_reading" - "whitetower_imitation"
+        val identities = (0..9).flatMap { tower.abilitiesFor(it) }.map { it.identity.id }.toSet()
         val icons = identities.map { identity ->
             BookAbilityIcons.texture(identity, "WhiteTower").also { assertNotNull(it, identity) }
         }
-        assertEquals(9, identities.size)
+        assertEquals(11, identities.size)
         assertEquals(icons.size, icons.toSet().size)
         for ((identity, icon) in BookAbilityIcons.whiteTowerOverrides) {
             assertEquals(icon, BookAbilityIcons.texture(identity, "WhiteTower"))

@@ -47,7 +47,7 @@ object BookAbilityIcons {
         "tyrant_storm_heart", "tyrant_abyssal_dominion", "tyrant_lightning_strike", "tyrant_lightning_bolt_arrow",
         "tyrant_thunder_voice", "tyrant_singing", "tyrant_sea_tongue", "tyrant_water_curtain",
         "tyrant_corrosive_deluge", "tyrant_slick_water", "tyrant_wind_binding",
-        "whitetower_enhanced_mind", "whitetower_deduction", "whitetower_agility",
+        "whitetower_reading", "whitetower_enhanced_mind", "whitetower_deduction", "whitetower_agility", "whitetower_imitation",
         "whitetower_crime_reconstruction", "whitetower_analysis", "whitetower_spellcasting", "whitetower_mirror_curse",
     ).associateWith { modId("ability/$it") }
 
