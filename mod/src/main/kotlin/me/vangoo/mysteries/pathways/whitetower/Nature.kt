@@ -266,7 +266,9 @@ object Nature {
     fun altar(level: ServerLevel, at: BlockPos, from: Vec3, sequence: Int): Answer? {
         val survey = Altar.survey(level, at)
         if (survey.wicks.isEmpty()) return null
-        val lack = RiteBook.nearest(survey.reading(from), sequence, tower = true) ?: return null
+        val reading = survey.reading(from)
+        if (RiteBook.beyond(reading, sequence, tower = true) != null) return Answer(listOf(Fact(Kind.RUNE, text = Component.literal(RitualMagic.TOO_EARLY), bad = true)))
+        val lack = RiteBook.nearest(reading, sequence, tower = true) ?: return null
         val items = (lack.candles.map { it to 1 } + lack.items).mapNotNull { (id, count) ->
             BuiltInRegistries.ITEM.getOptional(Identifier.withDefaultNamespace(id)).orElse(null)?.let { ItemStack(it, count) }
         }

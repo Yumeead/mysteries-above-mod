@@ -92,6 +92,8 @@ internal class Ceremony(
     private var asideTicks = 0
     private val pace = if (master) 2f else 1f
     private val words = Prayers.of(rite, domain)
+    /** How long one stands still, in ticks: as long as it takes to read the words, for a master as well. */
+    private val prayer = words.string.length / (LETTERS * Frame.WRITTEN)
 
     /** Whoever listens is a being, or it is one's own strength, or the power in the thing. */
     private val listener: Boolean get() = wicks.size == RiteBook.DEITY
@@ -274,7 +276,7 @@ internal class Ceremony(
         thing?.let(::hang)
         val moved = stood?.let { it.distanceToSqr(player.position()) > STILL } ?: false
         stood = player.position()
-        if (!moved || progress == 0f) progress += pace / rite.prayer
+        if (!moved || progress == 0f) progress += 1 / prayer
         if (progress >= 1f) {
             turnTo(Stage.ANSWER)
             RiteEffects.answer(this, player)
@@ -391,6 +393,8 @@ internal class Ceremony(
         private const val TURN = 15f
         private const val ROUND = 345f
         private const val DWELL = 12f
+        /** How many letters of the prayer are written in a tick. */
+        private const val LETTERS = 0.7f
         private const val INSISTED = 24
         private const val GAZE = 0.05
         private const val PATIENCE = 200

@@ -1,6 +1,8 @@
 package me.vangoo.mysteries.effect
 
 import me.vangoo.domain.valueobjects.RgbColor
+import me.vangoo.mysteries.ability.AbilityOutcome
+import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.CommonShape
 import me.vangoo.mysteries.net.payload.WorldEffectPayload
@@ -20,6 +22,15 @@ import net.minecraft.world.phys.Vec3
  * read aloud, wrong for an omen or for what a Seer's eyes pick out of a crowd. These two go down one
  * connection and nowhere else, and the client draws them itself.
  */
+
+/** A cast that comes to nothing, and why: written before the caster's eyes, or [at] the thing itself. Sparks in the hand alone tell nothing of what is missing. */
+fun CastContext.refused(why: Component, at: Vec3 = caster.eyePosition.add(look.scale(REFUSED_AHEAD))): AbilityOutcome {
+    privateText(caster, at, why, REFUSED_TICKS)
+    return AbilityOutcome.Failed(why)
+}
+
+private const val REFUSED_AHEAD = 2.5
+private const val REFUSED_TICKS = 80
 
 /**
  * Words only [viewer] sees, hanging at [at] for [durationTicks] and fading — or riding over the head

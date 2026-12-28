@@ -49,7 +49,7 @@ sealed interface RitePayload : CustomPacketPayload {
 
     /**
      * [swept] radians of the wall drawn from [from], as an angle of the look; [progress] 0 → 1 of the stage. [offering] is what
-     * burns over [altar]. [words] run along the wall while the prayer lasts; [caster], whose rite it is, reads them as they are.
+     * burns over [altar]. [words] are written before [caster] while the prayer lasts; they, whose rite it is, read them as they are.
      */
     data class Frame(
         val id: Int, val caster: Int, val at: Vec3, val radius: Float, val stage: Stage, val from: Float, val swept: Float, val progress: Float,
@@ -59,6 +59,8 @@ sealed interface RitePayload : CustomPacketPayload {
             const val EVERY = 2
             /** What stands by itself is spoken of seldom. */
             const val SELDOM = 10
+            /** The share of the prayer its words take; the rest is left to read the last of them. */
+            const val WRITTEN = 0.85f
         }
     }
 

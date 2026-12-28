@@ -88,7 +88,8 @@ object Hauntings {
     internal fun reset() = altars.clear()
 
     private val LISTENER by lazy { ResourceKey.create(CreatureRegistries.CREATURE, modId("spirit_wandering")) }
-    private const val BLACK = 0x120A1C
+    /** What the candles burn with while the listener stays. */
+    internal const val BLACK = 0x120A1C
     private const val BURNS = 6000
     private const val NIGHTFALL = 30_000
     private const val RELIGHT = 60

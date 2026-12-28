@@ -3,6 +3,8 @@ package me.vangoo.mysteries.gametest
 import me.vangoo.domain.rituals.RiteDomain
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
+import me.vangoo.mysteries.ability.AbilityOutcome
+import me.vangoo.mysteries.ability.CastReport
 import me.vangoo.mysteries.ability.Restraints
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.beyonder.AbilityRequests
@@ -39,7 +41,7 @@ import net.minecraft.world.phys.Vec3
 class TowerRiteGameTests {
 
     /** One candle, to oneself: the turn, the wick, the prayer, the thing mended, the farewell. Nothing burns after. */
-    @GameTest(maxTicks = 500, skyAccess = true)
+    @GameTest(maxTicks = 700, skyAccess = true)
     fun towerRiteGoesFromTheWallToTheFarewell(helper: GameTestHelper) {
         val led = leader(helper, "WhiteTower", 9, "rite-hallower")
         candle(helper, 4, 3, null)
@@ -93,7 +95,7 @@ class TowerRiteGameTests {
     }
 
     /** Struck in the middle of the prayer: the gift is lost, and whoever was called is displeased. */
-    @GameTest(maxTicks = 500, skyAccess = true)
+    @GameTest(maxTicks = 700, skyAccess = true)
     fun towerRiteTornInThePrayer(helper: GameTestHelper) {
         val led = leader(helper, "WhiteTower", 9, "rite-torn")
         altar(helper, RiteDomain.SUN)
@@ -118,7 +120,7 @@ class TowerRiteGameTests {
     }
 
     /** Answered and not bidden farewell: the listener stays, and the candles light by themselves. */
-    @GameTest(maxTicks = 600, skyAccess = true)
+    @GameTest(maxTicks = 800, skyAccess = true)
     fun towerRiteWithoutAFarewellKeepsTheListener(helper: GameTestHelper) {
         val led = leader(helper, "WhiteTower", 9, "rite-rude")
         altar(helper, RiteDomain.NIGHT)
@@ -177,8 +179,22 @@ class TowerRiteGameTests {
         }
     }
 
+    /** An altar ready for a later Sequence says so, not what a lesser rite would lack; and gives nothing away. */
+    @GameTest(maxTicks = 60, skyAccess = true)
+    fun towerRiteSaysWhenItIsTooEarly(helper: GameTestHelper) {
+        val led = leader(helper, "WhiteTower", 9, "rite-early")
+        altar(helper, RiteDomain.NIGHT)
+        lay(helper, ItemStack(Items.BONE))
+        later(helper, 3) {
+            val said = ((cast(led) as? CastReport.Performed)?.outcome as? AbilityOutcome.Failed)?.message?.string.orEmpty()
+            helper.assertTrue("поки недоступний" in said && "Посл" !in said && "Медіумство" !in said, "вівтар відповів: $said")
+            helper.assertTrue(Ceremonies.stageOf(led.uuid) == null, "обряд почався зарано")
+            done(helper, led)
+        }
+    }
+
     /** A Student sets a rite aside, goes away and takes it up where it was. */
-    @GameTest(maxTicks = 600, skyAccess = true)
+    @GameTest(maxTicks = 800, skyAccess = true)
     fun towerRiteSetAsideWaits(helper: GameTestHelper) {
         val led = leader(helper, "WhiteTower", 8, "rite-patient")
         altar(helper, RiteDomain.STORM)
@@ -211,7 +227,7 @@ class TowerRiteGameTests {
     }
 
     /** Two candles and a thing with power in it: charms. And the one of the night puts whoever stands ahead to sleep. */
-    @GameTest(maxTicks = 600, skyAccess = true)
+    @GameTest(maxTicks = 800, skyAccess = true)
     fun towerRitePoursPowerIntoCharms(helper: GameTestHelper) {
         val led = leader(helper, "Sun", 8, "rite-dualist")
         candle(helper, 3, 2, DyeColor.WHITE)
@@ -279,7 +295,7 @@ class TowerRiteGameTests {
     }
 
     /** A wall left standing: no enemy inside, no arrow either; one's own arrow flies out. */
-    @GameTest(maxTicks = 700, skyAccess = true)
+    @GameTest(maxTicks = 900, skyAccess = true)
     fun towerRiteLeavesAWall(helper: GameTestHelper) {
         val led = leader(helper, "WhiteTower", 7, "rite-mason")
         candle(helper, 4, 3, null)
@@ -338,7 +354,7 @@ class TowerRiteGameTests {
     }
 
     /** Where somebody died the bone speaks, where nobody did it refuses; the mirror remembers who passed. */
-    @GameTest(maxTicks = 700, skyAccess = true)
+    @GameTest(maxTicks = 1100, skyAccess = true)
     fun towerRiteAsksTheDeadAndTheMirror(helper: GameTestHelper) {
         val led = leader(helper, "WhiteTower", 7, "rite-medium")
         altar(helper, RiteDomain.NIGHT)
@@ -363,7 +379,7 @@ class TowerRiteGameTests {
     }
 
     /** Blood for knowledge: one power more is understood, and it costs health and sanity. */
-    @GameTest(maxTicks = 500, skyAccess = true)
+    @GameTest(maxTicks = 700, skyAccess = true)
     fun towerRiteOfASecretDeed(helper: GameTestHelper) {
         val led = leader(helper, "WhiteTower", 7, "rite-secret")
         altar(helper, RiteDomain.SUN)

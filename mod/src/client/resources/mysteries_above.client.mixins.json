@@ -29,7 +29,8 @@
     "MindBodyVillagerMixin",
     "BentModelMixin",
     "BentPartsMixin",
-    "DroopingHandsMixin"
+    "DroopingHandsMixin",
+    "CandleFlameMixin"
   ],
   "injectors": {
     "defaultRequire": 1

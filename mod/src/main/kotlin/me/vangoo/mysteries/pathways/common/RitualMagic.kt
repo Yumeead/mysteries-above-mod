@@ -12,6 +12,7 @@ import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.session
+import me.vangoo.mysteries.effect.refused
 import me.vangoo.mysteries.pathways.common.rite.Blades
 import me.vangoo.mysteries.pathways.common.rite.Ceremonies
 import me.vangoo.mysteries.pathways.common.rite.Ceremony
@@ -40,16 +41,23 @@ class RitualMagic(
     override fun cooldownSeconds(sequence: Sequence): Int = 30
 
     override fun description(sequence: Sequence): Component = Component.literal(buildString {
-        append("Обряд веде тіло: клинок, погляд і нерухомість. Який саме, вирішують свічки й приношення на землі.\n")
-        append("▪ Клинок: мідний, залізний чи золотий меч у руці. Оберніться з ним повільно навколо себе\n")
-        append("▪ Дивіться на ґноти: дальні свічки зліва направо, потім ближню. Далі стійте нерухомо\n")
-        append("▪ Прощання: ближня свічка, потім дальні справа наліво. Хто не попрощався, того не відпустять\n")
-        append("▪ 1 свічка: до себе. 2: до сили в речі. 3: до вищої істоти, її кличуть дві дальні\n")
-        append("▪ Ніч: чорна й червона. Сонце: жовта й біла. Буря: синя й блакитна. Знання: блакитна й коричнева. Таємниця: сіра й фіолетова\n")
-        RiteBook.known(sequence.level, tower).sortedByDescending { it.sequence }.forEach { append("▪ ${told(it)}\n") }
-        if (RiteBook.expert(sequence.level, tower)) append("▪ Згодяться й споріднені приношення. Повторний виклик відкладає обряд на 10 хвилин і повертає до нього\n")
-        if (RiteBook.master(sequence.level, tower)) append("▪ Обряди вдвічі швидші, а дар може взяти той, хто присів у колі\n")
-        append("▪ Удар, крок за стіну чи згасла свічка обривають обряд")
+        append("Ви ставите свічки, щось віддаєте й отримуєте за це оберіг, удачу чи відповідь.\n")
+        append("\nПідготовка\n")
+        append("1. Поставте свічки на землю поруч із собою, кожну на окремий блок. Якщо їх три, то дві кольорові стоять далі, а третя, будь-яка, ближче до вас.\n")
+        append("2. Киньте приношення між свічками.\n")
+        append("3. Візьміть у руку мідний, залізний або золотий меч і застосуйте здібність.\n")
+        append("\nСам обряд\n")
+        append("4. Повільно оберніться з мечем на повне коло. За ним виросте стіна.\n")
+        append("5. Подивіться на кожну свічку, доки вона не загориться: спершу дальня ліва, за нею дальня права, а тоді ближня.\n")
+        append("6. Не сходьте з місця, поки перед вами пишеться молитва.\n")
+        append("7. Отримавши своє, погасіть свічки поглядом у зворотному порядку, від ближньої. Підете без цього, і той, кого ви кликали, лишиться біля вівтаря й шукатиме вас.\n")
+        append("\nУдар, крок за стіну чи погасла свічка зривають обряд.\n")
+        append("\nКого кличуть дві дальні свічки\n")
+        append("▪ Ніч: чорна й червона\n▪ Сонце: жовта й біла\n▪ Буря: синя й блакитна\n▪ Знання: блакитна й коричнева\n▪ Таємниця: сіра й фіолетова\n")
+        append("\nЩо ви вже вмієте")
+        RiteBook.known(sequence.level, tower).sortedByDescending { it.sequence }.forEach { append("\n▪ ${told(it)}") }
+        if (RiteBook.expert(sequence.level, tower)) append("\n\nЗамість названого приношення годиться схоже. А ще обряд можна відкласти: застосуйте здібність, коли палите свічки чи молитесь, і він чекатиме на вас 10 хвилин.")
+        if (RiteBook.master(sequence.level, tower)) append("\n\nСтіну й свічки ви робите вдвічі швидше. Дар може забрати й інший гравець, якщо присяде у вашому колі.")
     })
 
     override fun cast(context: CastContext): AbilityOutcome {
@@ -65,20 +73,27 @@ class RitualMagic(
         val pending = context.cast
         val expert = RiteBook.expert(sequence.level, tower)
 
+        // The altar itself says why it stays silent.
+        fun refused(why: Component) = survey.heart?.let { context.refused(why, it.add(0.0, WORDS_OVER, 0.0)) } ?: context.refused(why)
+        fun refused(why: String) = refused(Component.literal(why))
+
         if (survey.wicks.isEmpty()) {
             val corners = LuckWalk.square(level, Rite.LUCK.offerings.single().accepted(expert), player.position())
-                ?: return AbilityOutcome.failed("Поруч немає ні свічок, ні хліба в чотирьох кутах")
+                ?: return refused("Поруч немає ні свічок, ні хліба в чотирьох кутах")
             context.session { LuckWalk(corners, RiteBook.master(sequence.level, tower), pending).run(this) }
             return AbilityOutcome.Awaiting()
         }
-        if (!Blades.held(player)) return AbilityOutcome.failed("Стіну креслять клинком із чистого металу: мідним, залізним чи золотим мечем")
-        if (survey.wicks.any { it.crowded }) return AbilityOutcome.failed("Кожна свічка має стояти окремо")
-        if (survey.wicks.size > RiteBook.DEITY) return AbilityOutcome.failed("Свічок має бути не більше трьох")
+        if (!Blades.held(player)) return refused("Стіну креслять клинком із чистого металу: мідним, залізним чи золотим мечем")
+        if (survey.wicks.any { it.crowded }) return refused("Кожна свічка має стояти окремо")
+        if (survey.wicks.size > RiteBook.DEITY) return refused("Свічок має бути не більше трьох")
 
         val reading = reading(survey, player)
         val rite = RiteBook.choose(reading, sequence.level, tower)
-            ?: return AbilityOutcome.Failed(RiteBook.nearest(reading, sequence.level, tower)?.let(::lacking) ?: Component.literal("Цей вівтар ні до кого не звернений"))
-        refusal(rite, survey, player, reading.domain, sequence.level)?.let { return AbilityOutcome.failed(it) }
+            ?: return refused(
+                RiteBook.beyond(reading, sequence.level, tower)?.let { Component.literal(TOO_EARLY) }
+                    ?: RiteBook.nearest(reading, sequence.level, tower)?.let(::lacking) ?: Component.literal("Цей вівтар ні до кого не звернений"),
+            )
+        refusal(rite, survey, player, reading.domain, sequence.level)?.let { return refused(it) }
 
         val ceremony = Ceremony(
             player.uuid, sequence, tower, level, player.position(), rite, reading.domain, survey.ordered(player.position()), wanted(rite, survey), survey.heart!!, player.yRot, player.id, pending,
@@ -131,6 +146,10 @@ class RitualMagic(
     }
 
     companion object {
+        private const val WORDS_OVER = 1.3
+
+        /** Said of an altar that is ready before its caster is. Neither the rite nor its Sequence is given away. */
+        const val TOO_EARLY = "Цей обряд поки недоступний"
 
         fun name(rite: Rite): String = when (rite) {
             Rite.LUCK -> "Підсилення удачі"
@@ -153,17 +172,17 @@ class RitualMagic(
             Need.BLOOD -> "ваша кров (присядьте)"
         }
 
-        private fun told(rite: Rite): String = "${name(rite)}. " + when (rite) {
-            Rite.LUCK -> "Без вівтаря: хліб у чотирьох кутах, обійдіть їх проти годинникової стрілки. День удачі, і часом удар минає вас"
-            Rite.SANCTIFICATION -> "1 свічка або 3 для Сонця, залізо чи золото й річ. Лагодить її, а Сонце ще й палить прокляття"
-            Rite.SACRIFICE -> "3 свічки й щось цінне. Повертає духовність, а істота запам'ятає щедрість"
-            Rite.BESTOWMENT -> "3 свічки й порожній вівтар. Щедрим раніше дарує оберіг своєї царини"
-            Rite.DUALITY -> "2 свічки, інгредієнт або Характеристика. Два чи три обереги"
-            Rite.MEDIUMSHIP -> "3 свічки Ночі й кістка там, де хтось загинув. Останнє, що бачив мертвий"
-            Rite.MIRROR -> "3 свічки Ночі або Знання, скло й аметист. Усі, хто недавно був поруч"
-            Rite.WALL -> "1 свічка й лазурит. Стіна стоїть сама: не пускає ворогів і чужі стріли"
-            Rite.SOULFALL -> "3 свічки Знання, папір і перо. Душа далекого гравця прийде поговорити, якщо згодиться"
-            Rite.SECRET_DEED -> "3 свічки, порожній вівтар, почати навприсядки. Незнана сила стає зрозумілою ціною крові й глузду"
+        private fun told(rite: Rite): String = "${name(rite)}: " + when (rite) {
+            Rite.LUCK -> "день везіння, коли й удар часом минає вас. Свічок не треба. Покладіть хліб у чотирьох кутах квадрата, застосуйте здібність і йдіть від кута до кута за димом"
+            Rite.SANCTIFICATION -> "лагодить зношену річ. 1 свічка, залізний чи золотий зливок і сама річ. З трьома свічками Сонця ще й палить прокляття"
+            Rite.SACRIFICE -> "повертає духовність, а той, кому ви жертвуєте, це запам'ятає. 3 свічки й щось цінне: діамант, зливок, зачарована річ"
+            Rite.BESTOWMENT -> "оберіг від того, кому ви вже жертвували. 3 свічки тих самих кольорів і жодного приношення"
+            Rite.DUALITY -> "два чи три обереги з однієї речі. 2 свічки та інгредієнт зілля або Характеристика"
+            Rite.MEDIUMSHIP -> "покаже останнє, що бачив мертвий. 3 свічки Ночі й кістка, просто на місці смерті"
+            Rite.MIRROR -> "покаже всіх, хто недавно тут проходив. 3 свічки Ночі або Знання, скло й аметистовий уламок"
+            Rite.WALL -> "ваша стіна лишиться стояти й не пустить ворогів та їхні стріли. 1 свічка й лазурит"
+            Rite.SOULFALL -> "душа далекого гравця прийде поговорити, якщо він погодиться. 3 свічки Знання, папір і перо"
+            Rite.SECRET_DEED -> "ви зрозумієте силу, якої ще не знаєте, але заплатите кров'ю та глуздом. 3 свічки без приношення, і починати треба навприсядки"
         }
     }
 }

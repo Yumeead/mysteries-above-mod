@@ -14,7 +14,6 @@ import me.vangoo.mysteries.net.payload.TowerPayload.Reading
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
-import net.minecraft.client.player.LocalPlayer
 import net.minecraft.client.renderer.entity.state.EntityRenderState
 import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
@@ -34,6 +33,7 @@ import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.ChestBlock
 import net.minecraft.world.level.block.state.properties.ChestType
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import org.joml.Vector3f
@@ -93,7 +93,7 @@ object Readings {
         fun scale(partial: Float): Float = scaleWas + (scale - scaleWas) * partial
 
         /** It hangs still while one looks about in it, comes after a gaze gone [limit] off it, and shrinks before what stands too near: a wall, the [beside] body itself. */
-        fun follow(player: LocalPlayer, look: Vec3, limit: Float, beside: AABB? = null, first: Boolean = false) {
+        fun follow(player: LivingEntity, look: Vec3, limit: Float, beside: AABB? = null, first: Boolean = false) {
             aimWas = aim
             scaleWas = scale
             val off = acos(look.dot(aim).coerceIn(-1.0, 1.0))

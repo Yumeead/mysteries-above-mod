@@ -127,7 +127,9 @@ class TowerRiteClientGameTest : FabricClientGameTest {
                         else when (at) {
                             Stage.WALL -> { val yaw = player.yRot + if (fast) 16f else 7f; player.connection.teleport(player.x, player.y, player.z, yaw, 8f); player.yRot = yaw }
                             Stage.CANDLES -> site.wicks.firstOrNull { !lit(it) }?.let(::turnTo)
-                            Stage.PRAYER, Stage.ANSWER -> player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3(home.x, home.y + 1.25, home.z + site.z + site.way * 3))
+                            // The eyes stay where the last candle left them, unless a scene leads them elsewhere.
+                            Stage.PRAYER -> if (who == "me") Unit else player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3(home.x, home.y + 1.25, home.z + site.z + site.way * 3))
+                            Stage.ANSWER -> player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3(home.x, home.y + 1.25, home.z + site.z + site.way * 3))
                             Stage.FAREWELL -> site.wicks.lastOrNull { lit(it) }?.let(::turnTo)
                             else -> Unit
                         }
@@ -169,6 +171,64 @@ class TowerRiteClientGameTest : FabricClientGameTest {
                     if (stage == Stage.PRAYER && age in 14..32) me { it.connection.teleport(it.x + if (age % 2 == 0) 0.12 else -0.12, it.y, it.z, it.yRot, it.xRot) }
                 }
                 context.waitTicks(20)
+                site.clear()
+            }
+            // The prayer: before the eyes, in lines, and after them when they turn away.
+            scene("prayer") {
+                for ((domain, laid) in listOf(RiteDomain.KNOWLEDGE to "diamond", RiteDomain.NIGHT to "bone")) {
+                    me { it.connection.teleport(home.x, home.y, home.z, 0f, 12f) }
+                    val site = Site(0, 1, domain)
+                    if (laid == "bone") { here("run summon minecraft:villager ${home.x} ${home.y} ${home.z + 3} {Silent:1b}"); context.waitTicks(10); server.runCommand("kill @e[type=villager]"); context.waitTicks(25) }
+                    site.build(laid)
+                    lead("prayer-${domain.id}", "me", site, mapOf(Stage.PRAYER to listOf(6, 30, 60, 90, 104, 124, 144, 156), Stage.ANSWER to listOf(4, 12, 20)), fast = true, until = Stage.FAREWELL) { stage, age ->
+                        if (stage == Stage.PRAYER && age == 92) me { it.connection.teleport(it.x, it.y, it.z, 50f, -5f) }
+                    }
+                    context.waitTicks(40)
+                    site.clear()
+                }
+                // Broken off, it fades too.
+                me { it.connection.teleport(home.x, home.y, home.z, 0f, 12f) }
+                val site = Site(0, 1, RiteDomain.SUN)
+                site.build("diamond")
+                lead("prayer-torn", "me", site, emptyMap(), fast = true) { stage, age -> if (stage == Stage.PRAYER && age == 50) me { it.hurtServer(it.level(), it.level().damageSources().generic(), 1f) } }
+                series("prayer-torn", 1, 5, 9)
+                context.waitTicks(30)
+                site.clear()
+            }
+            // The flames themselves, close: one to a candle, vanilla's own, in its colour and as large as the rite wants.
+            scene("flames") {
+                context.runOnClient<Throwable> { it.options.fov().set(40) }
+                for (domain in listOf(RiteDomain.NIGHT, RiteDomain.SUN, RiteDomain.STORM, RiteDomain.KNOWLEDGE, RiteDomain.MYSTERY).filter { d -> part.none { it.startsWith("flames-") } || "flames-${d.id}" in part }) {
+                    me { it.connection.teleport(home.x, home.y, home.z, 0f, 20f) }
+                    val site = Site(0, 1, domain)
+                    site.build("diamond")
+                    val all = domain == RiteDomain.STORM
+                    // A novice lights a wick slowly enough to see it catch.
+                    if (all) me { Ascension.bestow(it, ModPathways.byName("WhiteTower")!!, Sequence(9)) }
+                    val frames = if (all) mapOf(Stage.CANDLES to listOf(2, 5, 8, 10, 11, 12, 13, 14, 15, 16, 18), Stage.PRAYER to listOf(2, 14, 30), Stage.ANSWER to listOf(30), Stage.FAREWELL to listOf(3, 5, 9)) else mapOf(Stage.PRAYER to listOf(20))
+                    lead("flames-${domain.id}", "me", site, frames, fast = true, until = if (all) null else Stage.ANSWER)
+                    me { Ascension.bestow(it, ModPathways.byName("WhiteTower")!!, Sequence(7)) }
+                    context.waitTicks(28)
+                    if (all) shot("flames-after")
+                    site.clear()
+                }
+                context.runOnClient<Throwable> { it.options.fov().set(70) }
+            }
+            // Why an altar stays silent, over the altar itself: too early, something lacking, and asked twice in a row.
+            scene("refused") {
+                me { it.connection.teleport(home.x, home.y, home.z, 0f, 12f) }
+                val site = Site(0, 1, RiteDomain.NIGHT)
+                fun ask(name: String, sequence: Int, vararg laid: String) {
+                    site.build(*laid)
+                    me { Ascension.bestow(it, ModPathways.byName("WhiteTower")!!, Sequence(sequence)); it.ready() }
+                    context.waitTicks(4)
+                    me { println("RITE CAST ${AbilityRequests.cast(it, RITE)}") }
+                }
+                ask("early", 9, "bone"); series("refused-early", 3, 8, 40, 66, 76)
+                ask("lacking", 7, "glass"); series("refused-lacking", 20)
+                me { AbilityRequests.cast(it, RITE) }; series("refused-twice", 12)
+                me { Ascension.bestow(it, ModPathways.byName("WhiteTower")!!, Sequence(7)) }
+                context.waitTicks(90)
                 site.clear()
             }
             scene("torn") {
@@ -290,10 +350,27 @@ class TowerRiteClientGameTest : FabricClientGameTest {
                 context.runOnClient<Throwable> { it.gui.hud.toggle() }
             }
             scene("book") {
-                context.runOnClient<Throwable> { it.gui.setScreen(AbilityBookScreen()) }
-                context.waitTicks(20)
-                shot("book")
-                context.runOnClient<Throwable> { it.gui.setScreen(null) }
+                me { Ascension.bestow(it, ModPathways.byName("WhiteTower")!!, Sequence(6)) }
+                context.runOnClient<Throwable> { if (it.gui.hud.isHidden) it.gui.hud.toggle() }
+                for (power in listOf("whitetower_ritual_magic", "whitetower_analysis")) {
+                    me { it.level().server.commands.performPrefixedCommand(it.createCommandSourceStack(), "mysteries select $power") }
+                    context.waitTicks(6)
+                    context.runOnClient<Throwable> { it.gui.setScreen(AbilityBookScreen()) }
+                    context.waitTicks(15)
+                    // The whole of the description, a page at a time.
+                    for (page in 0..5) {
+                        shot("book-$power-$page")
+                        context.runOnClient<Throwable> { mc -> repeat(9) { mc.gui.screen()!!.let { s -> s.mouseScrolled(s.width * 0.75, s.height * 0.7, 0.0, -1.0) } } }
+                        context.waitTicks(2)
+                    }
+                    context.runOnClient<Throwable> { it.gui.setScreen(null) }
+                    context.waitTicks(4)
+                }
+                context.input.holdKey(org.lwjgl.glfw.GLFW.GLFW_KEY_R)
+                context.waitTicks(12)
+                for (n in 0..7) { shot("book-wheel-$n"); context.input.pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT); context.waitTicks(8) }
+                context.input.releaseKey(org.lwjgl.glfw.GLFW.GLFW_KEY_R)
+                context.waitTicks(4)
             }
         }
     }

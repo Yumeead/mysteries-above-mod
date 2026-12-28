@@ -26,28 +26,27 @@ enum class Need {
  * The rites (White Tower plan, §5.3), the particular ones before the general: an altar is read from the top.
  *
  * [candles]: how many stand on it, which is **to whom** it speaks: one, to oneself; two, to the power in the thing itself;
- * three, to a realm, one of [domains] or any. [prayer] is how long one stands still, in ticks.
+ * three, to a realm, one of [domains] or any.
  */
 enum class Rite(
     val sequence: Int,
     val candles: Set<Int>,
-    val prayer: Int,
     val offerings: List<Offering> = emptyList(),
     val needs: Set<Need> = emptySet(),
     val domains: Set<RiteDomain> = RiteDomain.entries.toSet(),
     val towerOnly: Boolean = false,
 ) {
     /** Bread in four corners and a walk round them: no altar, no wall, no knife. It is found by its bread ([RiteBook] never picks it). */
-    LUCK(9, setOf(0), 0, listOf(Offering(4, listOf("bread"), listOf("potato", "baked_potato", "wheat", "cookie")))),
-    SOULFALL(7, setOf(3), 80, listOf(Offering(1, listOf("paper"), listOf("book", "map")), Offering(1, listOf("feather"), listOf("ink_sac", "glow_ink_sac"))), domains = setOf(RiteDomain.KNOWLEDGE), towerOnly = true),
-    MEDIUMSHIP(8, setOf(3), 100, listOf(Offering(1, listOf("bone"), listOf("bone_meal", "rotten_flesh", "skeleton_skull"))), domains = setOf(RiteDomain.NIGHT)),
-    MIRROR(7, setOf(3), 80, listOf(Offering(1, listOf("glass"), listOf("glass_pane", "tinted_glass", "ice")), Offering(1, listOf("amethyst_shard"), listOf("quartz", "prismarine_crystals"))), domains = setOf(RiteDomain.NIGHT, RiteDomain.KNOWLEDGE)),
-    WALL(7, setOf(1), 60, listOf(Offering(1, listOf("lapis_lazuli"), listOf("amethyst_shard", "prismarine_crystals")))),
-    SANCTIFICATION(9, setOf(1, 3), 70, listOf(Offering(1, listOf("iron_ingot", "gold_ingot"), listOf("copper_ingot"))), setOf(Need.THING), setOf(RiteDomain.SUN)),
-    DUALITY(8, setOf(2), 90, needs = setOf(Need.POWER)),
-    SACRIFICE(9, setOf(3), 80, needs = setOf(Need.VALUABLE)),
-    SECRET_DEED(7, setOf(3), 110, needs = setOf(Need.BLOOD), towerOnly = true),
-    BESTOWMENT(8, setOf(3), 80, needs = setOf(Need.FAVOUR));
+    LUCK(9, setOf(0), listOf(Offering(4, listOf("bread"), listOf("potato", "baked_potato", "wheat", "cookie")))),
+    SOULFALL(7, setOf(3), listOf(Offering(1, listOf("paper"), listOf("book", "map")), Offering(1, listOf("feather"), listOf("ink_sac", "glow_ink_sac"))), domains = setOf(RiteDomain.KNOWLEDGE), towerOnly = true),
+    MEDIUMSHIP(8, setOf(3), listOf(Offering(1, listOf("bone"), listOf("bone_meal", "rotten_flesh", "skeleton_skull"))), domains = setOf(RiteDomain.NIGHT)),
+    MIRROR(7, setOf(3), listOf(Offering(1, listOf("glass"), listOf("glass_pane", "tinted_glass", "ice")), Offering(1, listOf("amethyst_shard"), listOf("quartz", "prismarine_crystals"))), domains = setOf(RiteDomain.NIGHT, RiteDomain.KNOWLEDGE)),
+    WALL(7, setOf(1), listOf(Offering(1, listOf("lapis_lazuli"), listOf("amethyst_shard", "prismarine_crystals")))),
+    SANCTIFICATION(9, setOf(1, 3), listOf(Offering(1, listOf("iron_ingot", "gold_ingot"), listOf("copper_ingot"))), setOf(Need.THING), setOf(RiteDomain.SUN)),
+    DUALITY(8, setOf(2), needs = setOf(Need.POWER)),
+    SACRIFICE(9, setOf(3), needs = setOf(Need.VALUABLE)),
+    SECRET_DEED(7, setOf(3), needs = setOf(Need.BLOOD), towerOnly = true),
+    BESTOWMENT(8, setOf(3), needs = setOf(Need.FAVOUR));
 
     val id: String = name.lowercase()
 
@@ -80,6 +79,9 @@ object RiteBook {
     fun choose(altar: AltarReading, sequence: Int, tower: Boolean): Rite? = altars(sequence, tower).firstOrNull { rite ->
         altar.candles in rite.candles && lack(rite, altar, expert(sequence, tower)).count == 0 && !(rite.bare && altar.offered.isNotEmpty())
     }
+
+    /** The rite this altar already is for somebody further along: all is in place but the Sequence. */
+    fun beyond(altar: AltarReading, sequence: Int, tower: Boolean): Rite? = choose(altar, 0, tower)?.takeIf { it.sequence < sequence }
 
     /** The rite this altar is nearest to, and what it lacks. */
     fun nearest(altar: AltarReading, sequence: Int, tower: Boolean): Lack? = choose(altar, sequence, tower)?.let { Lack(it, emptyList(), emptyList(), emptySet()) }

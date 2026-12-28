@@ -22,23 +22,23 @@ import net.minecraft.util.FormattedCharSequence
 import net.minecraft.util.LightCoordsUtil
 import net.minecraft.util.Mth
 import net.minecraft.util.RandomSource
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3
 import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
  * A rite as everybody near sees it (White Tower plan, §5): the film that climbs up after the blade and closes in a dome, the
- * flames in the colours of their candles, the offering that burns, the words that run round the wall, and whoever answers.
+ * flames in the colours of their candles, the offering that burns, the words written before whoever prays, and whoever answers.
  *
  * The server tells the state over and over ([Frame]); here it is only eased and given a body.
  *
  * Whoever leads it is shown the next step by the rite itself and never told: a low wave runs along the ground where the wall is
  * still to be drawn, sparks rise from the wick that waits for the gaze, flames cower while one stirs in prayer, and
- * the flame to be put out reaches for the one who lit it.
+ * the flame to be put out swells and falls back.
  */
 object Rites {
 
@@ -54,13 +54,23 @@ object Rites {
         var sweptWas = told.swept
         var progress = told.progress
         var progressWas = told.progress
-        var heat = FloatArray(told.flames.size) { told.flames[it].let { f -> if (f.lit) 1f else 0f } }
-        var heatWas = heat.copyOf()
+        val wicks = List(told.flames.size) { Wick() }
         /** The prayer stands still because whoever prays does not. */
         var stirred = false
         var cower = 0f
-        var cowerWas = 0f
-        val glyphs: List<FormattedCharSequence> by lazy { letters(told) }
+        val page: List<List<FormattedCharSequence>> by lazy { page(told) }
+        /** Where the page hangs before whoever prays. */
+        var hangs: Readings.Hover? = null
+
+        fun snuff() = wicks.forEach { it.flame?.remove() }
+    }
+
+    /** A candle of the rite: how large its flame is, and for how many ticks it has burned. */
+    private class Wick {
+        var size = 0f
+        var sizeWas = 0f
+        var lit = 0
+        var flame: CandleFlame? = null
     }
 
     private val shown = LinkedHashMap<Int, Shown>()
@@ -89,6 +99,7 @@ object Rites {
     }
 
     fun clear() {
+        shown.values.forEach { it.snuff() }
         shown.clear()
         if (hush < 1f) { hush = 1f; mute() }
         RiteSights.clear()
@@ -108,12 +119,11 @@ object Rites {
             rite.swept += (rite.told.swept - rite.swept) * 0.5f
             rite.progressWas = rite.progress
             rite.progress += (rite.told.progress - rite.progress) * 0.5f
-            rite.cowerWas = rite.cower
             rite.cower += ((if (rite.stirred) 1f else 0f) - rite.cower) * 0.3f
-            rite.heatWas = rite.heat.copyOf()
-            for ((i, flame) in rite.told.flames.withIndex()) if (i < rite.heat.size) rite.heat[i] += ((if (flame.lit) 1f else 0f) - rite.heat[i]) * 0.3f
             if (rite.gone >= 0) rite.gone++
-            rite.gone > FALL
+            flames(rite)
+            hang(rite)
+            (rite.gone > FALL).also { over -> if (over) rite.snuff() }
         }
         listen()
     }
@@ -134,7 +144,6 @@ object Rites {
         val partial = Minecraft.getInstance().deltaTracker.getGameTimeDeltaPartialTick(false)
         // Through the eyes of the dead there was no rite here yet.
         if (!LastSights.isShown) for (rite in shown.values) {
-            flames(context, rite, partial)
             offering(context, rite, partial)
             answer(context, rite, partial)
             words(context, rite, partial)
@@ -251,10 +260,13 @@ object Rites {
 
     // ── The flames ──────────────────────────────────────────────────────────
 
-    private fun flames(context: LevelRenderContext, rite: Shown, partial: Float) {
+    /**
+     * Every candle has one flame, and all a rite says with it is its **size**: under the gaze it grows out of the wick, catches with
+     * a flare, stands tall in prayer, cowers when one stirs, and sinks as it is looked out.
+     */
+    private fun flames(rite: Shown) {
         val told = rite.told
-        val time = rite.age + partial
-        val cower = Mth.lerp(partial, rite.cowerWas, rite.cower)
+        val level = Minecraft.getInstance().level ?: return
         val leads = leads(rite)
         /** The candle whose turn it is. */
         val next = when (told.stage) {
@@ -262,71 +274,42 @@ object Rites {
             Stage.FAREWELL -> told.flames.indexOfLast { it.lit }
             else -> -1
         }
-        val pull = when (told.stage) {
-            Stage.PRAYER -> smooth(Mth.lerp(partial, rite.progressWas, rite.progress) * 3f) * (1 - cower)
-            Stage.ANSWER -> 1 - smooth((rite.staged + partial) / 20f)
-            else -> 0f
-        }
         for ((i, flame) in told.flames.withIndex()) {
-            val lit = Mth.lerp(partial, rite.heatWas.getOrElse(i) { 0f }, rite.heat.getOrElse(i) { 0f }) * if (rite.gone >= 0) (1 - rite.gone / 8f).coerceAtLeast(0f) else 1f
-            val mesh = Mesh()
+            val wick = rite.wicks.getOrNull(i) ?: continue
             val calls = leads && i == next && rite.gone < 0
-            if (calls && told.stage == Stage.CANDLES) beckon(mesh, time, flame.color, smooth((rite.staged + partial) / 10f) * (1 - flame.heat))
-            if (flame.lit || lit > 0.05f) {
-                // Being looked out, it sinks to the wick; cowering, it shivers there.
-                val sinks = if (told.stage == Stage.FAREWELL) 1 - flame.heat * 0.75f else 1 - cower * (0.62f + 0.13f * sin(time * 2.3f + i * 2))
-                if (calls) {
-                    // It reaches for whoever has to take leave of it, and falls back, and again.
-                    val reach = smooth(0.5f + 0.5f * sin(time * 0.16f)) * smooth((rite.staged + partial) / 14f) * (1 - flame.heat)
-                    val to = context.levelState().cameraRenderState.pos.subtract(flame.at).normalize()
-                    burn(mesh, time + i * 17, lit * sinks * (1 + 0.35f * reach), flame.color, Vector3f(to.x.toFloat(), 0.25f, to.z.toFloat()).mul(0.5f * reach), 0.5f * reach)
-                } else {
-                    val lean = told.altar.add(0.0, 0.9, 0.0).subtract(flame.at)
-                    burn(mesh, time + i * 17, lit * sinks, flame.color, Vector3f(lean.x.toFloat(), lean.y.toFloat(), lean.z.toFloat()).mul(pull * 0.62f), pull)
+            wick.lit = if (flame.lit) wick.lit + 1 else 0
+            val goal = when {
+                rite.gone >= 0 -> 0f
+                flame.lit && wick.lit <= FLARE -> 1.7f
+                flame.lit -> when (told.stage) {
+                    // To whoever has to take leave of it it calls, swelling and falling back.
+                    Stage.FAREWELL -> (1 + if (calls) 0.45f * (0.5f + 0.5f * sin(rite.staged * 0.22f)) else 0f) * (1 - flame.heat * 0.75f)
+                    Stage.PRAYER -> (1 + 0.8f * smooth(rite.progress * 3f)) * (1 - 0.65f * rite.cower)
+                    Stage.ANSWER -> 1 + 0.8f * (1 - smooth(rite.staged / 20f))
+                    else -> 1f
                 }
-            } else if (flame.heat > 0f) {
-                // Spirituality rubbed into the wick: a grain of its colour that swells till it catches.
-                val glow = flame.heat
-                mesh.speck(0f, -0.02f, 0f, 0.03f + 0.05f * glow, ARGB.linearLerp(glow * 0.5f, flame.color or OPAQUE, -1) and 0xFFFFFF, glow = true)
-                for (k in 0 until 4) {
-                    val t = ((time * 0.06f + k * 0.25f) % 1f)
-                    val turn = k * 1.7f + time * 0.12f
-                    mesh.speck(cos(turn) * 0.16f * (1 - t), 0.16f * (1 - t) - 0.02f, sin(turn) * 0.16f * (1 - t), 0.022f * glow, flame.color, glow = true)
-                }
+                flame.heat > 0f -> 0.2f + 0.5f * flame.heat
+                else -> 0f
             }
-            put(context, mesh, flame.at)
+            wick.sizeWas = wick.size
+            wick.size += (goal - wick.size) * 0.4f
+            if (goal > 0f && wick.flame?.isAlive != true) {
+                wick.flame = CandleFlame(level, foot(flame.at), flame.color) { partial ->
+                    val still = rite.told.stage == Stage.ASIDE
+                    Mth.lerp(partial, wick.sizeWas, wick.size) * if (still) 1f else 1 + 0.06f * sin((rite.age + partial) * 0.55f + i * 2) + 0.04f * sin((rite.age + partial) * 1.3f + i * 5)
+                }.also(Minecraft.getInstance().particleEngine::add)
+            }
+            // The wick that waits for the gaze: sparks go up from it one after another.
+            if (calls && told.stage == Stage.CANDLES && flame.heat < 0.3f && rite.staged % 6 == 0) Minecraft.getInstance().particleEngine.add(CandleFlame.Spark(level, foot(flame.at), flame.color))
         }
     }
 
-    /** The wick that waits: it smoulders and breathes, and sparks of its colour go up from it one after another. */
-    private fun beckon(mesh: Mesh, time: Float, colour: Int, here: Float) {
-        if (here <= 0.02f) return
-        val pale = ARGB.linearLerp(0.45f, colour or OPAQUE, -1) and 0xFFFFFF
-        mesh.speck(0f, -0.02f, 0f, (0.085f + 0.035f * sin(time * 0.25f)) * here, pale, glow = true)
-        for (k in 0 until SPARKS) {
-            val t = Mth.positiveModulo(time * 0.022f + k / SPARKS.toFloat(), 1f)
-            val turn = time * 0.05f + k * 2.4f
-            mesh.speck(cos(turn) * 0.07f * t, 0.04f + 0.62f * t, sin(turn) * 0.07f * t, 0.085f * sin(t * PI.toFloat()) * here, if (k % 2 == 0) pale else colour, glow = true)
-        }
-    }
+    /** Where the wick ends and its flame begins. */
+    private fun foot(at: Vec3): Vec3 = at.subtract(0.0, 0.14, 0.0)
 
-    /** A flame of whole pixels, pale at the wick and its own colour above; [lean] draws its tip out towards the offering. */
-    private fun burn(mesh: Mesh, time: Float, size: Float, colour: Int, lean: Vector3f, pull: Float) {
-        val rows = 11 + (pull * 16).toInt()
-        // A black flame has no light in its heart either, only a bruise.
-        val core = if (ARGB.red(colour) + ARGB.green(colour) + ARGB.blue(colour) < 120) 0xFF5A2E86.toInt() else 0xFFFFFBEA.toInt()
-        for (k in 0 until rows) {
-            val h = k / (rows - 1f)
-            val wide = WIDTHS[(h * (WIDTHS.size - 1)).toInt()] / 32f * size
-            if (wide < 0.008f) continue
-            val sway = h * h * 0.035f
-            val x = sin(time * 0.31f + h * 3f) * sway + lean.x * h * h
-            val z = cos(time * 0.27f + h * 2.4f) * sway + lean.z * h * h
-            val y = h * 0.33f * size * (1 + 0.12f * sin(time * 0.5f)) + lean.y * h * h
-            val rgb = ARGB.linearLerp(((0.45f - h) * 1.7f).coerceIn(0f, 0.72f), colour or OPAQUE, core) and 0xFFFFFF
-            mesh.speck(x, y - 0.03f, z, wide, rgb, glow = true)
-        }
-    }
+    /** Whether the flame at this wick is a rite's: vanilla then lights none of its own there. */
+    @JvmStatic
+    fun burns(x: Double, y: Double, z: Double): Boolean = shown.values.any { rite -> rite.told.flames.any { it.at.distanceToSqr(x, y, z) < 0.04 } }
 
     // ── The offering ────────────────────────────────────────────────────────
 
@@ -382,47 +365,58 @@ object Rites {
 
     // ── The words ───────────────────────────────────────────────────────────
 
-    /** Whoever leads the rite and whoever reads everything see words; the rest see that something is written. */
-    private fun letters(told: Frame): List<FormattedCharSequence> {
+    /** The prayer in lines. Whoever leads the rite and whoever reads everything see words; the rest see that something is written. */
+    private fun page(told: Frame): List<List<FormattedCharSequence>> {
         val plain = told.caster == Minecraft.getInstance().player?.id || ClientAbilityState.roster?.pathwayId == "WhiteTower"
-        return told.words.string.map { c ->
-            if (plain || !c.isLetter()) Component.literal(c.toString()).visualOrderText
+        fun letter(c: Char) = if (plain || !c.isLetter()) Component.literal(c.toString()).visualOrderText
             else Component.literal(('a' + c.code % 26).toString()).withStyle(Style.EMPTY.withFont(GLYPHS)).visualOrderText
+        val lines = arrayListOf(ArrayList<FormattedCharSequence>())
+        for (word in told.words.string.trim().split(' ')) {
+            val letters = "$word ".map(::letter)
+            if (lines.last().isNotEmpty() && wide(lines.last()) + wide(letters.dropLast(1)) > LINE) lines.add(ArrayList())
+            lines.last().addAll(letters)
         }
+        return lines
     }
+
+    private fun wide(letters: List<FormattedCharSequence>): Float = letters.fold(0f) { sum, it -> sum + Minecraft.getInstance().font.width(it) }
+
+    /** The page hangs before whoever prays, over what they look at, and comes after a gaze that has turned away. */
+    private fun hang(rite: Shown) {
+        if (rite.told.stage != Stage.PRAYER && rite.told.stage != Stage.ANSWER) { rite.hangs = null; return }
+        val who = leader(rite) ?: return
+        val over = Vec3.directionFromRotation((who.xRot - RAISED).coerceIn(-60f, 50f), who.yHeadRot)
+        val fresh = rite.hangs == null
+        (rite.hangs ?: Readings.Hover(over).also { rite.hangs = it }).follow(who, over, LOOSE, first = fresh)
+    }
+
+    private fun leader(rite: Shown): LivingEntity? = Minecraft.getInstance().level?.getEntity(rite.told.caster) as? LivingEntity
 
     private fun words(context: LevelRenderContext, rite: Shown, partial: Float) {
         val told = rite.told
-        val ending = if (told.stage == Stage.ANSWER) (rite.staged + partial) / 24f else 0f
-        if (told.stage != Stage.PRAYER && (told.stage != Stage.ANSWER || ending >= 1f) || rite.gone >= 0) return
+        val hangs = rite.hangs ?: return
+        val eye = leader(rite)?.getEyePosition(partial) ?: return
+        // Answered, they go up and fade; broken off, they only fade.
+        val ending = (if (told.stage == Stage.ANSWER) (rite.staged + partial) / 24f else 0f).coerceIn(0f, 1f)
+        val left = (1 - ending) * if (rite.gone < 0) 1f else (1 - (rite.gone + partial) / 10f).coerceAtLeast(0f)
+        if (left <= 0f) return
         val font = Minecraft.getInstance().font
-        // A pack lays its own dusk over letters: there they are paler and have a shadow to stand out by.
+        // A pack lays its own dusk over letters: there they are paler.
         val plain = ShaderPacks.inUse
-        val said = if (told.stage == Stage.PRAYER) Mth.lerp(partial, rite.progressWas, rite.progress) * rite.glyphs.size else rite.glyphs.size.toFloat()
-        val camera = context.levelState().cameraRenderState.pos
-        val poses = context.poseStack()
-        val radius = told.radius * 0.86f
-        val heart = told.altar.subtract(told.at)
-        // The line is written before the eyes of whoever prays and goes off to the left round the wall.
-        val here = atan2(-heart.x, heart.z).toFloat() + 0.55f
+        val said = (if (told.stage == Stage.PRAYER) Mth.lerp(partial, rite.progressWas, rite.progress) / Frame.WRITTEN else 1f) * (rite.page.sumOf { it.size } + 3)
         val colour = ARGB.linearLerp(if (plain) 0.85f else 0.55f, told.color or OPAQUE, -1)
-        var along = 0f
-        for (i in (said.toInt().coerceAtMost(rite.glyphs.size) - 1) downTo 0) {
-            val wide = (font.width(rite.glyphs[i]) + 0.6f) * LETTER / radius
-            along += wide
-            if (along > TAU * 0.93f) break
-            val fresh = ((said - i) / 3f).coerceIn(0f, 1f)
-            val alpha = fresh * (1 - along / TAU) * (1 - ending).coerceIn(0f, 1f)
-            if (alpha < 0.11f) continue
-            val yaw = here - along + wide / 2
-            val up = 1.72 + 0.06 * sin(along * 5 + (rite.age + partial) * 0.06f) + ending * 0.8
-            poses.pushPose()
-            poses.translate(told.at.x - sin(yaw) * radius - camera.x, told.at.y + up - camera.y, told.at.z + cos(yaw) * radius - camera.z)
-            poses.mulPose(Axis.YP.rotation(PI.toFloat() - yaw))
-            // From outside it would be read backwards, and it is not meant for those outside.
-            poses.scale(LETTER, -LETTER, LETTER)
-            context.submitNodeCollector().submitText(poses, -font.width(rite.glyphs[i]) / 2f, -4f, rite.glyphs[i], plain, Font.DisplayMode.POLYGON_OFFSET, LightCoordsUtil.FULL_BRIGHT, ARGB.color((alpha * 255).toInt(), colour), 0, 0)
-            poses.popPose()
+        val near = hangs.scale(partial)
+        Readings.facing(context, eye.add(hangs.aim(partial).scale((Readings.REACH * near).toDouble())), true) { poses, _ ->
+            poses.scale(LETTER * near, -LETTER * near, LETTER * near)
+            var n = 0
+            for ((row, line) in rite.page.withIndex()) {
+                var x = -wide(line.dropLast(1)) / 2
+                for (letter in line) {
+                    val alpha = ((said - n++) / 3f).coerceIn(0f, 1f) * left
+                    if (alpha >= 0.11f) context.submitNodeCollector().submitText(poses, x, (row - rite.page.size) * LEADING - ending * 14, letter, true, Font.DisplayMode.POLYGON_OFFSET, LightCoordsUtil.FULL_BRIGHT, ARGB.color((alpha * 255).toInt(), colour), 0, 0)
+                    x += font.width(letter)
+                }
+            }
         }
     }
 
@@ -563,14 +557,20 @@ object Rites {
     private val PUFF: Identifier = modId("textures/effect/fog_puff.png")
     private val GLYPHS = FontDescription.Resource(Identifier.withDefaultNamespace("alt"))
     private val SIGNS: List<FormattedCharSequence> = ('a'..'z').map { Component.literal(it.toString()).withStyle(Style.EMPTY.withFont(GLYPHS)).visualOrderText }
-    private val WIDTHS = floatArrayOf(2f, 3f, 4f, 4f, 4f, 3.4f, 3f, 2.4f, 2f, 1.4f, 1f)
     private val OUTSIDE = listOf(SoundSource.AMBIENT, SoundSource.WEATHER, SoundSource.BLOCKS, SoundSource.HOSTILE, SoundSource.NEUTRAL, SoundSource.RECORDS)
     private const val OPAQUE = 0xFF000000.toInt()
     private const val TAU = (PI * 2).toFloat()
-    private const val SPARKS = 6
+    /** Ticks a wick flares as it catches. */
+    private const val FLARE = 4
     private const val COLS = 48
     private const val ROWS = 12
     private const val FALL = 26
     private const val HUSHED = 0.22f
-    private const val LETTER = 0.021f
+    private const val LETTER = 0.0085f
+    /** How wide a line may be, and how far one is from the next, in pixels of a letter. */
+    private const val LINE = 225f
+    private const val LEADING = 12f
+    /** How far over the gaze the page hangs, degrees, and how far the gaze may stray before it comes after, radians. */
+    private const val RAISED = 12f
+    private const val LOOSE = 0.2f
 }

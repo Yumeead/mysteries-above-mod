@@ -34,6 +34,8 @@ object PrivateSight {
 
     fun accept(payload: CommonShape.Words) {
         val font = Minecraft.getInstance().font
+        // Said again at the same spot, the new words take the place of the old instead of lying over them.
+        if (payload.anchor == WorldEffectPayload.NO_ANCHOR) words.removeAll { it.anchor == payload.anchor && it.at.distanceToSqr(payload.at) < SAME_SPOT }
         words += Words(payload.at, payload.anchor, font.split(payload.text, LINE_WIDTH), payload.color and 0xFFFFFF, payload.ticks)
     }
 
@@ -101,6 +103,7 @@ object PrivateSight {
     private const val SCALE = 0.02f
     private const val ABOVE_HEAD = 0.45
     private const val RISE = 0.15
+    private const val SAME_SPOT = 0.25
     private const val LINE_GAP = 1
     private const val FADE_TICKS = 20f
     private const val APPEAR_TICKS = 4f

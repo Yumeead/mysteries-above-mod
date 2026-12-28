@@ -51,6 +51,17 @@ internal class RiteBookTest {
     }
 
     @Test
+    fun anAltarReadyForALaterSequenceSaysSo() {
+        val bone = altar(3, RiteDomain.NIGHT, mapOf("bone" to 1))
+        assertEquals(Rite.MEDIUMSHIP, RiteBook.beyond(bone, 9, true))
+        assertNull(RiteBook.beyond(bone, 8, true))
+        assertEquals(Rite.BESTOWMENT, RiteBook.beyond(altar(3, RiteDomain.NIGHT, emptyMap(), Need.FAVOUR), 9, true))
+        // What only the Tower knows is promised to nobody else.
+        assertNull(RiteBook.beyond(altar(3, RiteDomain.KNOWLEDGE, mapOf("paper" to 1, "feather" to 1)), 9, false))
+        assertNull(RiteBook.beyond(altar(3, RiteDomain.NIGHT, mapOf("dirt" to 1)), 9, true))
+    }
+
+    @Test
     fun onlyAnExpertOfTheTowerMayOfferSomethingAkin() {
         val akin = altar(3, RiteDomain.NIGHT, mapOf("rotten_flesh" to 1))
         assertEquals(Rite.MEDIUMSHIP, rite(akin, 8))
