@@ -28,6 +28,8 @@ class SeaTongue : ActiveAbility(AbilityIdentity.of("tyrant_sea_tongue")) {
 
     override val displayName: Component = Component.literal("Мова Моря")
 
+    override val spoken: Boolean get() = true
+
     override val spiritualityCost: Int = 50
 
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS

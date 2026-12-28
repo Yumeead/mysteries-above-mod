@@ -36,6 +36,8 @@ class Singing : ActiveAbility(AbilityIdentity.of("tyrant_singing")) {
 
     override val displayName: Component = Component.literal("Спів")
 
+    override val spoken: Boolean get() = true
+
     override val spiritualityCost: Int = 160
 
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS

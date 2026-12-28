@@ -63,6 +63,8 @@ class PowerProhibition : ActiveAbility(AbilityIdentity.of("justiciar_power_prohi
 
     override val displayName: Component = Component.literal("Заборона")
 
+    override val spoken: Boolean get() = true
+
     override val spiritualityCost: Int = 200
 
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS

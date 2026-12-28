@@ -56,6 +56,8 @@ class Verdict : ActiveAbility(AbilityIdentity.of("justiciar_verdict")) {
 
     override val displayName: Component = Component.literal("Вердикт")
 
+    override val spoken: Boolean get() = true
+
     override val spiritualityCost: Int = 130
 
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS

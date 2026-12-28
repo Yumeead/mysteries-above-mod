@@ -81,6 +81,9 @@ abstract class Ability(
      */
     open val castsWhileRestrained: Boolean get() = false
 
+    /** Whether it is done with the voice: water over the mouth ([me.vangoo.mysteries.pathways.tyrant.Film]) takes it away. */
+    open val spoken: Boolean get() = false
+
     /** An extra cast condition on top of ownership, cooldown and spirituality. */
     open fun canCast(context: CastContext): Boolean = true
 

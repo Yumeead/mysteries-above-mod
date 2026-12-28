@@ -70,6 +70,8 @@ class PsychicCue : ActiveAbility(AbilityIdentity.of("visionary_psychic_cue")) {
 
     override val displayName: Component = Component.literal("Психологічна підказка")
 
+    override val spoken: Boolean get() = true
+
     override val spiritualityCost: Int = COST
 
     override fun cooldownSeconds(sequence: Sequence): Int =

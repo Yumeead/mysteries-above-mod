@@ -35,6 +35,8 @@ class ThunderVoice : ActiveAbility(AbilityIdentity.of("tyrant_thunder_voice")) {
 
     override val displayName: Component = Component.literal("Громовий Голос")
 
+    override val spoken: Boolean get() = true
+
     override val spiritualityCost: Int = 25
 
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
