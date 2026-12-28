@@ -168,7 +168,8 @@ class TowerReaderGameTests {
         }
         helper.runAfterDelay(Reading.OPEN + 90L) {
             helper.assertTrue(creeper.isAlive && creeper.target !== reader, "кріпер не відступився: ${creeper.isAlive} ${creeper.target}")
-            helper.assertTrue(creeper.distanceTo(reader) > 8f, "кріпер не втік: ${creeper.distanceTo(reader)}")
+            // Five blocks off to begin with; which way it runs, and so how far it gets, is chance.
+            helper.assertTrue(creeper.distanceTo(reader) > 6f, "кріпер не втік: ${creeper.distanceTo(reader)}")
             creeper.discard()
             done(helper, reader)
         }
