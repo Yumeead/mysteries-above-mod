@@ -13,6 +13,7 @@ import me.vangoo.mysteries.ability.session
 import me.vangoo.mysteries.effect.EyeGlow
 import me.vangoo.mysteries.effect.Eyes
 import me.vangoo.mysteries.effect.ModSounds
+import me.vangoo.mysteries.effect.lasting
 import me.vangoo.mysteries.event.IncomingDamage
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.TowerPayload.Mirror
@@ -22,13 +23,13 @@ import me.vangoo.mysteries.pathways.common.AntiDivination
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.network.chat.Component
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundSource
 import net.minecraft.util.Mth
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.phys.Vec3
 import java.util.UUID
 import kotlin.math.roundToInt
 
@@ -39,13 +40,15 @@ import kotlin.math.roundToInt
  * for it at once. It does not strike by itself: it says again what has been done to the target in the last [MEMORY] ticks, by
  * anybody. Nothing done, nothing to pinch.
  *
+ * It is held in the left hand while the right one fights: whoever is wounded and looked at is in it, alive, wounds and all.
+ *
  * | word | |
  * |---|---|
- * | the first | the mirror comes together in the left hand, and the target is alive in it, wounds and all |
- * | the second | the print is pinched: the target stops for half a beat and feels where |
- * | the gaze goes aside | the pull: [FIRST] of the wound at once and [MORE] of it every [BEAT] ticks, up to the whole of it |
+ * | the first | the mirror comes together in [GATHER] ticks and is held for [HELD] |
+ * | the second | the hand pinches the print, and the target stops for half a beat; [PINCHED] ticks later it is torn: [FIRST] of the wound at once, and it bleeds [MORE] every [BEAT] ticks for [BLEEDS] more |
  *
- * Out of sight, healed, or a blow to the holder: it lets go. The price is paid when the wound first opens, and not before.
+ * The longer it is held, the more there is to tear; but every blow to the holder leaves a crack, and the [CRACKS]th breaks it.
+ * Out of sight, or healed, there is nothing to tear. The price is paid when the wound opens, and not before.
  */
 class MirrorCurse : ActiveAbility(AbilityIdentity.of("whitetower_mirror_curse")) {
 
@@ -56,49 +59,42 @@ class MirrorCurse : ActiveAbility(AbilityIdentity.of("whitetower_mirror_curse"))
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Латунне дзеркало ловить відбиток ворога разом із його ранами. Защипніть рану на склі, потягніть, і вона розійдеться на тілі.\n" +
-            "▪ Перше застосування: дзеркало показує того, на кого ви дивитесь, до ${RANGE.toInt()} бл.\n" +
-            "▪ Друге: ви защипнули рану. Тепер різко відведіть погляд убік, це й буде потяг\n" +
-            "▪ Повторює шкоду, яку ціль дістала за останні ${MEMORY / 20} с від будь-кого: від ${(FIRST * 100 * share(sequence, LEARNT)).roundToInt()}% до ${(100 * share(sequence, LEARNT)).roundToInt()}%, якщо тягнути 2 с\n" +
-            "▪ Неушкодженого щипати нема за що\n" +
-            "▪ Дзеркало відпускає, якщо ціль сховалась чи загоїлась або якщо вас ударили",
+        "Латунне дзеркало в лівій руці ловить відбиток ворога разом із його ранами. Розірвіть рану на склі, і вона розійдеться на тілі.\n" +
+            "▪ Перше застосування: дзеркало у вас на ${HELD / 20} с. Бийтеся далі, у ньому видно пораненого, на якого ви дивитесь, до ${RANGE.toInt()} бл.\n" +
+            "▪ Друге: ви рвете рану. Ціль завмирає на пів секунди, до неї одразу вертається ${percent(sequence, FIRST)}% шкоди, яку вона дістала від будь-кого за останні ${MEMORY / 20} с, ще ${percent(sequence, 1 - FIRST)}% сходить кров'ю\n" +
+            "▪ За раз не більше ${(MOST_OF_LIFE * 100).roundToInt()}% здоров'я цілі\n" +
+            "▪ Кожен удар по вас лишає на склі тріщину, третій розбиває дзеркало\n" +
+            "▪ Ціль рятується, якщо сховається чи загоїться",
     )
 
-    /** What somebody holds up. */
-    private class Glass(var target: LivingEntity, val ticket: PendingCast, val inward: Boolean, val much: Float) {
+    private fun percent(sequence: Sequence, part: Float) = (part * 100 * share(sequence, LEARNT)).roundToInt()
+
+    /** What somebody holds up. [alone]: it pinches by itself, for whoever has no second word to say; [inward] is turned on its own holder. */
+    private class Glass(var target: LivingEntity, val ticket: PendingCast?, val inward: Boolean, val much: Float, val alone: Boolean = inward) {
         var stage = Stage.SHOWN
         var since = 0
         var unseen = 0
         var shown: List<Wound> = emptyList()
-        var look: Vec3 = Vec3.ZERO
         var wound = 0f
-        var opened = 0f
-        var struck = false
+        var cracks = 0
+        /** Another one looked at instead, and for how long. */
+        var other: LivingEntity? = null
+        var turned = 0
     }
 
     override fun cast(context: CastContext): AbilityOutcome {
         val caster = context.caster
-        val seen = context.targeting.lookingAt(RANGE)
-        val held = glasses[caster.uuid]
-        if (held != null) {
-            // Another body before it: that one is in it now.
-            if (held.stage == Stage.SHOWN && seen != null && seen !== held.target) {
-                if (!visible(caster, seen)) return AbilityOutcome.failed("Скло лишається каламутним")
-                held.target = seen
-                held.since = 0
-                show(caster, held)
-                return AbilityOutcome.Awaiting()
-            }
+        glasses[caster.uuid]?.let { held ->
             if (held.stage != Stage.SHOWN || held.since < GATHER) return AbilityOutcome.failed("Дзеркало ще не готове")
             return if (pinch(caster, held)) AbilityOutcome.Awaiting() else AbilityOutcome.failed("На відбитку немає рани")
         }
 
-        val target = seen ?: return AbilityOutcome.failed("Дзеркалу нема кого показувати")
+        val target = context.targeting.lookingAt(RANGE) ?: return AbilityOutcome.failed("Дзеркалу нема кого показувати")
         if (!visible(caster, target)) return AbilityOutcome.failed("Скло лишається каламутним")
         val glass = Glass(target, context.cast, target === caster, share(context.sequence, LEARNT).toFloat())
         glasses[caster.uuid] = glass
-        val blow = context.events.on<IncomingDamage>(durationTicks = HELD + PINCHED + PULL + 40) {
-            if (it.victim.uuid == caster.uuid && it.amount > 0 && it.attacker != null && it.attacker !== it.victim && glass.stage != Stage.SHOWN) glass.struck = true
+        val blow = context.events.on<IncomingDamage>(durationTicks = HELD + PINCHED + 10) {
+            if (it.victim.uuid == caster.uuid && it.amount > 0 && it.attacker != null && it.attacker !== it.victim) crack(caster, glass)
         }
         context.session {
             var end = Stage.AWAY
@@ -108,7 +104,10 @@ class MirrorCurse : ActiveAbility(AbilityIdentity.of("whitetower_mirror_curse"))
                     waitTicks(1)
                     val holder = owner?.takeIf { it === caster && it.isAlive } ?: return@session
                     glass.since++
+                    if (glass.stage == Stage.SHOWN && !glass.inward) follow(holder, glass, context.targeting.lookingAt(RANGE))
                     end = step(holder, glass) ?: continue
+                    // Broken before it has torn anything, it cannot be had back at once.
+                    if (end == Stage.BROKEN && glass.stage != Stage.PULLED) context.cooldowns.set(holder.uuid, identity, SHATTERED_SECONDS)
                     return@session
                 }
             } finally {
@@ -123,56 +122,95 @@ class MirrorCurse : ActiveAbility(AbilityIdentity.of("whitetower_mirror_curse"))
         return AbilityOutcome.Awaiting()
     }
 
+    /** The same mirror in a creature's hands: it looks for [WATCHED] ticks, pinches and tears, for [much] of the wound. One blow breaks it. */
+    fun hold(caster: LivingEntity, target: LivingEntity, much: Float) {
+        if (caster.uuid in glasses) return
+        val glass = Glass(target, null, inward = false, much, alone = true)
+        glasses[caster.uuid] = glass
+        val blow = AbilityServices.events.scopeOf(caster.uuid, identity).on<IncomingDamage>(durationTicks = WATCHED + PINCHED + 10) {
+            if (it.victim === caster && it.amount > 0 && it.attacker != null && it.attacker !== caster) glass.cracks = CRACKS
+        }
+        var end = Stage.AWAY
+        show(caster, glass)
+        lasting(AbilityServices.scheduling, HELD, 1, end = {
+            blow.cancel()
+            glasses.remove(caster.uuid, glass)
+            glass.stage = end
+            tell(caster, glass)
+            Eyes.dim(caster)
+            if (end == Stage.BROKEN) sound(caster, ModSounds.CHARM_BREAK, 0.9f, 0.7f)
+        }) {
+            glass.since++
+            val over = if (!caster.isAlive || caster.isRemoved || Restraints.isRestrained(caster)) Stage.BROKEN else step(caster, glass)
+            if (over != null) end = over
+            over == null
+        }
+    }
+
+    /** Whether [target] has anything to be pinched by, and can be seen. */
+    fun sees(caster: LivingEntity, target: LivingEntity): Boolean =
+        visible(caster, target) && Wounds.of(target).sumOf { it.much.toDouble() } >= SCRATCH * 3 && target.health < target.maxHealth
+
+    /** Whoever is looked at for [TURN] ticks comes into the glass; one without a scratch does not push a wounded one out of it. */
+    private fun follow(caster: LivingEntity, glass: Glass, seen: LivingEntity?) {
+        val other = seen?.takeIf { it !== glass.target && visible(caster, it) && (Wounds.of(it).isNotEmpty() || Wounds.of(glass.target).isEmpty() || !glass.target.isAlive) }
+        glass.turned = if (other != null && other === glass.other) glass.turned + 1 else 0
+        glass.other = other
+        if (other == null || glass.turned < TURN) return
+        glass.target = other
+        glass.unseen = 0
+        show(caster, glass)
+    }
+
+    private fun crack(caster: LivingEntity, glass: Glass) {
+        if (glass.stage == Stage.PULLED || glass.cracks >= CRACKS) return
+        glass.cracks++
+        tell(caster, glass)
+        sound(caster, ModSounds.PLASTER_CRACK, 0.8f, 1.2f + 0.2f * glass.cracks)
+    }
+
     /** One tick of it; what it ended with, once it has. */
-    private fun step(caster: ServerPlayer, glass: Glass): Stage? {
+    private fun step(caster: LivingEntity, glass: Glass): Stage? {
         val target = glass.target
-        if (!target.isAlive || target.level() !== caster.level()) return if (glass.stage == Stage.SHOWN) Stage.AWAY else Stage.BROKEN
+        if (glass.stage == Stage.PULLED) return if (glass.since >= SNAP) Stage.BROKEN else null
+        if (glass.cracks >= CRACKS) return Stage.BROKEN
         Eyes.light(caster, EyeGlow.TOWER)
-        glass.unseen = if (visible(caster, target)) 0 else glass.unseen + 1
+        val gone = !target.isAlive || target.level() !== caster.level()
+        glass.unseen = if (!gone && visible(caster, target)) 0 else glass.unseen + 1
         return when (glass.stage) {
             Stage.SHOWN -> when {
+                // Whoever fell leaves it empty for the next one a while.
                 glass.unseen > BLIND || glass.since > HELD -> Stage.AWAY
-                // Told to look at its own holder, it asks for no second word.
-                glass.inward && glass.since >= GATHER -> if (pinch(caster, glass)) null else Stage.AWAY
+                glass.alone && glass.since >= (if (glass.inward) GATHER else WATCHED) -> if (pinch(caster, glass)) null else Stage.AWAY
                 else -> { if (glass.since % 5 == 0 && Wounds.of(target) != glass.shown) show(caster, glass, fresh = false); null }
             }
             Stage.PINCHED -> when {
-                glass.struck || glass.unseen > 0 || target.health >= target.maxHealth -> Stage.BROKEN
-                glass.since > PINCHED -> Stage.AWAY
-                glass.inward && glass.since >= HALF_BEAT || caster.lookAngle.dot(glass.look) <= ASIDE -> {
+                glass.unseen > 0 || target.health >= target.maxHealth -> Stage.BROKEN
+                glass.since < PINCHED -> null
+                else -> {
                     glass.stage = Stage.PULLED
                     glass.since = 0
-                    glass.ticket.complete()
+                    glass.ticket?.complete()
                     open(caster, glass, FIRST)
                     tell(caster, glass)
                     sound(target, ModSounds.RITE_TEAR, 1f, 0.7f)
-                    if (glass.inward) Stage.BROKEN else null
-                }
-                else -> null
-            }
-            Stage.PULLED -> when {
-                glass.struck || glass.unseen > 0 || target.health >= target.maxHealth -> Stage.BROKEN
-                // The eyes came back: it is let go of.
-                caster.lookAngle.dot(glass.look) > BACK -> Stage.BROKEN
-                glass.since % BEAT != 0 -> null
-                else -> {
-                    open(caster, glass, MORE)
-                    sound(target, ModSounds.RITE_TEAR, 0.7f, 0.8f + 0.4f * glass.since / PULL)
-                    if (glass.since >= PULL) Stage.BROKEN else null
+                    if (!glass.inward) bleed(caster, glass)
+                    null
                 }
             }
             else -> glass.stage
         }
     }
 
-    private fun pinch(caster: ServerPlayer, glass: Glass): Boolean {
+    private fun pinch(caster: LivingEntity, glass: Glass): Boolean {
+        if (!glass.target.isAlive || !visible(caster, glass.target)) return false
         glass.shown = Wounds.of(glass.target)
-        glass.wound = glass.shown.sumOf { it.much.toDouble() }.toFloat()
-        if (glass.wound < SCRATCH) return false
+        val wound = glass.shown.sumOf { it.much.toDouble() }.toFloat()
+        if (wound < SCRATCH) return false
+        glass.wound = minOf(wound * glass.much, glass.target.maxHealth * MOST_OF_LIFE)
         if (glass.inward) glass.wound = glass.wound.coerceAtMost(OWN / FIRST)
         glass.stage = Stage.PINCHED
         glass.since = 0
-        glass.look = caster.lookAngle
         Restraints.hold(glass.target, HALF_BEAT)
         tell(caster, glass)
         sound(glass.target, ModSounds.HEARTBEAT, 1f, 1.3f)
@@ -180,35 +218,50 @@ class MirrorCurse : ActiveAbility(AbilityIdentity.of("whitetower_mirror_curse"))
         return true
     }
 
-    /** The wound comes open by one more [part] of what it was. */
-    private fun open(caster: ServerPlayer, glass: Glass, part: Float) {
+    /** The mirror is gone and the hands are free: the wound runs by itself, till it is healed. */
+    private fun bleed(caster: LivingEntity, glass: Glass) = lasting(AbilityServices.scheduling, BLEEDS, BEAT) { age ->
         val body = glass.target
-        val sources = caster.level().damageSources()
-        glass.opened += part
-        val hurt = glass.wound * part * glass.much
+        val runs = body.isAlive && !caster.isRemoved && body.level() === caster.level() && body.health < body.maxHealth
+        if (runs) {
+            open(caster, glass, MORE)
+            sound(body, ModSounds.RITE_TEAR, 0.45f, 1f + 0.4f * age / BLEEDS)
+        }
+        runs
+    }
+
+    /** The wound comes open by one more [part] of what it was. */
+    private fun open(caster: LivingEntity, glass: Glass, part: Float) {
+        val body = glass.target
+        val level = caster.level() as ServerLevel
+        val sources = level.damageSources()
+        val hurt = glass.wound * part
+        val (moved, marked) = body.deltaMovement to body.hurtMarked
         tearing = true
         try {
             // It is the same wound and not a new blow: no breath is given between.
             body.invulnerableTime = 0
-            if (glass.inward) body.hurtServer(caster.level(), sources.magic(), hurt.coerceAtMost(body.health - 1f).coerceAtLeast(0f))
-            else body.hurtServer(caster.level(), sources.indirectMagic(caster, caster), hurt)
+            if (glass.inward) body.hurtServer(level, sources.magic(), hurt.coerceAtMost(body.health - 1f).coerceAtLeast(0f))
+            else body.hurtServer(level, sources.indirectMagic(caster, caster), hurt)
         } finally {
             tearing = false
         }
+        // Nobody has struck it, and nothing throws it back.
+        body.deltaMovement = moved
+        body.hurtMarked = marked
     }
 
-    private fun visible(caster: ServerPlayer, body: LivingEntity): Boolean =
+    private fun visible(caster: LivingEntity, body: LivingEntity): Boolean =
         body === caster || !body.isInvisible && !AntiDivination.hides(body.uuid) && caster.distanceToSqr(body) <= LOST * LOST && caster.hasLineOfSight(body)
 
     /** [fresh]: another body has come into the glass. */
-    private fun show(caster: ServerPlayer, glass: Glass, fresh: Boolean = true) {
+    private fun show(caster: LivingEntity, glass: Glass, fresh: Boolean = true) {
         glass.shown = Wounds.of(glass.target)
         tell(caster, glass)
         if (fresh) sound(caster, ModSounds.BRASS_TOLL, 0.35f, 1.5f)
     }
 
-    private fun tell(caster: ServerPlayer, glass: Glass) =
-        ModChannels.TOWER.sendTo((PlayerLookup.tracking(caster) + caster).distinct(), Mirror(caster.id, glass.target.id, glass.stage, glass.shown))
+    private fun tell(caster: LivingEntity, glass: Glass) =
+        ModChannels.TOWER.sendTo((PlayerLookup.tracking(caster) + listOfNotNull(caster as? ServerPlayer)).distinct(), Mirror(caster.id, glass.target.id, glass.stage, glass.shown, glass.cracks))
 
     private fun sound(at: LivingEntity, sound: SoundEvent, volume: Float, pitch: Float) =
         at.level().playSound(null, at.x, at.eyeY, at.z, sound, SoundSource.PLAYERS, volume, pitch)
@@ -262,25 +315,33 @@ class MirrorCurse : ActiveAbility(AbilityIdentity.of("whitetower_mirror_curse"))
         /** The print holds on a little farther than it is caught. */
         private const val LOST = 28.0
         private const val COOLDOWN_SECONDS = 25
+        private const val SHATTERED_SECONDS = 8
         /** How long a wound is fresh. */
         const val MEMORY = 200
         /** The mirror comes together. */
-        const val GATHER = 12
-        private const val HELD = 300
-        private const val PINCHED = 80
+        const val GATHER = 6
+        const val HELD = 200
+        /** From the pinch to the tear. */
+        const val PINCHED = 8
         const val HALF_BEAT = 10
-        const val PULL = 40
-        const val BEAT = 10
-        const val FIRST = 0.4f
-        const val MORE = 0.15f
-        private const val BLIND = 10
+        /** How long a creature looks into it before it pinches: time to be gone from its eyes. */
+        const val WATCHED = 30
+        /** From the tear till the glass cracks in two. */
+        private const val SNAP = 6
+        const val BLEEDS = 40
+        private const val BEAT = 10
+        const val FIRST = 0.7f
+        private const val MORE = (1 - FIRST) * BEAT / BLEEDS
+        /** What share of a body's whole life one tear may take: many hands may have made the wound. */
+        const val MOST_OF_LIFE = 0.4f
+        const val CRACKS = 3
+        private const val TURN = 4
+        private const val BLIND = 30
         private const val SCRATCH = 1f
-        /** What one's own mirror may do to oneself, gone wrong. */
         private const val LEARNT = 5
+        /** What one's own mirror may do to oneself, gone wrong. */
         const val OWN = 6f
         private const val MOST = 8
         private const val CROWD = 256
-        private val ASIDE = kotlin.math.cos(Math.toRadians(30.0))
-        private val BACK = kotlin.math.cos(Math.toRadians(15.0))
     }
 }

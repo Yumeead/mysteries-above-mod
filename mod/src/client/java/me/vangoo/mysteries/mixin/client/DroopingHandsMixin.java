@@ -34,10 +34,10 @@ abstract class DroopingHandsMixin {
         Shots.thrust(poses);
     }
 
-    /** That hand is winding a thread; what it held is out of the way meanwhile. */
+    /** That hand is winding a thread or has a mirror in it; what it held is out of the way meanwhile. */
     @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true, require = 1)
     private void mysteries_above$winds(AbstractClientPlayer player, float partial, float pitch, InteractionHand hand, float swing, ItemStack item, float height, PoseStack poses, SubmitNodeCollector collector, int light, CallbackInfo ci) {
-        if (hand == InteractionHand.OFF_HAND && Unwinding.busy(player.getId())) ci.cancel();
+        if (hand == InteractionHand.OFF_HAND && (Unwinding.busy(player.getId()) || Mirrors.busy(player.getId()))) ci.cancel();
     }
 
     @Inject(method = "submitHandsWithItems", at = @At("RETURN"), require = 1)

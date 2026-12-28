@@ -414,48 +414,67 @@ class TowerArtsGameTests {
 
     private val curse = AbilityIdentity.of("whitetower_mirror_curse")
 
-    /** Nothing to pinch, then a wound pulled to its end, then one let go of at once: the whole of it against a part. */
+    private fun ready(h: GameTestHelper, master: ServerPlayer, cow: net.minecraft.world.entity.LivingEntity, wound: Float) {
+        AbilityServices.scheduling.stopAll(master.uuid); AbilityServices.cooldowns.forget(master.uuid)
+        AbilityServices.beyonders.of(master.uuid)!!.let { it.setSpirituality(Spirituality.full(it.maxSpirituality)) }
+        master.health = master.maxHealth; cow.health = 400f; cow.removeAllEffects(); cow.invulnerableTime = 0
+        cow.hurtServer(h.level, h.level.damageSources().generic(), wound)
+        master.look(cow.boundingBox.center)
+    }
+
+    /** Nothing to pinch; then a wound torn at the second word, wherever the eyes are, and running on by itself; two blows do not stop it. */
     @GameTest(maxTicks = 500, skyAccess = true, padding = 48)
-    fun towerMirrorPull(h: GameTestHelper) {
+    fun towerMirrorTears(h: GameTestHelper) {
         h.floor()
         val clock = Clock(h)
         val master = h.magister(4, 0)
         val cow = h.body(EntityTypes.COW, 4, 5)
+        val other = h.body(EntityTypes.COW, 0, 5)
         val beyonder = AbilityServices.beyonders.of(master.uuid)!!
-        fun face() = master.look(cow.boundingBox.center)
-        fun wound() { cow.invulnerableTime = 0; cow.hurtServer(h.level, h.level.damageSources().generic(), 10f) }
+        fun wound(much: Float) { cow.invulnerableTime = 0; cow.hurtServer(h.level, h.level.damageSources().generic(), much) }
+        fun blow() { master.invulnerableTime = 0; master.hurtServer(h.level, h.level.damageSources().mobAttack(cow), 1f) }
         var full = 0
         var hurt = 0f
-        clock.at(5) { face(); full = beyonder.spirituality.current; AbilityRequests.cast(master, curse) }
-        clock.at(25) { AbilityRequests.cast(master, curse); master.look(h.at(12, 1)) }
-        clock.at(35) {
-            h.assertTrue(cow.health == 400f && !Restraints.isRestrained(cow), "здорове защипнуло")
-            wound(); face(); hurt = cow.health
+        var stood = cow.position()
+        clock.at(5) { master.look(cow.boundingBox.center); full = beyonder.spirituality.current; AbilityRequests.cast(master, curse) }
+        clock.at(15) { AbilityRequests.cast(master, curse); h.assertTrue(cow.health == 400f && !Restraints.isRestrained(cow), "здорове защипнуло") }
+        // What is done while it is held counts, and so do the eyes only as far as they rest on somebody with a wound.
+        clock.at(20) { wound(6f); blow() }
+        clock.at(35) { wound(4f); blow(); master.look(other.boundingBox.center) }
+        clock.at(60) {
+            hurt = cow.health
+            stood = cow.position()
+            h.assertTrue(beyonder.spirituality.current >= full, "дзеркало вже чогось коштувало")
             AbilityRequests.cast(master, curse)
         }
-        clock.at(38) {
-            h.assertTrue(Restraints.isRestrained(cow), "ціль не завмерла")
-            h.assertTrue(beyonder.spirituality.current >= full, "щипок уже чогось коштував")
-            master.look(h.at(12, 1))
+        clock.at(63) { h.assertTrue(Restraints.isRestrained(cow), "ціль не завмерла") }
+        clock.at(72) {
+            h.assertTrue(hurt - cow.health in 6.5f..7.5f, "одразу розійшлось не 70%: ${hurt - cow.health}")
+            h.assertTrue(beyonder.spirituality.current < full, "розрив нічого не коштував")
+            h.assertTrue(AbilityServices.cooldowns.remainingSeconds(master.uuid, curse) > 10, "без відкату")
         }
-        clock.at(90) {
+        clock.at(130) {
             h.assertTrue(hurt - cow.health in 9.5f..10.5f, "рана повторилась не вся: ${hurt - cow.health}")
-            h.assertTrue(beyonder.spirituality.current < full, "потяг нічого не коштував")
-            h.assertTrue(AbilityServices.cooldowns.remainingSeconds(master.uuid, curse) > 0, "без відкату")
+            h.assertTrue(other.health == other.maxHealth, "зачепило сусіда")
+            h.assertTrue(cow.position().distanceTo(stood) < 0.2, "рана відкинула тіло на ${cow.position().distanceTo(stood)}")
+            ready(h, master, cow, 390f); hurt = cow.health
         }
-        // The eyes come back at once.
-        clock.at(300) { cow.health = 400f; wound(); hurt = cow.health; face(); AbilityServices.cooldowns.forget(master.uuid); beyonder.setSpirituality(Spirituality.full(beyonder.maxSpirituality)); AbilityRequests.cast(master, curse) }
-        clock.at(320) { AbilityRequests.cast(master, curse) }
-        clock.at(324) { master.look(h.at(12, 1)) }
-        clock.at(328) { face() }
-        clock.at(380) {
-            h.assertTrue(hurt - cow.health in 3.5f..4.5f, "короткий потяг: ${hurt - cow.health}")
+        // However great the wound, no more than a share of a life; and another wounded one comes into the glass by being looked at.
+        clock.at(140) {
+            other.invulnerableTime = 0; other.hurtServer(h.level, h.level.damageSources().generic(), 300f); hurt = other.health
+            AbilityRequests.cast(master, curse)
+        }
+        clock.at(150) { master.look(other.boundingBox.center) }
+        clock.at(165) { AbilityRequests.cast(master, curse) }
+        clock.at(230) {
+            val most = other.maxHealth * MirrorCurse.MOST_OF_LIFE
+            h.assertTrue(hurt - other.health.coerceAtLeast(0f) in minOf(most, hurt) * 0.95f..minOf(most, hurt) * 1.05f, "стеля $most, а забрано ${hurt - other.health}")
             h.level.server.playerList.remove(master)
             h.succeed()
         }
     }
 
-    /** What stops it: healing, a blow to the holder, a wall, being unseen; and gone inward it has a ceiling. */
+    /** What stops it: healing, three blows to the holder, being unseen, a wall; and gone inward it has a ceiling. */
     @GameTest(maxTicks = 500, skyAccess = true, padding = 48)
     fun towerMirrorCountered(h: GameTestHelper) {
         h.floor()
@@ -464,20 +483,16 @@ class TowerArtsGameTests {
         val cow = h.body(EntityTypes.COW, 4, 5)
         var hurt = 0f
         fun ways(from: Int, name: String, counter: () -> Unit) {
-            clock.at(from) {
-                AbilityServices.scheduling.stopAll(master.uuid); AbilityServices.cooldowns.forget(master.uuid)
-                AbilityServices.beyonders.of(master.uuid)!!.let { it.setSpirituality(Spirituality.full(it.maxSpirituality)) }
-                cow.health = 400f; cow.removeAllEffects(); cow.invulnerableTime = 0
-                cow.hurtServer(h.level, h.level.damageSources().generic(), 10f); hurt = cow.health
-                master.look(cow.boundingBox.center); AbilityRequests.cast(master, curse)
-            }
-            clock.at(from + 16) { AbilityRequests.cast(master, curse) }
-            clock.at(from + 19) { counter() }
-            clock.at(from + 22) { master.look(h.at(12, 1)) }
+            // The mirror of the way before is put away first.
+            clock.at(from - 3) { AbilityServices.scheduling.stopAll(master.uuid) }
+            clock.at(from) { ready(h, master, cow, 10f); hurt = cow.health; AbilityRequests.cast(master, curse) }
+            clock.at(from + 10) { counter() }
+            clock.at(from + 12) { AbilityRequests.cast(master, curse) }
             clock.at(from + 70) { h.assertTrue(cow.health >= hurt, "$name не рятує: ${hurt - cow.health}") }
         }
         ways(5, "зцілення") { cow.health = 400f }
-        ways(85, "удар") { master.hurtServer(h.level, h.level.damageSources().mobAttack(cow), 1f) }
+        ways(85, "три удари") { repeat(3) { master.invulnerableTime = 0; master.hurtServer(h.level, h.level.damageSources().mobAttack(cow), 1f) } }
+        clock.at(90 + 10) { AbilityServices.cooldowns.remainingSeconds(master.uuid, curse).let { h.assertTrue(it in 1..8, "розбите дзеркало одразу ціле: $it") } }
         ways(165, "невидимість") { cow.addEffect(net.minecraft.world.effect.MobEffectInstance(MobEffects.INVISIBILITY, 60)) }
         ways(245, "стіна") { for (x in 2..6) for (y in 1..4) h.setBlock(BlockPos(x, y, 2), Blocks.STONE) }
         clock.at(330) {

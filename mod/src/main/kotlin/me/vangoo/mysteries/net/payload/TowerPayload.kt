@@ -242,8 +242,8 @@ sealed interface TowerPayload : CustomPacketPayload {
      */
     data class Drawn(val reader: Int, val body: Int, val at: Vec3, val detail: String, val ticks: Int, val end: Int) : TowerPayload
 
-    /** To everybody: the mirror in the hand of [caster] with [body] in it, and the [wounds] it can be pulled by. */
-    data class Mirror(val caster: Int, val body: Int, val stage: Stage, val wounds: List<Wound>) : TowerPayload {
+    /** To everybody: the mirror in the hand of [caster] with [body] in it, and the [wounds] it can be torn by; the glass has so many [cracks]. */
+    data class Mirror(val caster: Int, val body: Int, val stage: Stage, val wounds: List<Wound>, val cracks: Int) : TowerPayload {
         enum class Stage {
             SHOWN,
             PINCHED,
@@ -378,7 +378,7 @@ sealed interface TowerPayload : CustomPacketPayload {
 
         private val MIRROR: StreamCodec<RegistryFriendlyByteBuf, Mirror> = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, Mirror::caster, ByteBufCodecs.VAR_INT, Mirror::body, of(Mirror.Stage.entries), Mirror::stage,
-            StreamCodec.composite(ByteBufCodecs.FLOAT, Mirror.Wound::much, ByteBufCodecs.FLOAT, Mirror.Wound::side, ByteBufCodecs.FLOAT, Mirror.Wound::high, Mirror::Wound).apply(ByteBufCodecs.list(16)), Mirror::wounds,
+            StreamCodec.composite(ByteBufCodecs.FLOAT, Mirror.Wound::much, ByteBufCodecs.FLOAT, Mirror.Wound::side, ByteBufCodecs.FLOAT, Mirror.Wound::high, Mirror::Wound).apply(ByteBufCodecs.list(16)), Mirror::wounds, ByteBufCodecs.VAR_INT, Mirror::cracks,
             ::Mirror,
         )
 

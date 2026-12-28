@@ -55,6 +55,7 @@ class TowerMirrorClientGameTest : FabricClientGameTest {
                 player.connection.handleAcceptPlayerLoad(ServerboundPlayerLoadedPacket())
                 player.setGameMode(GameType.SURVIVAL)
                 player.snapTo(near.x + 9, near.y, near.z + 9, 180f, 0f)
+                near.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD))
                 for (who in listOf(near, player)) Ascension.bestow(who, ModPathways.byName("WhiteTower")!!, Sequence(5))
                 husk = (EntityTypes.HUSK.create(near.level(), EntitySpawnReason.COMMAND) as Mob).also {
                     it.setNoAi(true); it.setPersistenceRequired(); it.isSilent = true
@@ -64,7 +65,7 @@ class TowerMirrorClientGameTest : FabricClientGameTest {
             }
             context.waitTicks(10)
             fun face(who: ServerPlayer, at: Vec3) { who.lookAt(EntityAnchorArgument.Anchor.EYES, at); who.yHeadRot = who.yRot; who.yBodyRot = who.yRot; who.yHeadRotO = who.yRot; who.yRotO = who.yRot; who.xRotO = who.xRot; who.yBodyRotO = who.yRot }
-            fun aside(who: ServerPlayer, at: LivingEntity) { val to = at.boundingBox.center.subtract(who.eyePosition); face(who, who.eyePosition.add(to.yRot(-0.75f))) }
+            fun blow(who: ServerPlayer, by: LivingEntity) { who.invulnerableTime = 0; who.hurtServer(who.level(), who.level().damageSources().mobAttack(by), 1f); who.deltaMovement = Vec3.ZERO; face(who, by.boundingBox.center) }
             fun ready(who: ServerPlayer, target: LivingEntity) {
                 AbilityServices.scheduling.stopAll(who.uuid); AbilityServices.cooldowns.forget(who.uuid)
                 AbilityServices.beyonders.of(who.uuid)!!.let { it.setSpirituality(Spirituality.full(it.maxSpirituality)) }
@@ -81,11 +82,10 @@ class TowerMirrorClientGameTest : FabricClientGameTest {
                 on { me, other, mob -> val (holder, target) = who(me, other, mob); ready(holder, target); watch(me, other, mob) }
                 context.waitTicks(4)
                 on { me, other, mob -> cast(who(me, other, mob).first) }
-                series("$name-1show", 3, 7, 11, 18, 26)
+                series("$name-1show", 2, 5, 9, 16)
+                for (crack in 1..2) { on { me, other, mob -> who(me, other, mob).let { (holder, target) -> blow(holder, target) } }; series("$name-2crack$crack", 12) }
                 on { me, other, mob -> cast(who(me, other, mob).first) }
-                series("$name-2pinch", 2, 5, 8)
-                on { me, other, mob -> who(me, other, mob).let { (holder, target) -> aside(holder, target) } }
-                series("$name-3pull", 3, 10, 22, 36, 41, 44, 48, 54)
+                series("$name-3tear", 3, 6, 9, 11, 13, 16, 19, 23, 28, 36, 46, 56)
                 context.waitTicks(20)
             }
             // With the HUD away one's own hands are away too.
