@@ -515,5 +515,11 @@
   "subtitles.mysteries_above.rite_fall": "Стіна спадає",
   "subtitles.mysteries_above.rite_tear": "Обряд обірвано",
   "subtitles.mysteries_above.rite_luck": "Удача минає поруч",
-  "subtitles.mysteries_above.charm_break": "Тріскає оберіг"
+  "subtitles.mysteries_above.charm_break": "Тріскає оберіг",
+  "subtitles.mysteries_above.anger_rises": "Підіймається гнів",
+  "subtitles.mysteries_above.anger_heart": "Важко б'ється серце",
+  "subtitles.mysteries_above.wrath": "Лють виривається назовні",
+  "subtitles.mysteries_above.raging_blow": "Нищівний удар",
+  "death.attack.mysteries_above.raging_blow": "%1$s гине від нищівного удару %2$s",
+  "death.attack.mysteries_above.raging_blow.item": "%1$s гине від нищівного удару %2$s, у руці якого %3$s"
 }

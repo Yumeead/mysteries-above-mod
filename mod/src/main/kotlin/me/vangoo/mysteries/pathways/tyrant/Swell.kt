@@ -5,8 +5,12 @@ import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.TyrantShape
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.BlockPos
+import net.minecraft.core.registries.Registries
+import net.minecraft.resources.ResourceKey
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.damagesource.DamageType
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.ai.attributes.Attributes
@@ -21,8 +25,11 @@ import java.util.UUID
 /**
  * Water on the move and whom it has taken along: it strikes each of them once with [contact], carries them as it goes, and
  * dashes them with [slam] against what it runs into. Everyone it touches is wet, and fire in its way is put out.
+ *
+ * [kind]: what sort of harm it does, if it is not the plain blow of a player. It comes on the heels of such a blow then, and is
+ * not lost in the moment of safety that one gives.
  */
-internal class Swell(private val contact: Float, private val slam: Float) {
+internal class Swell(private val contact: Float, private val slam: Float, private val kind: ResourceKey<DamageType>? = null) {
 
     private val met = HashSet<UUID>()
     private val carried = ArrayList<LivingEntity>()
@@ -33,11 +40,12 @@ internal class Swell(private val contact: Float, private val slam: Float) {
         for (body in level.getEntitiesOfClass(LivingEntity::class.java, box) { it !== caster && it.isAlive && !it.isSpectator }) {
             if (!met.add(body.uuid)) continue
             Soaked.soak(body)
-            body.hurtServer(level, level.damageSources().playerAttack(caster), contact)
+            if (kind != null) body.invulnerableTime = 0
+            body.hurtServer(level, harm(caster), contact)
             // Too big for the water, rooted, held down or sitting on something: it breaks round them.
             if (body.bbWidth <= WIDEST && !body.isPassenger && !Restraints.isRestrained(body) && body.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) < 1.0) {
                 carried += body
-                ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(caster) + caster, TyrantShape.Caught(caster.id, body.id))
+                if (kind == null) ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(caster) + caster, TyrantShape.Caught(caster.id, body.id))
             }
         }
         for (pos in BlockPos.betweenClosed(box)) if (level.getBlockState(pos).block is BaseFireBlock) level.removeBlock(pos, false)
@@ -83,9 +91,12 @@ internal class Swell(private val contact: Float, private val slam: Float) {
     private fun dash(caster: ServerPlayer, body: LivingEntity) {
         // The touch of the water a moment ago must not shield them from the wall.
         body.invulnerableTime = 0
-        body.hurtServer(caster.level(), caster.level().damageSources().playerAttack(caster), slam)
+        body.hurtServer(caster.level(), harm(caster), slam)
         push(body, Vec3(0.0, 0.15, 0.0))
     }
+
+    private fun harm(caster: ServerPlayer): DamageSource =
+        if (kind == null) caster.damageSources().playerAttack(caster) else DamageSource(caster.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(kind), caster)
 
     companion object {
         private const val WIDEST = 1.6

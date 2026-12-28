@@ -134,6 +134,18 @@ object ModSounds {
     /** The scales take a crushing blow upon themselves and fly apart. */
     val SCALES_CRACK: SoundEvent = event("scales_crack")
 
+    /** Water stirs at the feet of one who is getting angry (Tyrant). */
+    val ANGER_RISES: SoundEvent = event("anger_rises")
+
+    /** The heart of one whose anger has nowhere left to grow. */
+    val ANGER_HEART: SoundEvent = event("anger_heart")
+
+    /** All of it is let out. */
+    val WRATH: SoundEvent = event("wrath")
+
+    /** The sea comes out of a fist. */
+    val RAGING_BLOW: SoundEvent = event("raging_blow")
+
     /** Forces the class to initialise before the registries close. */
     fun register() {
         declared.forEach { Registry.register(BuiltInRegistries.SOUND_EVENT, it.location(), it) }

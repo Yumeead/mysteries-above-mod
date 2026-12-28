@@ -138,6 +138,7 @@ object Deductions {
         Unwinding.bend(model, state)
         Weapons.bend(model, state)
         Tides.bend(model, state)
+        Rages.bend(model, state)
         me.vangoo.mysteries.client.render.arts.Shots.bend(model, state)
         val bent = (state as? LivingEntityRenderState)?.getData(BENT) ?: return
         val root = model.root()

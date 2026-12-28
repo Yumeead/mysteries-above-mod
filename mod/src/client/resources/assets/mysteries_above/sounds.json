@@ -256,5 +256,36 @@
       { "name": "minecraft:mob/armadillo/scute_drop2", "volume": 1.0, "pitch": 0.75 }
     ],
     "subtitle": "subtitles.mysteries_above.scales_crack"
+  },
+  "anger_rises": {
+    "sounds": [
+      { "name": "minecraft:ambient/underwater/enter1", "volume": 0.7, "pitch": 0.8 },
+      { "name": "minecraft:ambient/underwater/enter2", "volume": 0.7, "pitch": 0.75 }
+    ],
+    "subtitle": "subtitles.mysteries_above.anger_rises"
+  },
+  "anger_heart": {
+    "sounds": [
+      { "name": "minecraft:mob/warden/heartbeat_1", "volume": 1.0, "pitch": 0.9 },
+      { "name": "minecraft:mob/warden/heartbeat_2", "volume": 1.0, "pitch": 0.9 },
+      { "name": "minecraft:mob/warden/heartbeat_3", "volume": 1.0, "pitch": 0.9 },
+      { "name": "minecraft:mob/warden/heartbeat_4", "volume": 1.0, "pitch": 0.9 }
+    ],
+    "subtitle": "subtitles.mysteries_above.anger_heart"
+  },
+  "wrath": {
+    "sounds": [
+      { "name": "minecraft:item/trident/riptide3", "volume": 1.0, "pitch": 0.5 },
+      { "name": "minecraft:item/mace/smash_ground_heavy", "volume": 0.9, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wrath"
+  },
+  "raging_blow": {
+    "sounds": [
+      { "name": "minecraft:item/mace/smash_ground1", "volume": 1.0, "pitch": 0.75 },
+      { "name": "minecraft:item/mace/smash_ground2", "volume": 1.0, "pitch": 0.7 },
+      { "name": "minecraft:liquid/heavy_splash", "volume": 1.0, "pitch": 0.75 }
+    ],
+    "subtitle": "subtitles.mysteries_above.raging_blow"
   }
 }

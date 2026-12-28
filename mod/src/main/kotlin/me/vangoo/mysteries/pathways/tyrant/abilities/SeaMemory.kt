@@ -5,6 +5,7 @@ import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
+import me.vangoo.mysteries.pathways.tyrant.Anger
 import net.minecraft.core.GlobalPos
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
@@ -48,6 +49,7 @@ class SeaMemory : ActiveAbility(AbilityIdentity.of("tyrant_sea_memory")) {
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
+        Anger.unsteady(context.caster)?.let { return it }
         val stack = context.caster.mainHandItem
         if (!stack.`is`(Items.COMPASS)) {
             return AbilityOutcome.failed("Потрібен звичайний компас у головній руці")

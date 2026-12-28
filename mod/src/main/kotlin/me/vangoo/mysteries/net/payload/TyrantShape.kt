@@ -46,11 +46,24 @@ sealed interface TyrantShape : WorldEffectPayload {
         }
     }
 
+    /**
+     * A Raging Blow of [body]: the sea comes out of the fist at [from] and goes [way]. Where it is at any tick both sides
+     * reckon by the numbers here, so nothing more is sent.
+     */
+    data class Blow(val body: Int, val from: Vec3, val way: Vec3) : TyrantShape {
+        companion object {
+            const val START = 0.7
+            const val STEP = 0.7
+            const val REACH = 4.0
+        }
+    }
+
     companion object {
         private const val LUNGE = 0
         private const val BREAK = 1
         private const val SCALES = 2
         private const val CAUGHT = 3
+        private const val BLOW = 4
 
         internal fun write(buf: RegistryFriendlyByteBuf, payload: TyrantShape) {
             when (payload) {
@@ -76,19 +89,28 @@ sealed interface TyrantShape : WorldEffectPayload {
                     Vec3.STREAM_CODEC.encode(buf, payload.at)
                     buf.writeBoolean(payload.cracked)
                 }
+                is Blow -> {
+                    buf.writeByte(BLOW)
+                    buf.writeVarInt(payload.body)
+                    Vec3.STREAM_CODEC.encode(buf, payload.from)
+                    Vec3.STREAM_CODEC.encode(buf, payload.way)
+                }
             }
         }
 
         internal fun read(buf: RegistryFriendlyByteBuf): TyrantShape = when (val tag = buf.readByte().toInt()) {
             LUNGE -> {
                 val body = buf.readVarInt()
-                val way = Vec3.STREAM_CODEC.decode(buf).let { if (it.lengthSqr() < 1e-6) Vec3(1.0, 0.0, 0.0) else it.normalize() }
+                val way = way(buf)
                 Lunge(body, way, Lunge.Kind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідомий ривок"))
             }
             CAUGHT -> Caught(buf.readVarInt(), buf.readVarInt())
             BREAK -> Break(buf.readVarInt(), buf.readBoolean())
             SCALES -> Scales(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), buf.readBoolean())
+            BLOW -> Blow(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), way(buf))
             else -> throw DecoderException("Невідома форма TyrantShape: $tag")
         }
+
+        private fun way(buf: RegistryFriendlyByteBuf): Vec3 = Vec3.STREAM_CODEC.decode(buf).let { if (it.lengthSqr() < 1e-6) Vec3(1.0, 0.0, 0.0) else it.normalize() }
     }
 }

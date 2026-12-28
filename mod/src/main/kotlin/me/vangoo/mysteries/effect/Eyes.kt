@@ -30,6 +30,9 @@ enum class EyeGlow(val texture: String) {
 
     /** Faint deep blue: a Seafarer looking about in dark water. */
     SEA("sea_eyes"),
+
+    /** The colour of a sea in a storm, burning: the anger of a Folk of Rage has nowhere left to grow. */
+    FURY("fury_eyes"),
 }
 
 /**

@@ -84,7 +84,7 @@ class DoorScribeGameTests {
         val scribe = beyonder(helper, 4, 3, "Door", 6, "scribe-full")
         val donor = beyonder(helper, 4, 9, "Sun", 9, "scribe-choir")
         val mine = AbilityServices.beyonders.of(scribe.uuid)!!
-        val simple = listOf("fool_air_bullet", "tyrant_wrath", "tyrant_raging_blow", "sun_halo", "sun_sunshine", "tyrant_azure_wave")
+        val simple = listOf("fool_air_bullet", "tyrant_wrath", "fool_burning", "sun_halo", "sun_sunshine", "tyrant_azure_wave")
         val hard = listOf("door_blink", "tyrant_lightning_strike")
         for (power in simple + hard) check(mine.grantOffPathway(Record.page(AbilityIdentity.of("door_recorded_$power"))!!)) { power }
         turn(donor, scribe.eyePosition)

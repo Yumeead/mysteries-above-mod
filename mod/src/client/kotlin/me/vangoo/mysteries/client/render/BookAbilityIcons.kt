@@ -41,7 +41,7 @@ object BookAbilityIcons {
         "error_conceptual_ideal", "error_conceptual_dream", "error_conceptual_capacity", "error_conceptual_heart",
         "error_theft_of_heavenly_secrets",
         "tyrant_physique", "tyrant_illusory_scales", "tyrant_sea_lunge", "tyrant_wrath",
-        "tyrant_raging_blow", "tyrant_sea_memory", "tyrant_precise_throw", "tyrant_water_film", "tyrant_azure_wave",
+        "tyrant_sea_memory", "tyrant_precise_throw", "tyrant_water_film", "tyrant_azure_wave",
         "tyrant_restorative_water", "tyrant_cleansing_light", "tyrant_pressure_wave", "tyrant_wind_flight",
         "tyrant_wind_sprint", "tyrant_wind_imbued_hands", "tyrant_wind_pull", "tyrant_eavesdrop", "tyrant_water_control",
         "tyrant_storm_heart", "tyrant_lightning_strike", "tyrant_lightning_bolt_arrow",
@@ -236,7 +236,7 @@ object BookAbilityIcons {
     private val families = mapOf(
         "lyre" to "sun_singing tyrant_singing tyrant_thunder_voice",
         "eye" to "sun_evil_detection death_death_sight death_eye_of_death death_spirit_perception death_spirit_vision door_spiritual_vision error_observation fool_danger_intuition fool_spirit_vision fool_thread_sight justiciar_arbiters_gaze justiciar_intuition justiciar_recognition visionary_intent_reader visionary_scan_gaze visionary_sharp_vision",
-        "hand" to "whitetower_imitation sun_physical_enhancement death_physique door_invisible_hand door_physical_enhancement error_physique justiciar_physique tyrant_physique tyrant_raging_blow tyrant_wind_imbued_hands visionary_physical_enhancement",
+        "hand" to "whitetower_imitation sun_physical_enhancement death_physique door_invisible_hand door_physical_enhancement error_physique justiciar_physique tyrant_physique tyrant_wind_imbued_hands visionary_physical_enhancement",
         "bolt" to "tyrant_lightning_bolt_arrow tyrant_lightning_strike tyrant_storm_heart tyrant_wrath",
         "flame" to "door_burning fool_burning fool_flame_jump sun_fire_of_light",
         "wave" to "sun_holy_wave tyrant_azure_wave tyrant_corrosive_deluge tyrant_pressure_wave tyrant_sea_memory tyrant_sea_tongue tyrant_slick_water tyrant_water_control tyrant_water_curtain tyrant_water_film",

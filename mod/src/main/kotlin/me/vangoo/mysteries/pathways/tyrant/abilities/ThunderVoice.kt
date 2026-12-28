@@ -8,6 +8,7 @@ import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.context.Effects
 import me.vangoo.mysteries.ability.context.Messaging
+import me.vangoo.mysteries.pathways.tyrant.Anger
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
@@ -46,6 +47,7 @@ class ThunderVoice : ActiveAbility(AbilityIdentity.of("tyrant_thunder_voice")) {
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
+        Anger.unsteady(context.caster)?.let { return it }
         val caster = context.caster
         // Off a page the voice is not strong enough to leave the world it was raised in.
         val here = share(context.sequence, LEARNT) < 1.0

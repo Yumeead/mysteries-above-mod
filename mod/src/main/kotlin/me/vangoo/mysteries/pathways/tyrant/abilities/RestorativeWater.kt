@@ -6,6 +6,7 @@ import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
+import me.vangoo.mysteries.pathways.tyrant.Anger
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
@@ -36,6 +37,7 @@ class RestorativeWater : ActiveAbility(AbilityIdentity.of("tyrant_restorative_wa
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
+        Anger.unsteady(context.caster)?.let { return it }
         val caster = context.caster
         // The target is an ally on the line of sight, otherwise the caster themselves: a miss must
         // not cost a cast.

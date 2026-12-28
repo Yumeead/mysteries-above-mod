@@ -14,7 +14,6 @@ import me.vangoo.mysteries.pathways.tyrant.abilities.LightningBoltArrow
 import me.vangoo.mysteries.pathways.tyrant.abilities.LightningStrike
 import me.vangoo.mysteries.pathways.tyrant.abilities.PreciseThrow
 import me.vangoo.mysteries.pathways.tyrant.abilities.PressureWave
-import me.vangoo.mysteries.pathways.tyrant.abilities.RagingBlow
 import me.vangoo.mysteries.pathways.tyrant.abilities.RestorativeWater
 import me.vangoo.mysteries.pathways.tyrant.abilities.SailorBody
 import me.vangoo.mysteries.pathways.tyrant.abilities.SeaLunge
@@ -42,7 +41,7 @@ import me.vangoo.mysteries.pathways.tyrant.abilities.Wrath
  * `initializeAbilities()`, i.e. the subclass filled a field that did not exist yet. Here a
  * pathway is simply a value, and this is the factory that assembles it.
  *
- * Being reworked by `docs/pathways/tyrant-rework-plan.md`: Seq. 9 is new, the rest is still the port. The body and the
+ * Being reworked by `docs/pathways/tyrant-rework-plan.md`: Seq. 9 and 8 are new, the rest is still the port. The body and the
  * scales are one trait each for all Sequences and read their strength off the Sequence.
  *
  * **Seq. 9-5.** The plugin never went above Seq. 5 for any pathway, so this roster
@@ -60,11 +59,13 @@ object Tyrant : WorldHooks {
 
     override fun install() {
         Soaked.install()
+        Anger.install()
         SailorBody.SEA
     }
 
     override fun reset() {
         Soaked.reset()
+        Anger.reset()
         Fear.steady.clear()
         Restraints.slippery.clear()
     }
@@ -81,7 +82,6 @@ object Tyrant : WorldHooks {
             ),
             8 to listOf(
                 Wrath(),
-                RagingBlow(),
             ),
             7 to listOf(
                 SeaMemory(),

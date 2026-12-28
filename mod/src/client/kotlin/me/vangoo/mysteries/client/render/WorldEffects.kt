@@ -72,7 +72,7 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Strands::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(SpiritThreads::submit)
         // Bent air reads the frame's colour once the solid entities are in it; it is drawn with the translucent ones.
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || MindDragon.bending || Echoes.bending || Doors.bending || Peepholes.bending || Tricks.bending || Crystal.bending || Shots.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register { if ((AirShots.active || Verdicts.bending || MindSigns.bending || MindDragon.bending || Echoes.bending || Doors.bending || Peepholes.bending || Tricks.bending || Crystal.bending || Shots.bending || Rages.bending) && !ShaderPacks.inUse) Refraction.captureColor() }
         LevelRenderEvents.COLLECT_SUBMITS.register(AirShots::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Pendulums::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Edicts::submit)
@@ -113,7 +113,9 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Weapons::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Tides::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(FishScales::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(Rages::submit)
         Crimes.install()
+        Rages.install()
         Observations.install()
         Workshop.install()
         me.vangoo.mysteries.client.render.arts.ConjuredRenderer.install()
@@ -166,6 +168,7 @@ object WorldEffects : HudElement {
             is TyrantShape.Caught -> Tides.accept(payload)
             is TyrantShape.Break -> Tides.accept(payload)
             is TyrantShape.Scales -> FishScales.accept(payload)
+            is TyrantShape.Blow -> Rages.accept(payload)
             is DoorShape.Scars -> Rents.accept(payload)
             is TrickShape.Current -> Tricks.accept(payload)
             is VisionaryShape.Mind -> when (payload.kind) {
@@ -229,6 +232,7 @@ object WorldEffects : HudElement {
         DragonScales.tick()
         FishScales.tick()
         Drenched.tick()
+        Rages.tick()
         Tides.tick()
         MindDragon.tick()
         DreamLayer.tick()
@@ -285,6 +289,7 @@ object WorldEffects : HudElement {
         FishScales.clear()
         Drenched.clear()
         Tides.clear()
+        Rages.clear()
         DreamMiniature.clear()
         Crystal.clear()
         Stars.clear()

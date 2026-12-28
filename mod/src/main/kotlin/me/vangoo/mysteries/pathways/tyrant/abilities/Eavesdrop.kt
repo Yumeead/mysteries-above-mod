@@ -6,6 +6,7 @@ import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
+import me.vangoo.mysteries.pathways.tyrant.Anger
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
@@ -40,6 +41,7 @@ class Eavesdrop : ActiveAbility(AbilityIdentity.of("tyrant_eavesdrop")) {
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
+        Anger.unsteady(context.caster)?.let { return it }
         val caster = context.caster
         val range = range(context.sequence).toDouble()
         val ticks = duration(context.sequence)
