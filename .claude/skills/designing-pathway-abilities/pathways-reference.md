@@ -142,7 +142,7 @@ Knowledge-seeker: read the world, deduce from it, then rewrite the rules of a sp
 
 | Seq | Name | Design hook | In the mod |
 |----|------|-------------|---|
-| 9 | Reader | enhanced mind, ritual magic | `RitualMagic` (common), `EnhancedMind` |
+| 9 | Reader | read a thing for what it is, enhanced mind, ritual magic | `Reading`, `EnhancedMind`, `RitualMagic` (common) |
 | 8 | Student | study a target, learn its weak point | `Deduction` |
 | 7 | Detective | reconstruct events, agility, combat training | `CombatProficiency` (common), `Agility`, `CrimeReconstruction` |
 | 6 | Polymath | know a bit of everything - borrow another's power | `Analysis`, `Imitation` |

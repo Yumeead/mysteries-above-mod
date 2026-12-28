@@ -117,7 +117,7 @@ Fabric API — у `~/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/
 | колесо, книга, HUD, групи, клавіші | `wheel-ui.md` |
 | істоти: тіло, розум, дані | `creature-engine.md` |
 | моделі, предмети, лут, спавн | `assets-and-loot.md` |
-| шляхи | `sun-` `door-` `fool-` `death-` `justiciar-` `visionary-pathway.md` |
+| шляхи | `sun-` `door-` `fool-` `death-` `justiciar-` `visionary-` `whitetower-pathway.md` |
 
 Ще: `docs/progress.md` — журнал і що лишилось; `docs/pathways/` — плани й сторінки вікі з лором; `docs/port-reference.md` —
 рішення порту й що читати в плагіні. Нова здібність — скіл `designing-pathway-abilities`.
