@@ -41,7 +41,8 @@ internal object BodyPaint {
         MASK(12),
     }
 
-    private data class Key(val skin: Identifier, val look: Look, val stage: Int)
+    /** No [look]: the bare silhouette. */
+    private data class Key(val skin: Identifier, val look: Look?, val stage: Int)
 
     private class Skin(val pixels: IntArray, val width: Int, val height: Int, val villager: Boolean) {
         /** Skin packs draw at twice or more the size: one pixel of the layout is a block of these. */
@@ -80,6 +81,15 @@ internal object BodyPaint {
         }
     }
 
+    /** The whole of the texture at [path] plain white, whatever body it is of: a silhouette for the light round it. On the render thread. */
+    fun silhouette(path: Identifier): Identifier? = painted.getOrPut(Key(path, null, 0)) {
+        val image = image(path) { NativeImage(it.width, it.height, false).apply { copyFrom(it) } } ?: return@getOrPut null
+        for (y in 0 until image.height) for (x in 0 until image.width) image.setPixel(x, y, image.getPixel(x, y) or RGB)
+        val id = modId("dynamic/body_${serial++}_silhouette")
+        Minecraft.getInstance().textureManager.register(id, DynamicTexture({ id.toString() }, image))
+        id
+    }
+
     /** Lets go of every texture: a world left. On the render thread, as [SkinEyes.clear]. */
     fun clear() {
         val client = Minecraft.getInstance()
@@ -90,12 +100,14 @@ internal object BodyPaint {
         }
     }
 
-    private fun read(path: Identifier, villager: Boolean): Skin? {
+    private fun read(path: Identifier, villager: Boolean): Skin? = image(path) { skinOf(it, villager) }
+
+    private fun <T> image(path: Identifier, take: (NativeImage) -> T): T? {
         val client = Minecraft.getInstance()
         val live = (client.textureManager.getTexture(path) as? DynamicTexture)?.pixels
-        if (live != null) return skinOf(live, villager)
+        if (live != null) return take(live)
         val file = client.resourceManager.getResource(path).orElse(null) ?: return null
-        return file.open().use { NativeImage.read(it) }.use { skinOf(it, villager) }
+        return file.open().use { NativeImage.read(it) }.use(take)
     }
 
     private fun skinOf(image: NativeImage, villager: Boolean): Skin? {

@@ -106,7 +106,7 @@ object Hearsay {
     }
 
     /** Under a shader pack a see-through background is a shadow on the wall. This is light, whatever stands before it. */
-    private val GLOW: RenderType = RenderType.create("mysteries_above_ripple_glow", RenderSetup.builder(
+    internal val GLOW: RenderType = RenderType.create("mysteries_above_ripple_glow", RenderSetup.builder(
         RenderPipeline.builder()
             .withLocation(modId("pipeline/ripple_glow"))
             .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)

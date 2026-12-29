@@ -122,6 +122,7 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(WindFeet::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Curtains::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Hearsay::submit)
+        LevelRenderEvents.COLLECT_SUBMITS.register(SoulLight::submit)
         Crimes.install()
         Rages.install()
         Observations.install()
@@ -149,6 +150,8 @@ object WorldEffects : HudElement {
             is FoolShape.Effigy -> Paper.accept(payload)
             is CommonShape.Words -> PrivateSight.accept(payload)
             is CommonShape.Glow -> PrivateSight.accept(payload)
+            is CommonShape.Auras -> SoulLight.accept(payload)
+            is CommonShape.Knock -> SoulLight.accept(payload)
             is FoolShape.Thread -> Strands.accept(payload)
             is FoolShape.Spool -> Strands.accept(payload)
             is FoolShape.Face -> Paper.accept(payload)
@@ -218,6 +221,7 @@ object WorldEffects : HudElement {
         flash = if (flash < FLASH_GONE) 0f else flash * FLASH_DECAY
         if (Minecraft.getInstance().isPaused) return
         beams.removeAll { beam -> ++beam.age >= beam.ticks + BEAM_FADE_TICKS }
+        SoulLight.tick()
         Readings.tick()
         Rites.tick()
         Crimes.tick()
@@ -281,6 +285,7 @@ object WorldEffects : HudElement {
 
     fun clear() {
         beams.clear()
+        SoulLight.clear()
         Readings.clear()
         Rites.clear()
         Crimes.clear()

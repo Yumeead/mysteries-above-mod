@@ -445,5 +445,17 @@
       { "name": "minecraft:mob/breeze/whirl", "volume": 0.6, "pitch": 1.3 }
     ],
     "subtitle": "subtitles.mysteries_above.wind_listens"
+  },
+  "spirit_opens": {
+    "sounds": [
+      { "name": "minecraft:block/amethyst/shimmer", "volume": 0.9, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.spirit_opens"
+  },
+  "soul_struck": {
+    "sounds": [
+      { "name": "minecraft:particle.soul_escape", "type": "event", "volume": 1.0, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.soul_struck"
   }
 }

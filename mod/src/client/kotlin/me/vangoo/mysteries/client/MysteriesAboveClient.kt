@@ -25,6 +25,7 @@ import me.vangoo.mysteries.client.render.Films
 import me.vangoo.mysteries.client.render.FishScales
 import me.vangoo.mysteries.client.render.Gales
 import me.vangoo.mysteries.client.render.Rages
+import me.vangoo.mysteries.client.render.SoulLight
 import me.vangoo.mysteries.client.render.Tides
 import me.vangoo.mysteries.client.render.SunEyesLayer
 import me.vangoo.mysteries.client.render.SpiritLightParticle
@@ -194,6 +195,9 @@ object MysteriesAboveClient : ClientModInitializer {
             // Wet cloth and wet hide are darker, whoever wears them.
             @Suppress("UNCHECKED_CAST")
             helper.register(Drenched.Layer(renderer as LivingEntityRenderer<*, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>))
+            // The light of a soul is round anything that lives.
+            @Suppress("UNCHECKED_CAST")
+            helper.register(SoulLight.Layer(renderer as LivingEntityRenderer<*, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>))
             // A film of water is drawn over the head, whosever it is.
             @Suppress("UNCHECKED_CAST")
             helper.register(Films.Layer(renderer as LivingEntityRenderer<*, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>))

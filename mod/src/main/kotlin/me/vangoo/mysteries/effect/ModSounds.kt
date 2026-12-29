@@ -195,6 +195,12 @@ object ModSounds {
     /** The wind turns towards a far place, to listen. */
     val WIND_LISTENS: SoundEvent = event("wind_listens")
 
+    /** The spirit is gathered and its eyes open: a shimmer, for the one who sits. */
+    val SPIRIT_OPENS: SoundEvent = event("spirit_opens")
+
+    /** A soul knocked half out of its body and drawn back. */
+    val SOUL_STRUCK: SoundEvent = event("soul_struck")
+
     /** Forces the class to initialise before the registries close. */
     fun register() {
         declared.forEach { Registry.register(BuiltInRegistries.SOUND_EVENT, it.location(), it) }

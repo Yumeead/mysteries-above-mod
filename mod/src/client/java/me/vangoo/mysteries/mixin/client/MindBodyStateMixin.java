@@ -11,6 +11,7 @@ import me.vangoo.mysteries.client.render.Drenched;
 import me.vangoo.mysteries.client.render.MindBody;
 import me.vangoo.mysteries.client.render.Steps;
 import me.vangoo.mysteries.client.render.Rages;
+import me.vangoo.mysteries.client.render.SoulLight;
 import me.vangoo.mysteries.client.render.Tides;
 import me.vangoo.mysteries.client.render.Tricks;
 import me.vangoo.mysteries.client.render.Weapons;
@@ -40,6 +41,7 @@ abstract class MindBodyStateMixin {
         Shots.extract(entity, state, partial);
         Weapons.extract(entity, state, partial);
         Drenched.extract(entity, state);
+        SoulLight.extract(entity, state);
         Tides.extract(entity, state, partial);
         Rages.extract(entity, state, partial);
         Billows.extract(entity, state, partial);
