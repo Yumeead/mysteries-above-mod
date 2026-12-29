@@ -50,7 +50,7 @@ class Navigation : ActiveAbility(AbilityIdentity.of("tyrant_sea_memory")) {
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Лише для ваших очей здіймається вітер і ${TICKS / TICKS_PER_SECOND} с веде, куди треба. Куди саме, каже річ у руці.\n" +
+        "Лише для ваших очей здіймається вітер: ${TICKS / TICKS_PER_SECOND} с трава, листя й крони дерев хиляться туди, куди вам треба. Куди саме, каже річ у руці.\n" +
             "▪ Порожня рука: додому, до ліжка\n" +
             "▪ Компас: запам'ятає це місце, а далі вестиме до нього\n" +
             "▪ Компас відновлення: туди, де ви востаннє загинули\n" +

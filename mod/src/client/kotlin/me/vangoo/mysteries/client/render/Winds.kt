@@ -102,7 +102,7 @@ internal class Winds(private val context: LevelRenderContext, private val level:
     }
 
     /** One scrap: a square of the block's own pixels, turning over as it goes. */
-    private fun tumble(at: Vec3, sprite: TextureAtlasSprite, tint: Int, size: Float, turn: Float, i: Int) {
+    fun tumble(at: Vec3, sprite: TextureAtlasSprite, tint: Int, size: Float, turn: Float, i: Int) {
         val a = Vector3f(cos(turn), 0.4f * sin(turn * 0.7f), sin(turn)).normalize(size / 2)
         val b = Vector3f(-sin(turn * 0.6f), cos(turn * 0.8f), 0.5f).cross(a).normalize(size / 2)
         // Right at the eye a blade of grass is a tree.

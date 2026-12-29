@@ -74,6 +74,7 @@ object MysteriesAboveClient : ClientModInitializer {
         // The first thing done: after this both the HUD and the keys read the settings as
         // something that already exists.
         ClientOptions.load()
+        me.vangoo.mysteries.client.render.Swaying.install()
         if (System.getenv("MYSTERIES_WHEEL_SHOTS") != null) WheelShots.install()
 
         // Both snapshots land in the client store and nowhere else: the HUD, the wheel and the

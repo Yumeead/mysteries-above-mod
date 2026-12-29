@@ -50,7 +50,10 @@ class TyrantBillowClientGameTest : SeafarerScenes({ billow() })
 class TyrantFilmClientGameTest : SeafarerScenes({ film() })
 
 /** Living water on a body and on the ground, the wind that guides, and the drop where a thing will fall. */
-class TyrantGuideClientGameTest : SeafarerScenes({ living(); guide() })
+class TyrantGuideClientGameTest : SeafarerScenes({ living(); drop() })
+
+/** The wind that shows the way, over a place with grass, trees, sand and water. */
+class TyrantBreezeClientGameTest : SeafarerScenes({ breeze() })
 
 @Suppress("UnstableApiUsage")
 abstract class TyrantScenes<S : SeafarerStage>(private val stage: (ClientGameTestContext, TestSingleplayerContext) -> S, private val scenes: S.() -> Unit) : FabricClientGameTest {
@@ -264,36 +267,52 @@ open class SeafarerStage(protected val context: ClientGameTestContext, world: Te
         clean()
     }
 
-    fun guide() {
-        // A hill in the way and a pond behind it.
-        run("fill 8 $y 30 12 ${y + 4} 37 stone")
-        run("fill 9 ${y + 5} 31 11 ${y + 6} 36 stone")
-        run("fill 14 ${y - 1} 36 22 ${y - 1} 46 water")
-        mine()
+    /** [goal] is remembered by the compass, and the wind called from [from]. */
+    private fun bound(goal: Vec3, from: Vec3, yaw: Float) {
         at { srv ->
             val me = srv.me()
-            val compass = ItemStack(Items.COMPASS)
-            me.setItemInHand(InteractionHand.MAIN_HAND, compass)
-            me.connection.teleport(40.5, y + 0.0, 38.5, -90f, 4f)
+            AbilityServices.scheduling.stopAll(me.uuid)
+            me.setItemInHand(InteractionHand.MAIN_HAND, ItemStack(Items.COMPASS))
+            me.connection.teleport(goal.x, y + goal.y, goal.z, yaw, 4f)
             cast(me, MEMORY)
         }
         context.waitTicks(4)
-        look(0.5, 0.0, 34.5, -90f, 8f)
+        look(from.x, from.y, from.z, yaw, 4f)
         at { cast(it.me(), MEMORY) }
-        for (k in 1..9) { context.waitTicks(4); shot("wind-%02d".format(k)) }
-        at { srv -> AbilityServices.scheduling.stop(srv.me().uuid, MEMORY) }
+    }
+
+    fun breeze() {
+        run("fill -30 $y -30 50 $y 30 short_grass")
+        for ((x, z) in listOf(12 to -9, 18 to 8, -8 to -7, 26 to -4, 8 to 14)) run("place feature oak $x $y $z")
+        for ((x, z) in listOf(4 to 3, 6 to -3, 9 to 2, 3 to -2, 7 to 5)) { run("setblock $x $y $z poppy"); run("setblock ${x + 1} $y $z tall_grass[half=lower]"); run("setblock ${x + 1} ${y + 1} $z tall_grass[half=upper]") }
+        run("fill 14 ${y - 1} 12 30 ${y - 1} 26 water")
+        run("fill 14 $y 12 30 $y 26 air")
+        mine()
+        hud(false)
+        look(0.5, 0.0, 0.5, -90f, 4f)
         context.waitTicks(20)
-        clean()
-        // From above: whether it goes round.
-        run("gamemode spectator @a[name=!$SAILOR]")
-        look(0.5, 0.0, 34.5, -90f, 8f)
-        at { cast(it.me(), MEMORY) }
-        context.waitTicks(3)
-        look(10.0, 17.0, 47.0, 180f, 55f)
-        for (k in 1..5) { context.waitTicks(4); shot("wind-above-$k") }
+        shot("breeze-none")
+        bound(Vec3(48.5, 0.0, 0.5), Vec3(0.5, 0.0, 0.5), -90f)
+        for (k in 0..11) { context.waitTicks(8); shot("breeze-%02d".format(k)) }
+        // The same wind seen across it, and with the back to the goal.
+        look(0.5, 0.0, 0.5, 0f, 6f)
+        for (k in 0..3) { context.waitTicks(3); shot("breeze-aside-$k") }
+        look(0.5, 0.0, 0.5, 90f, 2f)
+        shot("breeze-back")
+        look(12.5, 0.3, 16.0, -80f, 10f)
+        for (k in 0..2) { context.waitTicks(8); shot("breeze-water-$k") }
+        // Where one is bound, the goal in sight.
+        bound(Vec3(12.5, 0.0, 0.5), Vec3(0.5, 0.0, 0.5), -90f)
+        context.waitTicks(80)
+        for (k in 0..3) { context.waitTicks(6); shot("breeze-goal-$k") }
         at { srv -> AbilityServices.scheduling.stop(srv.me().uuid, MEMORY) }
+        for (k in 0..3) { context.waitTicks(14); shot("breeze-dies-$k") }
+        hud(true)
         clean()
-        run("gamemode survival @a")
+    }
+
+    fun drop() {
+        mine()
         // The drop.
         mobs("villager" to Vec3(9.5, 0.0, 3.0))
         at { it.me().setItemInHand(InteractionHand.MAIN_HAND, ItemStack(Items.SNOWBALL)) }
