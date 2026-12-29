@@ -30,8 +30,8 @@ before violence; the lightning only arrives at the top half.
 | 9 | Sailor | fish-like body, balance, swimming, sea affinity | `SailorBody`, `IllusoryScales`, `SeaLunge` |
 | 8 | Furious One | rage, raw striking power, storm-hardened body | `Wrath` (with the Raging Blow) |
 | 7 | Seafarer | water shaping, healing water, cleansing, sea memory | `Navigation` (+ sure hand), `WaterControl` (Wave, Film), `RestorativeWater` |
-| 6 | Wind-Blessed | wind blades, flight, wind sprint, pressure waves | `Windblades`, `PressureWave`, `WindFlight`, `WindSprint`, `WindImbuedHands`, `WindPull`, `Eavesdrop`, `Balance` (Air Cushion tier) |
-| 5 | Ocean Songster | song, lightning, abyssal dominion, thunder voice | `StormHeart`, `AbyssalDominion`, `LightningStrike`, `LightningBoltArrow`, `ThunderVoice`, `Singing`, `SeaTongue`, `WaterCurtain`, `CorrosiveDeluge`, `SlickWater`, `WindBinding` |
+| 6 | Wind-Blessed | wind blades, a squall, wind underfoot and flight, hearing on the wind | `WindControl` (Blades, Squall, Call), `WindFlight` (Wind Underfoot), `Eavesdrop`, `WaterControl` (+ Curtain) |
+| 5 | Ocean Songster | song, lightning, abyssal dominion, thunder voice | `StormHeart`, `LightningStrike`, `LightningBoltArrow`, `ThunderVoice`, `Singing`, `SeaTongue`, `CorrosiveDeluge`, `SlickWater`, `WindBinding` |
 | 4 | Calamity Patron | patronage over disaster, sea-borne calamity | — |
 | 3 | Sea King | rule the ocean and what lives in it | — |
 | 2 | Calamity | be the disaster: storm, flood, wreck | — |

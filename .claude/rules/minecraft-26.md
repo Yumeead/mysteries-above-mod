@@ -43,6 +43,7 @@ paths:
   `connection.teleport(PositionMoveRotation(at, Vec3.ZERO, 0f, 0f), Relative.ROTATION)`.
 - `Level.getHeight` у незавантаженому чанку віддає `sea_level + 1`. Для інших світів — `Otherworlds.surface`.
 - `LivingEntity.doHurtTarget` нікого не б'є, шкоду завдає лише `Mob`.
+- «Tags not bound»: тег блока чи рідини, запитаний під час bootstrap (міксин у `canStandOnFluid` тощо), валить запуск. Спершу перевіряти сутність, тоді тег.
 - `Mob.getTarget()` відкидає творчого гравця, а на мирній складності й будь-якого.
 - Світ без гравців вивантажується разом із сутностями: тримати квиток `addTicketWithRadius` і поновлювати.
 - `ClientPlayConnectionEvents.DISCONNECT` приходить з мережевого потоку. Текстури звільняти через `Minecraft.execute`.
