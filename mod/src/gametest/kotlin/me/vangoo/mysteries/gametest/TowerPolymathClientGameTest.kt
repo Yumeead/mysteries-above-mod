@@ -258,7 +258,7 @@ class TowerPolymathClientGameTest : FabricClientGameTest {
             cast(false, Notebook.IMITATION_PREFIX + "tyrant_lightning_strike")
             series("rival", 3, 8, 14, 20, 26, 31, 35, 39)
             context.waitTicks(40)
-            on { _, rival -> Library.learn(rival, mapOf("tyrant_slick_water" to Degree.SEEN)) }
+            on { _, rival -> Library.learn(rival, mapOf("tyrant_water_control" to Degree.SEEN)) }
             for ((mutation, steps) in listOf(
                 Mutation.ASKEW to intArrayOf(38, 45, 48, 51, 55), Mutation.INWARD to intArrayOf(45, 49, 52, 55), Mutation.CRUMBLED to intArrayOf(45, 48, 52, 58, 64),
                 Mutation.OTHER to intArrayOf(45, 48, 50, 53, 57), Mutation.LATE to intArrayOf(60, 84, 90),

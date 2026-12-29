@@ -1,5 +1,10 @@
 package me.vangoo.mysteries.gametest
 
+import net.minecraft.resources.ResourceKey
+import me.vangoo.mysteries.modId
+import me.vangoo.mysteries.creature.CreatureRegistries
+import me.vangoo.mysteries.creature.release
+import me.vangoo.mysteries.creature.Creatures
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.domain.valueobjects.Spirituality
@@ -191,6 +196,46 @@ class TyrantWindGameTests {
             },
             110 to { helper.assertTrue(far.x - from > 1.5, "хвилі не було: ${far.x - from}") },
         )) { listOf(arrow, far).forEach { it.discard() }; done(helper, blessed) }
+    }
+
+    /** What others send through the air, of a player, of a beast and of another wind, is lost in it; one's own goes out through it. */
+    @GameTest(maxTicks = 110, skyAccess = true, padding = 64)
+    fun windCurtainStopsPowers(helper: GameTestHelper) {
+        val blessed = blessed(helper, 0, 4)
+        val shooter = helper.player(8, 4, "curtain-shoots").also { Ascension.bestow(it, ModPathways.byName("Fool")!!, Sequence(7)); it.setOnGround(true); turn(it, blessed.eyePosition) }
+        val other = helper.player(8, 3, "curtain-cuts").also { Ascension.bestow(it, ModPathways.byName("Tyrant")!!, Sequence(6)); it.setOnGround(true); turn(it, blessed.eyePosition) }
+        val beast = helper.spawn(EntityTypes.HUSK, BlockPos(8, 1, 5)).also { it.isNoAi = true }
+        val behind = helper.spawn(EntityTypes.HUSK, BlockPos(10, 1, 4)).also { it.isNoAi = true }
+        val skill = Creatures.skill(helper.level, ResourceKey.create(CreatureRegistries.SKILL, modId("tyrant/windblades")))!!
+        val full = blessed.health
+        var whole = 0f
+        run(helper, 100, mapOf(
+            2 to { performed(helper, blessed, WATER, WaterControl.CURTAIN); performed(helper, other, WIND, WindControl.BLADES) },
+            16 to { performed(helper, shooter, AbilityIdentity.of("fool_air_bullet")); skill.release(beast, blessed, blessed.position(), 1f) },
+            20 to { Blades.swing(other) },
+            40 to {
+                helper.assertTrue(blessed.health == full, "завіса пропустила: ${full - blessed.health}")
+                whole = behind.health
+                beast.setPos(helper.at(0, 1))
+                shooter.setPos(helper.at(0, 7)); other.setPos(helper.at(1, 7))
+                turn(blessed, behind.boundingBox.center)
+                performed(helper, blessed, WIND, WindControl.BLADES)
+            },
+            44 to { Blades.swing(blessed) },
+            64 to { helper.assertTrue(behind.health < whole, "своє лезо застрягло у своїй завісі") },
+            // Without the curtain the same bullet comes through.
+            66 to {
+                AbilityServices.scheduling.stopAll(blessed.uuid)
+                blessed.health = full
+                shooter.setPos(helper.at(8, 4)); turn(shooter, blessed.eyePosition)
+            },
+            70 to { performed(helper, shooter, AbilityIdentity.of("fool_air_bullet")) },
+            90 to { helper.assertTrue(blessed.health < full, "куля не долетіла й без завіси") },
+        )) {
+            listOf(beast, behind).forEach { it.discard() }
+            for (one in listOf(shooter, other)) { Ascension.forget(one); helper.level.server.playerList.remove(one) }
+            done(helper, blessed)
+        }
     }
 
     /** Runs twice as fast, falls without harm, and gives everything back when it is let go. */

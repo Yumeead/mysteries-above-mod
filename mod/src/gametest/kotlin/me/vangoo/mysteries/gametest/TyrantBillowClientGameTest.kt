@@ -228,7 +228,7 @@ open class SeafarerStage(protected val context: ClientGameTestContext, world: Te
         clean()
     }
 
-    private fun all() = AABB(-80.0, y - 5.0, -80.0, 80.0, y + 20.0, 80.0)
+    protected fun all() = AABB(-80.0, y - 5.0, -80.0, 80.0, y + 20.0, 80.0)
     private fun wrap() = at { srv -> srv.overworld().getEntitiesOfClass(LivingEntity::class.java, all()).filter { it !== srv.me() }.forEach { Film.wrap(it, srv.other(), 400, 0f) } }
 
     fun living() {

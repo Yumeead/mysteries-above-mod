@@ -1,5 +1,11 @@
 package me.vangoo.mysteries.gametest
 
+import me.vangoo.mysteries.creature.CreatureRegistries
+import me.vangoo.mysteries.creature.Creatures
+import me.vangoo.mysteries.creature.release
+import me.vangoo.mysteries.modId
+import net.minecraft.resources.ResourceKey
+import net.minecraft.world.entity.monster.zombie.Husk
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Spirituality
 import me.vangoo.mysteries.ability.runtime.AbilityServices
@@ -25,6 +31,8 @@ import net.minecraft.world.phys.Vec3
 class TyrantWindBladesClientGameTest : WindScenes({ blades() })
 class TyrantWindSquallClientGameTest : WindScenes({ squall(); call() })
 class TyrantWindCurtainClientGameTest : WindScenes({ curtain() })
+class TyrantWindDentClientGameTest : WindScenes({ dents() })
+class TyrantWindTurnsClientGameTest : WindScenes({ turns() })
 class TyrantWindFeetClientGameTest : WindScenes({ feet() })
 class TyrantWindSightClientGameTest : WindScenes({ sight() })
 
@@ -145,6 +153,49 @@ class WindStage(context: ClientGameTestContext, world: TestSingleplayerContext) 
         look(0.5, 0.0, 0.5, -90f, 4f)
         at { cast(it.me(), WATER, WaterControl.CURTAIN) }
         for (k in 1..6) { context.waitTicks(4); shot("own-curtain-$k") }
+    }
+
+    /** What powers do to it: a bullet and blades from a beast, from aside and through the eyes of the one behind it. */
+    fun dents() {
+        fun send(skill: String) = at { srv ->
+            val level = srv.overworld()
+            val beast = level.getEntities(null, all()) { it is Husk }.first() as Husk
+            Creatures.skill(level, ResourceKey.create(CreatureRegistries.SKILL, modId(skill)))!!.release(beast, srv.other(), srv.other().position(), 1f)
+        }
+        look(6.0, 1.4, 5.0, 140f, 10f)
+        for (skill in listOf("fool/air_bullet", "tyrant/windblades")) {
+            other(0.5, 0.0, 0.5, -90f)
+            mobs("husk" to Vec3(9.5, 0.0, 0.5))
+            at { cast(it.other(), WATER, WaterControl.CURTAIN) }
+            context.waitTicks(16)
+            send(skill)
+            for (k in 1..12) { context.waitTicks(1); shot("dent-${skill.substringAfter('/')}-%02d".format(k)) }
+            at { srv -> AbilityServices.scheduling.stopAll(srv.other().uuid) }
+            context.waitTicks(20)
+            clean()
+        }
+        look(8.0, 0.4, 0.5, 90f, 0f)
+        other(0.5, 0.0, 0.5, -90f)
+        mobs("husk" to Vec3(9.5, 0.0, 1.5))
+        at { cast(it.other(), WATER, WaterControl.CURTAIN) }
+        context.waitTicks(16)
+        send("fool/air_bullet")
+        for (k in 1..10) { context.waitTicks(1); shot("dent-front-%02d".format(k)) }
+    }
+
+    /** A run with sharp turns in it: round corners, back upon itself, and stopping. */
+    fun turns() {
+        run("fill -6 $y -8 30 $y 12 short_grass")
+        mobs()
+        other(0.5, 0.0, 0.5, -90f)
+        at { cast(it.other(), FEET); it.other().isSprinting = true }
+        context.waitTicks(12)
+        look(5.5, 2.6, 8.6, 178f, 26f)
+        val way = ArrayList<Vec3>().apply {
+            var p = Vec3(-3.0, 0.0, 0.5)
+            for ((dx, dz, n) in listOf(Triple(1.0, 0.0, 16), Triple(0.0, 1.0, 8), Triple(1.0, 0.0, 7), Triple(-0.7, -0.7, 9), Triple(0.0, 0.0, 12))) repeat(n) { add(p); p = p.add(dx * 0.5, 0.0, dz * 0.5) }
+        }
+        moves("turns", way.size - 1, 13, 1) { way[it] }
     }
 
     /** [step] is where the other body is at each tick of it. */
