@@ -159,7 +159,7 @@ class TyrantSongsterGameTests {
                 listener.setPos(helper.at(18, 7))
             },
             142 to { helper.assertTrue(sway(listener) == null, "поза колом веде далі") },
-            160 to { helper.assertTrue(cow.distanceTo(songster) < from - 3, "корова не пішла: $from, ${cow.distanceTo(songster)}") },
+            160 to { helper.assertTrue(cow.distanceTo(songster) < from - 3, "корова не пішла: $from, ${cow.distanceTo(songster)}, пісня: ${Psyche.has(cow, Psyche.Mark.SONG)}, стежка: ${cow.navigation.path}, стоїть ${cow.position().subtract(helper.at(0, 4))}") },
             184 to {
                 helper.assertTrue(Song.of(songster) == null, "співає понад міру")
                 helper.assertTrue(Anger.of(songster).stage == 2, "доспівана пісня лишила гнів ${Anger.of(songster)}")
@@ -318,7 +318,6 @@ class TyrantSongsterGameTests {
                 songster.health = songster.maxHealth * 0.42f
                 songster.hurtServer(helper.level, helper.level.damageSources().generic(), 4f)
                 helper.assertTrue(Anger.of(songster).stage == 3, "серце мовчить: ${Anger.of(songster)}, ${songster.health}")
-                Anger.reset()
                 songster.health = songster.maxHealth
             },
         )) { done(helper, songster, husk) }
