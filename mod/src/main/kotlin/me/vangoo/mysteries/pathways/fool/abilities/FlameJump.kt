@@ -10,6 +10,8 @@ import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.session
 import me.vangoo.mysteries.ability.sustain
 import me.vangoo.mysteries.effect.BEAM_REACH_TICKS
+import me.vangoo.mysteries.pathways.tyrant.Deluge
+import me.vangoo.mysteries.pathways.tyrant.Soaked
 import net.minecraft.core.BlockPos
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
@@ -48,7 +50,8 @@ class FlameJump : ActiveAbility(AbilityIdentity.of("fool_flame_jump")) {
     override fun description(sequence: Sequence): Component = Component.literal(
         "Телепортує до найближчого джерела вогню в напрямку погляду (${FlameJumpRange.rangeFor(sequence)} бл.).\n" +
             "▪ Факели, вогнища, ліхтарі, гарбузові ліхтарі\n" +
-            "▪ Полум'я, куди ви стрибнули, не пече, поки ви з нього не вийшли",
+            "▪ Полум'я, куди ви стрибнули, не пече, поки ви з нього не вийшли\n" +
+            "▪ Мокрого полум'я не бере, а під дощем стрибнути нікуди",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
@@ -56,6 +59,7 @@ class FlameJump : ActiveAbility(AbilityIdentity.of("fool_flame_jump")) {
         val radius = FlameJumpRange.rangeFor(context.sequence)
         val origin = context.caster.position()
         val look = context.look
+        if (Soaked.isWet(context.caster)) return AbilityOutcome.failed("Ви мокрі, полум'я вас не бере")
 
         val fire = nearestFireInCone(level, origin, look, radius)
             ?: run {
@@ -100,7 +104,7 @@ class FlameJump : ActiveAbility(AbilityIdentity.of("fool_flame_jump")) {
         var best: BlockPos? = null
         var bestScore = Double.MAX_VALUE
         for (pos in BlockPos.betweenClosed(corner, opposite)) {
-            if (level.getBlockState(pos).block !in FIRE_SOURCES) continue
+            if (level.getBlockState(pos).block !in FIRE_SOURCES || drowned(level, pos)) continue
             val center = Vec3.atCenterOf(pos)
             val distance = from.distanceTo(center)
             if (distance < 2.0 || distance > radius) continue
@@ -117,6 +121,9 @@ class FlameJump : ActiveAbility(AbilityIdentity.of("fool_flame_jump")) {
         }
         return best
     }
+
+    /** Rain, the sky's or a Tyrant's, does not put a torch out, but no flame rises from it to step through. */
+    private fun drowned(level: ServerLevel, pos: BlockPos): Boolean = level.isRainingAt(pos.above()) || Deluge.wets(level, Vec3.atCenterOf(pos))
 
     private fun safeSpotNear(level: ServerLevel, fire: BlockPos): BlockPos? {
         if (isSafe(level, fire)) return fire
