@@ -1,6 +1,6 @@
 ---
 name: tyrant-rework-plan
-description: "Tyrant rework (Seq. 9-5) plus the mod-wide Soul mechanics: plan written and approved 28.12.2026 (all of §11, flight 45 s); phases 0-3 committed, phase 4 built"
+description: "Tyrant rework (Seq. 9-5) plus the mod-wide Soul mechanics: plan written and approved 28.12.2026 (all of §11, flight 45 s); phases 0-5 committed"
 metadata:
   type: project
 ---
@@ -20,5 +20,6 @@ plan's §8; the user approved it after two changes (the whole ground a wave went
 on the body, Wrath, the Raging Blow merged into it) is built and committed
 28.12.2026, after one change the user asked for: in first person the water runs in the hand itself, not over it. Not seen yet: two live clients. Phase 3 (Seq. 7: the wave, the film, Navigation with the sure hand, living water) is
 built 28.12.2026, approved by the user from the frames and committed 29.12.2026; not played yet, two live clients still to be seen. Phase 4 (Seq. 6: blades, squall, call, the water
-curtain, wind underfoot with its 45 s of flight, listening) is built 29.12.2026, all tests green, frames looked at with and without a shader pack; not committed, not shown to the
-user before that day's report, not played. Next is phase 5 (the Soul), when the user says so.
+curtain, wind underfoot with its 45 s of flight, listening) is built 29.12.2026, all tests green, frames looked at with and without a shader pack. Phase 5 (the Soul: contemplation for every
+Beyonder, auras instead of words for Fool and Death, `Soul.strike`) is built the same day. Phases 4 and 5 were committed
+29.12.2026 at the user's word; neither is played yet, two live clients still to be seen. Next is phase 6 (Seq. 5, Songster), when the user says so.

@@ -131,6 +131,8 @@ Shapes in `mysteries/effect` that are called directly (instant, or not yet asked
 |---|---|
 | `burst(level, centre, radius, color, points, speed)` | a shell of light bursting outwards — a pulse, a flare-up on someone, a broken aura |
 | `wave(level, centre, radius, color)` + `waveArrival(distance, radius)` | a ring of light running out and braking; the second says on which tick its front passes a distance, so what it touches can flare as it is touched |
+| `Auras.show(viewer, bodies, Sight(sequence, own))` | what **any** spirit vision shows: the light round living things, for one pair of eyes. Never words, never vanilla `GLOWING` |
+| `Soul.strike(body, layer, from, force)` / `Soul.reaching(body, layer)` | a blow past the flesh at a layer of the soul, with the double everybody sees; what share of it comes through |
 | `ward(target, color)` | the target held out: a burst in the **defender's** colour plus the shield sound |
 | `worldText(scheduling, level, at, text, ticks)` | words hanging in the world that fade — where a power that **knows** answers |
 | `ModParticles.lightGlyph(color)` | light that **rides a player**: send it with the crown as the position and the offset in the deltas (`count = 0`), redraw every 2 ticks — a halo, a sun over the shoulder, a burning fist |
