@@ -14,6 +14,7 @@ import me.vangoo.mysteries.client.render.Curtains
 import me.vangoo.mysteries.client.render.Gales
 import me.vangoo.mysteries.client.render.Hearsay
 import me.vangoo.mysteries.client.render.WindFeet
+import me.vangoo.mysteries.client.render.WorldEffects
 import me.vangoo.mysteries.pathways.tyrant.Blades
 import me.vangoo.mysteries.pathways.tyrant.abilities.WaterControl
 import me.vangoo.mysteries.pathways.tyrant.abilities.WindControl
@@ -34,6 +35,9 @@ class TyrantWindCurtainClientGameTest : WindScenes({ curtain() })
 class TyrantWindDentClientGameTest : WindScenes({ dents() })
 class TyrantWindTurnsClientGameTest : WindScenes({ turns() })
 class TyrantWindFeetClientGameTest : WindScenes({ feet() })
+/** Only how the body bears itself in the air. */
+class TyrantFlightClientGameTest : WindScenes({ flight() })
+class TyrantFlightOwnClientGameTest : WindScenes({ ownFlight() })
 class TyrantWindSightClientGameTest : WindScenes({ sight() })
 
 abstract class WindScenes(scenes: WindStage.() -> Unit) : TyrantScenes<WindStage>({ context, world -> WindStage(context, world) }, scenes)
@@ -258,6 +262,129 @@ class WindStage(context: ClientGameTestContext, world: TestSingleplayerContext) 
             context.waitTicks(age)
             shot("cushion-%02d".format(age))
         }
+    }
+
+    /** The other body goes along [step], and stops in its pose for each of [shots]. */
+    private fun flies(name: String, shots: List<Int>, yaw: (Int) -> Float = { -90f }, step: (Int) -> Vec3) {
+        for (k in 0..shots.last()) {
+            at { srv -> srv.other().let { val p = step(k); it.setPos(p.x, y + p.y, p.z); it.setOnGround(p.y < 0.01); it.hurtMarked = false; turn(it, yaw(k), 0f) } }
+            context.waitTicks(1)
+            if (k in shots) still("$name-%03d".format(k))
+        }
+    }
+
+    private fun still(name: String) {
+        WorldEffects.held = true
+        shot(name)
+        WorldEffects.held = false
+    }
+
+    private fun lean(own: Boolean = false): Float {
+        val id = context.computeOnClient<Int, Throwable> { mc -> if (own) mc.player!!.id else mc.level!!.players().first { it !== mc.player }.id }
+        return WindFeet.lean(id)
+    }
+
+    fun flight() {
+        meadow()
+        run("fill 9 $y -1 11 ${y + 2} 2 air")
+        mobs()
+        fun begin(x: Double, up: Double) {
+            other(x, up, 0.5, -90f)
+            // The wind called before goes a tick later.
+            context.waitTicks(3)
+            at { cast(it.other(), FEET); it.other().abilities.flying = up > 0.5 }
+        }
+        // Up from the ground: what the client of the one who flies does with it is played here by hand.
+        look(2.7, 0.6, 3.6, 145f, 0f)
+        begin(0.5, 0.0)
+        flies("up", listOf(6, 7, 8, 10, 11, 12, 14, 17, 21, 26, 32)) { k ->
+            if (k == 4) at { it.other().abilities.flying = true }
+            Vec3(0.5, if (k < 4) 0.0 else if (k < 10) 0.4 else 0.4 + 1.5 * (1 - Math.pow(0.6, k - 9.0)), 0.5)
+        }
+        // At a place, from the side and from the front.
+        look(3.2, 1.6, 3.4, 140f, 4f)
+        flies("hover", listOf(20, 32, 44)) { Vec3(0.5, 1.9, 0.5) }
+        check(kotlin.math.abs(lean()) < 0.15f) { "У повітрі на місці тіло лежить: ${lean()}" }
+        look(4.4, 1.7, 0.9, 94f, 2f)
+        flies("hover-front", listOf(10, 22)) { Vec3(0.5, 1.9, 0.5) }
+        // Slowly, then as fast as it can: by the side, at the camera, from behind.
+        // The body is seen some three blocks behind where the server has it.
+        look(4.0, 1.7, 3.6, 180f, 0f)
+        begin(-8.0, 2.4)
+        flies("slow", listOf(22)) { Vec3(5.2 - (22 - it) * 0.54, 2.4, 0.5) }
+        begin(-20.0, 2.4)
+        flies("fast-side", listOf(22)) { Vec3(6.4 - (22 - it) * 1.08, 2.4, 0.5) }
+        check(lean() > 1.1f) { "У швидкому польоті тіло не лягло: ${lean()}" }
+        // It stops short.
+        flies("stops", listOf(3, 6, 9, 13, 18)) { Vec3(6.4, 2.4, 0.5) }
+        look(8.0, 1.8, 2.6, 118f, 0f)
+        begin(-20.0, 2.4)
+        flies("fast-front", listOf(22)) { Vec3(8.0 - (22 - it) * 1.08, 2.4, 0.5) }
+        look(-1.0, 3.4, 2.6, -118f, 12f)
+        begin(-20.0, 2.4)
+        flies("fast-back", listOf(24)) { Vec3(6.0 - (24 - it) * 1.08, 2.4, 0.5) }
+        // Round in a ring, backwards, down and to the ground.
+        look(1.0, 2.0, 4.6, 180f, 0f)
+        begin(8.0, 2.4)
+        fun ring(k: Int) = (k - 30) * 0.11
+        flies("turn", listOf(30, 36), { k -> Math.toDegrees(ring(k)).toFloat() - 90f }) { k -> val a = ring(k); Vec3(0.5 + 8 * kotlin.math.sin(a), 2.6, 8.5 - 8 * kotlin.math.cos(a)) }
+        look(4.0, 2.0, 5.0, 180f, 2f)
+        begin(8.0, 2.4)
+        flies("back", listOf(14)) { Vec3(4.0 + (14 - it) * 0.4, 2.4, 0.5) }
+        look(2.7, 0.3, 3.6, 145f, 0f)
+        begin(0.5, 5.0)
+        context.waitTicks(25)
+        flies("down", listOf(12, 15, 16, 17, 18, 20, 23, 27)) { k ->
+            if (k == 14) at { it.other().abilities.flying = false }
+            Vec3(0.5, (4.55 - k * 0.35).coerceAtLeast(0.0), 0.5)
+        }
+        // The wind gives out: from flight into gliding.
+        look(4.0, 2.4, 5.4, 180f, 0f)
+        begin(-9.0, 4.0)
+        flies("glide", listOf(16, 20, 24, 30)) { if (it > 12) spend(0); Vec3(-9.0 + it * 0.5, 4.0 - (it - 12).coerceAtLeast(0) * 0.06, 0.5) }
+        at { srv -> AbilityServices.scheduling.stopAll(srv.other().uuid) }
+        clean()
+    }
+
+    /** One's own, flown in earnest: by one's own eyes and from behind. */
+    fun ownFlight() {
+        meadow()
+        run("fill 9 $y -1 11 ${y + 2} 2 air")
+        other(0.5, 0.0, -60.0, 0f)
+        mine()
+        at { it.other().snapTo(0.5, y + 0.0, -60.0) }
+        for (back in listOf(false, true)) {
+            look(-4.5, 0.0, 0.5, -90f, 4f)
+            view(if (back) CameraType.THIRD_PERSON_BACK else CameraType.FIRST_PERSON)
+            val name = if (back) "own-back" else "own-eyes"
+            at { cast(it.me(), FEET) }
+            context.waitTicks(5)
+            context.runOnClient<Throwable> { it.player!!.setDeltaMovement(0.0, 0.42, 0.0) }
+            context.waitTicks(3)
+            context.runOnClient<Throwable> { it.player!!.abilities.flying = true; it.player!!.onUpdateAbilities() }
+            for (k in 0..4) { context.waitTicks(2); still("$name-up-$k") }
+            context.waitTicks(14)
+            still("$name-hover")
+            context.input.holdKey { it.keySprint }
+            context.input.holdKey { it.keyUp }
+            for (k in 0..7) { context.waitTicks(if (k < 5) 2 else 6); still("$name-fast-$k") }
+            if (!back) {
+                hold(ItemStack(Items.IRON_SWORD))
+                context.waitTicks(30)
+                still("$name-sword")
+                hold(ItemStack.EMPTY)
+                context.waitTicks(12)
+            }
+            check(lean(own = true) > 1f) { "Гравець летить стоячи: ${lean(own = true)}" }
+            context.input.releaseKey { it.keyUp }
+            context.input.releaseKey { it.keySprint }
+            context.waitTicks(5)
+            still("$name-stops")
+            at { srv -> AbilityServices.scheduling.stopAll(srv.me().uuid) }
+            context.waitTicks(40)
+            clean()
+        }
+        view(CameraType.FIRST_PERSON)
     }
 
     /** Leaves spirituality for [left] ticks of flight. */
