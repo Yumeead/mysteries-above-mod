@@ -33,6 +33,9 @@ sealed interface CastReport {
     /** It takes a voice, and the caster has none ([Ability.spoken]). Nothing is charged. */
     data object Voiceless : CastReport
 
+    /** The caster is singing, or somebody's song has them whole (`Song`). Nothing is charged. */
+    data object Sung : CastReport
+
     /** The caster's spirit was struck a moment ago, and the power slipped out of it (`Soul`). */
     data object Slipped : CastReport
 
@@ -60,6 +63,7 @@ object CastMessages {
         is CastReport.Restrained -> Component.literal("Ви скуті")
 
         is CastReport.Voiceless -> Component.literal("Вода на обличчі не дає вимовити ні слова")
+        is CastReport.Sung -> Component.literal("Пісня не дає зібрати силу")
         is CastReport.Slipped -> Component.literal("Дух приголомшено, сила вислизнула")
 
         is CastReport.Resisted ->
@@ -90,6 +94,7 @@ object CastMessages {
         is CastReport.Forbidden -> Fizzle.SPARK
         is CastReport.Restrained -> Fizzle.CLICK
         is CastReport.Voiceless -> Fizzle.SPARK
+        is CastReport.Sung -> Fizzle.SPARK
         is CastReport.Slipped -> Fizzle.SPARK
         is CastReport.Resisted -> Fizzle.NONE
         is CastReport.Refused -> when (report.reason) {

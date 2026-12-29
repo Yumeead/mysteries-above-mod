@@ -7,6 +7,8 @@ import me.vangoo.mysteries.effect.EyeGlow
 import me.vangoo.mysteries.effect.Eyes
 import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.modId
+import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.TyrantShape
 import me.vangoo.mysteries.pathways.tyrant.abilities.SailorBody
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate
@@ -15,6 +17,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback
 import net.fabricmc.fabric.api.event.player.UseItemCallback
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.server.MinecraftServer
@@ -46,12 +49,12 @@ object Anger {
         val stage: Int get() = bits and 3
         val raging: Boolean get() = bits and 4 != 0
         val charged: Boolean get() = bits and 8 != 0
-    }
-
-    private val TEMPER: AttachmentType<Int> by lazy {
         val part: Float get() = (bits shr 4) / PARTS
 
         private companion object { const val PARTS = 15f }
+    }
+
+    private val TEMPER: AttachmentType<Int> by lazy {
         AttachmentRegistry.create(modId("temper")) { it.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()) }
     }
 
@@ -63,11 +66,11 @@ object Anger {
         internal var charged = stage == STAGES.size
             private set
         private var struck = false
+        /** How much of its time is left, 1 → 0. */
+        var left = 1f
 
         internal fun land(full: Boolean) {
             if (charged) return release()
-        /** How much of its time is left, 1 → 0. */
-        var left = 1f
             if (full && ++landed == BEFORE_CRUSHING) charged = true
         }
 
@@ -85,9 +88,13 @@ object Anger {
     private val heats = HashMap<UUID, Heat>()
     private val rages = HashMap<UUID, Rage>()
 
+    /** When a Storm Heart may strike again. */
+    private val rested = HashMap<UUID, Long>()
+
     fun install() {
         TEMPER
         ServerLivingEntityEvents.AFTER_DAMAGE.register { victim, source, _, taken, _ ->
+            if (taken > 0f && victim is ServerPlayer) storm(victim)
             val foe = source.entity as? LivingEntity
             if (taken > 0f && foe != null && foe !== victim) {
                 feed(victim, taken * WOUNDED)
@@ -116,6 +123,7 @@ object Anger {
     fun reset() {
         heats.clear()
         rages.clear()
+        rested.clear()
     }
 
     fun of(body: Entity): Temper = Temper(body.getAttached(TEMPER) ?: 0)
@@ -165,7 +173,29 @@ object Anger {
         show(body)
     }
 
+    /** All at once it is at least as high as [stage]. */
+    internal fun raise(player: ServerPlayer, stage: Int) {
+        val lacks = STAGES[stage - 1] - (heats[player.uuid]?.much ?: 0f)
+        if (lacks > 0f) feed(player, lacks) else heats[player.uuid]?.fed = player.level().server.tickCount.toLong()
+    }
+
+    /** The Storm Heart of an Ocean Songster (Seq. 5): a blow that leaves little of them raises all their anger, once a minute. */
+    private fun storm(player: ServerPlayer) {
+        if ((SailorBody.of(player) ?: 9) > 5 || player.uuid in rages || !player.isAlive || player.health >= player.maxHealth * LITTLE) return
+        val now = player.level().server.tickCount.toLong()
+        if (now < (rested[player.uuid] ?: 0L)) return
+        rested[player.uuid] = now + STORM_REST
+        raise(player, STAGES.size)
+        ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(player) + player, TyrantShape.Heart(player.id))
+        sound(player, ModSounds.STORM_HEART, 1.2f, 1f)
+    }
+
     private fun stage(much: Float): Int = STAGES.count { much >= it }
+
+    private fun temper(much: Float): Temper = stage(much).let { stage ->
+        val from = if (stage == 0) 0f else STAGES[stage - 1]
+        Temper(stage, raging = false, charged = false, part = if (stage == STAGES.size) 1f else (much - from) / (STAGES[stage] - from))
+    }
 
     private fun show(player: ServerPlayer) {
         val rage = rages[player.uuid]
@@ -192,11 +222,6 @@ object Anger {
             if (temper.stage == STAGES.size || temper.raging) if (now % (if (temper.raging) 14 else 22) == 0L) sound(player, ModSounds.ANGER_HEART, 0.55f, if (temper.raging) 1.15f else 1f)
         }
     }
-    private fun temper(much: Float): Temper = stage(much).let { stage ->
-        val from = if (stage == 0) 0f else STAGES[stage - 1]
-        Temper(stage, raging = false, charged = false, part = if (stage == STAGES.size) 1f else (much - from) / (STAGES[stage] - from))
-    }
-
 
     private fun sound(at: ServerPlayer, sound: SoundEvent, volume: Float, pitch: Float) = at.level().playSound(null, at.x, at.y + 1, at.z, sound, SoundSource.PLAYERS, volume, pitch)
 
@@ -212,6 +237,10 @@ object Anger {
     private const val PEACE = 200
     private const val COOLS = 0.15f
     private const val FULL_SWING = 0.8f
+
+    /** The share of health under which the heart strikes, and the ticks it rests for then. */
+    const val LITTLE = 0.4f
+    private const val STORM_REST = 1200L
 
     /** How many blows land before a crushing one. */
     private const val BEFORE_CRUSHING = 2

@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.creature
 
+import me.vangoo.mysteries.pathways.visionary.Psyche
 import me.vangoo.mysteries.ability.Numbness
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.event.CreatureCast
@@ -198,7 +199,7 @@ class Mind(
         val target = mob.target ?: return
         val kit = kit ?: return
         if (Numbness.isNumb(mob, Numbness.Limb.HANDS)) return
-        if (channel != null || now < pausedUntil) return
+        if (channel != null || now < pausedUntil || Psyche.has(mob, Psyche.Mark.DEAF)) return
 
         val distanceSq = mob.distanceToSqr(target)
         for (reaction in kit.reactions) {

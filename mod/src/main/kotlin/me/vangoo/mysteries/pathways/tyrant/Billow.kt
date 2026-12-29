@@ -82,6 +82,9 @@ internal class Billow(private val wave: Wave, private val swell: Swell) {
         return End.SPENT
     }
 
+    /** Every place its front is over now. */
+    fun under(): List<Vec3> = lanes.filter { it.wet }.flatMap { lane -> listOf(0.0, -0.5).map { at(lane).add(wave.way.scale(it)) } }
+
     /** The crest goes over and throws them on. */
     fun fall() = swell.letGo(wave.way.scale(0.45).add(0.0, 0.3, 0.0))
 

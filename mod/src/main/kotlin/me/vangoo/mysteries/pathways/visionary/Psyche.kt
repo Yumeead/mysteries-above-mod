@@ -32,12 +32,16 @@ import java.util.UUID
  */
 object Psyche {
 
-    /** [TRANCE] is a battle hypnosis: a short false order of the world, which a mind soon sees through. */
-    enum class Mark { FRENZY, AWE, CUE, TRANCE }
+    /**
+     * [TRANCE] is a battle hypnosis: a short false order of the world, which a mind soon sees through. The last four are a
+     * song's (Tyrant): it leads the body, it hides who is friend and who is foe, it leaves the mind no power of its own, and a
+     * thunder deafens it to its own power for a while.
+     */
+    enum class Mark { FRENZY, AWE, CUE, TRANCE, SONG, DISCORD, FRAY, DEAF }
 
-    /** How a body's own client bends its input: no crouching, or no step towards [entity]. */
+    /** How a body's own client bends its input or its sight: no crouching, no step towards [entity], the head turned to it, the feet going to it, or everybody a shadow like any other. */
     data class Sway(val kind: Kind, val entity: Int = -1) {
-        enum class Kind { FRENZY, AVOID }
+        enum class Kind { FRENZY, AVOID, TURN, FOLLOW, SHADOWS }
 
         companion object {
             val CODEC: StreamCodec<RegistryFriendlyByteBuf, Sway> = StreamCodec.composite(

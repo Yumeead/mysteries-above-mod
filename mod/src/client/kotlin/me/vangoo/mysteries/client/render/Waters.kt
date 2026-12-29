@@ -1,20 +1,29 @@
 package me.vangoo.mysteries.client.render
 
+import com.mojang.blaze3d.pipeline.BlendFunction
+import com.mojang.blaze3d.pipeline.ColorTargetState
+import com.mojang.blaze3d.pipeline.DepthStencilState
+import com.mojang.blaze3d.pipeline.RenderPipeline
+import com.mojang.blaze3d.platform.CompareOp
 import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import me.vangoo.mysteries.client.render.arts.chance
 import me.vangoo.mysteries.modId
-import net.minecraft.client.multiplayer.ClientLevel
-import net.minecraft.core.BlockPos
-import net.minecraft.util.LightCoordsUtil
 import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.client.renderer.BindGroupLayouts
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector
+import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.rendertype.RenderSetup
+import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.client.renderer.texture.OverlayTexture
+import net.minecraft.core.BlockPos
 import net.minecraft.resources.Identifier
 import net.minecraft.util.ARGB
+import net.minecraft.util.LightCoordsUtil
 import net.minecraft.util.RandomSource
 import net.minecraft.world.phys.Vec3
 import org.joml.Vector3f
@@ -306,6 +315,30 @@ internal class Waters(private val origin: Vec3, camera: Vec3) {
     }
 
     /**
+     * A ring of water that runs out over the ground round [at], [radius] from it now: [high] in its front, [wide] and thin behind.
+     * [torn]: 0 a smooth swell, 1 ragged, and broken through in places.
+     */
+    fun ripple(at: Vec3, radius: Double, high: Double, wide: Double, age: Double, seed: Int, torn: Double, ground: (Double, Double) -> Double) {
+        if (radius < 0.25 || high <= 0.012) return
+        val (rows, cols) = 9 to (radius * 14).toInt().coerceIn(33, 181)
+        val skin = Skin(rows, cols)
+        for (j in 0 until cols) {
+            val a = 2 * PI * j / (cols - 1)
+            val rag = torn * (0.5 * sin(a * 7 + seed + age * 0.5) + 0.35 * sin(a * 13 - age * 0.8 + seed) + 0.3 * sin(a * 23 + age * 1.1))
+            val r = radius * (1 + 0.012 * sin(a * 3 + seed)) + 0.55 * rag
+            val h = high * (1 + 0.14 * sin(a * 4 + seed - age * 0.1) + 0.9 * rag).coerceAtLeast(0.05)
+            for (i in 0 until rows) {
+                val q = i / (rows - 1.0)
+                val far = (r + (q - 0.72) * wide).coerceAtLeast(0.05)
+                val up = sin(PI * q.pow(1.9)).coerceAtLeast(0.0)
+                val (x, z) = at.x + cos(a) * far to at.z + sin(a) * far
+                skin.set(i, j, x - origin.x, maxOf(ground(x, z), at.y - 0.6) + 0.02 + h * up - origin.y, z - origin.z, a * radius / TILE, (q * wide - age * 0.05) / TILE, 0.95 - 0.35 * up, (0.25 + 0.6 * torn) * ease((q - 0.5) * 3) * (0.55 + 0.45 * sin(a * 17 + seed + age * 0.2)))
+            }
+        }
+        add(skin, closed = true)
+    }
+
+    /**
      * A breaking crest with nothing under it, torn off and flying [way]: an arc of [spread] to both sides at [radius] from a
      * point behind it, through [at]; [tall] in its middle and drawn out to nothing at its horns. [fall] 0 → 1: it flattens and is all foam.
      */
@@ -355,8 +388,11 @@ internal class Waters(private val origin: Vec3, camera: Vec3) {
         add(skin, closed = true)
     }
 
-    /** [there]: how much of it is left, 0 → 1; it goes by growing clear and tearing, not by shrinking. */
-    fun submit(poses: PoseStack, collector: OrderedSubmitNodeCollector, camera: Vec3, light: Int, there: Float = 1f) {
+    /**
+     * [there]: how much of it is left, 0 → 1; it goes by growing clear and tearing, not by shrinking. [film]: it is thin and runs over
+     * ponds as well: the game draws its own water later, and behind anything that has left its depth there would be a hole in the pond.
+     */
+    fun submit(poses: PoseStack, collector: OrderedSubmitNodeCollector, camera: Vec3, light: Int, there: Float = 1f, film: Boolean = false) {
         if (there <= 0.01f) return
         poses.pushPose()
         poses.translate(origin.x - camera.x, origin.y - camera.y, origin.z - camera.z)
@@ -365,7 +401,7 @@ internal class Waters(private val origin: Vec3, camera: Vec3) {
             collector.submitCustomGeometry(poses, RenderTypes.entityCutout(Stuff.foam[state])) { pose, buffer -> foam.froth(pose, buffer, light, state, there) }
         }
         drops.submit(poses, collector, RenderTypes.entityCutout(Stuff.foam[FROTHS - 1]), light)
-        collector.submitCustomGeometry(poses, RenderTypes.entityTranslucent(Stuff.water)) { pose, buffer ->
+        collector.submitCustomGeometry(poses, if (film) Stuff.film(Stuff.water) else RenderTypes.entityTranslucent(Stuff.water)) { pose, buffer ->
             body.write(pose, buffer, light) { thin -> ARGB.color(((DEEP_ALPHA + (THIN_ALPHA - DEEP_ALPHA) * thin) * there * 255).toInt(), blend(DEEP, THIN, thin)) }
         }
         poses.popPose()
@@ -373,6 +409,24 @@ internal class Waters(private val origin: Vec3, camera: Vec3) {
 
     /** What it is made of: two sheets of sixteen pixels to a block that run for ever, and the mask by which foam tears. */
     object Stuff {
+        /** The game's `entityTranslucent` that leaves no depth behind, for what lies on ponds as well. A pack knows only the game's own. */
+        internal fun film(texture: Identifier): RenderType =
+            if (ShaderPacks.inUse) RenderTypes.entityTranslucent(texture)
+            else films.getOrPut(texture) { RenderType.create("mysteries_above_film", RenderSetup.builder(FILM).withTexture("Sampler0", texture).useLightmap().useOverlay().sortOnUpload().createRenderSetup()) }
+
+        private val films = HashMap<Identifier, RenderType>()
+        private val FILM: RenderPipeline by lazy {
+            RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+                .withLocation(modId("pipeline/film"))
+                .withShaderDefine("ALPHA_CUTOUT", 0.02f)
+                .withShaderDefine("PER_FACE_LIGHTING")
+                .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
+                .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT))
+                .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+                .withCull(false)
+                .build()
+        }
+
         val water: Identifier by lazy {
             // Light nets on the sea, drawn out along the flow; few shades, so it is a texture and not a blur.
             sheet("water", 64) { n, fine -> val v = (0.68f * n + 0.32f * fine); val net = 1 - abs(v - 0.5f) * 9; SEA[if (net > 0.45f) 4 else (v * 1.25f * 4 - 0.4f).toInt().coerceIn(0, 3)] }

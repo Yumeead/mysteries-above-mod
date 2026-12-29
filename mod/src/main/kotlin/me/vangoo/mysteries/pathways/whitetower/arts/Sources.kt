@@ -52,9 +52,9 @@ object Sources {
         // The Door's petty tricks know both.
         Essence.FIRE to listOf("fool_burning", "door_burning"),
         Essence.FROST to listOf("door_burning"),
-        Essence.WIND to listOf("tyrant_wind_control", "tyrant_wind_flight", "tyrant_wind_binding"),
+        Essence.WIND to listOf("tyrant_wind_control", "tyrant_wind_flight"),
         Essence.LIGHT to listOf("sun_daytime", "sun_fire_of_light", "sun_halo", "sun_sunshine", "sun_holy_wave"),
-        Essence.LIGHTNING to listOf("tyrant_lightning_strike", "tyrant_lightning_bolt_arrow"),
+        Essence.LIGHTNING to listOf("tyrant_lightning_strike"),
         Essence.LIFE to listOf("tyrant_restorative_water"),
     )
 

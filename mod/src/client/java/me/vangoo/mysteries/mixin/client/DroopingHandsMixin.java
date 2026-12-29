@@ -7,6 +7,7 @@ import me.vangoo.mysteries.client.render.Deductions;
 import me.vangoo.mysteries.client.render.Mirrors;
 import me.vangoo.mysteries.client.render.Gales;
 import me.vangoo.mysteries.client.render.Rages;
+import me.vangoo.mysteries.client.render.Thunders;
 import me.vangoo.mysteries.client.render.Unwinding;
 import me.vangoo.mysteries.client.render.arts.Shots;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -37,6 +38,7 @@ abstract class DroopingHandsMixin {
         Shots.thrust(poses);
         Rages.shake(poses);
         Billows.thrust(poses);
+        Thunders.raise(poses);
     }
 
     /** That hand is winding a thread or has a mirror in it; what it held is out of the way meanwhile. */
@@ -51,6 +53,7 @@ abstract class DroopingHandsMixin {
         if (hand != InteractionHand.MAIN_HAND) return;
         Rages.grip(poses, collector, light, player, item);
         Gales.grip(poses, collector, light, player, item);
+        Thunders.grip(poses, collector, light, player, item);
     }
 
     @Inject(method = "submitHandsWithItems", at = @At("RETURN"), require = 1)

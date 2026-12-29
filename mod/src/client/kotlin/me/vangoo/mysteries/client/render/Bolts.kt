@@ -4,11 +4,13 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import me.vangoo.mysteries.client.render.arts.chance
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
+import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.util.LightCoordsUtil
 import net.minecraft.world.phys.Vec3
 import java.util.Random
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
@@ -74,6 +76,39 @@ internal class Bolts {
         }
     }
 
+    /** One thread from [a] to [b], broken anew with every [beat]; [wide] 1 is a whole channel. [fine]: how short its pieces are. */
+    fun spark(a: Vec3, b: Vec3, beat: Long, how: Float, wide: Double, stray: Double = 0.14, fine: Double = 0.2) {
+        if (how <= 0.03f) return
+        val points = jagged(a, b, a.distanceTo(b) * stray, Random(beat * 7919L + 13), fine)
+        strips += Strip(points, DoubleArray(points.size) { i -> wide * (0.55 + 0.45 * sin(PI * i / (points.size - 1))) }, how)
+    }
+
+    /** Discharges running over something [wide] across and [tall], its foot at [at]: [many] short arcs, each somewhere else with every beat. */
+    fun crawl(at: Vec3, wide: Double, tall: Double, many: Double, seed: Int, age: Double, how: Float, thick: Double = 0.3) {
+        for (i in 0 until ceil(many).toInt()) {
+            val clock = age / 2.2 + chance(i, seed, 1)
+            val beat = clock.toInt()
+            if (chance(i, beat, seed) > many / ceil(many) * 0.8) continue
+            val a = 2 * PI * chance(i, beat, 2)
+            val h = tall * chance(i, beat, 3)
+            val b = a + (0.7 + 0.9 * chance(i, beat, 4)) * if (i % 2 == 0) 1 else -1
+            val k = (h + tall * 0.5 * (chance(i, beat, 5) - 0.5)).coerceIn(0.0, tall)
+            fun on(q: Double, high: Double, out: Double) = at.add(cos(q) * wide * out, high, sin(q) * wide * out)
+            val fade = how * (1 - 0.7 * (clock - beat)).toFloat()
+            val top = on((a + b) / 2, (h + k) / 2 + 0.04 * tall, 0.72)
+            spark(on(a, h, 0.52), top, beat * 31L + i, fade, thick, fine = wide * 0.2)
+            spark(top, on(b, k, 0.52), beat * 37L + i, fade, thick, fine = wide * 0.2)
+        }
+    }
+
+    /** A line of lightning from [a] to [b], [age] ticks old: straight at first, and it strays as it goes out. */
+    fun line(a: Vec3, b: Vec3, seed: Int, age: Double, how: Float, wide: Double) {
+        val way = b.subtract(a)
+        val n = (way.length() / 0.5).toInt().coerceIn(2, 140)
+        val loose = 0.03 + 0.05 * age
+        strips += Strip(List(n + 1) { i -> a.add(way.scale(i / n.toDouble())).add((chance(i, seed, 1) - 0.5) * loose, (chance(i, seed, 2) - 0.5) * loose, (chance(i, seed, 3) - 0.5) * loose) }, DoubleArray(n + 1) { i -> wide * (0.7 + 0.6 * chance(i, seed + age.toInt(), 4)) }, how)
+    }
+
     private fun flare(t: Double, from: Double, long: Double): Double = if (t < from) 0.0 else (1 - (t - from) / long).coerceIn(0.0, 1.0).let { it * (2 - it) }
 
     private fun tree(sky: Vec3, head: Vec3, seed: Long): List<Limb> {
@@ -95,10 +130,10 @@ internal class Bolts {
     }
 
     /** Halved over and over, each middle thrown aside by less than the one before. */
-    private fun jagged(a: Vec3, b: Vec3, throwBy: Double, r: Random): List<Vec3> {
+    private fun jagged(a: Vec3, b: Vec3, throwBy: Double, r: Random, fine: Double = 0.35): List<Vec3> {
         var points = listOf(a, b)
         var by = throwBy
-        while (points.size < 48 && points[0].distanceTo(points[1]) > 0.35) {
+        while (points.size < 48 && points[0].distanceTo(points[1]) > fine) {
             points = points.zipWithNext().flatMap { (p, q) -> listOf(p, p.lerp(q, 0.4 + 0.2 * r.nextDouble()).add((r.nextDouble() - 0.5) * 2 * by, (r.nextDouble() - 0.5) * by, (r.nextDouble() - 0.5) * 2 * by)) } + points.last()
             by *= 0.6
         }
@@ -122,8 +157,15 @@ internal class Bolts {
     private val strips = ArrayList<Strip>()
 
     fun submit(context: LevelRenderContext) {
-        if (strips.isEmpty()) return
         val camera = context.levelState().cameraRenderState.pos
+        // What passes right by the eye would be a wall before it: the nearer, the thinner.
+        for (s in strips) for (k in s.points.indices) if (s.wide[k] > 0.15) s.wide[k] *= (s.points[k].distanceTo(camera) / 4).coerceIn(0.12, 1.0)
+        submit(context.poseStack(), context.submitNodeCollector(), camera)
+    }
+
+    /** [poses] has its origin in the eye, which is at [camera] where the strips are told. */
+    fun submit(poses: PoseStack, collector: SubmitNodeCollector, camera: Vec3) {
+        if (strips.isEmpty()) return
         val drawn = strips.toList()
         // Where each point's breadth lies: across the sight, and across the mean of the two pieces that meet there.
         fun side(points: List<Vec3>, reach: Int) = List(points.size) { k ->
@@ -133,7 +175,7 @@ internal class Bolts {
         val sides = drawn.map { side(it.points, 1) }
         // The halo does not follow every kink: at so broad a strip each would stand out in a spike.
         val halos = drawn.map { s ->
-            Strip(List(s.points.size) { k -> (-2..2).map { s.points[(k + it).coerceIn(0, s.points.size - 1)] }.reduce(Vec3::add).scale(1 / 5.0) }, DoubleArray(s.points.size) { k -> s.wide[k] * minOf(1.0, 0.15 + minOf(k, s.points.size - 1 - k) / 4.0) }, s.how).let { it to side(it.points, 3) }
+            Strip(List(s.points.size) { k -> (-2..2).map { s.points[(k + it).coerceIn(0, s.points.size - 1)] }.reduce(Vec3::add).scale(1 / 5.0) }, DoubleArray(s.points.size) { k -> (-3..3).sumOf { s.wide[(k + it).coerceIn(0, s.points.size - 1)] } / 7 * minOf(1.0, 0.15 + minOf(k, s.points.size - 1 - k) / 4.0) }, s.how).let { it to side(it.points, 3) }
         }
         fun band(pose: PoseStack.Pose, buffer: VertexConsumer, s: Strip, side: List<Vec3>, near: Double, to: Double, inner: Int, outer: Int, light: Int?) {
             for (k in 0 until s.points.size - 1) for (hand in intArrayOf(-1, 1)) {
@@ -144,16 +186,16 @@ internal class Bolts {
                 }
             }
         }
-        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.lightning()) { pose, buffer ->
+        collector.submitCustomGeometry(poses, RenderTypes.lightning()) { pose, buffer ->
             for ((s, side) in halos) band(pose, buffer, s, side, HALO_BACK, 13.0, argbOf(BLUE, 0.5f * s.how), argbOf(BLUE, 0f), null)
         }
         // A pack shades painted white to clay; there light itself is strong enough to be seen by day.
-        if (ShaderPacks.inUse) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.lightning()) { pose, buffer ->
+        if (ShaderPacks.inUse) collector.submitCustomGeometry(poses, RenderTypes.lightning()) { pose, buffer ->
             for ((s, side) in drawn.zip(sides)) {
                 band(pose, buffer, s, side, 1.0, 3.2, argbOf(SILVER, s.how), argbOf(SILVER, 0f), null)
                 band(pose, buffer, s, side, 0.996, 1.5, argbOf(0xFFFFFF, s.how), argbOf(0xFFFFFF, 0.8f * s.how), null)
             }
-        } else context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.textBackground()) { pose, buffer ->
+        } else collector.submitCustomGeometry(poses, RenderTypes.textBackground()) { pose, buffer ->
             for ((s, side) in drawn.zip(sides)) {
                 band(pose, buffer, s, side, 1.0, 2.6, argbOf(SILVER, 0.9f * s.how), argbOf(SILVER, 0.55f * s.how), LightCoordsUtil.FULL_BRIGHT)
                 band(pose, buffer, s, side, 0.996, 1.3, argbOf(0xFFFFFF, s.how), argbOf(0xFFFFFF, s.how), LightCoordsUtil.FULL_BRIGHT)

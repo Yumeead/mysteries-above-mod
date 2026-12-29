@@ -120,7 +120,28 @@ object Rages {
         moods[payload.body]?.charge = 0f
     }
 
+    /** The heart strikes once: all the water about leaps up at the same moment, higher the nearer. */
+    fun accept(payload: TyrantShape.Heart) {
+        val level = Minecraft.getInstance().level ?: return
+        val body = level.getEntity(payload.body) as? Player ?: return
+        val r = level.random
+        beads.removeIf { it.body == body.id }
+        repeat(170) {
+            val a = r.nextDouble() * 2 * PI
+            val far = 0.5 + 4.5 * Math.sqrt(r.nextDouble())
+            val (x, z) = body.x + cos(a) * far to body.z + sin(a) * far
+            val floor = floor(level, x, body.y, z) ?: return@repeat
+            Tides.fling(Vec3(x, floor + 0.04, z), Vec3(cos(a) * 0.015, 0.2 + 0.4 * (1 - far / 5.5) + 0.08 * r.nextDouble(), sin(a) * 0.015), floor, (1 + r.nextInt(2)) / 16.0)
+            Damp.touch(level, x, z, body.y, 0.5f, false)
+        }
+        hearts += Heart(body.position()).also { it.floor = Tides.Ground(level, body.y) }
+    }
+
+    private class Heart(val at: Vec3) { var age = 0; lateinit var floor: Tides.Ground }
+    private val hearts = ArrayList<Heart>()
+
     fun clear() {
+        hearts.clear()
         moods.clear()
         beads.clear()
         blows.clear()
@@ -133,6 +154,8 @@ object Rages {
             val temper = Anger.of(player)
             if (temper.bits == 0 && player.id !in moods) continue
             val mood = moods.getOrPut(player.id) { Mood(player.id) }
+            if (temper.stage > mood.stage) mood.risen = 0 else mood.risen++
+            mood.stage = temper.stage
             mood.heat = toward(mood.heat, temper.stage.toFloat(), 0.07f)
             mood.rage = toward(mood.rage, if (temper.raging) 1f else 0f, if (temper.raging) 0.12f else 0.05f)
             mood.charge = toward(mood.charge, if (temper.charged) 1f else 0f, if (temper.charged) 0.2f else 0.34f)
@@ -147,6 +170,7 @@ object Rages {
         beads.removeIf { shiver(level, it) }
         for (blow in blows) wash(level, blow)
         blows.removeIf { ++it.age > SPENT }
+        hearts.removeIf { ++it.age > 14 }
     }
 
     private fun toward(at: Float, to: Float, by: Float) = if (at < to) minOf(at + by, to) else maxOf(at - by, to)
@@ -154,8 +178,6 @@ object Rages {
     // ── What comes out of the ground ────────────────────────────────────────
 
     private fun sweat(level: ClientLevel, player: Player, mood: Mood) {
-            if (temper.stage > mood.stage) mood.risen = 0 else mood.risen++
-            mood.stage = temper.stage
         val hot = maxOf(mood.heat, mood.rage * 2.4f)
         if (hot < 0.15f || player.isInvisible || player.isSpectator) return
         val own = own(player)
@@ -428,7 +450,7 @@ object Rages {
     private fun own(body: Player) = Minecraft.getInstance().let { body === it.player && it.options.cameraType.isFirstPerson }
 
     fun submit(context: LevelRenderContext) {
-        if (moods.isEmpty() && beads.isEmpty() && blows.isEmpty()) return
+        if (moods.isEmpty() && beads.isEmpty() && blows.isEmpty() && hearts.isEmpty()) return
         val client = Minecraft.getInstance()
         val level = client.level ?: return
         val camera = context.levelState().cameraRenderState.pos
@@ -436,6 +458,10 @@ object Rages {
         fun light(at: Vec3) = LightCoordsUtil.getLightCoords(level, BlockPos.containing(at))
         fun Waters.show(at: Vec3, there: Float = 1f) = submit(context.poseStack(), context.submitNodeCollector(), camera, light(at), there)
 
+        for (heart in hearts) {
+            val age = heart.age + partial.toDouble()
+            Waters(heart.at, camera).apply { ripple(heart.at, 0.4 + 0.5 * age, 0.32 * (1 - ease(age / 14)), 0.9, age, 3, 0.2, heart.floor::at) }.show(heart.at.add(0.0, 0.5, 0.0), (1 - ease((age - 6) / 8)).toFloat())
+        }
         for ((id, group) in beads.groupBy { it.body }) {
             val origin = group.first().at
             Waters(origin, camera).apply {
@@ -453,6 +479,9 @@ object Rages {
             val body = level.getEntity(mood.body) as? Player ?: continue
             val feet = body.getPosition(partial)
             val age = body.tickCount + partial.toDouble()
+            if (mood.heat > 0.05f && mood.rage < 0.95f && !body.isInWater && !body.isInvisible && !body.isSpectator) Waters(feet, camera).apply {
+                coil(feet, mood, age, partial, own(body))
+            }.show(feet.add(0.0, 0.8, 0.0))
             val much = maxOf(ease(mood.heat - 2.0), mood.rage.toDouble())
             if (much > 0.02 && !body.isInWater && !body.isInvisible && !body.isSpectator) {
                 val since = (mood.since + partial - GASP).toDouble()
@@ -479,9 +508,6 @@ object Rages {
             val tall = (0.6 + 0.85 * ease(age / 4)) * (1 - 0.7 * fall)
             val there = ((1 - ease((age - 9) / 11)) * if (own) ease((far - 0.8) / 1.1) else 1.0).toFloat()
             Waters(at, camera).apply {
-            if (mood.heat > 0.05f && mood.rage < 0.95f && !body.isInWater && !body.isInvisible && !body.isSpectator) Waters(feet, camera).apply {
-                coil(feet, mood, age, partial, own(body))
-            }.show(feet.add(0.0, 0.8, 0.0))
                 crest(at, way, aside(way), far + BEHIND, asin((half / (far + BEHIND)).coerceAtMost(0.95)), tall, fall, age, blow.seed)
                 // While it is near, it is still one with the fist.
                 if (age < 4 && caster != null && !own) {
@@ -493,6 +519,27 @@ object Rages {
             if (bent > 0.02f) winds.blade(at.add(way.scale(0.35)).add(0.0, 0.1, 0.0), way, aside(way), half * 1.35, age.toFloat(), bent)
         }
         winds.submit()
+    }
+
+    /**
+     * One strand of water wound up the body from the ground: as many turns of it as there are stages, each closed as the stage is
+     * reached. A new one comes with a beat; let out, all of it is flung off.
+     */
+    private fun Waters.coil(feet: Vec3, mood: Mood, age: Double, partial: Float, own: Boolean) {
+        val turns = mood.heat.toDouble()
+        val gone = ease(mood.rage * 1.4)
+        val beat = (1 - ease((mood.risen + partial) / 12.0)).coerceAtLeast(if (mood.heat > 2.9f) 0.35 * (0.5 + 0.5 * sin(age * 0.45)) else 0.0)
+        val count = (turns * 13).toInt() + 3
+        strand(List(count) { i ->
+            val along = turns * i / (count - 1.0)
+            val a = -along * 2 * PI + age * (0.13 + 0.035 * turns)
+            val r = (0.62 - 0.05 * along + 0.03 * sin(along * 9 - age * 0.3)) * (1 + 0.14 * beat + 0.9 * gone)
+            // It does not come before one's own eyes.
+            val high = 0.16 + (if (own) 0.27 else 0.5) * along + 0.03 * sin(along * 7 + age * 0.21)
+            feet.add(cos(a) * r, high, sin(a) * r)
+        }, age, run = 0.12, froth = { q -> 0.18 + 0.5 * beat + 0.75 * ease((q - 0.86) * 9) }) { q ->
+            (0.058 + 0.014 * turns + 0.03 * beat) * (1 - gone) * ease(q * 9) * ease((1 - q) * 7) * (1 + 0.55 * ease((q - 0.8) * 6))
+        }
     }
 
     /** The gasp before it is let out, in ticks. */
@@ -515,24 +562,3 @@ object Rages {
     private const val BEHIND = 0.9
     private val TINTS = intArrayOf(0x86BCC8, 0x6FC4C6, 0xC4E4E6, 0x5A9DB0)
 }
-    /**
-     * One strand of water wound up the body from the ground: as many turns of it as there are stages, each closed as the stage is
-     * reached. A new one comes with a beat; let out, all of it is flung off.
-     */
-    private fun Waters.coil(feet: Vec3, mood: Mood, age: Double, partial: Float, own: Boolean) {
-        val turns = mood.heat.toDouble()
-        val gone = ease(mood.rage * 1.4)
-        val beat = (1 - ease((mood.risen + partial) / 12.0)).coerceAtLeast(if (mood.heat > 2.9f) 0.35 * (0.5 + 0.5 * sin(age * 0.45)) else 0.0)
-        val count = (turns * 13).toInt() + 3
-        strand(List(count) { i ->
-            val along = turns * i / (count - 1.0)
-            val a = -along * 2 * PI + age * (0.13 + 0.035 * turns)
-            val r = (0.62 - 0.05 * along + 0.03 * sin(along * 9 - age * 0.3)) * (1 + 0.14 * beat + 0.9 * gone)
-            // It does not come before one's own eyes.
-            val high = 0.16 + (if (own) 0.27 else 0.5) * along + 0.03 * sin(along * 7 + age * 0.21)
-            feet.add(cos(a) * r, high, sin(a) * r)
-        }, age, run = 0.12, froth = { q -> 0.18 + 0.5 * beat + 0.75 * ease((q - 0.86) * 9) }) { q ->
-            (0.058 + 0.014 * turns + 0.03 * beat) * (1 - gone) * ease(q * 9) * ease((1 - q) * 7) * (1 + 0.55 * ease((q - 0.8) * 6))
-        }
-    }
-

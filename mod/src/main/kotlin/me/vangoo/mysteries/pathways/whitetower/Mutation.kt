@@ -39,7 +39,7 @@ enum class Mutation {
         /** They go where the caster looks or strike all round, and never notice who they were told to aim at. */
         internal val OUTWARD = setOf(
             "fool_air_bullet", "fool_burning", "error_mental_disruption", "justiciar_brand_of_restraint", "death_undead_knowledge",
-            "tyrant_lightning_bolt_arrow", "tyrant_wind_control", "tyrant_water_control", "tyrant_sea_lunge", "tyrant_corrosive_deluge", "sun_sunshine", "door_burning", "door_blink", "door_flash",
+            "tyrant_wind_control", "tyrant_water_control", "tyrant_sea_lunge", "sun_sunshine", "door_burning", "door_blink", "door_flash",
         )
 
         /** They work on the caster or on the whole place: neither a turn nor a target is anything to them. */
@@ -50,8 +50,8 @@ enum class Mutation {
             "fool_shapeshifting", "fool_paper_substitution", "fool_divination_arts", "fool_marionettist_control", "common_ritual_magic",
             "justiciar_psychic_piercing", "justiciar_power_prohibition", "justiciar_area_of_jurisdiction", "justiciar_authority", "justiciar_verdict",
             "sun_holy_wave", "sun_blessing", "sun_halo", "sun_daytime", "sun_night_vision", "sun_holy_oath", "sun_singing",
-            "tyrant_singing", "tyrant_sea_tongue", "tyrant_eavesdrop", "tyrant_wind_flight",
-            "tyrant_wrath", "tyrant_sea_memory", "tyrant_thunder_voice", "tyrant_restorative_water",
+            "tyrant_singing", "tyrant_eavesdrop", "tyrant_wind_flight",
+            "tyrant_wrath", "tyrant_sea_memory", "tyrant_restorative_water",
             "visionary_psychological_invisibility", "visionary_intent_reader",
             "whitetower_ritual_magic", "whitetower_crime_reconstruction",
         )

@@ -131,7 +131,8 @@ internal class Winds(private val context: LevelRenderContext, private val level:
         }
     }
 
-    private fun scrap(at: BlockPos, i: Int): Pair<TextureAtlasSprite, Int> {
+    /** What the block at [at] would leave in the wind: its picture and its tint. */
+    fun scrap(at: BlockPos, i: Int): Pair<TextureAtlasSprite, Int> {
         val models = Minecraft.getInstance().modelManager.blockStateModelSet
         val state = level.getBlockState(at)
         if (state.`is`(Blocks.GRASS_BLOCK) && i % 7 != 0) return models.get(Blocks.SHORT_GRASS.defaultBlockState()).particleMaterial().sprite() to blend(BiomeColors.getAverageGrassColor(level, at) and 0xFFFFFF, 0xFFFFFF, 0.25f)

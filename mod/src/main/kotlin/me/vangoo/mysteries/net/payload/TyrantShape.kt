@@ -75,11 +75,15 @@ sealed interface TyrantShape : WorldEffectPayload {
     /**
      * A wall of water that nobody rides: it rises at [from] and rolls [way], [full] if there was water to raise it from. How far
      * it has come at any tick both sides reckon by [pace]. [id] is below nought, so that [Caught] and [Break] tell it from a body.
+     * [slick]: what it leaves on the ground is no plain water, and nobody keeps their feet on it.
      */
-    data class Wave(val id: Int, val from: Vec3, val way: Vec3, val full: Boolean) : TyrantShape {
+    data class Wave(val id: Int, val from: Vec3, val way: Vec3, val full: Boolean, val slick: Boolean = false) : TyrantShape {
         companion object {
             /** Ticks for the lights to cross and the hump to grow before it goes. */
             const val GATHER = 14
+
+            /** Ticks for which nobody keeps their feet where a slick one went over. */
+            const val SLICK = 120
 
             fun wide(full: Boolean): Double = if (full) 7.0 else 5.0
             fun high(full: Boolean): Double = if (full) 3.5 else 2.5
@@ -176,10 +180,6 @@ sealed interface TyrantShape : WorldEffectPayload {
             return BOW * atan2(x, z) to hypot(x, z) - BOW
         }
 
-        companion object {
-            const val TICKS = 160
-            /** Ticks for it to stand up. */
-            const val RISES = 9
         /** Where something that flies straight on from [start] to [end] comes against it; `null`: it goes by. */
         fun meets(start: Vec3, end: Vec3): Vec3? {
             val steps = ceil(start.distanceTo(end) / 0.25).toInt()
@@ -198,6 +198,10 @@ sealed interface TyrantShape : WorldEffectPayload {
             return null
         }
 
+        companion object {
+            const val TICKS = 160
+            /** Ticks for it to stand up. */
+            const val RISES = 9
             /** The arc is one of a circle so big. */
             const val BOW = 4.2
             fun wide(full: Boolean): Double = if (full) 6.0 else 4.0
@@ -205,13 +209,13 @@ sealed interface TyrantShape : WorldEffectPayload {
         }
     }
 
+    /** Something has flown into the [Curtain] of this [id] at [at] and is lost in it, [hard] of 1 like an arrow: the water gives way there and closes again. */
+    data class Dent(val id: Int, val at: Vec3, val hard: Float) : TyrantShape
+
     /**
      * Told to the one who listens to a far place, and to nobody else: something sounded at [at], as [loud] as 0 → 1. [body] is
      * the id of whoever made the sound, or [NOBODY]. [calls]: it had been quiet there, and a gust goes by from that side.
      */
-    /** Something has flown into the [Curtain] of this [id] at [at] and is lost in it, [hard] of 1 like an arrow: the water gives way there and closes again. */
-    data class Dent(val id: Int, val at: Vec3, val hard: Float) : TyrantShape
-
     data class Ripple(val at: Vec3, val loud: Float, val body: Int, val calls: Boolean) : TyrantShape {
         companion object {
             const val NOBODY = -1
@@ -223,6 +227,78 @@ sealed interface TyrantShape : WorldEffectPayload {
 
     /** The air under a falling body took the fall upon itself at [at]; [hard] 0 → 1. */
     data class Cushion(val at: Vec3, val hard: Float) : TyrantShape
+
+    /**
+     * Lightning is called by [body] down upon [mark] (or [NOBODY]), who is at [at]; [age]: how much of the calling is over already.
+     * It gathers, a thread rises from the head of the chosen one, a leader feels its way down, and at [STRIKES] it waits for
+     * the [Discharge] of the same [id], which says where it fell in truth.
+     */
+    data class Bolt(val id: Int, val body: Int, val mark: Int, val at: Vec3, val age: Int, val seed: Int) : TyrantShape {
+        companion object {
+            const val NOBODY = -1
+            const val THREAD = 8
+            const val STRIKES = 14
+        }
+    }
+
+    /**
+     * Lightning is let into the world at [at]: the [Bolt] or the [Shaft] called [id] has fallen, or, with an [id] of 0, it came out
+     * of a blow. [struck]: the bodies it went through, in pairs: from whom (or [Bolt.NOBODY]: out of [at] itself) to whom. For
+     * [reach] blocks it runs out over the ground.
+     */
+    data class Discharge(val id: Int, val at: Vec3, val reach: Float, val struck: List<Int>) : TyrantShape
+
+    /** An arrow let go from [from] towards [to] by [body]: in [FALLS] ticks lightning falls upon it, and it is a line of silver to the end of its way. */
+    data class Shaft(val id: Int, val body: Int, val from: Vec3, val to: Vec3, val seed: Int) : TyrantShape {
+        companion object {
+            const val FALLS = 3
+            const val REACH = 60.0
+        }
+    }
+
+    /** Words made of sparks out of lightning that went into the ground at [at], for the one they are meant for. */
+    data class Herald(val at: Vec3, val text: String, val from: String) : TyrantShape {
+        companion object {
+            const val TICKS = 130
+            const val LONGEST = 256
+        }
+    }
+
+    /** A cloud gathers [high] above [at], a ball of water swells under it for [HANGS] ticks and bursts, and a corrosive rain falls for [RAINS]; a [Break] of the same [id] disperses it. */
+    data class Deluge(val id: Int, val at: Vec3, val high: Float) : TyrantShape {
+        companion object {
+            const val HANGS = 34
+            const val RAINS = 160
+            const val RADIUS = 6.0
+        }
+    }
+
+    /** A whirl of wind holds [body] for [ticks]; 0: it lets go. */
+    data class Whirl(val body: Int, val ticks: Int) : TyrantShape
+
+    /** The heart of [body] strikes once, as a storm does, and all the water about it leaps up. */
+    data class Heart(val body: Int) : TyrantShape
+
+    /** The [wave]-th wave of the [voice] of [body] goes out of its mouth; [BROKEN]: the song broke off. */
+    data class Voice(val body: Int, val voice: Kind, val wave: Int) : TyrantShape {
+        enum class Kind { CHARM, DISCORD, THUNDER, SEA }
+
+        companion object {
+            const val BROKEN = -1
+            const val RADIUS = 14.0
+            /** Blocks a wave of it goes in a tick. */
+            const val SPEED = 0.9
+            /** So near to the singer it is a surf that throws one back. */
+            const val NEAR = 8.0
+        }
+    }
+
+    /** Something comes up out of the depth at [at], [size] blocks across: its shadow is seen for [TICKS] before it. */
+    data class Rise(val at: Vec3, val size: Float) : TyrantShape {
+        companion object {
+            const val TICKS = 26
+        }
+    }
 
     companion object {
         private const val LUNGE = 0
@@ -243,6 +319,16 @@ sealed interface TyrantShape : WorldEffectPayload {
         private const val RIPPLE = 15
         private const val LISTEN = 16
         private const val CUSHION = 17
+        private const val BOLT = 18
+        private const val DISCHARGE = 19
+        private const val SHAFT = 20
+        private const val HERALD = 21
+        private const val DELUGE = 22
+        private const val WHIRL = 23
+        private const val HEART = 24
+        private const val VOICE = 25
+        private const val RISE = 26
+        private const val DENT = 27
 
         internal fun write(buf: RegistryFriendlyByteBuf, payload: TyrantShape) {
             when (payload) {
@@ -287,6 +373,7 @@ sealed interface TyrantShape : WorldEffectPayload {
                     Vec3.STREAM_CODEC.encode(buf, payload.from)
                     Vec3.STREAM_CODEC.encode(buf, payload.way)
                     buf.writeBoolean(payload.full)
+                    buf.writeBoolean(payload.slick)
                 }
                 is Clot -> {
                     buf.writeByte(CLOT)
@@ -319,7 +406,6 @@ sealed interface TyrantShape : WorldEffectPayload {
                 }
                 is Squall -> {
                     buf.writeByte(SQUALL)
-        private const val DENT = 27
                     buf.writeVarInt(payload.body)
                 }
                 is Call -> {
@@ -334,6 +420,13 @@ sealed interface TyrantShape : WorldEffectPayload {
                     Vec3.STREAM_CODEC.encode(buf, payload.from)
                     Vec3.STREAM_CODEC.encode(buf, payload.way)
                     buf.writeBoolean(payload.full)
+                    buf.writeVarInt(payload.owner)
+                }
+                is Dent -> {
+                    buf.writeByte(DENT)
+                    buf.writeVarInt(payload.id)
+                    Vec3.STREAM_CODEC.encode(buf, payload.at)
+                    buf.writeFloat(payload.hard)
                 }
                 is Ripple -> {
                     buf.writeByte(RIPPLE)
@@ -351,6 +444,63 @@ sealed interface TyrantShape : WorldEffectPayload {
                     Vec3.STREAM_CODEC.encode(buf, payload.at)
                     buf.writeFloat(payload.hard)
                 }
+                is Bolt -> {
+                    buf.writeByte(BOLT)
+                    buf.writeVarInt(payload.id)
+                    buf.writeVarInt(payload.body)
+                    buf.writeVarInt(payload.mark)
+                    Vec3.STREAM_CODEC.encode(buf, payload.at)
+                    buf.writeVarInt(payload.age)
+                    buf.writeVarInt(payload.seed)
+                }
+                is Discharge -> {
+                    buf.writeByte(DISCHARGE)
+                    buf.writeVarInt(payload.id)
+                    Vec3.STREAM_CODEC.encode(buf, payload.at)
+                    buf.writeFloat(payload.reach)
+                    buf.writeVarInt(payload.struck.size)
+                    payload.struck.forEach(buf::writeVarInt)
+                }
+                is Shaft -> {
+                    buf.writeByte(SHAFT)
+                    buf.writeVarInt(payload.id)
+                    buf.writeVarInt(payload.body)
+                    Vec3.STREAM_CODEC.encode(buf, payload.from)
+                    Vec3.STREAM_CODEC.encode(buf, payload.to)
+                    buf.writeVarInt(payload.seed)
+                }
+                is Herald -> {
+                    buf.writeByte(HERALD)
+                    Vec3.STREAM_CODEC.encode(buf, payload.at)
+                    buf.writeUtf(payload.text, Herald.LONGEST)
+                    buf.writeUtf(payload.from, Herald.LONGEST)
+                }
+                is Deluge -> {
+                    buf.writeByte(DELUGE)
+                    buf.writeVarInt(payload.id)
+                    Vec3.STREAM_CODEC.encode(buf, payload.at)
+                    buf.writeFloat(payload.high)
+                }
+                is Whirl -> {
+                    buf.writeByte(WHIRL)
+                    buf.writeVarInt(payload.body)
+                    buf.writeVarInt(payload.ticks)
+                }
+                is Heart -> {
+                    buf.writeByte(HEART)
+                    buf.writeVarInt(payload.body)
+                }
+                is Voice -> {
+                    buf.writeByte(VOICE)
+                    buf.writeVarInt(payload.body)
+                    buf.writeByte(payload.voice.ordinal)
+                    buf.writeVarInt(payload.wave)
+                }
+                is Rise -> {
+                    buf.writeByte(RISE)
+                    Vec3.STREAM_CODEC.encode(buf, payload.at)
+                    buf.writeFloat(payload.size)
+                }
             }
         }
 
@@ -365,7 +515,7 @@ sealed interface TyrantShape : WorldEffectPayload {
             SCALES -> Scales(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), buf.readBoolean())
             BLOW -> Blow(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), way(buf))
             DRAW -> Draw(buf.readVarInt(), place(buf), buf.readVarInt().coerceIn(1, LONGEST), buf.readBoolean())
-            WAVE -> Wave(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), way(buf), buf.readBoolean())
+            WAVE -> Wave(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), way(buf), buf.readBoolean(), buf.readBoolean())
             CLOT -> Clot(buf.readVarInt(), buf.readVarInt())
             STREAM -> Stream(buf.readVarInt(), buf.readVarInt().coerceIn(1, LONGEST))
             WASH -> Wash(Vec3.STREAM_CODEC.decode(buf), way(buf), buf.readBoolean())
@@ -378,6 +528,15 @@ sealed interface TyrantShape : WorldEffectPayload {
             RIPPLE -> Ripple(Vec3.STREAM_CODEC.decode(buf), buf.readFloat().coerceIn(0f, 1f), buf.readVarInt(), buf.readBoolean())
             LISTEN -> Listen(place(buf))
             CUSHION -> Cushion(Vec3.STREAM_CODEC.decode(buf), buf.readFloat().coerceIn(0f, 1f))
+            BOLT -> Bolt(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), buf.readVarInt().coerceIn(0, Bolt.STRIKES), buf.readVarInt())
+            DISCHARGE -> Discharge(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), buf.readFloat().coerceIn(0f, 16f), List(buf.readVarInt().coerceIn(0, 256)) { buf.readVarInt() })
+            SHAFT -> Shaft(buf.readVarInt(), buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), Vec3.STREAM_CODEC.decode(buf), buf.readVarInt())
+            HERALD -> Herald(Vec3.STREAM_CODEC.decode(buf), buf.readUtf(Herald.LONGEST), buf.readUtf(Herald.LONGEST))
+            DELUGE -> Deluge(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), buf.readFloat().coerceIn(1f, 32f))
+            WHIRL -> Whirl(buf.readVarInt(), buf.readVarInt().coerceIn(0, LONGEST))
+            HEART -> Heart(buf.readVarInt())
+            VOICE -> Voice(buf.readVarInt(), Voice.Kind.entries.getOrNull(buf.readByte().toInt()) ?: throw DecoderException("Невідомий голос"), buf.readVarInt())
+            RISE -> Rise(Vec3.STREAM_CODEC.decode(buf), buf.readFloat().coerceIn(0.1f, 6f))
             else -> throw DecoderException("Невідома форма TyrantShape: $tag")
         }
 
@@ -394,10 +553,3 @@ sealed interface TyrantShape : WorldEffectPayload {
         private fun way(buf: RegistryFriendlyByteBuf): Vec3 = Vec3.STREAM_CODEC.decode(buf).let { if (it.lengthSqr() < 1e-6) Vec3(1.0, 0.0, 0.0) else it.normalize() }
     }
 }
-                    buf.writeVarInt(payload.owner)
-                }
-                is Dent -> {
-                    buf.writeByte(DENT)
-                    buf.writeVarInt(payload.id)
-                    Vec3.STREAM_CODEC.encode(buf, payload.at)
-                    buf.writeFloat(payload.hard)

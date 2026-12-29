@@ -293,7 +293,7 @@ object Billows {
         val light = Waters.lit(level, here.add(0.0, roll.high * 0.6, 0.0), here.add(roll.side.scale(2.0)).add(0.0, 1.0, 0.0), here.subtract(roll.side.scale(2.0)).add(0.0, 1.0, 0.0), here.subtract(roll.told.way).add(0.0, 1.0, 0.0))
         val there = if (since < 0) 1f else 1 - ease((since - 34) / (EBB - 36)).toFloat()
         val touch = { x: Double, z: Double, much: Double ->
-            for (a in REACHES) for (b in REACHES) Damp.touch(level, x + a, z + b, height, (0.4 + 0.6 * much).toFloat(), since < 3)
+            for (a in REACHES) for (b in REACHES) Damp.touch(level, x + a, z + b, height, (0.4 + 0.6 * much).toFloat(), since < 3, roll.told.slick)
         }
         val run = far - 0.075 * since.coerceAtLeast(0.0)
         val lapping = ease((age - Wave.GATHER) / 8) * if (since < 0) 1.0 else 1 - ease(since / 8)

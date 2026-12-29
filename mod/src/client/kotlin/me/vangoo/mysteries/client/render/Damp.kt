@@ -35,6 +35,9 @@ internal object Damp {
     private class Square(val corner: Vec3, val across: Vec3, val along: Vec3, val side: Direction, val u: Float, val v: Float, val light: Int, var strength: Float, val born: Int) {
         var wet = born
 
+        /** Till when a film without any friction lies on it ([Slick]). */
+        var slick = Int.MIN_VALUE
+
         /** Ticks: some of the ground holds water longer. Without it the sheet, which comes round every few blocks, would dry in one pattern over and over. */
         val late = (13 * sin(corner.x * 0.9 + corner.z * 1.3) + 11 * sin(corner.z * 2.1 - corner.x * 1.7 + corner.y)).toFloat()
     }
@@ -50,18 +53,20 @@ internal object Damp {
     fun clear() = squares.clear()
 
     /** Water is over the ground at ([x], [z]), which is somewhere about the height [near]. Water that only lies there and soaks in has no [flows]: it wets what was dry, and holds nothing back from drying. */
-    fun touch(level: ClientLevel, x: Double, z: Double, near: Double, strength: Float, flows: Boolean) {
+    fun touch(level: ClientLevel, x: Double, z: Double, near: Double, strength: Float, flows: Boolean, slick: Boolean = false) {
         val (i, k) = floor(x / SIZE).toInt() to floor(z / SIZE).toInt()
         // One floor of a house at a time is enough: the height is no part of the key.
         val known = squares[Key(i, 0, k, Direction.UP)]
         if (known != null) {
             if (flows) known.wet = now
             known.strength = maxOf(known.strength, strength)
+            if (slick) known.slick = now + SLICK
             return
         }
         if (squares.size > MOST) return
         val height = ground(level, i, k, near) ?: return
         put(level, Key(i, 0, k, Direction.UP), Vec3(i * SIZE, height, (k + 1) * SIZE), strength, now)
+        if (slick) squares[Key(i, 0, k, Direction.UP)]?.slick = now + SLICK
         for (side in Direction.Plane.HORIZONTAL) {
             val below = ground(level, i + side.stepX, k + side.stepZ, near) ?: (height - RUNS)
             var top = height
@@ -174,6 +179,16 @@ internal object Damp {
                 }
             }
         }
+        // What is slick shines, and the shine glides over it: nothing holds on there.
+        val shining = squares.values.filter { time < it.slick }
+        if (shining.isNotEmpty()) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.entityTranslucent(Waters.Stuff.water)) { pose, buffer ->
+            for (square in shining) {
+                val there = ease(((square.slick - time) / 14).toDouble()) * ease(((time - square.wet - 3) / 8).toDouble())
+                write(square, camera, pose, buffer, ARGB.color((there * 105).toInt(), 0x9FD8DC), 0.004, 1f, time * 0.006f)
+                val glint = kotlin.math.sin(square.corner.x * 1.1 + square.corner.z * 1.7 + 2.2 * kotlin.math.sin(square.corner.x * 0.35 - square.corner.z * 0.5) - time * 0.13)
+                if (glint > 0.72) write(square, camera, pose, buffer, ARGB.color((there * 420 * (glint - 0.72)).toInt().coerceAtMost(130), 0xF4FFFF), 0.007, 0.5f, time * 0.02f)
+            }
+        }
         // The last of its foam, drawn after it over the ground as it runs off.
         val foamy = squares.values.filter { time >= it.born && time - it.wet < FROTHS }
         for ((state, lot) in foamy.groupBy { ((1 - (time - it.wet) / FROTHS) * 3).toInt().coerceIn(0, 2) }) {
@@ -183,17 +198,19 @@ internal object Damp {
         }
     }
 
-    private fun write(square: Square, camera: Vec3, pose: PoseStack.Pose, buffer: VertexConsumer, colour: Int, over: Double = 0.0, fine: Float = 1f) {
+    private fun write(square: Square, camera: Vec3, pose: PoseStack.Pose, buffer: VertexConsumer, colour: Int, over: Double = 0.0, fine: Float = 1f, glide: Float = 0f) {
         val n = square.side.unitVec3
         val at = square.corner.subtract(camera).add(n.scale(over))
         val (w, h) = (SIZE / TILE).toFloat() to (square.along.length() / TILE).toFloat()
         fun corner(p: Int, q: Int) {
             buffer.addVertex(pose, (at.x + square.across.x * p + square.along.x * q).toFloat(), (at.y + square.across.y * p + square.along.y * q).toFloat(), (at.z + square.across.z * p + square.along.z * q).toFloat())
-                .setColor(colour).setUv((square.u + w * p) * fine, (square.v - h * q) * fine).setOverlay(OverlayTexture.NO_OVERLAY).setLight(square.light).setNormal(pose, n.x.toFloat(), n.y.toFloat(), n.z.toFloat())
+                .setColor(colour).setUv((square.u + w * p) * fine + glide, (square.v - h * q) * fine).setOverlay(OverlayTexture.NO_OVERLAY).setLight(square.light).setNormal(pose, n.x.toFloat(), n.y.toFloat(), n.z.toFloat())
         }
         corner(0, 0); corner(1, 0); corner(1, 1); corner(0, 1)
     }
 
+    /** Ticks: a wave is over a place for a few before it is behind it. */
+    private const val SLICK = me.vangoo.mysteries.net.payload.TyrantShape.Wave.SLICK
     private const val SIZE = 0.25
     /** Blocks to one round of the sheet: sixteen pixels to a block. */
     private const val TILE = 4.0

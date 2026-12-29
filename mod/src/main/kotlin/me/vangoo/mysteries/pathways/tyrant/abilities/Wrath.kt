@@ -40,6 +40,8 @@ import java.util.Locale
  *
  * The price is the hands: while it lasts they can do nothing that wants care ([Anger.tooFine], [Anger.unsteady]).
  *
+ * From Seq. 5 up the heart itself does it: close to death it strikes once, and the whole anger is there ([Anger]).
+ *
  * A page or an imitation has no anger behind it and gives the least of the three.
  */
 class Wrath : ActiveAbility(AbilityIdentity.of("tyrant_wrath")) {
@@ -57,6 +59,7 @@ class Wrath : ActiveAbility(AbilityIdentity.of("tyrant_wrath")) {
             "▪ Лють триває ${LASTS.joinToString(", ")} с, що більше було гніву, то довше\n" +
             "▪ Шкода ударів +${short(strength(sequence))}, ви бігаєте й б'єте швидше\n" +
             "▪ Кожен третій удар нищівний: хвиля з кулака на ${REACH.toInt()} бл. завдає ${contact(sequence)} шкоди, об стіну ще ${slam(sequence)}, і щит від неї не рятує. Найбільший гнів починає з нищівного\n" +
+            (if (sequence.level <= 5) "▪ Штормове Серце: удар, що лишає вам менше ${(Anger.LITTLE * 100).toInt()} % здоров'я, одразу підіймає гнів до найбільшого, раз на хвилину\n" else "") +
             "▪ У люті не можна їсти, пити, закриватись щитом і робити тонку роботу",
     )
 
@@ -89,10 +92,10 @@ class Wrath : ActiveAbility(AbilityIdentity.of("tyrant_wrath")) {
                     if (rage.strikes()) blow = Blow(player, contact, slam)
                     blow = blow?.takeIf { it.run(player) }
                     if (--left == 0) calm()
+                    rage.left = left / whole.toFloat()
                     waitTicks(1)
                 }
             } finally {
-                    rage.left = left / whole.toFloat()
                 calm()
             }
         }
@@ -117,12 +120,12 @@ class Wrath : ActiveAbility(AbilityIdentity.of("tyrant_wrath")) {
             val heart = from.add(way.scale(gone))
             val wall = level.clip(ClipContext(from, heart, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).type != HitResult.Type.MISS
             if (wall) return false.also { swell.dashAll(player) }
+            Curtain.meets(level, from, heart, player.uuid)?.let { it.splash(2f); swell.letGo(Vec3.ZERO); return false }
             val wide = 1.5 + 0.4 * gone
             swell.take(player, AABB.ofSize(heart, wide, 2.2, wide)) { Curtain.meets(level, from, it.add(0.0, 0.8, 0.0), player.uuid) == null }
             swell.carry(player, way.scale(TyrantShape.Blow.STEP), heart.add(0.0, -0.9, 0.0))
             gone += TyrantShape.Blow.STEP
             if (gone < REACH) return true
-            Curtain.meets(level, from, heart, player.uuid)?.let { it.splash(2f); swell.letGo(Vec3.ZERO); return false }
             swell.letGo(way.scale(FLING).add(0.0, 0.3, 0.0))
             return false
         }

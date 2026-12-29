@@ -43,9 +43,7 @@ object BookAbilityIcons {
         "tyrant_physique", "tyrant_illusory_scales", "tyrant_sea_lunge", "tyrant_wrath",
         "tyrant_sea_memory", "tyrant_restorative_water", "tyrant_wind_flight",
         "tyrant_eavesdrop", "tyrant_water_control",
-        "tyrant_storm_heart", "tyrant_lightning_strike", "tyrant_lightning_bolt_arrow",
-        "tyrant_thunder_voice", "tyrant_singing", "tyrant_sea_tongue",
-        "tyrant_corrosive_deluge", "tyrant_slick_water", "tyrant_wind_binding",
+        "tyrant_lightning_strike", "tyrant_singing",
         "whitetower_reading", "whitetower_enhanced_mind", "whitetower_deduction", "whitetower_agility", "whitetower_imitation",
         "whitetower_crime_reconstruction", "whitetower_analysis", "whitetower_spellcasting", "whitetower_mirror_curse",
     ).associateWith { modId("ability/$it") }
@@ -233,13 +231,13 @@ object BookAbilityIcons {
     }
 
     private val families = mapOf(
-        "lyre" to "sun_singing tyrant_singing tyrant_thunder_voice",
+        "lyre" to "sun_singing tyrant_singing",
         "eye" to "sun_evil_detection death_death_sight death_eye_of_death death_spirit_perception death_spirit_vision door_spiritual_vision error_observation fool_danger_intuition fool_spirit_vision fool_thread_sight justiciar_arbiters_gaze justiciar_intuition justiciar_recognition visionary_intent_reader visionary_scan_gaze visionary_sharp_vision",
         "hand" to "whitetower_imitation sun_physical_enhancement death_physique door_invisible_hand door_physical_enhancement error_physique justiciar_physique tyrant_physique visionary_physical_enhancement",
-        "bolt" to "tyrant_lightning_bolt_arrow tyrant_lightning_strike tyrant_storm_heart tyrant_wrath",
+        "bolt" to "tyrant_lightning_strike tyrant_wrath",
         "flame" to "door_burning fool_burning fool_flame_jump sun_fire_of_light",
-        "wave" to "sun_holy_wave tyrant_corrosive_deluge tyrant_sea_memory tyrant_sea_tongue tyrant_slick_water tyrant_water_control",
-        "wing" to "tyrant_wind_binding tyrant_wind_control tyrant_wind_flight",
+        "wave" to "sun_holy_wave tyrant_sea_memory tyrant_water_control",
+        "wing" to "tyrant_wind_control tyrant_wind_flight",
         "drop" to "sun_holy_water fool_aquatic_breath tyrant_restorative_water",
         "shield" to "sun_resistance_to_horror death_cadaveric_resilience death_gloomy_presence door_anti_divination error_mental_fortitude tyrant_illusory_scales visionary_dragon_scale",
         "scroll" to "sun_contract sun_holy_oath sun_notarization death_spirit_pact door_record",

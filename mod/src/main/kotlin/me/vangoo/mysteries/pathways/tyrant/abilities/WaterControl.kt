@@ -16,7 +16,9 @@ import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.TyrantShape
 import me.vangoo.mysteries.pathways.tyrant.Billow
 import me.vangoo.mysteries.pathways.tyrant.Curtain
+import me.vangoo.mysteries.pathways.tyrant.Deluge
 import me.vangoo.mysteries.pathways.tyrant.Film
+import me.vangoo.mysteries.pathways.tyrant.Slick
 import me.vangoo.mysteries.pathways.tyrant.Spring
 import me.vangoo.mysteries.pathways.tyrant.Swell
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
@@ -26,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.Vec3
 import java.util.UUID
 
@@ -36,6 +39,9 @@ import java.util.UUID
  * - **Wave**: azure lights cross before the chest, and a wall of water rises out of them and rolls away ([Billow]).
  * - **Film**: a clot of water flies into a face and closes over the head ([Film]).
  * - **Curtain** (from Seq. 6): a wall of water stands up in an arc where one looks ([Curtain]). Let go, it falls forward and is a wave.
+ * - **Deluge** (from Seq. 5): a cloud, a ball of water under it, and a rain that eats whoever it finds in the open ([Deluge]).
+ *
+ * From Seq. 5 up a wave leaves behind it ground that nobody keeps their feet on ([Slick]).
  *
  * It is drawn from what water there is about ([Spring]); where all is dry it comes out of the palms, and there is a third less
  * of it. Called upon again while its water stands, it lets the water go: that costs nothing.
@@ -52,11 +58,13 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
         add(AbilityMode(WAVE, Component.literal("Хвиля")))
         add(AbilityMode(FILM, Component.literal("Плівка")))
         if (sequence.level <= 6) add(AbilityMode(CURTAIN, Component.literal("Завіса")))
+        if (sequence.level <= 5) add(AbilityMode(DELUGE, Component.literal("Їдка злива")))
     }
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Вода слухається ваших рук. Поруч вода чи дощ: сила повна; сухо: вода виступає з долонь, і її на третину менше.\n" +
             "▪ Хвиля: вал до ${TyrantShape.Wave.reach(true).toInt()} бл. несе всіх із собою, шкода ${contact(sequence)}, об стіну ще ${slam(sequence)}. За стовпом чи блоком від неї можна сховатись\n" +
+            (if (sequence.level <= 5) "▪ За хвилею ${Slick.LASTS / TICKS_PER_SECOND} с лишається слизький слід: усі, крім вас, ковзають по ньому, як по синьому льоду\n" else "") +
             "▪ Плівка: до ${FILM_RANGE.toInt()} бл., обтягує голову на ${FILM_TICKS / TICKS_PER_SECOND} с. Повітря тане, далі шкода ${choke(sequence)}/с, а сили голосу зриваються\n" +
             "▪ Плівку знімають вогонь, вода й важкий удар по вас. Нежить і риби не дихають\n" +
             (if (sequence.level <= 6) "▪ Завіса: стіна води перед вами на ${TyrantShape.Curtain.TICKS / TICKS_PER_SECOND} с. Стріли, кулі, леза, промені й закляття нападників у ній в'язнуть, а ваші її минають. Хто пройде крізь неї, той мокрий і сповільнений. Повторне застосування валить її вперед хвилею\n" else "") +
@@ -79,6 +87,7 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
         return when (mode(context)) {
             FILM -> film(context, spring)
             CURTAIN -> curtain(context, spring)
+            DELUGE -> deluge(context, spring)
             else -> wave(context, spring)
         }
     }
@@ -94,7 +103,7 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
             ?: Swell.floor(context.level, caster, caster.position(), 0.6, 4.0)?.let { Vec3(caster.x, it, caster.z) }
             ?: return AbilityOutcome.failed("Хвилі нізвідки здійнятися: під ногами порожньо")
         val share = if (spring.full) 1f else DRY
-        val told = TyrantShape.Wave(--waves, from, way, spring.full)
+        val told = TyrantShape.Wave(--waves, from, way, spring.full, slick(context))
         val billow = Billow(told, Swell(contact(context.sequence) * share, slam(context.sequence) * share, key = told.id))
 
         tell(caster, TyrantShape.Draw(caster.id, spring.at, TyrantShape.Wave.GATHER, lights = true))
@@ -116,7 +125,9 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
             var gone = 0.0
             var tick = 0
             while (true) {
-                end = billow.roll(owner ?: break)
+                val by = owner ?: break
+                end = billow.roll(by)
+                if (told.slick) Slick.lay(by.level(), by.uuid, billow.under())
                 gone += TyrantShape.Wave.pace(tick++, gone, told.full)
                 at = told.from.add(told.way.scale(gone))
                 if (end != Billow.End.ROLLS) break
@@ -146,6 +157,7 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
         tell(caster, told)
         sound(caster, told.from, ModSounds.CURTAIN_RISES)
         val curtain = Curtain(told, caster)
+        val slick = slick(context)
         held(context) {
             Curtain.standing[ownerId] = curtain
             var open = true
@@ -166,11 +178,53 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
                 }
                 if (!curtain.falls) return@held
                 end(falls = true)
-                val wave = TyrantShape.Wave(--waves, told.from, way, told.full)
+                val wave = TyrantShape.Wave(--waves, told.from, way, told.full, slick)
                 owner?.let { tell(it, wave) }
                 roll(wave, Billow(wave, swell(wave.id)))
             } finally {
                 end(falls = false)
+            }
+        }
+        return AbilityOutcome.Done()
+    }
+
+    private fun slick(context: CastContext) = context.sequence.level <= 5
+
+    // ── The deluge ───────────────────────────────────────────────────────────
+
+    private fun deluge(context: CastContext, spring: Spring): AbilityOutcome {
+        val caster = context.caster
+        val level = context.level
+        // Whoever is looked at has the cloud right above them; it is only over nobody that the look goes on to the ground.
+        val mark = context.targeting.lookingAt(AIMS)
+        // Looked at from afar the place may be a wall or nothing at all: the rain is meant for the ground before it.
+        val near = mark?.position() ?: level.clip(ClipContext(context.eye, context.eye.add(context.look.scale(AIMS)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, caster)).location.subtract(context.look.scale(0.3))
+        val ground = Swell.floor(level, mark ?: caster, near, 0.6, 12.0)
+        // One who flies has it above them as well, however far the ground is.
+        val foot = if (mark != null) maxOf(ground ?: near.y, near.y - FLIES) else ground ?: return AbilityOutcome.failed("Там немає землі, на яку впав би дощ")
+        val at = Vec3(near.x, foot, near.z)
+        val roof = level.clip(ClipContext(at.add(0.0, 0.5, 0.0), at.add(0.0, Deluge.HIGH, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster)).location.y - foot
+        if (roof < Deluge.LEAST) return AbilityOutcome.failed("Під таким дахом хмарі ніде зібратись")
+        val told = TyrantShape.Deluge(--waves, at, (roof - 0.2).toFloat())
+        val deluge = Deluge(told, corrodes(context.sequence).toFloat() * if (spring.full) 1f else DRY)
+
+        tell(caster, TyrantShape.Draw(caster.id, spring.at, GATHERS, lights = false))
+        tell(caster, told)
+        sound(caster, at, ModSounds.DELUGE_GATHERS)
+        held(context, DELUGE_REST) {
+            var over = false
+            try {
+                waitTicks(TyrantShape.Deluge.HANGS - 1)
+                owner?.let { sound(it, at, ModSounds.DELUGE_BURSTS) }
+                repeat(TyrantShape.Deluge.RAINS / TICKS_PER_SECOND) {
+                    val by = owner?.takeIf { it.level() === level } ?: return@held
+                    deluge.pour(by)
+                    level.playSound(null, at.x, at.y + 1, at.z, ModSounds.DELUGE_POURS, SoundSource.PLAYERS, 1.2f, 1f)
+                    waitTicks(TICKS_PER_SECOND)
+                }
+                over = true
+            } finally {
+                if (!over) owner?.let { tell(it, TyrantShape.Break(told.id, false)) }
             }
         }
         return AbilityOutcome.Done()
@@ -214,7 +268,7 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
     // ── Both ─────────────────────────────────────────────────────────────────
 
     /** As long as the water stands it may be let go, so the cooldown waits for it and is then as much shorter. */
-    private fun held(context: CastContext, body: suspend SessionScope.() -> Unit) {
+    private fun held(context: CastContext, rest: Int = COOLDOWN_SECONDS, body: suspend SessionScope.() -> Unit) {
         val cooldowns = context.cooldowns
         context.session {
             try {
@@ -222,7 +276,7 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
                 cooldowns.clear(ownerId, identity)
                 body()
             } finally {
-                cooldowns.set(ownerId, identity, (COOLDOWN_SECONDS - ticksAlive.toInt() / TICKS_PER_SECOND).coerceAtLeast(1))
+                cooldowns.set(ownerId, identity, (rest - ticksAlive.toInt() / TICKS_PER_SECOND).coerceAtLeast(1))
             }
         }
     }
@@ -234,12 +288,18 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
 
     private fun contact(sequence: Sequence): Int = scale(4, sequence, SequenceScaler.ScalingStrategy.MODERATE)
     private fun slam(sequence: Sequence): Int = scale(6, sequence, SequenceScaler.ScalingStrategy.MODERATE)
+    private fun corrodes(sequence: Sequence): Int = scale(2, sequence, SequenceScaler.ScalingStrategy.MODERATE)
     private fun choke(sequence: Sequence): Int = scale(2, sequence, SequenceScaler.ScalingStrategy.MODERATE)
 
     companion object {
         const val WAVE = "wave"
         const val FILM = "film"
         const val CURTAIN = "curtain"
+        const val DELUGE = "deluge"
+        private const val AIMS = 24.0
+        /** How far below one who flies the rain may end: the cloud has to stay over their head. */
+        private const val FLIES = 4.0
+        private const val DELUGE_REST = 25
         private const val COOLDOWN_SECONDS = 15
         private const val FILM_RANGE = 20.0
         private const val FILM_TICKS = 160

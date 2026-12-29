@@ -15,8 +15,10 @@ import me.vangoo.mysteries.effect.sound
 import me.vangoo.mysteries.net.payload.TyrantShape
 import me.vangoo.mysteries.pathways.tyrant.Blades
 import me.vangoo.mysteries.pathways.tyrant.Squall
+import me.vangoo.mysteries.pathways.tyrant.Whirl
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.network.chat.Component
+import net.minecraft.world.entity.LivingEntity
 
 /**
  * Tyrant, from Seq. 6 (Wind-Blessed) up: **Command of wind**. All one does to the air with one's hands is one power.
@@ -24,6 +26,7 @@ import net.minecraft.network.chat.Component
  * - **Blades** wait round the forearms and leave with a swing, or go into whoever a blow lands on ([Blades]).
  * - **Squall**: a breath in, and out ([Squall.breathe]).
  * - **Call**: a thing comes to the hand ([Squall.call]).
+ * - **Bonds** (from Seq. 5): a whirl shuts round a body and holds it ([Whirl]).
  *
  * The blades do not stand in the way of the rest: with them on one's arms one may still breathe out a squall.
  */
@@ -36,11 +39,14 @@ class WindControl : ActiveAbility(AbilityIdentity.of("tyrant_wind_control")) {
     /** The blades' own; the lighter two put theirs in its place. */
     override fun cooldownSeconds(sequence: Sequence): Int = BLADES_REST
 
-    override fun modes(sequence: Sequence): List<AbilityMode> = listOf(
-        AbilityMode(BLADES, Component.literal("Леза")),
-        AbilityMode(SQUALL, Component.literal("Шквал")),
-        AbilityMode(CALL, Component.literal("Поклик")),
-    )
+    override fun modes(sequence: Sequence): List<AbilityMode> = buildList {
+        add(AbilityMode(BLADES, Component.literal("Леза")))
+        add(AbilityMode(SQUALL, Component.literal("Шквал")))
+        add(AbilityMode(CALL, Component.literal("Поклик")))
+        if (sequence.level <= 5) add(AbilityMode(BIND, Component.literal("Пута")))
+    }
+
+    override fun contestedTarget(context: CastContext): LivingEntity? = if (mode(context) == BIND) context.targeting.lookingAt(BINDS_AT) else null
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Вітер слухається ваших рук: ріже, відкидає й приносить.\n" +
@@ -48,7 +54,8 @@ class WindControl : ActiveAbility(AbilityIdentity.of("tyrant_wind_control")) {
             "▪ Лезо зрізає траву, листя, павутину, повідець і ліхтар на ланцюгу\n" +
             "▪ Шквал: усе в ${TyrantShape.Squall.REACH.toInt()} бл. відкидає, мокрих далі. Стріли розвертає, туман і хмари зілля здуває, свічки гасить\n" +
             "▪ Поклик: річ під прицілом до 20 бл. летить у долоню, без цілі летить усе в 8 бл.\n" +
-            "▪ Відкат: леза $BLADES_REST с, шквал $SQUALL_REST с, поклик $CALL_REST с",
+            (if (sequence.level <= 5) "▪ Пута: вихор обвиває ціль до ${BINDS_AT.toInt()} бл. і ${BINDS / TICKS_PER_SECOND} с не дає їй ступити й кроку\n" else "") +
+            "▪ Відкат: леза $BLADES_REST с, шквал $SQUALL_REST с, поклик $CALL_REST с" + if (sequence.level <= 5) ", пута $BIND_REST с" else "",
     )
 
     override fun cast(context: CastContext): AbilityOutcome = when (mode(context)) {
@@ -62,6 +69,14 @@ class WindControl : ActiveAbility(AbilityIdentity.of("tyrant_wind_control")) {
             else {
                 Squall.call(context.caster, things)
                 rest(context, CALL_REST)
+            }
+        }
+        BIND -> {
+            val target = context.targeting.lookingAt(BINDS_AT)
+            if (target == null) AbilityOutcome.failed("Немає цілі на лінії зору")
+            else {
+                Whirl.bind(context.caster, target, BINDS)
+                rest(context, BIND_REST)
             }
         }
         else -> blades(context)
@@ -104,6 +119,10 @@ class WindControl : ActiveAbility(AbilityIdentity.of("tyrant_wind_control")) {
         const val BLADES = "blades"
         const val SQUALL = "squall"
         const val CALL = "call"
+        const val BIND = "bind"
+        private const val BINDS_AT = 20.0
+        private const val BINDS = 4 * TICKS_PER_SECOND
+        private const val BIND_REST = 25
         private const val WAITS = 10 * TICKS_PER_SECOND
         private const val BLADES_REST = 10
         private const val SQUALL_REST = 12

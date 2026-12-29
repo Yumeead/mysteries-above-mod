@@ -72,7 +72,7 @@ class SessionHost(
         val job = scope.launch(start = CoroutineStart.LAZY) {
             LiveSessionScope(this, owner, ability, startedAt).block()
         }
-        val session = Session(owner, ability.identity, job)
+        val session = Session(owner, ability.identity, startedAt, job)
         sessions[key] = session
         job.invokeOnCompletion { error ->
             if (sessions[key] === session) sessions.remove(key)

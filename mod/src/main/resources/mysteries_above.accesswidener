@@ -20,6 +20,10 @@ mutable	field	net/minecraft/network/protocol/game/ClientboundPlayerInfoUpdatePac
 # vanilla keeps it protected because nothing outside a `Mob` normally rewrites another mob's will.
 accessible	field	net/minecraft/world/entity/Mob	targetSelector	Lnet/minecraft/world/entity/ai/goal/GoalSelector;
 
+# Tyrant, Seq. 5 (the call of the sea) — a drowned one by day attacks nobody on dry land and flees the sun. One that was called
+# is given a single goal of its own in place of those: to go for whom the singer fights.
+accessible	field	net/minecraft/world/entity/Mob	goalSelector	Lnet/minecraft/world/entity/ai/goal/GoalSelector;
+
 # The fading text of the knowledge powers (effect/WorldText) — a vanilla text display, built from a
 # tag like `/summon` builds it, whose opacity is stepped down before it goes. Opacity is synced
 # entity data, but its setter is private: nothing in vanilla fades a display once it is placed.
@@ -80,3 +84,7 @@ accessible	method	net/minecraft/world/entity/LivingEntity	setLivingEntityFlag	(I
 # Tyrant, Seq. 7 (Seafarer) — a great wave washes away what a stream of water would, a torch or a flower, and nothing else. The
 # game asks this of a block in one place, and the method is private.
 accessible	method	net/minecraft/world/level/material/FlowingFluid	canHoldAnyFluid	(Lnet/minecraft/world/level/block/state/BlockState;)Z
+
+# Tyrant, Seq. 5 (Songster) — waves of a song run over ponds too. They need the game's lit entity material without its depth, or
+# the pond's own water, drawn later, is missing behind them; the snippet with its shaders and bindings is private.
+accessible	field	net/minecraft/client/renderer/RenderPipelines	ENTITY_SNIPPET	Lcom/mojang/blaze3d/pipeline/RenderPipeline$Snippet;

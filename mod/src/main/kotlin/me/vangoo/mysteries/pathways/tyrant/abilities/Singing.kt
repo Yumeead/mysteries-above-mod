@@ -1,162 +1,103 @@
 package me.vangoo.mysteries.pathways.tyrant.abilities
 
-import kotlin.math.roundToInt
-import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
+import me.vangoo.mysteries.ability.AbilityMode
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
-import me.vangoo.mysteries.ability.grantAttribute
-import me.vangoo.mysteries.ability.modifierId
-import me.vangoo.mysteries.ability.revokeAttribute
+import me.vangoo.mysteries.ability.session
+import me.vangoo.mysteries.ability.sessionRunning
+import me.vangoo.mysteries.ability.stopSession
+import me.vangoo.mysteries.net.payload.TyrantShape.Voice
+import me.vangoo.mysteries.pathways.tyrant.Anger
+import me.vangoo.mysteries.pathways.tyrant.SeaKin
+import me.vangoo.mysteries.pathways.tyrant.Song
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
-import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
-import net.minecraft.server.level.ServerPlayer
-import net.minecraft.sounds.SoundEvents
-import net.minecraft.sounds.SoundSource
-import net.minecraft.world.effect.MobEffectInstance
-import net.minecraft.world.effect.MobEffects
-import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.entity.Mob
-import net.minecraft.world.entity.ai.attributes.AttributeModifier
-import net.minecraft.world.entity.ai.attributes.Attributes
-import net.minecraft.world.phys.Vec3
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.roundToInt
 
 /**
- * Tyrant, Seq. 5 (Ocean Songster): **Singing**.
- *
- * The Songster's voice strikes on a spiritual level — walls, distance and covered ears do not
- * save anyone, so there is deliberately no line-of-sight check. One power, three voices, a
- * sneaking cast cycles between them.
+ * Tyrant, Seq. 5 (Ocean Songster): **Singing**. One voice and four songs: a charm, a discord, a thunder and the call of the sea.
+ * A song is led ([Song]): one walks and sings, and every second a wave of the voice goes a step further into whoever hears it.
  */
-class Singing : ActiveAbility(AbilityIdentity.of("tyrant_singing")) {
+class Singing : ActiveAbility(Song.SINGING) {
 
     override val displayName: Component = Component.literal("Спів")
 
     override val spoken: Boolean get() = true
 
-    override val spiritualityCost: Int = 160
+    override val spiritualityCost: Int = 120
 
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
+    override fun modes(sequence: Sequence): List<AbilityMode> = Voice.Kind.entries.map { AbilityMode(it.name.lowercase(), Component.literal(NAMES.getValue(it))) }
+
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Голос б'є духовно, крізь стіни й затулені вуха, у радіусі ${RADIUS.toInt()} бл.; відлуння тримається ${effectTicks(sequence) / TICKS_PER_SECOND} с.\n" +
-            "▪ Чарівний спів: вороги марніють, ваша шкода +${(charm(sequence) * 100).roundToInt()}%\n" +
-            "▪ Какофонія: моби кидаються один на одного, гравці слабнуть\n" +
-            "▪ Громовий Рев: усіх відкидає, моби тікають, гравців накриває пітьма\n" +
-            "▪ Shift+каст: перемкнути голос",
+        "Ви співаєте до ${waves(sequence)} с, і голос б'є по самій душі. Затулені вуха й стіни не рятують, лише відстань.\n" +
+            "▪ Щосекунди хвиля на ${Voice.RADIUS.toInt()} бл. Перша повертає слухачеві голову, третя діє, п'ята забирає зовсім. Хто вийшов із кола, той урятувався\n" +
+            "▪ Чари: з третьої хвилі витікає духовність і сили зриваються, з п'ятої ноги самі несуть до вас. Доспівали до кінця: ваш гнів одразу на другому ступені\n" +
+            "▪ Какофонія: моби б'ються між собою, люди бачать усіх однаковими тінями. З п'ятої хвилі сил немає зовсім, а шкода від ударів більша на чверть\n" +
+            "▪ Грім: секунда вдиху й один удар голосом. Відкидає, приголомшує і зриває все, що хтось готував, а потім ще ${Song.DEAFENS / TICKS_PER_SECOND} с ніхто з них не може застосувати сили\n" +
+            "▪ Поклик моря: біля води з глибини приходять потопельники, дельфіни й вартові, стають за вас і лишаються ще на ${SeaKin.STAYS / TICKS_PER_SECOND} с\n" +
+            "▪ Ближче ніж за ${Voice.NEAR.toInt()} бл. голос відкидає кожного, хто йде до вас, і обважнює йому ноги\n" +
+            "▪ Руки зайняті, біг неможливий, дуже важкий удар по вас обриває пісню. Повторне застосування її завершує",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
-        val caster = context.caster
-        val owner = caster.uuid
-
-        if (caster.isShiftKeyDown) {
-            val next = modes.getOrDefault(owner, Mode.CHARM).next()
-            modes[owner] = next
-            caster.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.8f, 1.4f)
-            return AbilityOutcome.Awaiting(Component.literal("Голос: ${next.label}"))
+        if (context.sessionRunning) {
+            context.stopSession()
+            return AbilityOutcome.Awaiting()
         }
-
-        val listeners = context.level.getEntitiesOfClass(LivingEntity::class.java, caster.boundingBox.inflate(RADIUS)) {
-            it !== caster && it.position().distanceToSqr(caster.position()) <= RADIUS * RADIUS
-        }
-
-        when (modes.getOrDefault(owner, Mode.CHARM)) {
-            Mode.CHARM -> charm(context, listeners)
-            Mode.CACOPHONY -> cacophony(context, listeners)
-            Mode.ROAR -> roar(context, listeners)
-        }
-        return AbilityOutcome.done("Ваш голос б'є духовно навколо")
-    }
-
-    private fun effectTicks(sequence: Sequence): Int = (EFFECT_TICKS * share(sequence, LEARNT)).roundToInt()
-
-    private fun charm(sequence: Sequence): Double = CHARM_BONUS * share(sequence, LEARNT)
-
-    private fun charm(context: CastContext, listeners: List<LivingEntity>) {
-        val ticks = effectTicks(context.sequence)
-        for (target in listeners) {
-            target.addEffect(MobEffectInstance(MobEffects.NAUSEA, ticks, 0))
-            target.addEffect(MobEffectInstance(MobEffects.SLOWNESS, ticks, 1))
-        }
-
-        val caster = context.caster
-        val modifier = modifierId(identity.id, "attack_damage")
-        caster.grantAttribute(Attributes.ATTACK_DAMAGE, modifier, charm(context.sequence), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
-        context.scheduling.after((CHARM_TICKS * share(context.sequence, LEARNT)).roundToInt()) { caster.revokeAttribute(Attributes.ATTACK_DAMAGE, modifier) }
-
-        context.effects.bodyAura(caster, ticks, counterFlow = ParticleTypes.NOTE)
-        val at = caster.position()
-        context.level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.4f, 0.8f)
-        context.level.playSound(null, at.x, at.y, at.z, SoundEvents.AMBIENT_UNDERWATER_LOOP_ADDITIONS, SoundSource.PLAYERS, 1.2f, 1.2f)
-    }
-
-    private fun cacophony(context: CastContext, listeners: List<LivingEntity>) {
-        val ticks = effectTicks(context.sequence)
-        val mobs = listeners.filterIsInstance<Mob>()
-        for (target in listeners) {
-            if (target !is ServerPlayer) continue
-            target.addEffect(MobEffectInstance(MobEffects.NAUSEA, ticks, 1))
-            target.addEffect(MobEffectInstance(MobEffects.WEAKNESS, ticks, 1))
-            target.addEffect(MobEffectInstance(MobEffects.MINING_FATIGUE, ticks, 1))
-        }
-        // Sanity gives out: each mob lunges at a neighbour instead of the singer.
-        mobs.forEachIndexed { i, mob -> if (mobs.size > 1) mob.target = mobs[(i + 1) % mobs.size] }
-
-        val caster = context.caster
-        val at = caster.position().add(0.0, 1.0, 0.0)
-        context.level.sendParticles(ParticleTypes.ANGRY_VILLAGER, at.x, at.y, at.z, 20, 1.6, 0.6, 1.6, 0.02)
-        context.effects.bodyAura(caster, ticks)
-        context.level.playSound(null, at.x, at.y, at.z, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.PLAYERS, 1.6f, 0.5f)
-        context.level.playSound(null, at.x, at.y, at.z, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.4f, 0.6f)
-    }
-
-    private fun roar(context: CastContext, listeners: List<LivingEntity>) {
-        val ticks = effectTicks(context.sequence)
-        val caster = context.caster
-        val center = caster.position()
-
-        for (target in listeners) {
-            if (target is ServerPlayer) {
-                target.addEffect(MobEffectInstance(MobEffects.SLOWNESS, ticks, 1))
-                target.addEffect(MobEffectInstance(MobEffects.DARKNESS, ticks, 0))
-            } else if (target is Mob) {
-                target.target = null // awe strips the mob of its target entirely
+        val voice = Voice.Kind.entries.firstOrNull { it.name.lowercase() == mode(context) } ?: Voice.Kind.CHARM
+        val shores = if (voice == Voice.Kind.SEA) SeaKin.shores(context.caster) else emptyList()
+        if (voice == Voice.Kind.SEA && shores.isEmpty()) return AbilityOutcome.failed("Поруч немає води, нема кому озватись")
+        val song = Song.begin(context.caster, voice, share(context.sequence, LEARNT))
+        val cooldowns = context.cooldowns
+        val waves = waves(context.sequence)
+        context.session {
+            var whole = false
+            try {
+                waitTicks(1)
+                // As long as it is sung it may be ended.
+                cooldowns.clear(ownerId, identity)
+                if (voice == Voice.Kind.THUNDER) {
+                    waitTicks(BREATH - 1)
+                    owner?.takeUnless { song.broken }?.let { Song.thunder(it, song) }
+                    // The roar rings out while the mouth is still open.
+                    waitTicks(RINGS)
+                    whole = !song.broken
+                    return@session
+                }
+                waitTicks(FIRST)
+                if (voice == Voice.Kind.SEA) owner?.let(SeaKin::rally)
+                for (wave in 1..waves) {
+                    val singer = owner?.takeIf { it.isAlive && it.level() === context.level && !song.broken } ?: return@session
+                    Song.wave(singer, song)
+                    if (voice == Voice.Kind.SEA) SeaKin.summon(singer, wave, shores)
+                    var left = TICKS_PER_SECOND
+                    while (left-- > 0 && !song.broken) waitTicks(1)
+                }
+                whole = !song.broken
+                if (whole && voice == Voice.Kind.CHARM) owner?.let { Anger.raise(it, 2) }
+            } finally {
+                Song.end(ownerId, song, owner, whole)
+                cooldowns.set(ownerId, identity, COOLDOWN_SECONDS)
             }
-
-            var push = target.position().subtract(center)
-            push = Vec3(push.x, 0.0, push.z)
-            push = if (push.lengthSqr() < 1.0e-4) Vec3(caster.lookAngle.x, 0.0, caster.lookAngle.z) else push.normalize()
-            push = push.scale(ROAR_KNOCKBACK * share(context.sequence, LEARNT))
-            target.deltaMovement = target.deltaMovement.add(push.x, 0.35, push.z)
-            target.hurtMarked = true
         }
-
-        context.level.sendParticles(ParticleTypes.SONIC_BOOM, center.x, center.y + 1.0, center.z, 6, RADIUS * 0.3, 0.5, RADIUS * 0.3, 0.0)
-        context.level.playSound(null, center.x, center.y, center.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 1.8f, 0.7f)
-        context.level.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.4f, 1.0f)
+        return AbilityOutcome.Done()
     }
 
-    private enum class Mode(val label: String) {
-        CHARM("Чарівний спів"), CACOPHONY("Какофонія"), ROAR("Громовий Рев");
+    /** A song off a page is a shorter one. */
+    private fun waves(sequence: Sequence): Int = (WAVES * share(sequence, LEARNT)).roundToInt()
 
-        fun next(): Mode = entries[(ordinal + 1) % entries.size]
-    }
-
-    private companion object {
-        const val LEARNT = 5
-        const val RADIUS = 12.0
-        const val EFFECT_TICKS = 180
-        const val CHARM_BONUS = 0.3
-        const val CHARM_TICKS = 200
-        const val ROAR_KNOCKBACK = 1.3
-        const val COOLDOWN_SECONDS = 40
-
-        /** Which voice each player last picked. Not backed by any vanilla state. */
-        val modes = ConcurrentHashMap<UUID, Mode>()
+    companion object {
+        const val WAVES = 8
+        private const val LEARNT = 5
+        /** Ticks of breath before the first wave of a song, and before a thunder. */
+        const val FIRST = 9
+        const val BREATH = 20
+        private const val RINGS = 16
+        private const val COOLDOWN_SECONDS = 30
+        private val NAMES = mapOf(Voice.Kind.CHARM to "Чари", Voice.Kind.DISCORD to "Какофонія", Voice.Kind.THUNDER to "Грім", Voice.Kind.SEA to "Поклик моря")
     }
 }
