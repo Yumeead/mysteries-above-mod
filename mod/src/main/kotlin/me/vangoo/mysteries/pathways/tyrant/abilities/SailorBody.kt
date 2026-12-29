@@ -54,7 +54,7 @@ class SailorBody : PermanentPassiveAbility(AbilityIdentity.of("tyrant_physique")
             add("▪ Страх, Темрява й Нудота минають удвічі швидше")
             if (sequence.level <= 8) add("▪ Швидкість: +20%, шкода ударів: +${short(strength(sequence))}")
             if (sequence.level <= 7) add("▪ Під водою копаєте, як на суші, а човен із вами на борту йде в півтора раза швидше")
-            if (sequence.level <= 6) add("▪ Бачите в темряві, падіння не ранить")
+            if (sequence.level <= 6) add("▪ Бачите в темряві")
             if (sequence.level <= 5) add("▪ У воді ваші удари сильніші на 40%, а морські істоти не нападають першими")
         }.joinToString("\n"),
     )
@@ -119,8 +119,6 @@ class SailorBody : PermanentPassiveAbility(AbilityIdentity.of("tyrant_physique")
             put(Attributes.ATTACK_DAMAGE, strength(sequence))
         }
         if (level <= 7) put(Attributes.SUBMERGED_MINING_SPEED, 0.8)
-        // Until the wind underfoot comes to carry this (plan, 6.9).
-        if (level <= 6) put(Attributes.FALL_DAMAGE_MULTIPLIER, -1.0)
     }
 
     private fun health(sequence: Sequence): Int = scale((12 - sequence.level.coerceAtLeast(5)) * 2, sequence, SequenceScaler.ScalingStrategy.MODERATE)
@@ -147,7 +145,7 @@ class SailorBody : PermanentPassiveAbility(AbilityIdentity.of("tyrant_physique")
         private val TOUCHED by lazy {
             listOf(
                 Attributes.MAX_HEALTH, Attributes.KNOCKBACK_RESISTANCE, Attributes.OXYGEN_BONUS, Attributes.MOVEMENT_SPEED, Attributes.ATTACK_DAMAGE,
-                Attributes.SUBMERGED_MINING_SPEED, Attributes.FALL_DAMAGE_MULTIPLIER,
+                Attributes.SUBMERGED_MINING_SPEED,
             )
         }
     }

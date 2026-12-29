@@ -5,6 +5,10 @@ import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.world.level.Level
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
 
 /** The Tyrant's sea: what it throws up under the feet and what it hides under the skin. */
 sealed interface TyrantShape : WorldEffectPayload {
@@ -122,6 +126,74 @@ sealed interface TyrantShape : WorldEffectPayload {
     /** For [ticks] a wind blows past the one who is told of it, towards [to]; `null`: it drops. */
     data class Guide(val to: Vec3?, val ticks: Int) : TyrantShape
 
+    /** A blade of wind leaves [body]: from [from] along [way] for [reach] blocks, its edge lying along [across]. */
+    data class Blade(val body: Int, val from: Vec3, val way: Vec3, val across: Vec3, val reach: Float) : TyrantShape {
+        companion object {
+            const val REACH = 22.0
+            /** Blocks a tick, and half of its edge. */
+            const val SPEED = 1.15
+            const val HALF = 0.95
+        }
+    }
+
+    /** [body] draws the air in for [IN] ticks and lets it go in a ring. */
+    data class Squall(val body: Int) : TyrantShape {
+        companion object {
+            const val IN = 10
+            const val OUT = 13
+            const val REACH = 10.0
+
+            /** How far out the ring is [since] ticks after it was let go: fast at first, and spent at the end. */
+            fun front(since: Double): Double = (since / OUT).coerceIn(0.0, 1.0).let { REACH * (1 - (1 - it) * (1 - it)) }
+        }
+    }
+
+    /** The wind brings [things] to the palm of [body]. */
+    data class Call(val body: Int, val things: List<Int>) : TyrantShape {
+        companion object {
+            const val TICKS = 60
+            /** Ticks a thing rolls over the ground before it flies up. */
+            const val ROLLS = 10
+        }
+    }
+
+    /**
+     * A wall of water stands up in an arc, its middle at [from], bulging [way], until a [Break]: `wall` there means that it falls
+     * forward and is a [Wave]. [id] is below nought, as a wave's.
+     */
+    data class Curtain(val id: Int, val from: Vec3, val way: Vec3, val full: Boolean) : TyrantShape {
+        private val side: Vec3 get() = Vec3(-way.z, 0.0, way.x)
+
+        /** The place of it [off] blocks along it from the middle. */
+        fun at(off: Double): Vec3 = from.add(side.scale(BOW * sin(off / BOW))).add(way.scale(BOW * (cos(off / BOW) - 1)))
+
+        /** The other way about: how far along it [place] is, and how far before it (less than nothing: behind). */
+        fun of(place: Vec3): Pair<Double, Double> {
+            val o = place.subtract(from.subtract(way.scale(BOW)))
+            val (x, z) = o.dot(side) to o.dot(way)
+            return BOW * atan2(x, z) to hypot(x, z) - BOW
+        }
+
+        companion object {
+            const val TICKS = 160
+            /** Ticks for it to stand up. */
+            const val RISES = 9
+            /** The arc is one of a circle so big. */
+            const val BOW = 4.2
+            fun wide(full: Boolean): Double = if (full) 6.0 else 4.0
+            fun high(full: Boolean): Double = if (full) 3.0 else 2.0
+        }
+    }
+
+    /** Told to the one who listens to a far place, and to nobody else: something sounded at [at], as [loud] as 0 → 1. */
+    data class Ripple(val at: Vec3, val loud: Float) : TyrantShape
+
+    /** The wind begins to bring to the ear of the one who is told what sounds at [at]; `null`: it drops. */
+    data class Listen(val at: Vec3?) : TyrantShape
+
+    /** The air under a falling body took the fall upon itself at [at]; [hard] 0 → 1. */
+    data class Cushion(val at: Vec3, val hard: Float) : TyrantShape
+
     companion object {
         private const val LUNGE = 0
         private const val BREAK = 1
@@ -134,6 +206,13 @@ sealed interface TyrantShape : WorldEffectPayload {
         private const val STREAM = 8
         private const val WASH = 9
         private const val GUIDE = 10
+        private const val BLADE = 11
+        private const val SQUALL = 12
+        private const val CALL = 13
+        private const val CURTAIN = 14
+        private const val RIPPLE = 15
+        private const val LISTEN = 16
+        private const val CUSHION = 17
 
         internal fun write(buf: RegistryFriendlyByteBuf, payload: TyrantShape) {
             when (payload) {
@@ -200,6 +279,45 @@ sealed interface TyrantShape : WorldEffectPayload {
                     place(buf, payload.to)
                     buf.writeVarInt(payload.ticks)
                 }
+                is Blade -> {
+                    buf.writeByte(BLADE)
+                    buf.writeVarInt(payload.body)
+                    Vec3.STREAM_CODEC.encode(buf, payload.from)
+                    Vec3.STREAM_CODEC.encode(buf, payload.way)
+                    Vec3.STREAM_CODEC.encode(buf, payload.across)
+                    buf.writeFloat(payload.reach)
+                }
+                is Squall -> {
+                    buf.writeByte(SQUALL)
+                    buf.writeVarInt(payload.body)
+                }
+                is Call -> {
+                    buf.writeByte(CALL)
+                    buf.writeVarInt(payload.body)
+                    buf.writeVarInt(payload.things.size)
+                    payload.things.forEach(buf::writeVarInt)
+                }
+                is Curtain -> {
+                    buf.writeByte(CURTAIN)
+                    buf.writeVarInt(payload.id)
+                    Vec3.STREAM_CODEC.encode(buf, payload.from)
+                    Vec3.STREAM_CODEC.encode(buf, payload.way)
+                    buf.writeBoolean(payload.full)
+                }
+                is Ripple -> {
+                    buf.writeByte(RIPPLE)
+                    Vec3.STREAM_CODEC.encode(buf, payload.at)
+                    buf.writeFloat(payload.loud)
+                }
+                is Listen -> {
+                    buf.writeByte(LISTEN)
+                    place(buf, payload.at)
+                }
+                is Cushion -> {
+                    buf.writeByte(CUSHION)
+                    Vec3.STREAM_CODEC.encode(buf, payload.at)
+                    buf.writeFloat(payload.hard)
+                }
             }
         }
 
@@ -219,6 +337,13 @@ sealed interface TyrantShape : WorldEffectPayload {
             STREAM -> Stream(buf.readVarInt(), buf.readVarInt().coerceIn(1, LONGEST))
             WASH -> Wash(Vec3.STREAM_CODEC.decode(buf), way(buf), buf.readBoolean())
             GUIDE -> Guide(place(buf), buf.readVarInt().coerceIn(0, LONGEST))
+            BLADE -> Blade(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), way(buf), way(buf), buf.readFloat().coerceIn(0f, Blade.REACH.toFloat() + 1))
+            SQUALL -> Squall(buf.readVarInt())
+            CALL -> Call(buf.readVarInt(), List(buf.readVarInt().coerceIn(0, 256)) { buf.readVarInt() })
+            CURTAIN -> Curtain(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), way(buf), buf.readBoolean())
+            RIPPLE -> Ripple(Vec3.STREAM_CODEC.decode(buf), buf.readFloat().coerceIn(0f, 1f))
+            LISTEN -> Listen(place(buf))
+            CUSHION -> Cushion(Vec3.STREAM_CODEC.decode(buf), buf.readFloat().coerceIn(0f, 1f))
             else -> throw DecoderException("Невідома форма TyrantShape: $tag")
         }
 

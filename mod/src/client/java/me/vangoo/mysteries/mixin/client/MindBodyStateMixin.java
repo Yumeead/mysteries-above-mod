@@ -1,6 +1,7 @@
 package me.vangoo.mysteries.mixin.client;
 
 import me.vangoo.mysteries.client.render.Billows;
+import me.vangoo.mysteries.client.render.Gales;
 import me.vangoo.mysteries.client.render.Currents;
 import me.vangoo.mysteries.client.render.Films;
 import me.vangoo.mysteries.client.render.Mirrors;
@@ -42,6 +43,7 @@ abstract class MindBodyStateMixin {
         Tides.extract(entity, state, partial);
         Rages.extract(entity, state, partial);
         Billows.extract(entity, state, partial);
+        Gales.extract(entity, state, partial);
         Films.extract(entity, state, partial);
     }
 

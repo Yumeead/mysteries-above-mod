@@ -15,6 +15,7 @@ import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.TyrantShape
 import me.vangoo.mysteries.pathways.tyrant.Billow
+import me.vangoo.mysteries.pathways.tyrant.Curtain
 import me.vangoo.mysteries.pathways.tyrant.Film
 import me.vangoo.mysteries.pathways.tyrant.Spring
 import me.vangoo.mysteries.pathways.tyrant.Swell
@@ -26,6 +27,7 @@ import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3
+import java.util.UUID
 
 /**
  * Tyrant, from Seq. 7 (Seafarer) up: **Command of water**. All the great shapes a Tyrant gives to water are one power; which of
@@ -33,6 +35,7 @@ import net.minecraft.world.phys.Vec3
  *
  * - **Wave**: azure lights cross before the chest, and a wall of water rises out of them and rolls away ([Billow]).
  * - **Film**: a clot of water flies into a face and closes over the head ([Film]).
+ * - **Curtain** (from Seq. 6): a wall of water stands up in an arc where one looks ([Curtain]). Let go, it falls forward and is a wave.
  *
  * It is drawn from what water there is about ([Spring]); where all is dry it comes out of the palms, and there is a third less
  * of it. Called upon again while its water stands, it lets the water go: that costs nothing.
@@ -45,16 +48,18 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
 
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
-    override fun modes(sequence: Sequence): List<AbilityMode> = listOf(
-        AbilityMode(WAVE, Component.literal("Хвиля")),
-        AbilityMode(FILM, Component.literal("Плівка")),
-    )
+    override fun modes(sequence: Sequence): List<AbilityMode> = buildList {
+        add(AbilityMode(WAVE, Component.literal("Хвиля")))
+        add(AbilityMode(FILM, Component.literal("Плівка")))
+        if (sequence.level <= 6) add(AbilityMode(CURTAIN, Component.literal("Завіса")))
+    }
 
     override fun description(sequence: Sequence): Component = Component.literal(
         "Вода слухається ваших рук. Поруч вода чи дощ: сила повна; сухо: вода виступає з долонь, і її на третину менше.\n" +
             "▪ Хвиля: вал до ${TyrantShape.Wave.reach(true).toInt()} бл. несе всіх із собою, шкода ${contact(sequence)}, об стіну ще ${slam(sequence)}. За стовпом чи блоком від неї можна сховатись\n" +
             "▪ Плівка: до ${FILM_RANGE.toInt()} бл., обтягує голову на ${FILM_TICKS / TICKS_PER_SECOND} с. Повітря тане, далі шкода ${choke(sequence)}/с, а сили голосу зриваються\n" +
             "▪ Плівку знімають вогонь, вода й важкий удар по вас. Нежить і риби не дихають\n" +
+            (if (sequence.level <= 6) "▪ Завіса: стіна води перед вами на ${TyrantShape.Curtain.TICKS / TICKS_PER_SECOND} с. Стріли в'язнуть у ній, вогонь гасне, хто пройде крізь неї, той мокрий і сповільнений. Повторне застосування валить її вперед хвилею\n" else "") +
             "▪ Повторне застосування розсіює воду, відкат ${COOLDOWN_SECONDS} с",
     )
 
@@ -63,20 +68,25 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
 
     override fun cast(context: CastContext): AbilityOutcome {
         if (context.sessionRunning) {
-            context.stopSession()
+            // A curtain does not run off when it is let go: it goes on as a wave.
+            val stands = curtains[context.caster.uuid]
+            if (stands != null) stands.falls = true else context.stopSession()
             // The ticket is never settled: to let go of what is one's own is free.
             return AbilityOutcome.Awaiting()
         }
         val spring = Spring.near(context.caster)
-        return if (mode(context) == FILM) film(context, spring) else wave(context, spring)
+        return when (mode(context)) {
+            FILM -> film(context, spring)
+            CURTAIN -> curtain(context, spring)
+            else -> wave(context, spring)
+        }
     }
 
     // ── The wave ─────────────────────────────────────────────────────────────
 
     private fun wave(context: CastContext, spring: Spring): AbilityOutcome {
         val caster = context.caster
-        val look = context.look
-        val way = Vec3(look.x, 0.0, look.z).let { if (it.lengthSqr() < 1e-4) Vec3.directionFromRotation(0f, caster.yRot) else it.normalize() }
+        val way = level(context)
         val ahead = caster.position().add(way.scale(if (spring.full) 3.0 else 2.3))
         // Before a wall there is nowhere for it to stand up: it rises where its caster is.
         val from = Swell.floor(context.level, caster, ahead, 1.2, 4.0)?.let { Vec3(ahead.x, it, ahead.z) }
@@ -90,30 +100,84 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
         tell(caster, told)
         sound(caster, caster.position(), ModSounds.TIDE_GATHER)
         held(context) {
-            var end = Billow.End.SPENT
-            var at = from
+            roll(told, billow)
+        }
+        return AbilityOutcome.Done()
+    }
+
+    /** The wave [told] of, from the first of its gathering to the last of its foam. */
+    private suspend fun SessionScope.roll(told: TyrantShape.Wave, billow: Billow) {
+        var end = Billow.End.SPENT
+        var at = told.from
+        try {
+            waitTicks(TyrantShape.Wave.GATHER)
+            owner?.let { sound(it, at, ModSounds.WAVE_ROLLS) }
+            var gone = 0.0
+            var tick = 0
+            while (true) {
+                end = billow.roll(owner ?: break)
+                gone += TyrantShape.Wave.pace(tick++, gone, told.full)
+                at = told.from.add(told.way.scale(gone))
+                if (end != Billow.End.ROLLS) break
+                waitTicks(1)
+            }
+        } finally {
+            if (end == Billow.End.ROLLS) billow.fall()
+            owner?.let {
+                tell(it, TyrantShape.Break(told.id, end == Billow.End.WALL))
+                sound(it, at, ModSounds.TIDE_CRASH)
+            }
+        }
+    }
+
+    // ── The curtain ──────────────────────────────────────────────────────────
+
+    private fun curtain(context: CastContext, spring: Spring): AbilityOutcome {
+        val caster = context.caster
+        val way = level(context)
+        val ahead = caster.position().add(way.scale(2.4))
+        val foot = Swell.floor(context.level, caster, ahead, 1.2, 3.0) ?: return AbilityOutcome.failed("Завісі нема на чому стояти: попереду порожньо")
+        val told = TyrantShape.Curtain(--waves, Vec3(ahead.x, foot, ahead.z), way, spring.full)
+        val share = if (spring.full) 1f else DRY
+        val swell = { key: Int -> Swell(contact(context.sequence) * share, slam(context.sequence) * share, key = key) }
+
+        tell(caster, TyrantShape.Draw(caster.id, spring.at, GATHERS, lights = false))
+        tell(caster, told)
+        sound(caster, told.from, ModSounds.CURTAIN_RISES)
+        val curtain = Curtain(told, caster)
+        held(context) {
+            curtains[ownerId] = curtain
+            var open = true
+            fun end(falls: Boolean) {
+                if (!open) return
+                open = false
+                curtains.remove(ownerId, curtain)
+                curtain.fall()
+                owner?.let { tell(it, TyrantShape.Break(told.id, falls)) }
+            }
             try {
-                waitTicks(TyrantShape.Wave.GATHER)
-                owner?.let { sound(it, at, ModSounds.WAVE_ROLLS) }
-                var gone = 0.0
-                var tick = 0
-                while (true) {
-                    end = billow.roll(owner ?: break)
-                    gone += TyrantShape.Wave.pace(tick++, gone, told.full)
-                    at = from.add(way.scale(gone))
-                    if (end != Billow.End.ROLLS) break
+                var age = 0
+                while (age < TyrantShape.Curtain.TICKS && !(curtain.falls && age >= TyrantShape.Curtain.RISES)) {
+                    val by = owner?.takeIf { it.level() === context.level } ?: return@held
+                    // Until it has stood up there is nothing to be caught in.
+                    if (++age > TyrantShape.Curtain.RISES / 2) curtain.tick(by, age)
                     waitTicks(1)
                 }
+                if (!curtain.falls) return@held
+                end(falls = true)
+                val wave = TyrantShape.Wave(--waves, told.from, way, told.full)
+                owner?.let { tell(it, wave) }
+                roll(wave, Billow(wave, swell(wave.id)))
             } finally {
-                if (end == Billow.End.ROLLS) billow.fall()
-                owner?.let {
-                    tell(it, TyrantShape.Break(told.id, end == Billow.End.WALL))
-                    sound(it, at, ModSounds.TIDE_CRASH)
-                }
+                end(falls = false)
             }
         }
         return AbilityOutcome.Done()
     }
+
+    /** Where one looks, along the ground. */
+    private fun level(context: CastContext): Vec3 =
+        context.look.multiply(1.0, 0.0, 1.0).let { if (it.lengthSqr() < 1e-4) Vec3.directionFromRotation(0f, context.caster.yRot) else it.normalize() }
 
     // ── The film ─────────────────────────────────────────────────────────────
 
@@ -174,11 +238,17 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
     companion object {
         const val WAVE = "wave"
         const val FILM = "film"
+        const val CURTAIN = "curtain"
         private const val COOLDOWN_SECONDS = 15
         private const val FILM_RANGE = 20.0
         private const val FILM_TICKS = 160
         private const val GATHERS = 8
         private const val DRY = 2 / 3f
         private var waves = 0
+
+        /** Whose curtain stands now. */
+        private val curtains = HashMap<UUID, Curtain>()
+
+        fun reset() = curtains.clear()
     }
 }

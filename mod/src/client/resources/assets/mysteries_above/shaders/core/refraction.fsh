@@ -97,7 +97,35 @@ void blade() {
     fragColor = vec4(mix(scene, vertexColor.rgb, clamp(edge * 0.85 + catches, 0.0, 1.0)), smoothstep(1.0, 0.55, k) * strength) * ColorModulator;
 }
 
+// A wall of air running outwards in a ring: [local.x] is the angle round it, so that it closes, and [local.y] how high up it is.
+// Its crest is ragged and pressed hard; under it the scene is dragged down, less and less, and it has no foot.
+void gust() {
+    float t = shape.y * 6.2831853;
+    float x = local.x;
+    float crest = 0.82 + 0.07 * sin(x * 3.0 + t) + 0.05 * sin(x * 8.0 - t * 2.0) + 0.03 * sin(x * 19.0 + t * 3.0);
+    float behind = crest - local.y;
+    if (behind < 0.0) discard;
+    float k = behind / crest;
+    float fold = sin(k * 12.0 - t * 4.0 + 1.6 * sin(x * 6.0 + t) + 0.7 * sin(x * 13.0 - t));
+    vec2 shift = vec2(0.012 * fold, -0.16 * (1.0 + 0.4 * fold)) * (1.0 - k);
+    mat2 slope = mat2(dFdx(local), dFdy(local));
+    vec2 offset = abs(determinant(slope)) > 1e-12 ? inverse(slope) * shift : vec2(0.0);
+    float strength = vertexColor.a * smoothstep(NEAR_START, NEAR_END, length(position));
+    ivec2 size = textureSize(Sampler0, 0);
+    ivec2 at = clamp(ivec2(gl_FragCoord.xy + clamp(offset, -40.0, 40.0) * strength), ivec2(0), size - 1);
+    vec3 scene = texelFetch(Sampler0, at, 0).rgb;
+    // The light it catches is broken all along it: a whole line would be a hoop.
+    float broken = 0.35 + 0.65 * smoothstep(-0.3, 0.7, sin(x * 7.0 + t * 2.0) + 0.6 * sin(x * 17.0 - t));
+    float edge = smoothstep(0.07, 0.0, behind) * broken;
+    float catches = pow(0.5 + 0.5 * fold, 5.0) * (1.0 - k) * 0.42 * broken;
+    fragColor = vec4(mix(scene, vertexColor.rgb, clamp(edge * 0.6 + catches, 0.0, 1.0)), smoothstep(1.0, 0.45, k) * strength) * ColorModulator;
+}
+
 void main() {
+    if (shape.x > 5.5) {
+        gust();
+        return;
+    }
     if (shape.x > 4.5) {
         blade();
         return;

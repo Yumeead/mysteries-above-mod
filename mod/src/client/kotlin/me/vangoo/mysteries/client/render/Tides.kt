@@ -178,6 +178,9 @@ object Tides {
         wakes.getOrPut(player.id) { ArrayDeque() } += Foam(Vec3(player.x, top + 0.02, player.z).add(back.scale(0.3).multiply(1.0, 0.0, 1.0)), side, much)
     }
 
+    /** The same foam from under the feet of one who runs over water. */
+    internal fun whisker(body: Int, at: Vec3, side: Vec3, much: Double) { wakes.getOrPut(body) { ArrayDeque() } += Foam(at, side, much) }
+
     /** How high the open face of the water over [player] is. */
     private fun surface(level: ClientLevel, player: Player): Double? {
         val pos = BlockPos.containing(player.x, player.y + 0.1, player.z).mutable()

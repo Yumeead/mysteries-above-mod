@@ -83,8 +83,9 @@ internal fun across(way: Vector3f): Pair<Vector3f, Vector3f> {
 /**
  * A strip of [e] along [path]. [wide] and [worn] (0 whole → 1 gone) are asked at every point by its share of the length;
  * [slide] is how many blocks its stuff has run along it by now. [flat]: which way its breadth lies, or, `null`, across the sight.
+ * [sky]: where up is, for one that is drawn in the space of a limb: it takes the light of the sky then, not that of its side.
  */
-internal fun Painter.ribbon(e: Essence?, path: List<Vector3f>, slide: Float, grain: Float, flat: Vector3f? = null, wide: (Float) -> Float, worn: (Float) -> Float) {
+internal fun Painter.ribbon(e: Essence?, path: List<Vector3f>, slide: Float, grain: Float, flat: Vector3f? = null, sky: Vector3f? = null, wide: (Float) -> Float, worn: (Float) -> Float) {
     val last = path.size - 1
     if (last < 1) return
     val mesh = silk(e)
@@ -111,7 +112,11 @@ internal fun Painter.ribbon(e: Essence?, path: List<Vector3f>, slide: Float, gra
         val (u0, u1) = (state + 0.02f) / Wisps.STATES to (state + 0.98f) / Wisps.STATES
         // So many pixels to its breadth, and the same along it.
         val (v0, v1) = (far[k] - slide) / (grain * Wisps.LONG) to (far[k + 1] - slide) / (grain * Wisps.LONG)
-        mesh.quad(left[k]!!, right[k]!!, right[k + 1]!!, left[k + 1]!!, floatArrayOf(u0, v0, u1, v0, u1, v1, u0, v1), 0xFFFFFF, if (Silk.of(e).lit) UP else Vector3f(eye).sub(path[k]).normalize())
+// A band that lies its own way has a back, and what is seen from the back is lit as if it were turned over: then it is wound the other way.
+        val back = flat != null && Vector3f(right[k]!!).sub(left[k]!!).cross(Vector3f(path[k + 1]).sub(path[k])).dot(Vector3f(eye).sub(path[k])) < 0
+        val (a, b) = if (back) right to left else left to right
+        val (ua, ub) = if (back) u1 to u0 else u0 to u1
+        mesh.quad(a[k]!!, b[k]!!, b[k + 1]!!, a[k + 1]!!, floatArrayOf(ua, v0, ub, v0, ub, v1, ua, v1), 0xFFFFFF, sky ?: if (Silk.of(e).lit) UP else Vector3f(eye).sub(path[k]).normalize())
     }
 }
 

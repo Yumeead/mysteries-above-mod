@@ -11,6 +11,7 @@ import me.vangoo.mysteries.net.payload.HintPayload
 import me.vangoo.mysteries.net.payload.SwingPayload
 import me.vangoo.mysteries.net.payload.TyrantShape
 import me.vangoo.mysteries.pathways.tyrant.Anger
+import me.vangoo.mysteries.pathways.tyrant.Blades
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback
@@ -90,9 +91,9 @@ object Rages {
     val bending: Boolean get() = blows.any { it.age <= BENDS }
 
     fun install() {
-        // A crushing blow leaves the fist whether or not there is anybody within its reach; of one who is, vanilla tells the server.
+        // A crushing blow leaves the fist, and a blade of wind the forearm, whether or not there is anybody within its reach; of one who is, vanilla tells the server.
         ClientPreAttackCallback.EVENT.register { client, player, clicks ->
-            if (clicks > 0 && client.hitResult !is EntityHitResult && Anger.of(player).charged) ModChannels.SWING.sendToServer(SwingPayload)
+            if (clicks > 0 && client.hitResult !is EntityHitResult && (Anger.of(player).charged || Blades.of(player) > 0)) ModChannels.SWING.sendToServer(SwingPayload)
             false
         }
         UseItemCallback.EVENT.register { player, level, hand ->
@@ -284,16 +285,12 @@ object Rages {
         val much = moods[player.id]?.charge?.takeIf { it > 0f } ?: return
         val right = arm.x < 0
         if (right != (player.mainArm == HumanoidArm.RIGHT)) return
-        // A slender arm is a pixel narrower, on its outer side.
-        val slim = player.skin.model() == PlayerModelType.SLIM
-        val heart = (if (slim) 0.03125 else 0.0625) * if (right) -1 else 1
-        val lean = if (slim) 0.77 else 1.0
+        val round = onArm(player, right)
         pose.pushPose()
         arm.translateAndRotate(pose)
         whirl(pose, collector, light, player, much, if (right) 1 else -1, turns = 8.0, thick = 0.034) { q, a ->
             // The arm is four-sided, and so is the way round it; past its end the ring draws together to a point.
-            val r = square(a, SKIN) * (1 - 0.86 * ease((q - 0.74) / 0.26))
-            Vec3(heart + cos(a) * r * lean, 0.05 + 0.575 * (q / 0.8).coerceAtMost(1.0), sin(a) * r)
+            round((q / 0.8).coerceAtMost(1.0), a, 1 - 0.86 * ease((q - 0.74) / 0.26))
         }
         pose.popPose()
     }
@@ -304,18 +301,25 @@ object Rages {
         val much = moods[player.id]?.charge?.takeIf { it > 0f } ?: return
         val turn = if (player.mainArm == HumanoidArm.RIGHT) 1 else -1
         val block = thing.item is BlockItem
-        whirl(pose, collector, light, player, much, turn, turns = if (block) 8.0 else 5.5, thick = if (block) 0.034 else 0.021) { q, a ->
-            if (block) {
-                // A block stands with its edge to the eye.
-                val r = square(a, BLOCK)
-                Vec3(cos(a + PI / 4) * r, -0.2 + 0.36 * q, sin(a + PI / 4) * r)
-            } else {
-                // Things are flat: wide across the blade, half sunk in its faces, and drawing together as it goes up.
-                val close = 1 - 0.55 * q
-                GRIP.add(BLADE.scale(-0.12 + 0.72 * q)).add(cos(a) * 0.026, 0.0, 0.0).add(ACROSS.scale(sin(a) * 0.1 * close))
-            }
-        }
+        val round = onThing(thing)
+        whirl(pose, collector, light, player, much, turn, turns = if (block) 8.0 else 5.5, thick = if (block) 0.034 else 0.021) { q, a -> round(q, a, 1.0) }
     }
+
+    /** The way round one's own bare arm, in the space of it: how far down it (0 → 1), at what angle, how wide of the skin (1: on it). */
+    internal fun onArm(player: AbstractClientPlayer, right: Boolean): (Double, Double, Double) -> Vec3 {
+        // A slender arm is a pixel narrower, on its outer side.
+        val slim = player.skin.model() == PlayerModelType.SLIM
+        val heart = (if (slim) 0.03125 else 0.0625) * if (right) -1 else 1
+        val lean = if (slim) 0.77 else 1.0
+        return { q, a, wide -> (square(a, SKIN) * wide).let { r -> Vec3(heart + cos(a) * r * lean, 0.05 + 0.575 * q, sin(a) * r) } }
+    }
+
+    /** The same round a [thing] in the hand, from the grip up, in the space of that. */
+    internal fun onThing(thing: ItemStack): (Double, Double, Double) -> Vec3 =
+        // A block stands with its edge to the eye.
+        if (thing.item is BlockItem) { q, a, wide -> (square(a, BLOCK) * wide).let { r -> Vec3(cos(a + PI / 4) * r, -0.2 + 0.36 * q, sin(a + PI / 4) * r) } }
+        // Things are flat: wide across the blade, half sunk in its faces, and drawing together as it goes up.
+        else { q, a, wide -> GRIP.add(BLADE.scale(-0.12 + 0.72 * q)).add(cos(a) * 0.026 * wide, 0.0, 0.0).add(ACROSS.scale(sin(a) * 0.1 * wide * (1 - 0.55 * q))) }
 
     /** How far the side of a square of half the width [half] is at angle [a], its corners rounded. */
     private fun square(a: Double, half: Double) = half / (cos(a).pow(4) + sin(a).pow(4)).pow(0.25)

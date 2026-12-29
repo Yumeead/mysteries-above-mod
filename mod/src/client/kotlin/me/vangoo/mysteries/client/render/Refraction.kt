@@ -16,6 +16,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.BindGroupLayouts
 import net.minecraft.client.renderer.rendertype.RenderSetup
 import net.minecraft.client.renderer.rendertype.RenderType
+import net.minecraft.util.LightCoordsUtil
 import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
 
@@ -42,7 +43,8 @@ import kotlin.math.abs
  *
  * An [Kind.ARCH] and a [Kind.HOLE] are the air round a door's opening, dragged into it: not discs but flat patches on
  * the opening's own plane ([mouth]), a few pixels wide, their [front] the same looping clock. A [Kind.BLADE] is a sickle of
- * air on a plane of its own ([blade]): hard at its cutting edge, drawn out to nothing behind it and at its horns.
+ * air on a plane of its own ([blade]): hard at its cutting edge, drawn out to nothing behind it and at its horns. A [Kind.GUST]
+ * is a whole ring of it, standing on the ground ([gust]).
  *
  * Smooth, not pixel-snapped — the one exception to the mod's pixel rule besides the light shaft: bent
  * air has no edge to put on the grid. Under a shader pack this shader is never run ([ShaderPacks]);
@@ -54,8 +56,8 @@ object Refraction {
      * The vanilla layouts of a fogged world pass plus one sampler for the frame's colour, a shader of
      * our own, plain translucency, both faces, depth tested but not written — reversed, as on all 26.x.
      */
-    private val PIPELINE: RenderPipeline = RenderPipeline.builder()
-        .withLocation(modId("pipeline/refraction"))
+    private fun pipeline(name: String, depth: CompareOp): RenderPipeline = RenderPipeline.builder()
+        .withLocation(modId("pipeline/$name"))
         .withBindGroupLayout(BindGroupLayouts.GLOBALS)
         .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
         .withBindGroupLayout(BindGroupLayouts.FOG)
@@ -65,20 +67,25 @@ object Refraction {
         .withVertexBinding(0, DefaultVertexFormat.ENTITY)
         .withPrimitiveTopology(PrimitiveTopology.QUADS)
         .withCull(false)
-        .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+        .withDepthStencilState(DepthStencilState(depth, false))
         .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT))
         .build()
 
     private val COLOR = modId("refraction_scene")
 
     /** `RenderType.create` is package-private; the access widener opens it. */
-    val TYPE: RenderType = RenderType.create(
-        "mysteries_above_refraction",
-        RenderSetup.builder(PIPELINE)
+    private fun type(name: String, depth: CompareOp): RenderType = RenderType.create(
+        "mysteries_above_$name",
+        RenderSetup.builder(pipeline(name, depth))
             .withTexture("Sampler0", COLOR) { RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST) }
             .sortOnUpload()
             .createRenderSetup(),
     )
+
+    val TYPE: RenderType = type("refraction", CompareOp.GREATER_THAN_OR_EQUAL)
+
+    /** The same, through whatever stands before it. */
+    val THROUGH: RenderType = type("refraction_through", CompareOp.ALWAYS_PASS)
 
     private val SceneColor = FrameCopy(COLOR, "Refraction scene") { Minecraft.getInstance().gameRenderer.mainRenderTarget().colorTexture }
 
@@ -88,7 +95,7 @@ object Refraction {
     /** Copies the frame's colour as it stands — after the solid entities, before the discs are drawn. */
     fun captureColor() = SceneColor.capture()
 
-    enum class Kind { LENS, WAVE, HAZE, ARCH, HOLE, BLADE }
+    enum class Kind { LENS, WAVE, HAZE, ARCH, HOLE, BLADE, GUST }
 
     /**
      * Writes one disc of bent air [radius] blocks across at [center], turned to the camera, bent with
@@ -151,6 +158,20 @@ object Refraction {
         }
     }
 
+    /** A wall of bent air in a ring round [at], [high] and leaning outwards, its foot [radius] from there. */
+    fun gust(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, at: Vec3, radius: Double, high: Double, strength: Float, rim: Int, phase: Float) {
+        if (strength <= 0f) return
+        val o = at.subtract(camera)
+        val color = (strength.coerceIn(0f, 1f) * 255).toInt() shl 24 or (rim and 0xFFFFFF)
+        fun put(i: Int, up: Float) {
+            val a = i * 2 * Math.PI / GUST_STEPS
+            val r = radius + up * high * 0.45
+            buffer.addVertex(pose, (o.x + Math.cos(a) * r).toFloat(), (o.y + up * high).toFloat(), (o.z + Math.sin(a) * r).toFloat())
+                .setColor(color).setUv(a.toFloat(), up).setUv1(Kind.GUST.ordinal, (phase.mod(1f) * FRONT_STEPS).toInt()).setUv2(0, 0).setNormal(0f, 0f, 1f)
+        }
+        for (i in 0 until GUST_STEPS) { put(i, 0f); put(i + 1, 0f); put(i + 1, 1f); put(i, 1f) }
+    }
+
     /**
      * The rim of a disc alone, a hairline ring of light — what is left of the bent air where this shader
      * cannot run. For [net.minecraft.client.renderer.rendertype.RenderTypes.lightning].
@@ -164,6 +185,17 @@ object Refraction {
             val next = center.add(side.scale(Math.sin(angle))).add(up.scale(Math.cos(angle)))
             pixelLine(pose, buffer, camera, last, next, argb)
             last = next
+        }
+    }
+
+    /** A ring of light [wide] blocks across its band, its outer edge [radius] from [center], turned to the camera. */
+    internal fun rim(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, center: Vec3, radius: Double, wide: Double, argb: Int) {
+        val (side, up) = facing(center, camera, 1.0)
+        val at = center.subtract(camera)
+        fun put(a: Double, r: Double) = at.add(side.scale(Math.sin(a) * r)).add(up.scale(Math.cos(a) * r)).let { buffer.addVertex(pose, it.x.toFloat(), it.y.toFloat(), it.z.toFloat()).setColor(argb).setLight(LightCoordsUtil.FULL_BRIGHT) }
+        for (i in 0 until RIM_STEPS) {
+            val (a, b) = i * 2 * Math.PI / RIM_STEPS to (i + 1) * 2 * Math.PI / RIM_STEPS
+            put(a, radius); put(a, radius - wide); put(b, radius - wide); put(b, radius)
         }
     }
 
@@ -185,4 +217,5 @@ object Refraction {
     /** How finely a wave's front is sent: the shader divides by the same number. */
     private const val FRONT_STEPS = 1024
     private const val RIM_STEPS = 24
+    private const val GUST_STEPS = 56
 }

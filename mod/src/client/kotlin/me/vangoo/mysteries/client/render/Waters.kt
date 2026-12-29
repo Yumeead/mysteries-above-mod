@@ -162,6 +162,42 @@ internal class Waters(private val origin: Vec3, camera: Vec3) {
         }
     }
 
+    /**
+     * A wall of water standing in an arc: [at] says where its foot is, so far from the middle of it. It comes up from its middle
+     * outwards in [rises] ticks, and its water runs down both its faces for as long as it stands. [sinks] 0 → 1: it goes down
+     * again; [over] 0 → 1: it leans [way] as it does, as a wave about to break.
+     */
+    fun curtain(at: (Double) -> Vec3, way: Vec3, wide: Double, high: Double, age: Double, rises: Int, sinks: Double, over: Double, seed: Int, ground: (Double, Double) -> Double) {
+        val cols = (wide / CELL).toInt() + 1
+        val half = 15
+        val rows = half * 2 + 1
+        val skin = Skin(rows, cols)
+        for (j in 0 until cols) {
+            // From the right to the left, or its faces would look inwards.
+            val x = wide * (0.5 - j / (cols - 1.0))
+            val edge = 1 - abs(2 * x / wide)
+            val up = ease((age - 5 * (1 - edge)) / rises) * (1 - sinks)
+            // It leaps a little over its height, and settles.
+            val leap = 1 + 0.16 * sin(PI * ((age - rises * 0.7) / 8).coerceIn(0.0, 1.0))
+            val tall = high * up * leap * (0.55 + 0.45 * ease(edge * 4)) * (1 + 0.045 * sin(x * 2.3 + age * 0.21 + seed) + 0.03 * sin(x * 5.1 - age * 0.34))
+            val foot = at(x)
+            val floor = maxOf(ground(foot.x, foot.z), foot.y - 1)
+            for (i in 0 until rows) {
+                // Up its front, over the lip and down its back.
+                val s = i / half.toDouble() - 1
+                val h = 1 - abs(s)
+                val face = if (s < 0) 1.0 else -1.0
+                val body = (0.17 + 0.2 * ease((0.16 - h) / 0.16) + 0.05 * sin(h * 6 - age * 0.3 + x * 1.4)) * ease((1 - h) * 9) * ease(edge * 7)
+                val lean = over * h * h * high * 0.75 + 0.07 * sin(h * 3.1 + age * 0.17 + x * 0.8) * h
+                val p = foot.add(way.scale(face * body + lean))
+                val y = floor + 0.02 + tall * h * (1 - 0.35 * over * h)
+                val froth = 0.95 * ease((h - 0.86) * 9) + 0.85 * ease((0.13 - h) * 11) + 0.55 * ease((0.1 - edge) * 12) + 0.5 * over * h + 0.42 * (sin(x * 3.7 + 0.8 * sin(h * 5 + age * 0.12) + seed) - 0.62).coerceAtLeast(0.0) * 2 + 0.6 * (1 - ease(age / (rises + 5)))
+                skin.set(i, j, p.x - origin.x, y - origin.y, p.z - origin.z, x / TILE, (tall * h + age * 0.11) / TILE, 0.5 + 0.35 * h + 0.25 * sin(x * 2.9 + seed), froth)
+            }
+        }
+        add(skin, closed = false)
+    }
+
     /** One pixel of foam, or of water by its [rgb], turned to the eye. */
     fun drop(at: Vec3, size: Double, rgb: Int = 0xFFFFFF) {
         val p = Vector3f((at.x - origin.x).toFloat(), (at.y - origin.y).toFloat(), (at.z - origin.z).toFloat())

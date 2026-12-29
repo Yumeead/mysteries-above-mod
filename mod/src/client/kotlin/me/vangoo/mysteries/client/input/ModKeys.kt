@@ -261,7 +261,7 @@ object ModKeys {
      * Vanilla turns a wheel notch into a hotbar slot change before anything the mod could hook,
      * and Fabric offers no scroll event. So the slot change **is** the notch: the difference is
      * measured, sent as a step along the row, and the slot is put straight back. The player sees
-     * their hotbar stand still. `WindFlight` and the spirit world already steer by the selected
+     * their hotbar stand still. The spirit world already steers by the selected
      * slot for the same reason — the wheel is server-visible input that costs no packet of ours.
      */
     private fun threads(client: net.minecraft.client.Minecraft) {

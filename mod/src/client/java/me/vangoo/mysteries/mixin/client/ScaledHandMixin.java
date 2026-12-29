@@ -2,6 +2,7 @@ package me.vangoo.mysteries.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import me.vangoo.mysteries.client.render.FishScales;
+import me.vangoo.mysteries.client.render.Gales;
 import me.vangoo.mysteries.client.render.Rages;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -12,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The bare arm before one's own eyes is drawn apart from the body and knows none of its layers: the Sailor's scales and the water of a raging fist come up on it too. */
+/** The bare arm before one's own eyes is drawn apart from the body and knows none of its layers: the Sailor's scales and the water of a raging fist come up on it too, and the wind of the blades goes round it. */
 @Mixin(AvatarRenderer.class)
 public abstract class ScaledHandMixin {
 
@@ -20,5 +21,6 @@ public abstract class ScaledHandMixin {
     private void mysteries_above$scales(PoseStack pose, SubmitNodeCollector collector, int light, Identifier skin, ModelPart arm, boolean sleeve, CallbackInfo ci) {
         FishScales.hand(pose, collector, light, arm);
         Rages.hand(pose, collector, light, arm);
+        Gales.hand(pose, collector, light, arm);
     }
 }

@@ -29,6 +29,8 @@ internal class Winds(private val context: LevelRenderContext, private val level:
     private val camera = context.levelState().cameraRenderState.pos
     private class Blade(val at: Vec3, val across: Vec3, val up: Vec3, val strength: Float, val phase: Float)
     private val blades = ArrayList<Blade>()
+    private class Ring(val at: Vec3, val radius: Double, val high: Double, val strength: Float, val phase: Float)
+    private val rings = ArrayList<Ring>()
     private val scraps = Mesh()
 
     private fun v(p: Vec3) = Vector3f((p.x - camera.x).toFloat(), (p.y - camera.y).toFloat(), (p.z - camera.z).toFloat())
@@ -43,22 +45,28 @@ internal class Winds(private val context: LevelRenderContext, private val level:
         blades += Blade(at, across.scale(half), lean.scale(half), strength, age * 0.05f)
     }
 
+    /** The same air as one wall in a ring round [at], [radius] from it and [high]. */
+    fun ring(at: Vec3, radius: Double, high: Double, age: Float, strength: Float) { if (strength > 0.02f) rings += Ring(at, radius, high, strength, age * 0.035f) }
+
+    /** One leaf in the wind. */
+    fun leaf(at: Vec3, size: Float, turn: Float, i: Int) = tumble(at, Minecraft.getInstance().modelManager.blockStateModelSet.get(Blocks.OAK_LEAVES.defaultBlockState()).particleMaterial().sprite(), LEAVES[i.mod(LEAVES.size)], size, turn, i)
+
     /** Streaks of wind along [path] (a place for every share 0 → 1 of what is seen of it now), going round one another. */
-    fun streaks(path: (Double) -> Vec3, count: Int, open: Double, wide: Float, age: Float, there: Float = 1f, seed: Int = 0) {
+    fun streaks(path: (Double) -> Vec3, count: Int, open: Double, wide: Float, age: Float, there: Float = 1f, seed: Int = 0, points: Int = 15) {
         if (there <= 0.02f) return
         val painter = Painter(context.poseStack(), context.submitNodeCollector(), light)
         for (k in 0 until count) {
             // Each its own piece of the way, its own bend: strands that keep step make a rope of it.
             val (from, to) = if (count == 1) 0.0 to 1.0 else 0.5 * chance(k, seed, 1) to 0.72 + 0.28 * chance(k, seed, 2)
-            val points = List(15) { j ->
-                val q = from + (to - from) * j / 14.0
+            val line = List(points) { j ->
+                val q = from + (to - from) * j / (points - 1.0)
                 val way = path((q + 0.03).coerceAtMost(1.0)).subtract(path((q - 0.03).coerceAtLeast(0.0))).normalize()
                 val side = way.cross(Vec3(0.0, 1.0, 0.0)).let { if (it.lengthSqr() < 1e-6) Vec3(1.0, 0.0, 0.0) else it.normalize() }
                 val a = k * 2.4 + q * (1.1 + 1.3 * chance(k, 3, 3)) - age * 0.12
                 val r = open * (0.35 + 0.9 * chance(k, 4, 4)) * (1.25 - 0.8 * q) + 0.05 * sin(q * 13 - age * 0.6 + k)
                 v(path(q).add(side.scale(cos(a) * r)).add(side.cross(way).scale(sin(a) * r)))
             }
-            painter.ribbon(Essence.WIND, points, age * 0.5f, 0.05f, wide = { q -> wide * there * smooth(q * 4) * smooth((1 - q) * 6) }, worn = { q -> 0.3f + 0.6f * (1 - q) + 0.4f * (1 - there) })
+            painter.ribbon(Essence.WIND, line, age * 0.5f, 0.05f, wide = { q -> wide * there * smooth(q * 4) * smooth((1 - q) * 6) }, worn = { q -> 0.3f + 0.6f * (1 - q) + 0.4f * (1 - there) })
         }
         painter.submit()
     }
@@ -110,12 +118,11 @@ internal class Winds(private val context: LevelRenderContext, private val level:
         scraps.quad(Vector3f(p).sub(a).sub(b), Vector3f(p).add(a).sub(b), Vector3f(p).add(a).add(b), Vector3f(p).sub(a).add(b), floatArrayOf(u(x), w(y + n), u(x + n), w(y + n), u(x + n), w(y), u(x), w(y)), tint, Vector3f(0f, 1f, 0f))
     }
 
-    val bending: Boolean get() = blades.isNotEmpty()
-
     fun submit() {
         scraps.submit(context.poseStack(), context.submitNodeCollector(), RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS), light)
-        if (blades.isEmpty()) return
+        if (blades.isEmpty() && rings.isEmpty()) return
         val drawn = blades.toList()
+        val round = rings.toList()
         if (ShaderPacks.inUse) {
             // The bending cannot be shown there: what is left is the light its edge catches.
             context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.lightning()) { pose, buffer ->
@@ -123,14 +130,19 @@ internal class Winds(private val context: LevelRenderContext, private val level:
                     fun p(a: Double) = b.at.add(b.across.scale(sin(a) * (1 - 0.05 * row))).add(b.up.scale(cos(a) * (1 - 0.13 * row) - 0.55))
                     for (k in 0 until 18) { val a = -1.25 + 2.5 * k / 18; pixelLine(pose, buffer, camera, p(a), p(a + 2.5 / 18), argbOf(PALE, b.strength * (0.55f - 0.2f * row) * cos(a * 1.2).toFloat().coerceAtLeast(0f)), PIXEL * (1.4 - 0.3 * row)) }
                 }
+                for (r in round) for (row in 0..1) for (k in 0 until 64) {
+                    fun p(i: Int): Vec3 { val a = i * PI / 32; val up = (0.82 + 0.07 * sin(a * 3) + 0.05 * sin(a * 8)) * (1 - 0.22 * row); val far = r.radius + up * r.high * 0.45; return r.at.add(cos(a) * far, up * r.high, sin(a) * far) }
+                    pixelLine(pose, buffer, camera, p(k), p(k + 1), argbOf(PALE, r.strength * (0.5f - 0.25f * row) * (0.4f + 0.6f * chance(k / 3, row, 5))), PIXEL * 1.3)
+                }
             }
             return
         }
         if (!Refraction.ready) return
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), Refraction.TYPE) { pose, buffer ->
             for (b in drawn) Refraction.blade(pose, buffer, camera, b.at, b.across, b.up, b.strength, PALE, b.phase)
+            for (r in round) Refraction.gust(pose, buffer, camera, r.at, r.radius, r.high, r.strength, PALE, r.phase)
         }
     }
 
-    private companion object { const val PALE = 0xDDF1F2; const val EARTH = 0xC4C4C4 }
+    private companion object { const val PALE = 0xDDF1F2; const val EARTH = 0xC4C4C4; val LEAVES = intArrayOf(0x6E9A3C, 0x8CA84A, 0xA89A45, 0x5C8436) }
 }

@@ -341,5 +341,109 @@
       { "name": "minecraft:mob/breeze/idle_air2", "volume": 0.5, "pitch": 0.8 }
     ],
     "subtitle": "subtitles.mysteries_above.wind_guides"
+  },
+  "wind_blades": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/charge1", "volume": 0.8, "pitch": 1.3 },
+      { "name": "minecraft:mob/breeze/charge2", "volume": 0.8, "pitch": 1.35 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_blades"
+  },
+  "wind_blade": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/shoot", "volume": 0.7, "pitch": 1.7 },
+      { "name": "minecraft:item/trident/throw1", "volume": 0.9, "pitch": 1.5 },
+      { "name": "minecraft:item/trident/throw2", "volume": 0.9, "pitch": 1.55 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_blade"
+  },
+  "wind_blade_cuts": {
+    "sounds": [
+      { "name": "minecraft:item/trident/pierce1", "volume": 0.8, "pitch": 1.5 },
+      { "name": "minecraft:item/trident/pierce2", "volume": 0.8, "pitch": 1.5 },
+      { "name": "minecraft:item/trident/pierce3", "volume": 0.8, "pitch": 1.45 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_blade_cuts"
+  },
+  "wind_blade_strikes": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/land1", "volume": 0.9, "pitch": 1.2 },
+      { "name": "minecraft:mob/breeze/land2", "volume": 0.9, "pitch": 1.2 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_blade_strikes"
+  },
+  "wind_breath": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/inhale1", "volume": 1.0, "pitch": 0.9 },
+      { "name": "minecraft:mob/breeze/inhale2", "volume": 1.0, "pitch": 0.9 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_breath"
+  },
+  "squall": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/wind_burst1", "volume": 1.0, "pitch": 0.6 },
+      { "name": "minecraft:mob/breeze/wind_burst2", "volume": 1.0, "pitch": 0.6 },
+      { "name": "minecraft:mob/breeze/wind_burst3", "volume": 1.0, "pitch": 0.62 }
+    ],
+    "subtitle": "subtitles.mysteries_above.squall"
+  },
+  "wind_calls": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/slide1", "volume": 0.8, "pitch": 1.1 },
+      { "name": "minecraft:mob/breeze/slide3", "volume": 0.8, "pitch": 1.1 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_calls"
+  },
+  "curtain_rises": {
+    "sounds": [
+      { "name": "minecraft:item/trident/riptide2", "volume": 0.8, "pitch": 0.6 },
+      { "name": "minecraft:ambient/underwater/exit1", "volume": 1.0, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.curtain_rises"
+  },
+  "curtain_catches": {
+    "sounds": [
+      { "name": "minecraft:liquid/splash", "volume": 0.7, "pitch": 1.3 },
+      { "name": "minecraft:liquid/splash2", "volume": 0.7, "pitch": 1.3 }
+    ],
+    "subtitle": "subtitles.mysteries_above.curtain_catches"
+  },
+  "curtain_waded": {
+    "sounds": [
+      { "name": "minecraft:liquid/heavy_splash", "volume": 0.7, "pitch": 1.0 }
+    ],
+    "subtitle": "subtitles.mysteries_above.curtain_waded"
+  },
+  "wind_rises": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/jump1", "volume": 0.8, "pitch": 0.9 },
+      { "name": "minecraft:mob/breeze/jump2", "volume": 0.8, "pitch": 0.9 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_rises"
+  },
+  "wind_drops": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/idle_air1", "volume": 0.8, "pitch": 0.7 },
+      { "name": "minecraft:mob/breeze/idle_air3", "volume": 0.8, "pitch": 0.7 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_drops"
+  },
+  "wind_cushion": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/land1", "volume": 1.0, "pitch": 0.7 },
+      { "name": "minecraft:mob/breeze/land2", "volume": 1.0, "pitch": 0.7 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_cushion"
+  },
+  "wind_hum": {
+    "sounds": [
+      { "name": "minecraft:item/elytra/elytra_loop", "volume": 0.6, "pitch": 1.0, "stream": true }
+    ]
+  },
+  "wind_listens": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/whirl", "volume": 0.6, "pitch": 1.3 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_listens"
   }
 }

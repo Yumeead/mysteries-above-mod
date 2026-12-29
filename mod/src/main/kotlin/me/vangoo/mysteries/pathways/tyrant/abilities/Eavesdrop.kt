@@ -1,78 +1,81 @@
 package me.vangoo.mysteries.pathways.tyrant.abilities
 
-import me.vangoo.domain.services.SequenceScaler
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
+import me.vangoo.mysteries.ability.session
+import me.vangoo.mysteries.ability.sessionRunning
+import me.vangoo.mysteries.ability.stopSession
+import me.vangoo.mysteries.effect.ModSounds
+import me.vangoo.mysteries.effect.privateSound
+import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.TyrantShape
 import me.vangoo.mysteries.pathways.tyrant.Anger
-import net.minecraft.core.particles.ParticleTypes
+import me.vangoo.mysteries.pathways.tyrant.WindHearing
+import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.network.chat.Component
-import net.minecraft.sounds.SoundEvents
-import net.minecraft.sounds.SoundSource
-import net.minecraft.world.effect.MobEffectInstance
-import net.minecraft.world.effect.MobEffects
+import net.minecraft.world.level.ClipContext
+import kotlin.math.roundToInt
 
 /**
- * Tyrant, Seq. 6 (Wind-Blessed): **Wind's Whisper**.
- *
- * The wind carries the sound of others' breathing: everyone alive nearby glows through walls
- * for a short while.
- *
- * The vanilla [MobEffects.GLOWING] does what the plugin's own outline bookkeeping did by hand —
- * it expires by itself, so there is no ledger of who is currently lit to clean up. The one thing
- * this drops is "only the caster sees it": vanilla's outline renders for everyone, where the
- * plugin's team-coloured glow was caster-only. Making it caster-only again would need the same
- * per-viewer render channel [me.vangoo.mysteries.ability.SelectiveVisibility] built for
- * `BattleHypnotism` — a real subsystem, not owed to a Seq. 6 utility power.
+ * Tyrant, from Seq. 6 (Wind-Blessed) up: **a far voice**. One looks at a place, and the wind brings what sounds there to one's
+ * ear, as if one stood in it; each sound is seen as well, a ripple of the air, through any wall ([WindHearing]). Nothing is
+ * made up: whoever crouches there and keeps still is not there.
  */
 class Eavesdrop : ActiveAbility(AbilityIdentity.of("tyrant_eavesdrop")) {
 
-    override val displayName: Component = Component.literal("Шепіт Вітру")
+    override val displayName: Component = Component.literal("Далекий голос")
 
     override val spiritualityCost: Int = 30
 
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Вітер приносить звуки чужого дихання: усе живе поблизу проступає крізь стіни.\n" +
-            "▪ Радіус ${range(sequence)} бл., тривалість ${duration(sequence) / 20} с",
+        "Подивіться на місце, і вітер приносить вам його звуки так, ніби ви стоїте там.\n" +
+            "▪ До ${RANGE.toInt()} бл., чути все в ${HEARS.toInt()} бл. довкола того місця, ${ticks(sequence) / TICKS_PER_SECOND} с\n" +
+            "▪ Кожен звук видно крізь стіни: кроки, двері, скриню, їжу\n" +
+            "▪ Хто присів і мовчить, того не чути\n" +
+            "▪ Повторне застосування відпускає вітер, відкат $COOLDOWN_SECONDS с",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
+        if (context.sessionRunning) {
+            context.stopSession()
+            return AbilityOutcome.Awaiting()
+        }
         Anger.unsteady(context.caster)?.let { return it }
         val caster = context.caster
-        val range = range(context.sequence).toDouble()
-        val ticks = duration(context.sequence)
-
-        val box = caster.boundingBox.inflate(range)
-        var revealed = 0
-        for (target in context.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity::class.java, box) { it !== caster }) {
-            target.addEffect(MobEffectInstance(MobEffects.GLOWING, ticks, 0, true, false, true))
-            revealed++
+        val far = context.eye.add(context.look.scale(RANGE))
+        val hit = context.level.clip(ClipContext(context.eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster)).location
+        val place = WindHearing.Place(context.level, hit, HEARS)
+        val ticks = ticks(context.sequence)
+        ModChannels.WORLD_EFFECT.sendTo(caster, TyrantShape.Listen(hit))
+        privateSound(caster, caster.eyePosition, ModSounds.WIND_LISTENS, 0.9f, 1f)
+        val cooldowns = context.cooldowns
+        context.session {
+            try {
+                WindHearing.ears[ownerId] = place
+                waitTicks(1)
+                // As long as it listens it may be let go.
+                cooldowns.clear(ownerId, identity)
+                while (ticksAlive < ticks && owner?.level() === place.level) waitTicks(1)
+            } finally {
+                cooldowns.set(ownerId, identity, COOLDOWN_SECONDS)
+                if (WindHearing.ears.remove(ownerId, place)) owner?.let { ModChannels.WORLD_EFFECT.sendTo(it, TyrantShape.Listen(null)) }
+            }
         }
-
-        val center = caster.position()
-        context.level.sendParticles(ParticleTypes.SMALL_GUST, center.x, center.y + 1.5, center.z, 20, range * 0.3, 0.5, range * 0.3, 0.05)
-        context.level.playSound(
-            null, center.x, center.y, center.z,
-            SoundEvents.WIND_CHARGE_BURST, SoundSource.PLAYERS, 0.7f, 0.6f,
-        )
-
-        context.messaging.actionBar(caster.uuid, Component.literal("Вітер шепоче: поруч $revealed присутностей"))
-        return AbilityOutcome.done("Вітер приносить звуки чужого дихання")
+        return AbilityOutcome.Done()
     }
 
-    private fun range(sequence: Sequence): Int =
-        scale(BASE_RANGE, sequence, SequenceScaler.ScalingStrategy.MODERATE)
-
-    private fun duration(sequence: Sequence): Int =
-        scale(BASE_DURATION_SECONDS, sequence, SequenceScaler.ScalingStrategy.MODERATE) * 20
+    private fun ticks(sequence: Sequence): Int = (TICKS * share(sequence, LEARNT)).roundToInt()
 
     private companion object {
-        const val BASE_RANGE = 15
-        const val BASE_DURATION_SECONDS = 8
+        const val LEARNT = 6
+        const val RANGE = 48.0
+        const val HEARS = 12.0
+        const val TICKS = 20 * TICKS_PER_SECOND
         const val COOLDOWN_SECONDS = 20
     }
 }

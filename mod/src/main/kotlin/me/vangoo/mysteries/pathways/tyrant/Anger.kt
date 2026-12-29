@@ -6,7 +6,6 @@ import me.vangoo.mysteries.effect.EyeGlow
 import me.vangoo.mysteries.effect.Eyes
 import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.modId
-import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.pathways.tyrant.abilities.SailorBody
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate
@@ -103,7 +102,6 @@ object Anger {
         UseItemCallback.EVENT.register { player, _, hand -> if (player is ServerPlayer && tooFine(player, player.getItemInHand(hand))) InteractionResult.FAIL else InteractionResult.PASS }
         ServerPlayConnectionEvents.DISCONNECT.register { handler, _ -> heats.remove(handler.player.uuid) }
         ServerTickEvents.END_SERVER_TICK.register(::tick)
-        ModChannels.SWING.receiveOnServer { _, context -> swing(context.player()) }
     }
 
     fun reset() {

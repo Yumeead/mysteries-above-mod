@@ -14,6 +14,7 @@ import me.vangoo.mysteries.net.payload.JusticiarShape
 import me.vangoo.mysteries.pathways.common.Prohibitions
 import me.vangoo.mysteries.pathways.justiciar.Punishments
 import me.vangoo.mysteries.pathways.justiciar.gavel
+import me.vangoo.mysteries.pathways.tyrant.WindWalk
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
@@ -155,7 +156,8 @@ class PowerProhibition : ActiveAbility(AbilityIdentity.of("justiciar_power_prohi
                 player.onUpdateAbilities()
                 broke = true
             }
-            if (player.isFallFlying) {
+            // Who only glides on the wind of a Wind-Blessed falls slowly, and that is no flight.
+            if (player.isFallFlying && !WindWalk.glides(player)) {
                 player.stopFallFlying()
                 broke = true
             }

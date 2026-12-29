@@ -1,5 +1,7 @@
 package me.vangoo.mysteries.pathways.tyrant
 
+import me.vangoo.mysteries.net.ModChannels
+import me.vangoo.mysteries.net.payload.TyrantShape
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Holder
 import net.minecraft.network.protocol.game.ClientboundSoundPacket
@@ -13,13 +15,15 @@ import java.util.UUID
 
 /**
  * The wind brings the sounds of a far place to an ear: whatever truly sounds there is played again beside the listener, from
- * the side it comes from, as loud as if they stood in that place. Nothing is made up, so whoever keeps still is not heard.
+ * the side it comes from, as loud as if they stood in that place. Nothing is made up, so whoever keeps still is not heard. Each sound is a ripple in the air as well, for the listener's eyes only.
  */
 object WindHearing {
     class Place(val level: ServerLevel, val at: Vec3, val reach: Double)
 
     /** Who listens, and where to. */
     val ears = HashMap<UUID, Place>()
+
+    fun reset() = ears.clear()
 
     /** A block broken is told to the clients as an event of the world, and each makes the sound of it by itself. */
     @JvmStatic
@@ -39,6 +43,7 @@ object WindHearing {
             if (far > place.reach) continue
             val listener = level.getPlayerByUUID(id) as? net.minecraft.server.level.ServerPlayer ?: continue
             val eye = listener.eyePosition
+            ModChannels.WORLD_EFFECT.sendTo(listener, TyrantShape.Ripple(at, (0.3f + 0.7f * volume.coerceAtMost(1f)) * (1 - 0.5 * far / place.reach).toFloat()))
             // Heard anyway: it would sound twice.
             if (at.distanceTo(eye) <= sound.value().getRange(volume)) continue
             val by = eye.add(at.subtract(eye).normalize().scale(1.5))

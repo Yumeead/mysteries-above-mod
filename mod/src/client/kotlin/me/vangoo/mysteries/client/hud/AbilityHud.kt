@@ -9,6 +9,7 @@ import me.vangoo.mysteries.client.HudMode
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState
 import me.vangoo.mysteries.client.input.ModKeys
 import me.vangoo.mysteries.client.render.UiTheme
+import me.vangoo.mysteries.client.render.WindFeet
 import me.vangoo.mysteries.client.render.BookAbilityIcons
 import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.net.payload.AbilityRosterPayload
@@ -281,7 +282,7 @@ object AbilityHud : HudElement {
         val textLeft = if (panel.icon != null) left + ICON + GAP else left
 
         if (panel.icon != null && (panel.entry != null || preview)) {
-            val remaining = panel.entry?.let { 1f - ClientAbilityState.cooldownProgress(it) } ?: .55f
+            val remaining = panel.entry?.let { WindFeet.spent(it.identity) ?: (1f - ClientAbilityState.cooldownProgress(it)) } ?: .55f
             UiTheme.cooldownVeil(graphics, left, y + PADDING, ICON, remaining, alpha)
             panel.cooldownLabel?.let {
                 graphics.centeredText(font, it, left + ICON / 2, y + PADDING + (ICON - font.lineHeight) / 2, UiTheme.argb(UiTheme.TEXT, alpha))

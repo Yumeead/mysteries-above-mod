@@ -5,6 +5,7 @@ import me.vangoo.mysteries.client.render.Billows;
 import me.vangoo.mysteries.client.render.Currents;
 import me.vangoo.mysteries.client.render.Deductions;
 import me.vangoo.mysteries.client.render.Mirrors;
+import me.vangoo.mysteries.client.render.Gales;
 import me.vangoo.mysteries.client.render.Rages;
 import me.vangoo.mysteries.client.render.Unwinding;
 import me.vangoo.mysteries.client.render.arts.Shots;
@@ -47,7 +48,9 @@ abstract class DroopingHandsMixin {
     /** The pose of the thing in the hand is known only here, and what winds about its grip has to move with it. */
     @Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V"), require = 1)
     private void mysteries_above$grip(AbstractClientPlayer player, float partial, float pitch, InteractionHand hand, float swing, ItemStack item, float height, PoseStack poses, SubmitNodeCollector collector, int light, CallbackInfo ci) {
-        if (hand == InteractionHand.MAIN_HAND) Rages.grip(poses, collector, light, player, item);
+        if (hand != InteractionHand.MAIN_HAND) return;
+        Rages.grip(poses, collector, light, player, item);
+        Gales.grip(poses, collector, light, player, item);
     }
 
     @Inject(method = "submitHandsWithItems", at = @At("RETURN"), require = 1)

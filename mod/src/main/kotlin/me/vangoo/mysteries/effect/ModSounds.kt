@@ -166,6 +166,35 @@ object ModSounds {
     /** The wind that shows the way. */
     val WIND_GUIDES: SoundEvent = event("wind_guides")
 
+    /** Wind winds itself round the forearms; a blade of it leaves them, goes through a body, strikes a wall. */
+    val WIND_BLADES: SoundEvent = event("wind_blades")
+    val WIND_BLADE: SoundEvent = event("wind_blade")
+    val WIND_BLADE_CUTS: SoundEvent = event("wind_blade_cuts")
+    val WIND_BLADE_STRIKES: SoundEvent = event("wind_blade_strikes")
+
+    /** The air is drawn in, and let go. */
+    val WIND_BREATH: SoundEvent = event("wind_breath")
+    val SQUALL: SoundEvent = event("squall")
+
+    /** The wind goes to fetch a thing. */
+    val WIND_CALLS: SoundEvent = event("wind_calls")
+
+    /** A wall of water stands up; something sticks in it; somebody wades through. */
+    val CURTAIN_RISES: SoundEvent = event("curtain_rises")
+    val CURTAIN_CATCHES: SoundEvent = event("curtain_catches")
+    val CURTAIN_WADED: SoundEvent = event("curtain_waded")
+
+    /** The wind comes under the feet, and is let go; it takes a fall upon itself. */
+    val WIND_RISES: SoundEvent = event("wind_rises")
+    val WIND_DROPS: SoundEvent = event("wind_drops")
+    val WIND_CUSHION: SoundEvent = event("wind_cushion")
+
+    /** What one who flies on it hears all the while. */
+    val WIND_HUM: SoundEvent = event("wind_hum")
+
+    /** The wind turns towards a far place, to listen. */
+    val WIND_LISTENS: SoundEvent = event("wind_listens")
+
     /** Forces the class to initialise before the registries close. */
     fun register() {
         declared.forEach { Registry.register(BuiltInRegistries.SOUND_EVENT, it.location(), it) }

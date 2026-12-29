@@ -23,6 +23,7 @@ import me.vangoo.mysteries.client.render.DragonScales
 import me.vangoo.mysteries.client.render.Drenched
 import me.vangoo.mysteries.client.render.Films
 import me.vangoo.mysteries.client.render.FishScales
+import me.vangoo.mysteries.client.render.Gales
 import me.vangoo.mysteries.client.render.Rages
 import me.vangoo.mysteries.client.render.Tides
 import me.vangoo.mysteries.client.render.SunEyesLayer
@@ -207,6 +208,7 @@ object MysteriesAboveClient : ClientModInitializer {
                 helper.register(DragonScales.Layer(renderer))
                 helper.register(FishScales.Layer(renderer))
                 helper.register(Rages.Layer(renderer))
+                helper.register(Gales.Layer(renderer))
             }
         }
         ModChannels.CREATURE_MOVE.receiveOnClient { payload, _ -> CreatureMoves.accept(payload) }

@@ -38,7 +38,7 @@ enum class Outlet {
                 "fool_damage_transfer fool_paper_substitution visionary_psychological_invisibility visionary_dream_traversal justiciar_area_of_jurisdiction " +
                 "tyrant_storm_heart tyrant_illusory_scales tyrant_abyssal_dominion visionary_dragon_scale death_cadaveric_resilience death_gloomy_presence sun_resistance_to_horror " +
                 "error_mental_fortitude fool_danger_intuition door_spiritual_intuition justiciar_intuition",
-            FEET to "door_blink door_escape_trick fool_flame_jump tyrant_sea_lunge tyrant_wind_sprint tyrant_wind_flight tyrant_slick_water death_gatekeeper_step fool_agility tyrant_stance",
+            FEET to "door_blink door_escape_trick fool_flame_jump tyrant_sea_lunge tyrant_wind_flight tyrant_slick_water death_gatekeeper_step fool_agility tyrant_stance",
         ).flatMap { (outlet, powers) -> powers.split(" ").map { it to outlet } }.toMap()
 
         fun of(power: String): Outlet = NAMED[power] ?: PALM

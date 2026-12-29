@@ -1,6 +1,6 @@
 package me.vangoo.mysteries.mixin;
 
-import me.vangoo.mysteries.pathways.tyrant.WindFooting;
+import me.vangoo.mysteries.pathways.tyrant.WindWalk;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -21,7 +21,7 @@ public abstract class WaterFootingMixin {
 
     @Inject(method = "getCollisionShape", at = @At("HEAD"), cancellable = true, require = 1)
     private void mysteries$carriedByWind(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, CallbackInfoReturnable<VoxelShape> cir) {
-        VoxelShape surface = WindFooting.surface(state, pos, context);
+        VoxelShape surface = WindWalk.surface(state, pos, context);
         if (surface != null) cir.setReturnValue(surface);
     }
 }

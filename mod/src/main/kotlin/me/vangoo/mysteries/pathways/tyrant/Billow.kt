@@ -1,8 +1,8 @@
 package me.vangoo.mysteries.pathways.tyrant
 
 import me.vangoo.mysteries.net.payload.TyrantShape.Wave
+import me.vangoo.mysteries.pathways.common.mayBreak
 import me.vangoo.mysteries.pathways.common.quench
-import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
@@ -96,11 +96,8 @@ internal class Billow(private val wave: Wave, private val swell: Swell) {
             val state = level.getBlockState(pos)
             if (state.isAir || quench(level, pos)) continue
             if (!state.fluidState.isEmpty || state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) || !FlowingFluid.canHoldAnyFluid(state)) continue
-            if (!caster.mayBuild() || !level.mayInteract(caster, pos)) continue
-            val chest = level.getBlockEntity(pos)
-            // Whoever guards a place guards it from the water of a power too.
-            if (!PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, caster, pos, state, chest)) continue
-            Block.dropResources(state, level, pos, chest)
+            if (!caster.mayBreak(pos, state)) continue
+            Block.dropResources(state, level, pos, level.getBlockEntity(pos))
             level.removeBlock(pos, false)
         }
     }
