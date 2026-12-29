@@ -53,12 +53,12 @@ class TyrantFilmClientGameTest : SeafarerScenes({ film() })
 class TyrantGuideClientGameTest : SeafarerScenes({ living(); guide() })
 
 @Suppress("UnstableApiUsage")
-abstract class SeafarerScenes(private val scenes: SeafarerStage.() -> Unit) : FabricClientGameTest {
+abstract class TyrantScenes<S : SeafarerStage>(private val stage: (ClientGameTestContext, TestSingleplayerContext) -> S, private val scenes: S.() -> Unit) : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         if (skipped()) return
         context.worldBuilder().create().use { world ->
             world.connection.waitForChunksRender()
-            SeafarerStage(context, world).run {
+            stage(context, world).run {
                 set()
                 scenes()
                 hud(true)
@@ -68,11 +68,14 @@ abstract class SeafarerScenes(private val scenes: SeafarerStage.() -> Unit) : Fa
     }
 }
 
-@Suppress("UnstableApiUsage")
-class SeafarerStage(private val context: ClientGameTestContext, world: TestSingleplayerContext) {
+abstract class SeafarerScenes(scenes: SeafarerStage.() -> Unit) : TyrantScenes<SeafarerStage>({ context, world -> SeafarerStage(context, world) }, scenes)
 
-    private val server = world.server
-    private var y = 0
+/** [frames]: what the pictures are called by; [level]: the Sequence of whoever acts in them. */
+@Suppress("UnstableApiUsage")
+open class SeafarerStage(protected val context: ClientGameTestContext, world: TestSingleplayerContext, private val frames: String = "seafarer", private val level: Int = 7) {
+
+    protected val server = world.server
+    protected var y = 0
 
     fun set() {
         for (line in listOf("gamerule advance_time false", "gamerule spawn_mobs false", "weather clear", "time set 4000", "difficulty normal", "gamemode spectator @a")) run(line)
@@ -81,28 +84,28 @@ class SeafarerStage(private val context: ClientGameTestContext, world: TestSingl
         hud(false)
     }
 
-    private fun run(line: String) = server.runCommand(line)
+    protected fun run(line: String) = server.runCommand(line)
     private var shown = true
     fun hud(show: Boolean) {
         if (show != shown) context.runOnClient<Throwable> { it.gui.hud.toggle() }
         shown = show
     }
-    private fun at(what: (MinecraftServer) -> Unit) = server.runOnServer<Throwable> { what(it) }
+    protected fun at(what: (MinecraftServer) -> Unit) = server.runOnServer<Throwable> { what(it) }
 
-    private fun look(x: Double, up: Double, z: Double, yaw: Float, pitch: Float) {
+    protected fun look(x: Double, up: Double, z: Double, yaw: Float, pitch: Float) {
         at { it.me().connection.teleport(x, y + up, z, yaw, pitch) }
         context.waitTicks(6)
     }
 
-    private fun shot(name: String) {
+    protected fun shot(name: String) {
         val partial = context.computeOnClient<Float, Throwable> { it.deltaTracker.getGameTimeDeltaPartialTick(false) }
-        context.takeScreenshot(TestScreenshotOptions.of("seafarer-$name").withDeltaTicks(partial))
+        context.takeScreenshot(TestScreenshotOptions.of("$frames-$name").withDeltaTicks(partial))
     }
 
-    private fun other(x: Double, up: Double, z: Double, yaw: Float, pitch: Float = 0f) = at { srv ->
+    protected fun other(x: Double, up: Double, z: Double, yaw: Float, pitch: Float = 0f) = at { srv ->
         val sailor = srv.playerList.players.find { it.gameProfile.name == SAILOR } ?: sailor(srv)
-        AbilityServices.scheduling.stop(sailor.uuid, WATER)
-        Ascension.bestow(sailor, ModPathways.byName("Tyrant")!!, Sequence(7))
+        AbilityServices.scheduling.stopAll(sailor.uuid)
+        Ascension.bestow(sailor, ModPathways.byName("Tyrant")!!, Sequence(level))
         sailor.deltaMovement = Vec3.ZERO
         sailor.snapTo(x, y + up, z, yaw, pitch)
         turn(sailor, yaw, pitch)
@@ -110,12 +113,12 @@ class SeafarerStage(private val context: ClientGameTestContext, world: TestSingl
         sailor.health = sailor.maxHealth
     }
 
-    private fun mobs(vararg what: Pair<String, Vec3>, yaw: Int = 90) {
+    protected fun mobs(vararg what: Pair<String, Vec3>, yaw: Int = 90) {
         at { srv -> srv.overworld().getEntities(null, all()) { it !is ServerPlayer }.forEach { it.discard() } }
         for ((kind, p) in what) run("summon $kind ${p.x} ${y + p.y} ${p.z} {Silent:1b,Rotation:[${yaw}f,0f],PersistenceRequired:1b,Attributes:[{id:\"minecraft:movement_speed\",base:0.0d}]}")
     }
 
-    private fun clean() = context.runOnClient<Throwable> { Billows.clear(); Tides.clear(); Films.clear(); Streams.clear(); Guides.clear() }
+    protected open fun clean() = context.runOnClient<Throwable> { Billows.clear(); Tides.clear(); Films.clear(); Streams.clear(); Guides.clear() }
 
     private fun wave(name: String, ages: List<Int>, own: Boolean = false, set: () -> Unit) {
         for (age in ages) {
@@ -166,10 +169,10 @@ class SeafarerStage(private val context: ClientGameTestContext, world: TestSingl
         wave("own-back", listOf(8, 20), own = true, set = here)
     }
 
-    private fun mine() {
+    protected fun mine() {
         mobs()
         run("gamemode survival @a")
-        run("mysteries become Tyrant 7 @a[name=!$SAILOR]")
+        run("mysteries become Tyrant $level @a[name=!$SAILOR]")
         hud(true)
         context.waitTicks(5)
     }
@@ -310,8 +313,8 @@ class SeafarerStage(private val context: ClientGameTestContext, world: TestSingl
         clean()
     }
 
-    private fun MinecraftServer.me(): ServerPlayer = playerList.players.first { it.gameProfile.name != SAILOR }
-    private fun MinecraftServer.other(): ServerPlayer = playerList.players.first { it.gameProfile.name == SAILOR }
+    protected fun MinecraftServer.me(): ServerPlayer = playerList.players.first { it.gameProfile.name != SAILOR }
+    protected fun MinecraftServer.other(): ServerPlayer = playerList.players.first { it.gameProfile.name == SAILOR }
 
     private fun turn(sailor: ServerPlayer, yaw: Float, pitch: Float) {
         sailor.yRot = yaw; sailor.yRotO = yaw; sailor.yHeadRot = yaw; sailor.yHeadRotO = yaw; sailor.yBodyRot = yaw
@@ -329,7 +332,7 @@ class SeafarerStage(private val context: ClientGameTestContext, world: TestSingl
         return player
     }
 
-    private fun cast(caster: ServerPlayer, power: AbilityIdentity, mode: String? = null) {
+    protected fun cast(caster: ServerPlayer, power: AbilityIdentity, mode: String? = null) {
         val beyonder = AbilityServices.beyonders.of(caster.uuid) ?: error("Гравець не Потойбічний")
         beyonder.setSpirituality(Spirituality.full(beyonder.maxSpirituality))
         AbilityServices.cooldowns.forget(caster.uuid)
@@ -338,7 +341,7 @@ class SeafarerStage(private val context: ClientGameTestContext, world: TestSingl
         if (report !is CastReport.Performed || report.outcome !is AbilityOutcome.Done) println("SEAFARER: $power не вдалось: $report ${(report as? CastReport.Performed)?.outcome}")
     }
 
-    private companion object {
+    protected companion object {
         const val SAILOR = "Alger"
         val WATER = AbilityIdentity.of("tyrant_water_control")
         val LIVING = AbilityIdentity.of("tyrant_restorative_water")

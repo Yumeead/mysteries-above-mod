@@ -1,5 +1,7 @@
 package me.vangoo.mysteries.gametest
 
+import me.vangoo.mysteries.ability.Ability
+import me.vangoo.mysteries.pathways.tyrant.abilities.WindControl
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.domain.valueobjects.Spirituality
@@ -202,36 +204,45 @@ class TowerReaderGameTests {
     fun towerReaderIsReadyForAPower(helper: GameTestHelper) {
         val reader = beyonder(helper, 4, 2, "WhiteTower", "tower-ready")
         val foe = beyonder(helper, 4, 5, "Tyrant", "tower-storm", 5)
-        val wave = "tyrant_pressure_wave"
-        val hit = { ->
+        val wave = "tyrant_wind_control"
+        AbilityServices.beyonders.of(foe.uuid)!!.let { b -> AbilityServices.modes.select(foe.uuid, b.abilities.first { it.identity.id == wave } as Ability, b.sequence, WindControl.SQUALL) }
+        fun blow() {
             reader.health = reader.maxHealth
             reader.invulnerableTime = 0
             AbilityServices.beyonders.of(foe.uuid)!!.let { it.setSpirituality(Spirituality.full(it.maxSpirituality)) }
-            val spot = helper.at(4, 2)
-            reader.setPos(spot)
+            reader.setPos(helper.at(4, 2))
+            reader.deltaMovement = Vec3.ZERO
             cast(foe, wave)
-            reader.maxHealth - reader.health
         }
-        val full = hit()
-        helper.assertTrue(full > 1f, "хвиля не зачепила: $full")
-        helper.assertTrue(Insight.use(reader, Fact(Kind.POWER, id = wave, grip = Grip.LIGHT), Insight.Subject(ItemStack.EMPTY, 0, false, foe)), "не приготувався")
-        val met = hit()
-        helper.assertTrue(met in full * 0.45f..full * 0.55f, "зустрінута сила: $met із $full")
+        fun taken() = reader.maxHealth - reader.health
         fun lost() = AbilityServices.beyonders.of(reader.uuid)!!.sanityLoss.scale
+        var full = 0f
         var before = 0
-        helper.runAfterDelay(210) {
-            val again = hit()
+        blow()
+        helper.runAfterDelay(BLOWN) {
+            full = taken()
+            helper.assertTrue(full > 1f, "шквал не зачепив: $full")
+            helper.assertTrue(Insight.use(reader, Fact(Kind.POWER, id = wave, grip = Grip.LIGHT), Insight.Subject(ItemStack.EMPTY, 0, false, foe)), "не приготувався")
+            blow()
+        }
+        helper.runAfterDelay(BLOWN * 2) {
+            val met = taken()
+            helper.assertTrue(met in full * 0.45f..full * 0.55f, "зустрінута сила: $met із $full")
+        }
+        helper.runAfterDelay(250) { blow() }
+        helper.runAfterDelay(250 + BLOWN) {
+            val again = taken()
             helper.assertTrue(again > full * 0.9f, "готовність не минула: $again із $full")
             reader.setPos(helper.at(4, 2))
             turn(reader, foe.boundingBox.center)
             before = lost()
             cast(reader, READING)
         }
-        helper.runAfterDelay(210L + Reading.OPEN + 3) {
+        helper.runAfterDelay(250 + BLOWN + Reading.OPEN + 3) {
             helper.assertTrue(lost() == before, "заплачено до вибору")
             Read.choose(reader, 0)
         }
-        helper.runAfterDelay(210L + Reading.OPEN + 6) {
+        helper.runAfterDelay(250 + BLOWN + Reading.OPEN + 6) {
             helper.assertTrue(lost() > before, "вибір уберіг від ціни")
             done(helper, reader, foe)
         }
@@ -363,6 +374,8 @@ class TowerReaderGameTests {
     }
 
     private companion object {
+        /** Ticks after which a squall has come and gone. */
+        const val BLOWN = 30L
         const val READING = "whitetower_reading"
         const val SINGING = "sun_singing"
     }
