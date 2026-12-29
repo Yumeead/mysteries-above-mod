@@ -103,7 +103,7 @@ open class SeafarerStage(protected val context: ClientGameTestContext, world: Te
     }
 
     protected fun other(x: Double, up: Double, z: Double, yaw: Float, pitch: Float = 0f) = at { srv ->
-        val sailor = srv.playerList.players.find { it.gameProfile.name == SAILOR } ?: sailor(srv)
+        val sailor = srv.playerList.players.find { it.gameProfile.name == SAILOR } ?: second(srv, SAILOR)
         AbilityServices.scheduling.stopAll(sailor.uuid)
         Ascension.bestow(sailor, ModPathways.byName("Tyrant")!!, Sequence(level))
         sailor.deltaMovement = Vec3.ZERO
@@ -316,13 +316,13 @@ open class SeafarerStage(protected val context: ClientGameTestContext, world: Te
     protected fun MinecraftServer.me(): ServerPlayer = playerList.players.first { it.gameProfile.name != SAILOR }
     protected fun MinecraftServer.other(): ServerPlayer = playerList.players.first { it.gameProfile.name == SAILOR }
 
-    private fun turn(sailor: ServerPlayer, yaw: Float, pitch: Float) {
+    protected fun turn(sailor: ServerPlayer, yaw: Float, pitch: Float) {
         sailor.yRot = yaw; sailor.yRotO = yaw; sailor.yHeadRot = yaw; sailor.yHeadRotO = yaw; sailor.yBodyRot = yaw
         sailor.xRot = pitch; sailor.xRotO = pitch
     }
 
-    private fun sailor(server: MinecraftServer): ServerPlayer {
-        val cookie = CommonListenerCookie.createInitial(GameProfile(UUID.nameUUIDFromBytes(SAILOR.toByteArray()), SAILOR), false)
+    protected fun second(server: MinecraftServer, name: String): ServerPlayer {
+        val cookie = CommonListenerCookie.createInitial(GameProfile(UUID.nameUUIDFromBytes(name.toByteArray()), name), false)
         val player = ServerPlayer(server, server.overworld(), cookie.gameProfile(), cookie.clientInformation())
         val connection = Connection(PacketFlow.SERVERBOUND)
         EmbeddedChannel(connection)

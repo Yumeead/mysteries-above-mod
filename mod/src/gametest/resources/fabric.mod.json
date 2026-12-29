@@ -69,6 +69,10 @@
       },
       {
         "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.SoulGameTests"
+      },
+      {
+        "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.DoorTrickGameTests"
       },
       {
@@ -468,6 +472,22 @@
       {
         "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.TyrantWindSightClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.SoulAuraClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.SoulSightClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.SoulSittingClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.SoulKnockClientGameTest"
       }
     ]
   },
