@@ -39,11 +39,18 @@ object WindFeet {
         /** Ticks of flight left, told every now and then and counted here in between. */
         var left = 0
         var told = -1
+        /** Whether the feet are on the ground, 0 → 1. */
+        var low = 0f
+        /** Where the body was, tick by tick; the last is now. */
         val way = ArrayDeque<Vec3>()
+        /** Which way it was going at each of those, turning no quicker than air can, and whether it touched the ground. */
+        val steps = ArrayDeque<Step>()
         /** Ticks since the wind last failed for a moment. */
         var sag = 99
         val full: Float get() = (left / WindWalk.FAILING.toFloat()).coerceIn(0f, 1f)
     }
+
+    private class Step(val way: Vec3, val ground: Boolean)
 
     private val whirls = HashMap<Int, Whirl>()
     private var hum: Hum? = null
@@ -70,7 +77,8 @@ object WindFeet {
             fun to(at: Float, on: Boolean, up: Float, down: Float) = (at + if (on) up else -down).coerceIn(0f, 1f)
             val went = Vec3(player.x - player.xo, 0.0, player.z - player.zo)
             w.here = to(w.here, air.state != State.NONE, 0.1f, 0.06f)
-            w.run = to(w.run, air.state == State.UNDERFOOT && player.isSprinting && went.lengthSqr() > 0.02, 0.2f, 0.1f)
+            w.run = to(w.run, air.state == State.UNDERFOOT && player.isSprinting && went.lengthSqr() > 0.02, 0.12f, 0.07f)
+            w.low = to(w.low, player.onGround(), 0.25f, 0.12f)
             w.fly = to(w.fly, air.state == State.FLIES, 0.08f, 0.05f)
             w.glide = to(w.glide, air.state == State.GLIDES, 0.12f, 0.08f)
             w.sag++
@@ -80,6 +88,9 @@ object WindFeet {
             }
             w.way.addLast(player.position())
             while (w.way.size > LINE) w.way.removeFirst()
+            val held = w.steps.lastOrNull()?.way ?: Vec3.ZERO
+            w.steps.addLast(Step(if (went.lengthSqr() < 4e-4) held else held.lerp(went.normalize(), if (held == Vec3.ZERO) 1.0 else 0.3), player.onGround()))
+            while (w.steps.size > LINE) w.steps.removeFirst()
             if (w.run > 0.3f && player.onGround()) foam(level, player, went)
         }
         whirls.values.removeIf { level.getEntity(it.body) == null || it.state == State.NONE && it.here <= 0f && it.fly <= 0f && it.run <= 0f && it.glide <= 0f }
@@ -132,7 +143,7 @@ object WindFeet {
             val age = body.tickCount + partial
             val winds = Winds(context, level, Waters.lit(level, feet.add(0.0, 0.3, 0.0), feet.add(0.0, 1.2, 0.0)))
             val own = Whips.firstPerson(body)
-            if (w.here > 0.02f && w.fly < 0.9f && w.glide < 0.5f) ankles(winds, w, body, feet, age, partial)
+            if (w.here > 0.02f && w.fly < 0.9f && w.glide < 0.5f) ankles(winds, w, feet, age, partial)
             if (w.fly > 0.02f) {
                 if (own) edges(winds, body, w, age, partial) else whirl(winds, w, feet, age)
                 below(winds, level, w, feet, age)
@@ -142,28 +153,40 @@ object WindFeet {
         }
     }
 
-    /** A curl about the ankles; at a run it is drawn out behind the heels, and takes what lies there with it. */
-    private fun ankles(winds: Winds, w: Whirl, body: Player, feet: Vec3, age: Float, partial: Float) {
-        val still = w.here * (1 - w.fly) * (1 - w.run)
-        if (still > 0.05f && body.onGround()) for (k in 0..1) {
+    /**
+     * A curl about the ankles; at a run it is drawn out behind the heels, and takes what lies there with it. It lies along the way
+     * the feet have really gone, so a turn bends it and nothing in it jumps: air stirred at a place stays at that place.
+     */
+    private fun ankles(winds: Winds, w: Whirl, feet: Vec3, age: Float, partial: Float) {
+        val still = w.here * (1 - w.fly) * (1 - w.run) * w.low
+        if (still > 0.05f) for (k in 0..1) {
             val turn = age * 0.21 + k * PI
             winds.streaks({ q -> val a = turn + q * 2.4; val r = 0.42 + 0.1 * sin(a * 2 + k); feet.add(cos(a) * r, 0.14 + 0.13 * k + 0.05 * sin(q * 5 + age * 0.1), sin(a) * r) }, 1, 0.0, 0.08f, age, still * 0.85f, k)
         }
         if (w.run < 0.05f || w.way.size < 5) return
-        val way = w.way.last().subtract(w.way[w.way.size - 4]).multiply(1.0, 0.0, 1.0).let { if (it.lengthSqr() < 0.05) return else it.normalize() }
-        val side = Vec3(-way.z, 0.0, way.x)
-        for (hand in listOf(-1.0, 1.0)) {
-            // Each heel in its turn.
-            val lift = 0.12 + 0.12 * (0.5 + 0.5 * sin(age * 0.9 + hand * PI / 2))
-            winds.streaks({ q -> feet.add(way.scale(-3.2 * (1 - q) - 0.1)).add(side.scale(hand * (0.16 + 0.35 * (1 - q)))).add(0.0, 0.12 + lift * (0.6 + 2.2 * (1 - q)), 0.0) }, 4, 0.2, 0.13f, age, w.run, w.body + hand.toInt())
+        val long = minOf(DRAWN, w.way.size - 2.0)
+        /** So many ticks ago: where the feet were, and to the side of where they went. */
+        fun past(ago: Double, hand: Double, off: Double): Vec3 {
+            val s = (w.way.size - 2 + partial - ago).coerceIn(0.0, w.way.size - 1.0)
+            val i = s.toInt().coerceAtMost(w.way.size - 2)
+            val way = w.steps[i].way.lerp(w.steps[i + 1].way, s - i)
+            return w.way[i].lerp(w.way[i + 1], s - i).add(-way.z * hand * off, 0.0, way.x * hand * off)
         }
-        if (body.onGround()) drift(winds, w, way, age, 1.6, 15, 0.8)
+        for (hand in listOf(-1.0, 1.0)) winds.streaks({ q ->
+            val ago = long * (1 - q)
+            // Each heel in its turn, and what it has thrown up goes on rising where it was.
+            val beat = 0.5 + 0.5 * sin((age - ago) * 0.55 + hand * PI / 2)
+            past(ago, hand, 0.16 + 0.35 * (1 - q)).add(0.0, 0.14 + 0.1 * beat + (0.18 + 0.2 * beat) * (1 - q), 0.0)
+        }, 4, 0.2, 0.13f, age, w.run, w.body + hand.toInt(), points = 22)
+        drift(winds, w, age, 1.6, 15, 0.8)
     }
 
     /** What the last steps have stirred up: each place of the way gives its own, and they stay where they were as the body goes on. */
-    private fun drift(winds: Winds, w: Whirl, way: Vec3, age: Float, drag: Double, many: Int, lift: Double) {
+    private fun drift(winds: Winds, w: Whirl, age: Float, drag: Double, many: Int, lift: Double) {
         for ((i, p) in w.way.withIndex()) if ((age.toInt() - (w.way.size - 1 - i)) % 2 == 0) {
             val born = age.toInt() - (w.way.size - 1 - i)
+            val step = w.steps[i]
+            val way = if (step.ground && step.way.lengthSqr() > 0.1) step.way.normalize() else continue
             winds.litter({ q -> p.add(way.scale(0.6 * q)).add(0.0, 0.2, 0.0) }, way.scale(-1.0), 0.6, 2.0, many / 3, age - born, lift, drag, seed = born)
         }
     }
@@ -256,5 +279,8 @@ object WindFeet {
 
     private const val LINE = 14
     private const val LEAVES = 7
+
+    /** The ticks of the way that a run is drawn out over. */
+    private const val DRAWN = 11.0
     private val SAGS = intArrayOf(WindWalk.FALTERS, 60, 25)
 }
