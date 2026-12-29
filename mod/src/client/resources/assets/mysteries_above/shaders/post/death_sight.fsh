@@ -24,5 +24,9 @@ void main() {
     float grey = dot(color, Luma);
     // A slight lift of the darks: the dead are seen, not hidden in the gloom.
     vec3 grave = vec3(pow(grey, 0.9)) * GraveTint;
-    fragColor = vec4(mix(color, grave, Amount), 1.0);
+    // What burns with a colour of its own, the core of a soul and its mood, keeps it: nothing else here is so vivid.
+    float high = max(color.r, max(color.g, color.b));
+    float vivid = (high - min(color.r, min(color.g, color.b))) / max(high, 0.001);
+    float alive = smoothstep(0.56, 0.72, vivid) * smoothstep(0.45, 0.75, high);
+    fragColor = vec4(mix(color, grave, Amount * (1.0 - 0.85 * alive)), 1.0);
 }

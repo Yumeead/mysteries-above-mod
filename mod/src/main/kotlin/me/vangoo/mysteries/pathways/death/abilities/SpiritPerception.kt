@@ -9,6 +9,7 @@ import me.vangoo.mysteries.ability.Ticking
 import me.vangoo.mysteries.ability.context.on
 import me.vangoo.mysteries.event.MobTargeting
 import me.vangoo.mysteries.pathways.death.DeathTraces
+import me.vangoo.mysteries.pathways.common.soul.Auras
 import me.vangoo.mysteries.pathways.death.Spirits
 import me.vangoo.mysteries.pathways.death.isDeadSoul
 import me.vangoo.mysteries.pathways.death.seesCorpse
@@ -16,8 +17,6 @@ import me.vangoo.mysteries.pathways.death.seesSoul
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
-import net.minecraft.world.effect.MobEffectInstance
-import net.minecraft.world.effect.MobEffects
 import java.util.UUID
 
 /**
@@ -113,9 +112,8 @@ class SpiritPerception :
         // Walk away and come back — the dead show themselves again.
         seen.keys.retainAll(inRange)
 
-        for (spirit in context.targeting.livingNear(radius)) {
-            if (Spirits.isSpirit(spirit)) spirit.addEffect(MobEffectInstance(MobEffects.GLOWING, GLOW_TICKS, 0, true, false, false))
-        }
+        // The medium alone sees them; while the Spirit Vision is open it tells of these spirits too.
+        if (!Auras.isKeen(caster.uuid)) Auras.show(caster, context.targeting.livingNear(radius).filter(Spirits::isSpirit), Auras.Sight(context.sequence.level, own = false)) { true }
 
         if (context.sequence.level <= GATEKEEPER) senseApproach(context, now)
     }
@@ -142,7 +140,6 @@ class SpiritPerception :
     private companion object {
         const val GATEKEEPER = 5
         const val APPROACH_RADIUS = 40
-        const val GLOW_TICKS = 25
         const val VISIBLE_TICKS = 4 * TICKS_PER_SECOND
         const val WHISPER_SILENCE_TICKS = 10L * TICKS_PER_SECOND
         const val APPROACH_SILENCE_TICKS = 10L * TICKS_PER_SECOND
