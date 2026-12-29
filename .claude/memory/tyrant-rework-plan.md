@@ -1,6 +1,6 @@
 ---
 name: tyrant-rework-plan
-description: "Tyrant rework (Seq. 9-5) plus the mod-wide Soul mechanics: plan written and approved 28.12.2026 (all of §11, flight 45 s); phases 0-7 committed, phase 7 not played yet"
+description: "Tyrant rework (Seq. 9-5) plus the mod-wide Soul mechanics: plan written and approved 28.12.2026 (all of §11, flight 45 s); merged into main 29.12.2026, phase 7 not played yet"
 metadata:
   type: project
 ---
@@ -25,4 +25,4 @@ Beyonder, auras instead of words for Fool and Death, `Soul.strike`) is built the
 29.12.2026 at the user's word; neither is played yet, two live clients still to be seen. Phase 6 (Seq. 5: Lightning, Singing, the
 deluge, bonds of wind, calling out, the Storm Heart, the slick trail) is built 29.12.2026 and played by the user on two clients the same day; they asked for seven changes (faster lunge, deluge over the mark, a curtain that stops powers, smooth wind
 underfoot, visible stages of anger, a singer hard to reach, two seconds without powers after Thunder), built the same day and not played yet. Phase 6 is committed 29.12.2026. Twelve abilities are left in the pathway. Phase 7 (creatures with the player's own powers, four icons redrawn, the rule
-`tyrant-pathway.md`, progress) is built and committed 29.12.2026: the user has not played it yet, two live clients and the balance of creatures still to be seen.
+`tyrant-pathway.md`, progress) is built and committed 29.12.2026: the user has not played it yet, two live clients and the balance of creatures still to be seen. After it the user asked for one more thing, a body that flies: take-off, Superman-like flight, hovering (`Aloft`), built 29.12.2026; the user looked at it on one client and had the first-person arm redone. The branch was merged into main 29.12.2026.

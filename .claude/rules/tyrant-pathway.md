@@ -4,7 +4,7 @@ paths:
   - "mod/src/**/mysteries/pathways/common/soul/**"
   - "mod/src/**/mysteries/creature/TyrantMechanics*"
   - "mod/src/**/mysteries/net/payload/TyrantShape*"
-  - "mod/src/**/mysteries/client/{render,hud}/{AngerHud,BeastArms,Billows,Bolts,Breeze,Curtains,Damp,Deluges,Drenched,FilmLens,Films,FishScales,Gales,Guides,Hearsay,Rages,Songs,SoulLight,Streams,Thunders,Tides,Waters,Whirls,WindFeet,Winds}*"
+  - "mod/src/**/mysteries/client/{render,hud}/{Aloft,AngerHud,BeastArms,Billows,Bolts,Breeze,Curtains,Damp,Deluges,Drenched,FilmLens,Films,FishScales,Gales,Guides,Hearsay,Rages,Songs,SoulLight,Streams,Thunders,Tides,Waters,Whirls,WindFeet,Winds}*"
   - "mod/src/gametest/**/Tyrant*"
 ---
 
@@ -32,7 +32,7 @@ paths:
 | Навігація, точна рука | `Navigation`, `SureHand` | `Breeze`, `Guides` |
 | Хвиля, Плівка, Завіса, Злива | `WaterControl` → `Billow`, `Film`, `Curtain`, `Deluge`; звідки вода, `Spring` | `Billows`, `Films` і `FilmLens`, `Curtains`, `Deluges` |
 | Леза, Шквал, Поклик, Пута | `WindControl` → `Blades`, `Squall`, `Whirl` | `Gales`, `Winds`, `Whirls` |
-| Вітер під ногами, Далекий голос | `WindWalk`, `WindHearing` | `WindFeet`, `Hearsay` |
+| Вітер під ногами, Далекий голос | `WindWalk`, `WindHearing` | `WindFeet`, поза тіла в польоті `Aloft`, `Hearsay` |
 | Блискавка | `Thunder`, `Charge` | `Thunders`, `Bolts` |
 | Спів | `Singing`, `Song`, `SeaKin` | `Songs` |
 | Мокре, слизьке | `Soaked`, `Slick` | `Drenched`, `Damp` |
@@ -58,6 +58,12 @@ paths:
 - ⚠ Світло для великої води брати з кількох місць: біля стовпа вся хвиля чорніла.
 - ⚠ Шум у шейдері рахувати цілими числами (`water_film.fsh`): `fract(sin(…) * 43758)` на великому часі різний по обидва боки клітинки, і на воді видно шви.
 - ⚠ Рамка влучання ванілі росте з віком снаряда (0,05 за тік, до 0,3): хто почав тік уже в ній, пролітає крізь тіло. Снаряд, що довертає, відсунути назад (`SureHand.tick`).
+- Поза польоту (`Aloft`) рахується на клієнті зі швидкості тіла, у пакетах її немає. Нахил і крен тримає пружина, тож зупинка сама відкидає тіло назад. Вихор іде за віссю
+  тіла (`Aloft.turn`), а в швидкому польоті стає вузьким хвостом від ніг: ширший закривав тіло, коли дивитись ззаду.
+- ⚠ Рука, що йде знизу вгору над голову, на півдорозі звисає перед грудьми: проходити середину швидко (`reach` в `Aloft.arm`).
+- ⚠ Ванільну голу руку не тягнути вперед зсувом стека: вона стоїть сторчма й боком, і користувач назвав її кривою. Малювати свою за кулаком і напрямком та переходити до неї
+  від ванільної пози (`Aloft.reach`). Схований інтерфейс ховає й руку, тож на її кадрах він увімкнений.
+- ⚠ Сила, погашена `stopAll`, відпускає політ аж за тік: у сцені новий виклик робити через кілька тіків. Чуже тіло клієнт бачить на три блоки позаду серверного.
 - ⚠ `Anger.reset()` і подібні спільні скиди не кликати в тесті: вони гасять стан **усіх** тестів, що йдуть поруч.
 - Тестове: `/mysteries soul <шар> <ціль>`. Слова `-Ponly`: `tyrant_sailor`, `tyrant_wrath`, `tyrant_seafarer`, `tyrant_wind`, `tyrant_songster`, `tyrant_creature`, `soul` (сервер);
-  `tyrantcreature`, `tyrantsong` та інші `Tyrant*ClientGameTest` (клієнт). Мелодії пише `tools/tyrant/songs.py`, чотири іконки `tools/tyrant/icons.py`.
+  `tyrantflight` (лише пози польоту; `tyrantflightown` лише свій, від першої особи й ззаду), `tyrantcreature`, `tyrantsong` та інші `Tyrant*ClientGameTest` (клієнт). Мелодії пише `tools/tyrant/songs.py`, чотири іконки `tools/tyrant/icons.py`.
