@@ -129,7 +129,7 @@ abstract class DoorScribe(private val part: Char) : FabricClientGameTest {
             context.waitTicks(10)
             val powers = mapOf(
                 "Klein" to ("fool_air_bullet" to 1f), "Audrey" to ("visionary_telepathy" to 1f), "Derrick" to ("sun_fire_of_light" to 0.5f),
-                "Alger" to ("tyrant_azure_wave" to 0.1f), "Emlyn" to ("sun_holy_wave" to 1f),
+                "Alger" to ("tyrant_water_control" to 0.1f), "Emlyn" to ("sun_holy_wave" to 1f),
             )
             fun patterns() = powers.entries.forEachIndexed { i, (name, power) -> show(Pattern(i, entity(name), power.first, power.second)) }
             patterns()
@@ -176,7 +176,7 @@ abstract class DoorScribe(private val part: Char) : FabricClientGameTest {
             val klein = entity("Klein")
             put("Klein", 0.5, 9.0, 180f)
             context.waitTicks(8)
-            show(Page(Page.Kind.CAST, me(), "tyrant_azure_wave"))
+            show(Page(Page.Kind.CAST, me(), "tyrant_water_control"))
             series("use", 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 17, 20, 22)
             wipe()
             show(Page(Page.Kind.CAST, me(), "sun_fire_of_light"))

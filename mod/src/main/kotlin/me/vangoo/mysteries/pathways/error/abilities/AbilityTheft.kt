@@ -7,6 +7,7 @@ import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
 import me.vangoo.mysteries.ability.session
 import me.vangoo.mysteries.beyonder.TheftRegistry
+import me.vangoo.mysteries.pathways.tyrant.WindWalk
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
@@ -106,6 +107,7 @@ class AbilityTheft : ActiveAbility(ConceptualTheft.key("capacity")) {
         val caster = context.caster
         when (what) {
             Capacity.FLIGHT -> {
+                WindWalk.grounded += target.uuid
                 (target as? ServerPlayer)?.takeIf { it.gameMode() == GameType.SURVIVAL }?.let {
                     it.abilities.mayfly = false
                     it.abilities.flying = false
@@ -132,6 +134,7 @@ class AbilityTheft : ActiveAbility(ConceptualTheft.key("capacity")) {
      */
     private fun giveBack(target: LivingEntity, what: Capacity) {
         if (what != Capacity.FLIGHT) return
+        WindWalk.grounded -= target.uuid
         (target as? ServerPlayer)?.takeIf { it.gameMode() == GameType.SURVIVAL }?.let {
             it.abilities.mayfly = false
             it.onUpdateAbilities()

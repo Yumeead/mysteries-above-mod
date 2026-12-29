@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.gametest
 
+import me.vangoo.mysteries.pathways.tyrant.WindWalk
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.domain.valueobjects.Spirituality
@@ -19,7 +20,6 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest
 import net.minecraft.commands.arguments.EntityAnchorArgument
 import net.minecraft.gametest.framework.GameTestHelper
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Mob
 import net.minecraft.world.phys.Vec3
@@ -84,7 +84,7 @@ class DoorScribeGameTests {
         val scribe = beyonder(helper, 4, 3, "Door", 6, "scribe-full")
         val donor = beyonder(helper, 4, 9, "Sun", 9, "scribe-choir")
         val mine = AbilityServices.beyonders.of(scribe.uuid)!!
-        val simple = listOf("fool_air_bullet", "tyrant_wrath", "tyrant_raging_blow", "sun_halo", "sun_sunshine", "tyrant_azure_wave")
+        val simple = listOf("fool_air_bullet", "tyrant_wrath", "fool_burning", "sun_halo", "sun_sunshine", "tyrant_water_control")
         val hard = listOf("door_blink", "tyrant_lightning_strike")
         for (power in simple + hard) check(mine.grantOffPathway(Record.page(AbilityIdentity.of("door_recorded_$power"))!!)) { power }
         turn(donor, scribe.eyePosition)
@@ -156,12 +156,12 @@ class DoorScribeGameTests {
     fun scribeHardPageIsWeakerThanThePower(helper: GameTestHelper) {
         val scribe = beyonder(helper, 4, 3, "Door", 6, "scribe-runner")
         val sailor = beyonder(helper, 4, 9, "Tyrant", 6, "scribe-sailor")
-        AbilityServices.beyonders.of(scribe.uuid)!!.grantOffPathway(Record.page(AbilityIdentity.of("door_recorded_tyrant_wind_sprint@6"))!!)
-        performed(helper, sailor, "tyrant_wind_sprint")
-        performed(helper, scribe, "door_recorded_tyrant_wind_sprint")
+        AbilityServices.beyonders.of(scribe.uuid)!!.grantOffPathway(Record.page(AbilityIdentity.of("door_recorded_tyrant_wind_flight@6"))!!)
+        performed(helper, sailor, "tyrant_wind_flight")
+        performed(helper, scribe, "door_recorded_tyrant_wind_flight")
         helper.runAfterDelay(Page.RELEASE + 10L) {
-            val speeds = listOf(sailor, scribe).map { it.getEffect(MobEffects.SPEED)?.amplifier }
-            helper.assertTrue(speeds == listOf(2, 1), "швидкість власника й копії: $speeds")
+            val (own, copy) = listOf(sailor, scribe).map { WindWalk.of(it).left }
+            helper.assertTrue(own > 600 && copy in own / 3..own * 4 / 5, "вітру у власника й у копії: $own, $copy")
             done(helper, scribe, sailor)
         }
     }

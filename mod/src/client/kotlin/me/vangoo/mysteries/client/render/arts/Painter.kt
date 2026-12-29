@@ -348,6 +348,9 @@ internal class Painter(
         }
     }
 
+    /** One billow of a cloud, [clear] of it to be seen. */
+    fun billow(at: Vector3f, size: Float, rgb: Int, i: Int, clear: Float) = puff(at, size, rgb, i, clear, 0.05f)
+
     private fun puff(at: Vector3f, size: Float, rgb: Int, i: Int, clear: Float = 0.72f, sheen: Float = 0.12f) {
         if (size < 0.02f) return
         // The ball takes up two thirds of its picture.

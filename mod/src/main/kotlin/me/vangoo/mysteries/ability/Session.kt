@@ -33,6 +33,8 @@ import java.util.UUID
 class Session internal constructor(
     val owner: UUID,
     val ability: AbilityIdentity,
+    /** The tick it was opened on. */
+    val since: Long,
     private val job: Job,
 ) {
 

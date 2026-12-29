@@ -1,31 +1,21 @@
 {
-  "power": "tyrant_wind_binding",
-  "beyonders_only": true,
+  "power": "tyrant_wind_control",
+  "windup": 16,
+  "telegraph": {
+    "particle": {
+      "type": "minecraft:small_gust"
+    },
+    "count": 3,
+    "spread": 0.7,
+    "rise": 0.2,
+    "y": 0.3,
+    "speed": 0
+  },
+  "range": 16,
   "target": [
     {
-      "type": "effect",
-      "effect": "minecraft:slowness",
-      "duration": 40,
-      "amplifier": 4
-    },
-    {
-      "type": "effect",
-      "effect": "minecraft:mining_fatigue",
-      "duration": 60,
-      "amplifier": 1
-    },
-    {
-      "type": "particles",
-      "puff": {
-        "particle": {
-          "type": "minecraft:cloud"
-        },
-        "count": 24,
-        "spread": 0.3,
-        "rise": 0.2,
-        "y": 0.3,
-        "speed": 0.1
-      }
+      "type": "wind_bonds",
+      "ticks": 50
     }
   ]
 }

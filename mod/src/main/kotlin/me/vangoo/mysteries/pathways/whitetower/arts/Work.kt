@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.whitetower.arts
 
+import me.vangoo.mysteries.pathways.tyrant.Curtain
 import me.vangoo.domain.spells.Bend
 import me.vangoo.domain.spells.Essence
 import me.vangoo.domain.spells.Facet
@@ -126,6 +127,7 @@ class Work(
             val rays = Motion.rays(level, eye, look, s.link.bend, now, if (origin != null && path.isEmpty()) CRAWL else Limits.RAY_REACH, water)
             if (age % Limits.RAY_BEAT == 1) {
                 speak(s, eye, true, 0.4f)
+                for (reach in rays) if (reach.hit == null) Curtain.meets(level, reach.from, reach.to.add(reach.to.subtract(reach.from).normalize().scale(0.1)), owner)?.splash(0.6f)
                 for (reach in rays) for (one in bodies(AABB(reach.from, reach.to).inflate(1.0)) { it.boundingBox.inflate(0.28 * s.wide).clip(reach.from, reach.to).isPresent }) {
                     if (first == null && !friend(one)) first = one
                     touch(s, one, one.boundingBox.center, look)
@@ -173,6 +175,13 @@ class Work(
                 fly(s, part, a, at.add(0.0, 1.0, 0.0).subtract(a).normalize().scale(way.length()), rolled, puller)
                 return@lasting false
             }
+            Curtain.meets(level, a, b, whose)?.let { wet ->
+                wet.splash(1.5f)
+                val at = wet.at.subtract(way.normalize().scale(0.3))
+                burst(s, at, way, part, whose)
+                settle(s, Place(at, way))
+                return@lasting false
+            }
             val wall = Motion.clip(level, a, b, caster, water)
             val met = level.getEntitiesOfClass(LivingEntity::class.java, AABB(a, b).inflate(0.4)) { it.uuid != whose && it.isAlive && !it.isSpectator }.minByOrNull { it.distanceToSqr(a) }
             if (met != null) {
@@ -205,7 +214,8 @@ class Work(
         val reach = size * s.wide
         val met = level.getEntitiesOfClass(LivingEntity::class.java, AABB.ofSize(at.add(0.0, 0.8, 0.0), reach * 2, 3.4, reach * 2)) {
             it.isAlive && !it.isSpectator && it.distanceToSqr(at) < reach * reach && (it.uuid != whose || kind(s.essence)) &&
-                Motion.clip(level, at.add(0.0, 0.6, 0.0), it.boundingBox.center, it, false).type == HitResult.Type.MISS
+                Motion.clip(level, at.add(0.0, 0.6, 0.0), it.boundingBox.center, it, false).type == HitResult.Type.MISS &&
+                Curtain.meets(level, at.add(0.0, 0.6, 0.0), it.boundingBox.center, whose) == null
         }.sortedBy { it.distanceToSqr(at) }
         tell(s, Stage.MEET, at, way, HELD, part = part, size = reach.toFloat(), met = met)
         speak(s, at, false)

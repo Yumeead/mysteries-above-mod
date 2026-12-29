@@ -2,7 +2,7 @@
   "skills": [
     {
       "skill": "mysteries_above:tyrant/raging_blow",
-      "cooldown": 180
+      "cooldown": 160
     },
     {
       "skill": "mysteries_above:tyrant/sea_lunge",
@@ -22,6 +22,6 @@
       "cooldown": 240
     }
   ],
-  "gcd": 120,
+  "gcd": 100,
   "range": 12
 }

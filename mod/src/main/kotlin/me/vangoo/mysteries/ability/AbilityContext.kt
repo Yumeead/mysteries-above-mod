@@ -57,7 +57,7 @@ import net.minecraft.world.phys.Vec3
  * | `ui` — choice screens and input | 11 |
  * | `summons` — data-driven creatures | 12 |
  *
- * [pendingChoices] is that `ui`: an ability that must ask mid-cast (`Alteration`, `ThunderVoice`)
+ * [pendingChoices] is that `ui`: an ability that must ask mid-cast (`Alteration`, `Eavesdrop`)
  * offers the options and the caster's client opens a screen. A choice known before the cast is
  * a mode instead ([me.vangoo.mysteries.ability.Ability.modes]).
  */

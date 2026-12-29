@@ -45,16 +45,16 @@ object Sources {
     private val POWERS: Map<Detail, List<String>> = mapOf(
         Form.RAY to listOf("sun_holy_light_summoning"),
         Form.BALL to listOf("fool_air_bullet"),
-        Form.WALL to listOf("tyrant_water_curtain"),
+        Form.WALL to listOf("tyrant_water_control"),
         Form.ARMOUR to listOf("visionary_dragon_scale", "tyrant_illusory_scales"),
         Form.SEAL to listOf("justiciar_brand_of_restraint"),
         Form.TOUCH to listOf("justiciar_psychic_lashing"),
         // The Door's petty tricks know both.
         Essence.FIRE to listOf("fool_burning", "door_burning"),
         Essence.FROST to listOf("door_burning"),
-        Essence.WIND to listOf("tyrant_wind_binding", "tyrant_wind_flight", "tyrant_wind_pull", "tyrant_wind_sprint", "tyrant_windblades", "tyrant_wind_imbued_hands"),
+        Essence.WIND to listOf("tyrant_wind_control", "tyrant_wind_flight"),
         Essence.LIGHT to listOf("sun_daytime", "sun_fire_of_light", "sun_halo", "sun_sunshine", "sun_holy_wave"),
-        Essence.LIGHTNING to listOf("tyrant_lightning_strike", "tyrant_lightning_bolt_arrow"),
+        Essence.LIGHTNING to listOf("tyrant_lightning_strike"),
         Essence.LIFE to listOf("tyrant_restorative_water"),
     )
 

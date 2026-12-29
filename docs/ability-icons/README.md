@@ -1,6 +1,6 @@
 # Mysteries Above — тестова серія іконок v1
 
-Перший етап для оцінки стилю: **5 готових іконок, 4 Pathways**. Після схвалення стилю створено повні набори [Fool — 18 іконок](fool/README.md), [Door — 14 іконок](door/README.md), [Sun — 18 іконок](sun/README.md), [Justiciar — 16 іконок](justiciar/README.md), [Death — 20 іконок](death/README.md), [Error — 19 іконок](error/README.md), [Tyrant — 31 іконка](tyrant/README.md) та [WhiteTower — 10 іконок](whitetower/README.md).
+Перший етап для оцінки стилю: **5 готових іконок, 4 Pathways**. Після схвалення стилю створено повні набори [Fool — 18 іконок](fool/README.md), [Door — 14 іконок](door/README.md), [Sun — 18 іконок](sun/README.md), [Justiciar — 16 іконок](justiciar/README.md), [Death — 20 іконок](death/README.md), [Error — 19 іконок](error/README.md), [Tyrant — 12 іконок](tyrant/README.md) та [WhiteTower — 10 іконок](whitetower/README.md).
 
 ![Порівняння п'яти зразків](preview.png)
 
@@ -22,7 +22,7 @@
 | Свята клятва | Sun `#FBE86B` | Палаючий кулак під сонячним променем: посилені удари та відкрита видимість | [32×32](../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/sun_holy_oath.png) | [PNG](source/sun_holy_oath.png) |
 | Заміна паперовою лялькою | Fool `#A26ED7` | Паперова фігурка приймає удар і розпадається на клаптики | [32×32](../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/fool_paper_substitution.png) | [PNG](source/fool_paper_substitution.png) |
 | Миттєвий крок | Door `#6AE6F7` | Два дверні отвори й короткий просторовий прохід між ними | [32×32](../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/door_blink.png) | [PNG](source/door_blink.png) |
-| Леза Вітру | Tyrant `#4673C7` | Віяло з трьох різальних повітряних поривів | [32×32](../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_windblades.png) | [PNG](source/tyrant_windblades.png) |
+| Леза Вітру | Tyrant `#4673C7` | Віяло з трьох різальних повітряних поривів | [32×32](tyrant/source/tyrant_windblades.png) | [PNG](source/tyrant_windblades.png) |
 
 Згенеровано вбудованим **image_gen**, по одному зображенню на здібність. Повні промпти: [prompts.json](prompts.json). Великі результати збережені окремо в `source/`; UI-версії зменшені nearest-neighbor до 32×32. `preview.png` — лише огляд для оцінки, він не використовується як атлас.
 
@@ -39,7 +39,7 @@
 Перевірено:
 
 - `./gradlew.bat :mod:test --tests me.vangoo.mysteries.client.render.BookArtTest` — окремі PNG, розмір 32×32, унікальність зображень, відповідність зареєстрованим здібностям і наявні перевірки книжкового оформлення.
-- `./gradlew.bat :mod:runClientGameTest -Ponly=Icons` — реальний клієнт Minecraft 26.2, OpenGL; усі п'ять зразків у Ability Wheel і деталях Ability Book. Скриншоти 854×480, масштаб GUI 2: 16×16 GUI-пікселів у колесі й 15×15 у книзі.
+- `./gradlew.bat :mod:runClientGameTest -Ponly=Icons` — реальний клієнт Minecraft 26.2, OpenGL; колесо й книга кожного шляху по одному кадру, усі розкладки HUD і колеса. Повноту набору перевіряє `BookArtTest`.
 - Каталог зіставлено з усіма explicit identity старого набору піктограм, шістьма концептуальними крадіжками та фабриками дев'яти реалізованих Pathways: 156 записів, без пропусків і дублікатів.
 
 Ігрові приклади: [Sun у колесі](in-game/0002_icons-wheel-sun_fire_of_light.png), [Fool у колесі](in-game/0004_icons-wheel-fool_paper_substitution.png), [Door у книзі](in-game/0007_icons-book-door_blink.png), [Tyrant у колесі](in-game/0008_icons-wheel-tyrant_windblades.png). У `in-game/` збережені всі десять скриншотів.

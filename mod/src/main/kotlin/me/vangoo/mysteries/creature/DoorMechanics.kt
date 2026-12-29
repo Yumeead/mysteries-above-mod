@@ -72,15 +72,6 @@ private fun foes(caster: LivingEntity): (LivingEntity) -> Boolean = { Creatures.
 private fun able(body: LivingEntity, level: ServerLevel) =
     body.isAlive && !body.isRemoved && body.level() === level && !Restraints.isRestrained(body)
 
-private fun face(body: LivingEntity, at: Vec3) {
-    val off = at.subtract(body.eyePosition)
-    val yaw = Math.toDegrees(kotlin.math.atan2(-off.x, off.z)).toFloat()
-    body.yRot = yaw
-    body.yHeadRot = yaw
-    body.yBodyRot = yaw
-    body.xRot = -Math.toDegrees(kotlin.math.atan2(off.y, off.horizontalDistance())).toFloat()
-}
-
 /** Carries [body] to [to] in [ticks] by a [curve] of the way, through whatever stands there, and then [arrived]. */
 private fun glide(body: LivingEntity, to: Vec3, ticks: Int, curve: (Float) -> Float = { it }, arrived: () -> Unit) {
     val from = body.position()

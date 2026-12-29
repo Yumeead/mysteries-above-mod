@@ -53,6 +53,7 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
         private const val TRICK = 5
         private const val STAR = 6
         private const val NOTEBOOK = 7
+        private const val TYRANT = 8
 
         val CODEC: StreamCodec<RegistryFriendlyByteBuf, WorldEffectPayload> =
             CustomPacketPayload.codec(
@@ -90,6 +91,10 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                             buf.writeByte(NOTEBOOK)
                             NotebookShape.write(buf, payload)
                         }
+                        is TyrantShape -> {
+                            buf.writeByte(TYRANT)
+                            TyrantShape.write(buf, payload)
+                        }
                     }
                 },
                 StreamDecoder { buf ->
@@ -102,6 +107,7 @@ sealed interface WorldEffectPayload : CustomPacketPayload {
                         TRICK -> TrickShape.read(buf)
                         STAR -> StarShape.read(buf)
                         NOTEBOOK -> NotebookShape.read(buf)
+                        TYRANT -> TyrantShape.read(buf)
                         else -> throw DecoderException("Невідома група форм: $group")
                     }
                 },

@@ -6,20 +6,21 @@ import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.ActiveAbility
 import me.vangoo.mysteries.ability.CastContext
-import net.minecraft.core.particles.ParticleTypes
+import me.vangoo.mysteries.ability.session
+import me.vangoo.mysteries.ability.sessionRunning
+import me.vangoo.mysteries.net.payload.TyrantShape.Lunge.Kind
+import me.vangoo.mysteries.pathways.tyrant.Surge
+import me.vangoo.mysteries.pathways.tyrant.Swell
+import kotlinx.coroutines.isActive
 import net.minecraft.network.chat.Component
-import net.minecraft.sounds.SoundEvents
-import net.minecraft.sounds.SoundSource
-import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.phys.AABB
-import net.minecraft.world.phys.Vec3
 
 /**
- * Tyrant, Seq. 9 (Sailor): **Sea Lunge**.
+ * Tyrant, Seq. 9 (Sailor): **Sea Lunge**. The sea does not throw the Sailor, it carries them.
  *
- * The sea's own strength throws the body forward in a burst — everyone in the way is struck and
- * shoved aside. Modest, as befits the weakest Sequence, but it gives a fresh Sailor an active
- * outlet to earn mastery with.
+ * - On land a swell rises under the feet and is ridden for [Surge.LAND_REACH] blocks. Whoever stands in the way is taken along to
+ *   the end of it, and dashed against the wall if there is one ([Swell]).
+ * - In water one turns like a drill, any way one looks.
+ * - From Seq. 6 one more lunge may be had in the air before landing: until then the cooldown of the first one waits.
  */
 class SeaLunge : ActiveAbility(AbilityIdentity.of("tyrant_sea_lunge")) {
 
@@ -30,56 +31,50 @@ class SeaLunge : ActiveAbility(AbilityIdentity.of("tyrant_sea_lunge")) {
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Сила моря кидає вас уперед стрімким ривком.\n" +
-            "▪ Шкода на шляху: ${damage(sequence)}, з відкиданням",
+        "Під ногами здіймається хвиля й несе вас уперед разом з усіма, хто на шляху.\n" +
+            "▪ Шкода: ${contact(sequence)}, об стіну ще ${slam(sequence)}\n" +
+            "▪ Дальність ${Surge.LAND_REACH.toInt()} бл., під дощем на третину далі\n" +
+            "▪ У воді: ${Surge.WATER_REACH.toInt()} бл. туди, куди дивитесь" +
+            if (sequence.level <= AIRY) "\n▪ Поки не приземлились, можна зробити ще один у повітрі" else "",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
         val caster = context.caster
-        val look = caster.lookAngle.normalize()
-        val damage = damage(context.sequence)
+        val airy = context.sequence.level <= AIRY
+        val ground = Surge.kind(caster)
+        val kind = if (ground != Kind.SPIN && airy && (context.sessionRunning || ground == null)) Kind.LEAP
+        else ground ?: return AbilityOutcome.failed("Хвилі нізвідки здійнятися: під ногами порожньо")
+        val surge = Surge.start(caster, kind, context.look, contact(context.sequence).toFloat(), slam(context.sequence).toFloat())
+        val cooldowns = context.cooldowns
+        val scheduling = context.scheduling
 
-        val velocity = look.scale(LUNGE_POWER)
-        caster.deltaMovement = Vec3(velocity.x, velocity.y.coerceAtLeast(MIN_LIFT), velocity.z)
-        caster.hurtMarked = true
-
-        val box = caster.boundingBox.inflate(HIT_RADIUS, 2.0, HIT_RADIUS)
-        for (target in context.level.getEntitiesOfClass(LivingEntity::class.java, box) { it !== caster }) {
-            val toTarget = target.position().subtract(caster.position())
-            if (toTarget.lengthSqr() < 1.0e-4 || look.dot(toTarget.normalize()) < FACING_DOT) continue
-
-            target.hurtServer(context.level, context.level.damageSources().indirectMagic(caster, caster), damage.toFloat())
-            val push = look.scale(KNOCKBACK)
-            target.deltaMovement = target.deltaMovement.add(push.x, LIFT, push.z)
-            target.hurtMarked = true
+        context.session {
+            // The first of two: its cooldown begins when there is no second to come.
+            val waits = airy && kind == Kind.WAVE
+            waitTicks(1)
+            if (waits) cooldowns.clear(ownerId, identity)
+            try {
+                while (owner?.let(surge::step) == true) waitTicks(1)
+            } finally {
+                // A second lunge has taken over from this one: the shape and the body are its own already.
+                val replaced = !isActive && scheduling.isRunning(ownerId, identity)
+                if (!replaced) owner?.let(surge::close)
+            }
+            if (!waits) return@session
+            var left = HANG
+            while (left-- > 0 && owner?.onGround() == false) waitTicks(1)
+            cooldowns.set(ownerId, identity, COOLDOWN_SECONDS)
         }
-
-        splash(context)
-        return AbilityOutcome.done("Ривок моря кинув вас уперед")
+        return AbilityOutcome.Done(Component.empty())
     }
 
-    /** A splash-wave at the feet plus a trident-riptide sound: the cast reads as a burst, not a slide. */
-    private fun splash(context: CastContext) {
-        val feet = context.caster.position()
-        context.level.sendParticles(ParticleTypes.SPLASH, feet.x, feet.y + 0.1, feet.z, 24, 1.0, 0.2, 1.0, 0.08)
-        context.level.playSound(
-            null, feet.x, feet.y, feet.z,
-            SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 1.0f, 1.1f,
-        )
-    }
-
-    private fun damage(sequence: Sequence): Int =
-        scale(BASE_DAMAGE, sequence, SequenceScaler.ScalingStrategy.MODERATE)
+    private fun contact(sequence: Sequence): Int = scale(3, sequence, SequenceScaler.ScalingStrategy.MODERATE)
+    private fun slam(sequence: Sequence): Int = scale(5, sequence, SequenceScaler.ScalingStrategy.MODERATE)
 
     private companion object {
-        const val BASE_DAMAGE = 3
-        const val LUNGE_POWER = 1.4
-        const val MIN_LIFT = 0.4
-        const val KNOCKBACK = 1.2
-        const val LIFT = 0.35
-        const val HIT_RADIUS = 3.0
-        /** ~66deg cone ahead of the caster, not a needle. */
-        const val FACING_DOT = 0.3
         const val COOLDOWN_SECONDS = 6
+        const val AIRY = 6
+        /** How long the second lunge may be waited for in the air. */
+        const val HANG = 40
     }
 }

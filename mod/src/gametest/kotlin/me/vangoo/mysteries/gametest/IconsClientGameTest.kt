@@ -17,7 +17,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import org.lwjgl.glfw.GLFW
 
-/** Painted powers at the real wheel and book sizes, including permanent passives and pathway variants. */
+/**
+ * How painted powers sit on the wheel, in the book and on the HUD: two pictures a pathway, and every layout once.
+ * That each power has an icon, and its own, is `BookArtTest`, in seconds and without the game.
+ */
 @Suppress("UnstableApiUsage")
 class IconsClientGameTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
@@ -27,43 +30,28 @@ class IconsClientGameTest : FabricClientGameTest {
             val server = world.server
             server.runCommand("time set noon")
             server.runCommand("weather clear")
-            for (pathway in listOf("WhiteTower", "Tyrant", "Error", "Death", "Justiciar", "Sun", "Fool", "Door")) {
+            for ((index, pathway) in listOf("WhiteTower", "Tyrant", "Error", "Death", "Justiciar", "Sun", "Fool", "Door").withIndex()) {
                 server.runCommand("mysteries become $pathway 5 @a")
                 context.waitTicks(10)
-                val samples = context.computeOnClient<List<String>, Throwable> {
-                    ClientAbilityState.entries.map { it.identity }.filter { BookAbilityIcons.texture(it, pathway) != null }
+                // On the wheel, so that both pictures show it: the wheel all of the pathway's cards at once, the book one of them large.
+                val identity = context.computeOnClient<String, Throwable> {
+                    val wheel = ModKeys.visible().map { card -> card.identity }
+                    ClientAbilityState.entries.map { entry -> entry.identity }.last { id -> id in wheel && BookAbilityIcons.texture(id, pathway) != null }
                 }
-                check(samples.isNotEmpty()) { "No painted samples in $pathway roster" }
-                if (pathway == "WhiteTower") check(samples.size == 10) { "WhiteTower artwork is incomplete: ${samples.size}/10" }
-                if (pathway == "Tyrant") check(samples.size == 31) { "Tyrant artwork is incomplete: ${samples.size}/31" }
-                if (pathway == "Error") check(samples.size == 19) { "Error artwork is incomplete: ${samples.size}/19" }
-                if (pathway == "Death") check(samples.size == 20) { "Death artwork is incomplete: ${samples.size}/20" }
-                if (pathway == "Justiciar") check(samples.size == 16) { "Justiciar artwork is incomplete: ${samples.size}/16" }
-                if (pathway == "Sun") check(samples.size == 18) { "Sun artwork is incomplete: ${samples.size}/18" }
-                if (pathway == "Fool") check(samples.size == 18) { "Fool artwork is incomplete: ${samples.size}/18" }
-                if (pathway == "Door") check(samples.size == 14) { "Door artwork is incomplete: ${samples.size}/14" }
-                for (identity in samples) {
-                    server.runOnServer<Throwable> { srv ->
-                        check(AbilityRequests.select(srv.playerList.players.first(), AbilityIdentity.of(identity)))
-                    }
-                    context.waitTicks(3)
-                    if (context.computeOnClient<Boolean, Throwable> { ModKeys.visible().any { it.identity == identity } }) {
-                        context.input.holdKey(GLFW.GLFW_KEY_R)
-                        context.waitTicks(10)
-                        check(context.computeOnClient<Boolean, Throwable> { it.gui.screen() is AbilityWheelScreen })
-                        context.takeScreenshot("icons-wheel-$identity")
-                        context.input.releaseKey(GLFW.GLFW_KEY_R)
-                        context.waitTicks(2)
-                    }
-                    context.runOnClient<Throwable> {
-                        it.gui.setScreen(AbilityBookScreen(AbilityBookScreen.Page.LIBRARY))
-                    }
-                    context.waitTicks(5)
-                    context.takeScreenshot("icons-book-$identity")
-                    context.runOnClient<Throwable> { it.gui.setScreen(null) }
-                    context.waitTicks(2)
-                    if (pathway == "WhiteTower" && identity == samples.first()) reviewLayouts(context, identity)
-                }
+                server.runOnServer<Throwable> { srv -> check(AbilityRequests.select(srv.playerList.players.first(), AbilityIdentity.of(identity))) }
+                context.waitTicks(3)
+                context.input.holdKey(GLFW.GLFW_KEY_R)
+                context.waitTicks(10)
+                check(context.computeOnClient<Boolean, Throwable> { it.gui.screen() is AbilityWheelScreen })
+                context.takeScreenshot("icons-wheel-${pathway.lowercase()}")
+                context.input.releaseKey(GLFW.GLFW_KEY_R)
+                context.waitTicks(2)
+                context.runOnClient<Throwable> { it.gui.setScreen(AbilityBookScreen(AbilityBookScreen.Page.LIBRARY)) }
+                context.waitTicks(5)
+                context.takeScreenshot("icons-book-${pathway.lowercase()}")
+                context.runOnClient<Throwable> { it.gui.setScreen(null) }
+                context.waitTicks(2)
+                if (index == 0) reviewLayouts(context, identity)
             }
         }
     }

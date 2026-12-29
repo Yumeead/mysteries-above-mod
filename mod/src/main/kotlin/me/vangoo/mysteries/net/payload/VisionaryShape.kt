@@ -72,7 +72,7 @@ sealed interface VisionaryShape : WorldEffectPayload {
         enum class Memory { KEEP, RECALL, FORGET }
 
         /** How a mind's sight is bent: one preset of `MindLens` each. */
-        enum class Lens { FOCUS, FRENZY, AWE, CALM, TRANCE, BLINDSPOT, DREAM, MIRROR, UNWIND }
+        enum class Lens { FOCUS, FRENZY, AWE, CALM, TRANCE, BLINDSPOT, DREAM, MIRROR, UNWIND, CONTEMPLATION, STRUCK }
 
         /** What a body gives away about how it is. */
         enum class Tell { TREMBLE, LIMP, HUNGER, FEAR, HIDDEN }

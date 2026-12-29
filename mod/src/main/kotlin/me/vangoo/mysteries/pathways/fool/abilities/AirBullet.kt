@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.fool.abilities
 
+import me.vangoo.mysteries.pathways.tyrant.Curtain
 import me.vangoo.domain.services.SequenceScaler
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
@@ -63,7 +64,9 @@ class AirBullet : ActiveAbility(AbilityIdentity.of("fool_air_bullet")) {
         val caster = context.caster
         val eye = context.eye
         val look = context.look
-        val reach = eye.add(look.scale(MAX_RANGE))
+        val far = eye.add(look.scale(MAX_RANGE))
+        val water = Curtain.meets(level, eye, far, caster.uuid)
+        val reach = water?.at ?: far
         val muzzle = eye.add(look.scale(MUZZLE)).add(0.0, MUZZLE_DROP, 0.0)
 
         // The first solid thing on the line, and the body under the crosshair if it stands before it.
@@ -71,7 +74,7 @@ class AirBullet : ActiveAbility(AbilityIdentity.of("fool_air_bullet")) {
             .takeIf { it.type != HitResult.Type.MISS }
         val target = context.targeting.lookingAt(MAX_RANGE)
         val struck = target?.let { body -> body.boundingBox.inflate(BODY_SLACK).clip(eye, reach).orElse(body.boundingBox.center) }
-            ?.takeIf { wall == null || eye.distanceTo(it) < eye.distanceTo(wall.location) }
+            ?.takeIf { eye.distanceTo(it) < eye.distanceTo(wall?.location ?: water?.at ?: return@takeIf true) }
         val end = when {
             struck != null -> AirShot.End.BODY
             wall != null -> AirShot.End.WALL
@@ -97,6 +100,7 @@ class AirBullet : ActiveAbility(AbilityIdentity.of("fool_air_bullet")) {
         scheduling.after(ticks) {
             when {
                 target != null && struck != null -> strike(level, target, muzzle, impact, look, source, damage, knockback)
+                water != null && wallAt == null -> water.splash(if (powered) 2f else 1f)
                 wallAt != null -> stopped(level, wallAt, impact, breaker, scheduling)
                 else -> level.playSound(null, impact.x, impact.y, impact.z, SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 0.4f, 1.6f)
             }

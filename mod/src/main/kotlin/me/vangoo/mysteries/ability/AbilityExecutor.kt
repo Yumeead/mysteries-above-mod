@@ -63,8 +63,15 @@ class AbilityExecutor(
         // A bound body calls on nothing but its own calm: refused before anything is charged.
         if (Restraints.isRestrained(caster) && !ability.castsWhileRestrained) return report(caster, CastReport.Restrained)
 
+        if (ability.spoken && me.vangoo.mysteries.pathways.tyrant.Film.covers(caster)) return report(caster, CastReport.Voiceless)
+
+        if (me.vangoo.mysteries.pathways.tyrant.Song.denies(caster, ability.identity)) return report(caster, CastReport.Sung)
+
         // A Judge's law over where the caster stands: a power it forbids does not happen, and costs nothing.
         if (me.vangoo.mysteries.pathways.common.Prohibitions.forbids(caster, ability.identity)) return report(caster, CastReport.Forbidden)
+
+        // A spirit that has just been struck holds nothing: the power slips out of the hand, once.
+        if (me.vangoo.mysteries.pathways.common.soul.Soul.slips(caster)) return report(caster, CastReport.Slipped)
 
         // The first call of something stolen starts its real term. Unconditional on purpose: the
         // gate lives inside the record, so nothing here knows what a reserve term is.

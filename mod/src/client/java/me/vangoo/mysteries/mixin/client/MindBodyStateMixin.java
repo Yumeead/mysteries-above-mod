@@ -1,11 +1,21 @@
 package me.vangoo.mysteries.mixin.client;
 
+import me.vangoo.mysteries.client.render.Aloft;
+import me.vangoo.mysteries.client.render.Billows;
+import me.vangoo.mysteries.client.render.Gales;
 import me.vangoo.mysteries.client.render.Currents;
+import me.vangoo.mysteries.client.render.Films;
 import me.vangoo.mysteries.client.render.Mirrors;
 import me.vangoo.mysteries.client.render.arts.Shots;
 import me.vangoo.mysteries.client.render.Deductions;
+import me.vangoo.mysteries.client.render.Drenched;
 import me.vangoo.mysteries.client.render.MindBody;
 import me.vangoo.mysteries.client.render.Steps;
+import me.vangoo.mysteries.client.render.Rages;
+import me.vangoo.mysteries.client.render.Songs;
+import me.vangoo.mysteries.client.render.SoulLight;
+import me.vangoo.mysteries.client.render.Thunders;
+import me.vangoo.mysteries.client.render.Tides;
 import me.vangoo.mysteries.client.render.Tricks;
 import me.vangoo.mysteries.client.render.Weapons;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -26,6 +36,7 @@ abstract class MindBodyStateMixin {
         at = @At("RETURN"), require = 1)
     private void mysteries_above$readBody(LivingEntity entity, LivingEntityRenderState state, float partial, CallbackInfo ci) {
         MindBody.extract(entity, state, partial);
+        Aloft.extract(entity, state, partial);
         Tricks.extract(entity, state, partial);
         Steps.extract(entity, state, partial);
         Deductions.extract(entity, state, partial);
@@ -33,6 +44,15 @@ abstract class MindBodyStateMixin {
         Mirrors.extract(entity, state, partial);
         Shots.extract(entity, state, partial);
         Weapons.extract(entity, state, partial);
+        Drenched.extract(entity, state);
+        SoulLight.extract(entity, state);
+        Tides.extract(entity, state, partial);
+        Rages.extract(entity, state, partial);
+        Billows.extract(entity, state, partial);
+        Gales.extract(entity, state, partial);
+        Films.extract(entity, state, partial);
+        Songs.extract(entity, state, partial);
+        Thunders.extract(entity, state, partial);
     }
 
     /** The shadow of one who lies is where the feet are: on bare ground it is a grey disc beside the body. */

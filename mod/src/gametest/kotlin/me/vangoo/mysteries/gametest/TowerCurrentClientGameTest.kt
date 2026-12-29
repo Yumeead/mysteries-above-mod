@@ -38,7 +38,7 @@ class TowerCurrentClientGameTest : FabricClientGameTest {
             fun show(vararg powers: String, act: Currents.Flow.() -> Unit = {}) { val at = bodies(); client { for ((n, power) in powers.withIndex()) at.getOrNull(n)?.let { body -> Currents.show(body, Currents.Flow(power, 60).apply(act)) } } }
 
             // Hand, eyes, throat, breast and feet.
-            val five = arrayOf("sun_holy_light_summoning", "visionary_awe", "tyrant_thunder_voice", "death_resurrection", "door_blink")
+            val five = arrayOf("sun_holy_light_summoning", "visionary_awe", "tyrant_singing", "death_resurrection", "door_blink")
             show(*five)
             for (at in listOf(8, 16, 30, 40)) { context.waitTicks(if (at == 8) 8 else if (at == 16) 8 else if (at == 30) 14 else 10); shot("five-%03d".format(at)) }
             context.waitTicks(30)

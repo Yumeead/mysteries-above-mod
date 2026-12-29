@@ -70,5 +70,14 @@ object Veils {
         }
     }
 
+    /** The same for a wind that goes out of [from] all round. */
+    fun scatterRound(level: ServerLevel, from: Vec3, reach: Double) {
+        for (fog in standing.filter { it.level === level && it.facing == null && it.at.distanceTo(from) < reach + Trick.FOG_RADIUS }) {
+            standing -= fog
+            val way = fog.at.subtract(from).multiply(1.0, 0.0, 1.0).let { if (it.lengthSqr() < 1e-4) Vec3(1.0, 0.0, 0.0) else it.normalize() }
+            ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, fog.at, AUDIENCE), Trick(Trick.Kind.SCATTER, fog.at, way))
+        }
+    }
+
     private const val AUDIENCE = 64.0
 }

@@ -8,7 +8,7 @@ import java.util.UUID
 /**
  * A choice an ability is waiting on: the context's `ui` seam.
  *
- * `Alteration` and `ThunderVoice` pause mid-cast for a pick among options that only exist at
+ * `Alteration` and `Eavesdrop` pause mid-cast for a pick among options that only exist at
  * that moment (the online players, a trap's two halves) — the plugin drew a chest menu for each.
  * Here [offer] sends the options to the caster's client, which opens a real screen and answers
  * with an index. The ability keeps its ticket unsettled meanwhile, so a closed screen costs the

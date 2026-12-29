@@ -70,6 +70,10 @@ object MindLens {
         Lens.DREAM to Preset(grey = 0.95f, heartHz = 0.5f, ripple = 0.4f, vignette = 1f, tintR = 0.8f, tintG = 0.85f, tintB = 0.95f),
         // A Polymath drawing a power out of somebody: they alone keep their colours.
         Lens.UNWIND to Preset(radius = 0.3f, grey = 0.32f, heartHz = 0.7f, vignette = 0.35f),
+        // Contemplation: the world steps back a little, so that the light round the living stands out.
+        Lens.CONTEMPLATION to Preset(grey = 0.45f, heartHz = 0.4f, vignette = 0.55f, tintR = 0.72f, tintG = 0.75f, tintB = 0.84f),
+        // One's own soul knocked aside: the world leaps out of its place and comes back.
+        Lens.STRUCK to Preset(grey = 0.55f, heartHz = 1f, vignette = 0.6f, echoX = 0.055f, echoY = 0.012f, echoAlpha = 0.6f, tintR = 0.9f, tintG = 0.95f, tintB = 1.05f),
         // Battle hypnosis: the world doubled and laid out of order, a film of rainbow over all of it.
         Lens.MIRROR to Preset(grey = 0.15f, heartHz = 1.4f, ripple = 0.8f, vignette = 0.35f, echoX = 0.03f, echoY = 0.012f,
             echoAlpha = 0.5f, iris = 0.75f, tintR = 0.96f, tintG = 1.0f, tintB = 1.08f),
@@ -92,6 +96,9 @@ object MindLens {
 
     /** For what the client itself knows the length of: round [focus], if nothing worse is on, till it is let go. */
     internal fun look(lens: Lens, focus: Int, ticks: Int) { if (active == null || active?.lens == lens) active = Active(lens, focus, ticks) }
+
+    /** [lens] over the whole frame, asked for every tick it is wanted, till it is let go. Gives way to any other. */
+    internal fun keep(lens: Lens) { if (active == null || active?.let { it.lens == lens && it.age >= it.ticks } == true) active = Active(lens, WorldEffectPayload.NO_ANCHOR, Int.MAX_VALUE / 2) }
     internal fun release(lens: Lens) { active?.takeIf { it.lens == lens && it.age < it.ticks }?.let { it.age = it.ticks } }
 
     fun tick() {

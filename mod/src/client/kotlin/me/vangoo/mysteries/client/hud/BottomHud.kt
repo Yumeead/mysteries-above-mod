@@ -6,6 +6,7 @@ import me.vangoo.mysteries.client.ClientOptions
 import me.vangoo.mysteries.client.HudMode
 import me.vangoo.mysteries.client.beyonder.ClientAbilityState
 import me.vangoo.mysteries.client.render.UiTheme
+import me.vangoo.mysteries.client.render.WindFeet
 import me.vangoo.mysteries.client.render.BookAbilityIcons
 import me.vangoo.mysteries.client.screen.HudEditorScreen
 import me.vangoo.mysteries.modId
@@ -260,6 +261,8 @@ object BottomHud : HudElement {
         g.nextStratum()
         corners(g, x, y, size, size, accent())
         val remaining = ClientAbilityState.remainingSeconds(entry.identity)
+        // The wind underfoot is not on cooldown but runs out: its card empties with it.
+        WindFeet.spent(entry.identity)?.let { UiTheme.cooldownVeil(g, x + 2, y + 2, size - 4, it, 1f) }
         if (remaining > 0) {
             UiTheme.cooldownVeil(g, x + 2, y + 2, size - 4, 1f - ClientAbilityState.cooldownProgress(entry), 1f)
             val label = remaining.toString()

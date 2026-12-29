@@ -218,5 +218,350 @@
       { "name": "minecraft:random/break", "volume": 0.6, "pitch": 1.5 }
     ],
     "subtitle": "subtitles.mysteries_above.charm_break"
+  },
+  "tide_gather": {
+    "sounds": [
+      { "name": "minecraft:ambient/underwater/enter1", "volume": 0.8, "pitch": 0.55 },
+      { "name": "minecraft:ambient/underwater/enter3", "volume": 0.8, "pitch": 0.5 }
+    ],
+    "subtitle": "subtitles.mysteries_above.tide_gather"
+  },
+  "tide_run": {
+    "sounds": [
+      { "name": "minecraft:item/trident/riptide1", "volume": 0.7, "pitch": 0.62 },
+      { "name": "minecraft:item/trident/riptide2", "volume": 0.7, "pitch": 0.66 }
+    ],
+    "subtitle": "subtitles.mysteries_above.tide_run"
+  },
+  "tide_crash": {
+    "sounds": [
+      { "name": "minecraft:mob/dolphin/splash1", "volume": 1.0, "pitch": 0.55 },
+      { "name": "minecraft:mob/dolphin/splash2", "volume": 1.0, "pitch": 0.5 },
+      { "name": "minecraft:liquid/heavy_splash", "volume": 0.9, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.tide_crash"
+  },
+  "scales": {
+    "sounds": [
+      { "name": "minecraft:mob/armadillo/hurt_reduced1", "volume": 0.8, "pitch": 1.25 },
+      { "name": "minecraft:mob/armadillo/hurt_reduced2", "volume": 0.8, "pitch": 1.3 },
+      { "name": "minecraft:mob/armadillo/hurt_reduced3", "volume": 0.8, "pitch": 1.2 }
+    ],
+    "subtitle": "subtitles.mysteries_above.scales"
+  },
+  "scales_crack": {
+    "sounds": [
+      { "name": "minecraft:mob/turtle/armor", "volume": 1.0, "pitch": 0.8 },
+      { "name": "minecraft:mob/armadillo/scute_drop1", "volume": 1.0, "pitch": 0.7 },
+      { "name": "minecraft:mob/armadillo/scute_drop2", "volume": 1.0, "pitch": 0.75 }
+    ],
+    "subtitle": "subtitles.mysteries_above.scales_crack"
+  },
+  "anger_rises": {
+    "sounds": [
+      { "name": "minecraft:ambient/underwater/enter1", "volume": 0.7, "pitch": 0.8 },
+      { "name": "minecraft:ambient/underwater/enter2", "volume": 0.7, "pitch": 0.75 }
+    ],
+    "subtitle": "subtitles.mysteries_above.anger_rises"
+  },
+  "anger_heart": {
+    "sounds": [
+      { "name": "minecraft:mob/warden/heartbeat_1", "volume": 1.0, "pitch": 0.9 },
+      { "name": "minecraft:mob/warden/heartbeat_2", "volume": 1.0, "pitch": 0.9 },
+      { "name": "minecraft:mob/warden/heartbeat_3", "volume": 1.0, "pitch": 0.9 },
+      { "name": "minecraft:mob/warden/heartbeat_4", "volume": 1.0, "pitch": 0.9 }
+    ],
+    "subtitle": "subtitles.mysteries_above.anger_heart"
+  },
+  "wrath": {
+    "sounds": [
+      { "name": "minecraft:item/trident/riptide3", "volume": 1.0, "pitch": 0.5 },
+      { "name": "minecraft:item/mace/smash_ground_heavy", "volume": 0.9, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wrath"
+  },
+  "raging_blow": {
+    "sounds": [
+      { "name": "minecraft:item/mace/smash_ground1", "volume": 1.0, "pitch": 0.75 },
+      { "name": "minecraft:item/mace/smash_ground2", "volume": 1.0, "pitch": 0.7 },
+      { "name": "minecraft:liquid/heavy_splash", "volume": 1.0, "pitch": 0.75 }
+    ],
+    "subtitle": "subtitles.mysteries_above.raging_blow"
+  },
+  "water_drawn": {
+    "sounds": [
+      { "name": "minecraft:ambient/underwater/exit1", "volume": 0.8, "pitch": 0.8 },
+      { "name": "minecraft:ambient/underwater/exit2", "volume": 0.8, "pitch": 0.75 }
+    ],
+    "subtitle": "subtitles.mysteries_above.water_drawn"
+  },
+  "wave_rolls": {
+    "sounds": [
+      { "name": "minecraft:item/trident/riptide3", "volume": 1.0, "pitch": 0.45 },
+      { "name": "minecraft:item/trident/riptide1", "volume": 1.0, "pitch": 0.42 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wave_rolls"
+  },
+  "film_closes": {
+    "sounds": [
+      { "name": "minecraft:ambient/underwater/enter1", "volume": 0.9, "pitch": 1.15 },
+      { "name": "minecraft:ambient/underwater/enter2", "volume": 0.9, "pitch": 1.1 }
+    ],
+    "subtitle": "subtitles.mysteries_above.film_closes"
+  },
+  "film_falls": {
+    "sounds": [
+      { "name": "minecraft:liquid/splash", "volume": 0.7, "pitch": 1.0 },
+      { "name": "minecraft:liquid/splash2", "volume": 0.7, "pitch": 1.0 }
+    ],
+    "subtitle": "subtitles.mysteries_above.film_falls"
+  },
+  "film_boils": {
+    "sounds": [
+      { "name": "minecraft:random/fizz", "volume": 0.7, "pitch": 1.2 }
+    ],
+    "subtitle": "subtitles.mysteries_above.film_boils"
+  },
+  "living_water": {
+    "sounds": [
+      { "name": "minecraft:liquid/swim5", "volume": 0.8, "pitch": 0.8 },
+      { "name": "minecraft:liquid/swim9", "volume": 0.8, "pitch": 0.75 }
+    ],
+    "subtitle": "subtitles.mysteries_above.living_water"
+  },
+  "place_remembered": {
+    "sounds": [
+      { "name": "minecraft:ambient/underwater/enter2", "volume": 0.7, "pitch": 0.9 }
+    ],
+    "subtitle": "subtitles.mysteries_above.place_remembered"
+  },
+  "wind_guides": {
+    "sounds": [
+      { "name": "minecraft:block/deadbush/sandblock_version/howlingwind1", "volume": 0.6, "pitch": 1.1 },
+      { "name": "minecraft:mob/breeze/idle_air2", "volume": 0.5, "pitch": 0.8 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_guides"
+  },
+  "wind_blades": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/charge1", "volume": 0.8, "pitch": 1.3 },
+      { "name": "minecraft:mob/breeze/charge2", "volume": 0.8, "pitch": 1.35 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_blades"
+  },
+  "wind_blade": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/shoot", "volume": 0.7, "pitch": 1.7 },
+      { "name": "minecraft:item/trident/throw1", "volume": 0.9, "pitch": 1.5 },
+      { "name": "minecraft:item/trident/throw2", "volume": 0.9, "pitch": 1.55 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_blade"
+  },
+  "wind_blade_cuts": {
+    "sounds": [
+      { "name": "minecraft:item/trident/pierce1", "volume": 0.8, "pitch": 1.5 },
+      { "name": "minecraft:item/trident/pierce2", "volume": 0.8, "pitch": 1.5 },
+      { "name": "minecraft:item/trident/pierce3", "volume": 0.8, "pitch": 1.45 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_blade_cuts"
+  },
+  "wind_blade_strikes": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/land1", "volume": 0.9, "pitch": 1.2 },
+      { "name": "minecraft:mob/breeze/land2", "volume": 0.9, "pitch": 1.2 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_blade_strikes"
+  },
+  "wind_breath": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/inhale1", "volume": 1.0, "pitch": 0.9 },
+      { "name": "minecraft:mob/breeze/inhale2", "volume": 1.0, "pitch": 0.9 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_breath"
+  },
+  "squall": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/wind_burst1", "volume": 1.0, "pitch": 0.6 },
+      { "name": "minecraft:mob/breeze/wind_burst2", "volume": 1.0, "pitch": 0.6 },
+      { "name": "minecraft:mob/breeze/wind_burst3", "volume": 1.0, "pitch": 0.62 }
+    ],
+    "subtitle": "subtitles.mysteries_above.squall"
+  },
+  "wind_calls": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/slide1", "volume": 0.8, "pitch": 1.1 },
+      { "name": "minecraft:mob/breeze/slide3", "volume": 0.8, "pitch": 1.1 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_calls"
+  },
+  "curtain_rises": {
+    "sounds": [
+      { "name": "minecraft:item/trident/riptide2", "volume": 0.8, "pitch": 0.6 },
+      { "name": "minecraft:ambient/underwater/exit1", "volume": 1.0, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.curtain_rises"
+  },
+  "curtain_catches": {
+    "sounds": [
+      { "name": "minecraft:liquid/splash", "volume": 0.7, "pitch": 1.3 },
+      { "name": "minecraft:liquid/splash2", "volume": 0.7, "pitch": 1.3 }
+    ],
+    "subtitle": "subtitles.mysteries_above.curtain_catches"
+  },
+  "curtain_waded": {
+    "sounds": [
+      { "name": "minecraft:liquid/heavy_splash", "volume": 0.7, "pitch": 1.0 }
+    ],
+    "subtitle": "subtitles.mysteries_above.curtain_waded"
+  },
+  "wind_rises": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/jump1", "volume": 0.8, "pitch": 0.9 },
+      { "name": "minecraft:mob/breeze/jump2", "volume": 0.8, "pitch": 0.9 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_rises"
+  },
+  "wind_drops": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/idle_air1", "volume": 0.8, "pitch": 0.7 },
+      { "name": "minecraft:mob/breeze/idle_air3", "volume": 0.8, "pitch": 0.7 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_drops"
+  },
+  "wind_cushion": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/land1", "volume": 1.0, "pitch": 0.7 },
+      { "name": "minecraft:mob/breeze/land2", "volume": 1.0, "pitch": 0.7 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_cushion"
+  },
+  "wind_hum": {
+    "sounds": [
+      { "name": "minecraft:item/elytra/elytra_loop", "volume": 0.6, "pitch": 1.0, "stream": true }
+    ]
+  },
+  "wind_listens": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/whirl", "volume": 0.6, "pitch": 1.3 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_listens"
+  },
+  "spirit_opens": {
+    "sounds": [
+      { "name": "minecraft:block/amethyst/shimmer", "volume": 0.9, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.spirit_opens"
+  },
+  "soul_struck": {
+    "sounds": [
+      { "name": "minecraft:particle.soul_escape", "type": "event", "volume": 1.0, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.soul_struck"
+  },
+  "thunder_gathers": {
+    "sounds": [
+      { "name": "minecraft:ambient/weather/thunder2", "volume": 0.5, "pitch": 1.5 }
+    ],
+    "subtitle": "subtitles.mysteries_above.thunder_gathers"
+  },
+  "thunder_strikes": {
+    "sounds": [
+      { "name": "minecraft:item/trident/thunder1", "volume": 1.0, "pitch": 1.0 },
+      { "name": "minecraft:item/trident/thunder2", "volume": 1.0, "pitch": 1.0 }
+    ],
+    "subtitle": "subtitles.mysteries_above.thunder_strikes"
+  },
+  "thunder_rolls": {
+    "sounds": [
+      { "name": "minecraft:ambient/weather/thunder1", "volume": 1.0, "pitch": 0.8 },
+      { "name": "minecraft:ambient/weather/thunder2", "volume": 1.0, "pitch": 0.8 },
+      { "name": "minecraft:ambient/weather/thunder3", "volume": 1.0, "pitch": 0.8 }
+    ],
+    "subtitle": "subtitles.mysteries_above.thunder_rolls"
+  },
+  "charge_laid": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/charge1", "volume": 0.9, "pitch": 1.7 }
+    ],
+    "subtitle": "subtitles.mysteries_above.charge_laid"
+  },
+  "charge_strikes": {
+    "sounds": [
+      { "name": "minecraft:item/trident/thunder1", "volume": 0.5, "pitch": 1.9 },
+      { "name": "minecraft:item/trident/thunder2", "volume": 0.5, "pitch": 1.9 }
+    ],
+    "subtitle": "subtitles.mysteries_above.charge_strikes"
+  },
+  "deluge_gathers": {
+    "sounds": [
+      { "name": "minecraft:block/conduit/activate", "volume": 0.9, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.deluge_gathers"
+  },
+  "deluge_bursts": {
+    "sounds": [
+      { "name": "minecraft:liquid/heavy_splash", "volume": 1.0, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.deluge_bursts"
+  },
+  "deluge_pours": {
+    "sounds": [
+      { "name": "minecraft:ambient/weather/rain1", "volume": 0.7, "pitch": 0.85 },
+      { "name": "minecraft:ambient/weather/rain2", "volume": 0.7, "pitch": 0.85 },
+      { "name": "minecraft:ambient/weather/rain3", "volume": 0.7, "pitch": 0.85 },
+      { "name": "minecraft:ambient/weather/rain4", "volume": 0.7, "pitch": 0.85 }
+    ],
+    "subtitle": "subtitles.mysteries_above.deluge_pours"
+  },
+  "wind_binds": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/whirl", "volume": 0.9, "pitch": 0.9 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_binds"
+  },
+  "storm_heart": {
+    "sounds": [
+      { "name": "minecraft:mob/warden/heartbeat_1", "volume": 1.0, "pitch": 0.6 },
+      { "name": "minecraft:mob/warden/heartbeat_2", "volume": 1.0, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.storm_heart"
+  },
+  "song_charm": {
+    "sounds": [
+      { "name": "mysteries_above:tyrant/song_charm", "volume": 1.0, "pitch": 1.0, "stream": true }
+    ],
+    "subtitle": "subtitles.mysteries_above.song_charm"
+  },
+  "song_discord": {
+    "sounds": [
+      { "name": "mysteries_above:tyrant/song_discord", "volume": 1.0, "pitch": 1.0, "stream": true }
+    ],
+    "subtitle": "subtitles.mysteries_above.song_discord"
+  },
+  "song_thunder": {
+    "sounds": [
+      { "name": "mysteries_above:tyrant/song_thunder", "volume": 1.0, "pitch": 1.0 }
+    ],
+    "subtitle": "subtitles.mysteries_above.song_thunder"
+  },
+  "song_sea": {
+    "sounds": [
+      { "name": "mysteries_above:tyrant/song_sea", "volume": 1.0, "pitch": 1.0, "stream": true }
+    ],
+    "subtitle": "subtitles.mysteries_above.song_sea"
+  },
+  "song_breaks": {
+    "sounds": [
+      { "name": "minecraft:block/conduit/deactivate", "volume": 0.8, "pitch": 1.3 }
+    ],
+    "subtitle": "subtitles.mysteries_above.song_breaks"
+  },
+  "sea_answers": {
+    "sounds": [
+      { "name": "minecraft:mob/dolphin/splash1", "volume": 0.9, "pitch": 0.8 },
+      { "name": "minecraft:mob/dolphin/splash2", "volume": 0.9, "pitch": 0.8 },
+      { "name": "minecraft:mob/dolphin/splash3", "volume": 0.9, "pitch": 0.8 }
+    ],
+    "subtitle": "subtitles.mysteries_above.sea_answers"
   }
 }

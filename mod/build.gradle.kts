@@ -72,6 +72,13 @@ if (providers.gradleProperty("vulkan").isPresent) {
     }
 }
 
+// The last client test leaves this file behind (`TestRun`). A game that went down halfway used to end in "BUILD SUCCESSFUL".
+tasks.withType<JavaExec>().matching { it.name == "runClientGameTest" }.configureEach {
+    val done = layout.buildDirectory.file("run/clientGameTest/client-tests-done").get().asFile
+    doFirst { done.delete() }
+    doLast { check(done.exists()) { "The client tests did not come to their end: the game stopped halfway" } }
+}
+
 // `-Piris` runs the clients (dev and test) under Iris + Sodium with Complementary Reimagined on, the pack
 // the rules measure against. A pack swaps every pipeline for its own programs, so anything drawn by a
 // custom shader has to be checked this way. Nothing of it reaches the mod's own dependencies.

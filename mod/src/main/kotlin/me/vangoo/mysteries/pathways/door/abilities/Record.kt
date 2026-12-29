@@ -157,6 +157,7 @@ class Record : ActiveAbility(IDENTITY) {
         override fun periodicCost(sequence: Sequence): Int = inner.periodicCost(strength)
         override fun modes(sequence: Sequence): List<AbilityMode> = inner.modes(strength)
         override val castsWhileRestrained: Boolean get() = inner.castsWhileRestrained
+        override val spoken: Boolean get() = inner.spoken
         override val icon: ItemStack get() = ItemStack(Items.WRITTEN_BOOK)
 
         override fun description(sequence: Sequence): Component = Component.literal(

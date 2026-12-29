@@ -27,6 +27,12 @@ enum class EyeGlow(val texture: String) {
 
     /** A thin rim of matt brass round the pupil: a mind of the White Tower is reading. */
     TOWER("tower_eyes"),
+
+    /** Faint deep blue: a Seafarer looking about in dark water. */
+    SEA("sea_eyes"),
+
+    /** The colour of a sea in a storm, burning: the anger of a Folk of Rage has nowhere left to grow. */
+    FURY("fury_eyes"),
 }
 
 /**

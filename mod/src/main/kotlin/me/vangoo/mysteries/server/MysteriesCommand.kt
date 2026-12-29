@@ -38,6 +38,8 @@ import net.minecraft.commands.Commands
 import net.minecraft.commands.SharedSuggestionProvider
 import net.minecraft.commands.arguments.EntityArgument
 import net.minecraft.network.chat.Component
+import me.vangoo.mysteries.pathways.common.soul.Soul
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.item.ItemStack
 
@@ -121,6 +123,14 @@ object MysteriesCommand {
                 )
                 .then(Commands.literal("forget").requires(OPERATOR).forPlayers(::forget))
                 .then(
+                    // A blow at one layer of a soul, as from in front of whoever it is: until the Songster sings, nothing else deals one.
+                    Commands.literal("soul").requires(OPERATOR).then(
+                        Commands.argument("layer", StringArgumentType.word())
+                            .suggests { _, into -> SharedSuggestionProvider.suggest(Soul.Layer.entries.map { it.name.lowercase() }, into) }
+                            .then(Commands.argument("target", EntityArgument.entities()).executes(::strikeSoul)),
+                    ),
+                )
+                .then(
                     Commands.literal("creature").requires(OPERATOR).then(
                         Commands.literal("spawn").then(
                             creatureArgument()
@@ -157,6 +167,14 @@ object MysteriesCommand {
         if (made == 0) throw SimpleCommandExceptionType(Component.literal("Невідома істота: ${key.identifier()}")).create()
         source.sendSuccess({ Component.literal("Викликано: ${key.identifier()} ×$made") }, true)
         return made
+    }
+
+    private fun strikeSoul(context: CommandContext<CommandSourceStack>): Int {
+        val word = StringArgumentType.getString(context, "layer")
+        val layer = Soul.Layer.entries.find { it.name.equals(word, ignoreCase = true) } ?: throw SimpleCommandExceptionType(Component.literal("Невідомий шар душі: $word")).create()
+        val struck = EntityArgument.getEntities(context, "target").count { it is LivingEntity && Soul.strike(it, layer, it.position().add(it.lookAngle)) }
+        context.source.sendSuccess({ Component.literal("Вражено душ: $struck") }, false)
+        return struck
     }
 
     // ── Targets ─────────────────────────────────────────────────────────────────

@@ -1,0 +1,10 @@
+{
+  "power": "tyrant_water_control",
+  "range": 18,
+  "self": [
+    {
+      "type": "deluge",
+      "harm": 3
+    }
+  ]
+}

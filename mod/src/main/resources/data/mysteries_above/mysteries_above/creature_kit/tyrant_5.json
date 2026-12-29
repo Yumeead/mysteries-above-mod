@@ -1,28 +1,36 @@
 {
   "skills": [
     {
+      "skill": "mysteries_above:tyrant/charm",
+      "cooldown": 520
+    },
+    {
       "skill": "mysteries_above:tyrant/lightning_strike",
       "cooldown": 240
     },
     {
+      "skill": "mysteries_above:tyrant/pressure_wave",
+      "cooldown": 220
+    },
+    {
       "skill": "mysteries_above:tyrant/wind_binding",
-      "cooldown": 200
+      "cooldown": 240
     },
     {
       "skill": "mysteries_above:tyrant/windblades",
-      "cooldown": 140
-    },
-    {
-      "skill": "mysteries_above:tyrant/pressure_wave",
       "cooldown": 180
     },
     {
-      "skill": "mysteries_above:tyrant/azure_wave",
-      "cooldown": 160
+      "skill": "mysteries_above:tyrant/deluge",
+      "cooldown": 420
     },
     {
-      "skill": "mysteries_above:tyrant/precise_throw",
-      "cooldown": 140
+      "skill": "mysteries_above:tyrant/azure_wave",
+      "cooldown": 220
+    },
+    {
+      "skill": "mysteries_above:tyrant/water_film",
+      "cooldown": 360
     }
   ],
   "reactions": [
@@ -30,7 +38,7 @@
       "when": "hurt",
       "skill": "mysteries_above:tyrant/water_curtain",
       "cooldown": 360,
-      "below": 0.55
+      "below": 0.7
     },
     {
       "when": "hurt",
@@ -45,5 +53,5 @@
     }
   ],
   "gcd": 80,
-  "range": 14
+  "range": 18
 }

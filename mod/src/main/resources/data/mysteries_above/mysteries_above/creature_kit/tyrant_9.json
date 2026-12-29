@@ -2,7 +2,7 @@
   "skills": [
     {
       "skill": "mysteries_above:tyrant/sea_lunge",
-      "cooldown": 160
+      "cooldown": 140
     }
   ],
   "reactions": [
@@ -12,6 +12,6 @@
       "cooldown": 240
     }
   ],
-  "gcd": 120,
+  "gcd": 100,
   "range": 12
 }

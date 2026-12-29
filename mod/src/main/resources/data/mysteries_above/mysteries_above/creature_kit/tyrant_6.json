@@ -2,7 +2,7 @@
   "skills": [
     {
       "skill": "mysteries_above:tyrant/windblades",
-      "cooldown": 160
+      "cooldown": 180
     },
     {
       "skill": "mysteries_above:tyrant/pressure_wave",
@@ -10,11 +10,15 @@
     },
     {
       "skill": "mysteries_above:tyrant/azure_wave",
-      "cooldown": 180
+      "cooldown": 220
+    },
+    {
+      "skill": "mysteries_above:tyrant/water_film",
+      "cooldown": 340
     },
     {
       "skill": "mysteries_above:tyrant/precise_throw",
-      "cooldown": 160
+      "cooldown": 200
     },
     {
       "skill": "mysteries_above:tyrant/raging_blow",
@@ -24,8 +28,14 @@
   "reactions": [
     {
       "when": "hurt",
+      "skill": "mysteries_above:tyrant/water_curtain",
+      "cooldown": 400,
+      "below": 0.7
+    },
+    {
+      "when": "hurt",
       "skill": "mysteries_above:tyrant/restorative_water",
-      "cooldown": 320,
+      "cooldown": 400,
       "below": 0.5
     },
     {
@@ -40,6 +50,6 @@
       "cooldown": 240
     }
   ],
-  "gcd": 120,
-  "range": 14
+  "gcd": 110,
+  "range": 18
 }

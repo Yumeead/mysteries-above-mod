@@ -301,15 +301,33 @@ object Scenes {
 
     private fun worthWatching(body: LivingEntity): Boolean = body is AbstractVillager || Creatures.isCreature(body)
 
+    /** A place washed clean of what had been done there up to [tick]. */
+    class Washed(val level: ResourceKey<Level>, val at: Vec3, val radius: Double, val tick: Long)
+
+    private val washed = ArrayDeque<Washed>()
+
+    /** Water has gone over the ground round [at]: whatever was done there before is not to be seen again, only that it is wet. */
+    fun wash(level: ServerLevel, at: Vec3, radius: Double) {
+        washed.removeIf { it.tick < clock() - WINDOW }
+        washed += Washed(level.dimension(), at, radius, clock())
+        moments.removeIf { it.level == level.dimension() && it.at.distanceToSqr(at) <= radius * radius }
+    }
+
+    /** Where round [center] the water has been. */
+    fun washedNear(level: ServerLevel, center: Vec3, radius: Double): List<Washed> =
+        washed.filter { it.level == level.dimension() && it.tick >= clock() - WINDOW && it.at.distanceToSqr(center) <= radius * radius }
+
     /** The moments round [center], oldest first. */
     fun near(level: ServerLevel, center: Vec3, radius: Double): List<Moment> =
         moments.filter { it.level == level.dimension() && it.at.distanceToSqr(center) <= radius * radius }
 
     /** Everyone whose way led through the place between [from] and [to]. */
-    fun passing(level: ServerLevel, center: Vec3, radius: Double, from: Long, to: Long): Map<Track, List<Frame>> =
-        (gone + tracks.values).filter { it.level == level.dimension() }.associateWith { track ->
-            track.between(from, to).filter { it.at.distanceToSqr(center) <= radius * radius }
+    fun passing(level: ServerLevel, center: Vec3, radius: Double, from: Long, to: Long): Map<Track, List<Frame>> {
+        val clean = washedNear(level, center, radius + 4)
+        return (gone + tracks.values).filter { it.level == level.dimension() }.associateWith { track ->
+            track.between(from, to).filter { f -> f.at.distanceToSqr(center) <= radius * radius && clean.none { f.tick <= it.tick && f.at.distanceToSqr(it.at) <= it.radius * it.radius } }
         }.filterValues { it.isNotEmpty() }
+    }
 
     /** The last [back] ticks round [center], as the client is told them, without [asker]: a cast of oneself stands in one's own eyes. */
     fun payload(level: ServerLevel, center: Vec3, radius: Double, back: Long, asker: UUID? = null): ScenePayload =
@@ -443,6 +461,7 @@ object Scenes {
         opened.clear()
         touched.clear()
         setting.clear()
+        washed.clear()
     }
 
     const val WINDOW = 20L * 60 * 20

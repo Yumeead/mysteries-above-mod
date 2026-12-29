@@ -8,6 +8,7 @@ import me.vangoo.mysteries.ability.PendingCast
 import me.vangoo.mysteries.ability.SessionScope
 import me.vangoo.mysteries.ability.context.Fizzle
 import me.vangoo.mysteries.ability.runtime.AbilityServices
+import me.vangoo.mysteries.pathways.common.soul.Soul
 import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.RitePayload
@@ -153,6 +154,7 @@ internal class Ceremony(
         if (stage == Stage.ASIDE) return null
         if (player.position().distanceToSqr(centre) > STRAY * STRAY) return "Ви вийшли за стіну"
         if (struck) return "Удар обірвав обряд"
+        if (Soul.isShaken(player.uuid, Soul.Layer.ASTRAL)) return "Удар по душі обірвав обряд"
         return null
     }
 

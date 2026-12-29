@@ -20,6 +20,14 @@ import me.vangoo.mysteries.client.render.PaperScrapParticle
 import me.vangoo.mysteries.client.screen.ChoiceScreen
 import me.vangoo.mysteries.client.render.SpiritGlyphParticle
 import me.vangoo.mysteries.client.render.DragonScales
+import me.vangoo.mysteries.client.render.Drenched
+import me.vangoo.mysteries.client.render.BeastArms
+import me.vangoo.mysteries.client.render.Films
+import me.vangoo.mysteries.client.render.FishScales
+import me.vangoo.mysteries.client.render.Gales
+import me.vangoo.mysteries.client.render.Rages
+import me.vangoo.mysteries.client.render.SoulLight
+import me.vangoo.mysteries.client.render.Tides
 import me.vangoo.mysteries.client.render.SunEyesLayer
 import me.vangoo.mysteries.client.render.SpiritLightParticle
 import me.vangoo.mysteries.client.render.SpiritMoteParticle
@@ -31,6 +39,7 @@ import me.vangoo.mysteries.client.hud.DangerArrows
 import me.vangoo.mysteries.client.render.PuppetSkins
 import me.vangoo.mysteries.client.screen.FaceGalleryScreen
 import me.vangoo.mysteries.client.hud.Dread
+import me.vangoo.mysteries.client.hud.AngerHud
 import me.vangoo.mysteries.client.hud.HintHud
 import me.vangoo.mysteries.client.hud.PracticeHud
 import me.vangoo.mysteries.effect.ModParticles
@@ -67,6 +76,7 @@ object MysteriesAboveClient : ClientModInitializer {
         // The first thing done: after this both the HUD and the keys read the settings as
         // something that already exists.
         ClientOptions.load()
+        me.vangoo.mysteries.client.render.Swaying.install()
         if (System.getenv("MYSTERIES_WHEEL_SHOTS") != null) WheelShots.install()
 
         // Both snapshots land in the client store and nowhere else: the HUD, the wheel and the
@@ -136,9 +146,11 @@ object MysteriesAboveClient : ClientModInitializer {
             SanityAmbience.tick()
             SpiritThreads.tick()
             HintHud.tick()
+            AngerHud.tick()
             PracticeHud.tick()
             DangerArrows.tick()
             WorldEffects.tick()
+            Tides.steer()
             me.vangoo.mysteries.client.render.DreamThread.tick()
             me.vangoo.mysteries.client.render.SpiritVisions.tick()
         }
@@ -184,6 +196,18 @@ object MysteriesAboveClient : ClientModInitializer {
             // The current of a power runs in anything that lives.
             @Suppress("UNCHECKED_CAST")
             helper.register(Currents.Layer(renderer as LivingEntityRenderer<*, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>))
+            // Wet cloth and wet hide are darker, whoever wears them.
+            @Suppress("UNCHECKED_CAST")
+            helper.register(Drenched.Layer(renderer as LivingEntityRenderer<*, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>))
+            // The light of a soul is round anything that lives.
+            @Suppress("UNCHECKED_CAST")
+            helper.register(SoulLight.Layer(renderer as LivingEntityRenderer<*, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>))
+            // A film of water is drawn over the head, whosever it is.
+            @Suppress("UNCHECKED_CAST")
+            helper.register(Films.Layer(renderer as LivingEntityRenderer<*, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>))
+            // Wind and water gathered in the limbs of whatever is not a player.
+            @Suppress("UNCHECKED_CAST")
+            if (type != EntityTypes.PLAYER) helper.register(BeastArms.Layer(renderer as LivingEntityRenderer<*, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>))
             // What a Visionary reads off a body: on everything built like a person, and on villagers.
             @Suppress("UNCHECKED_CAST")
             if (renderer.model is HumanoidModel<*> || renderer.model is VillagerModel) {
@@ -193,6 +217,9 @@ object MysteriesAboveClient : ClientModInitializer {
             if (type == EntityTypes.PLAYER) {
                 helper.register(SunEyesLayer(renderer as RenderLayerParent<AvatarRenderState, PlayerModel>))
                 helper.register(DragonScales.Layer(renderer))
+                helper.register(FishScales.Layer(renderer))
+                helper.register(Rages.Layer(renderer))
+                helper.register(Gales.Layer(renderer))
             }
         }
         ModChannels.CREATURE_MOVE.receiveOnClient { payload, _ -> CreatureMoves.accept(payload) }
@@ -205,6 +232,7 @@ object MysteriesAboveClient : ClientModInitializer {
             SpiritThreads.clear()
             CreatureMoves.clear()
             HintHud.clear()
+            AngerHud.clear()
             PracticeHud.clear()
             DangerArrows.clear()
             me.vangoo.mysteries.client.beyonder.ClientDossiers.clear()
@@ -220,6 +248,7 @@ object MysteriesAboveClient : ClientModInitializer {
         SpiritualityHud.register()
         Dread.register()
         HintHud.register()
+        AngerHud.register()
         PracticeHud.register()
         DangerArrows.register()
         me.vangoo.mysteries.client.hud.DreamVision.register()

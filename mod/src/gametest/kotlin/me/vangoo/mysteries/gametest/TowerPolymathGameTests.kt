@@ -101,6 +101,8 @@ class TowerPolymathGameTests {
                     if (way == Mutation.INWARD && (hurt[caster.uuid] ?: 0f) > 201f) wrong += "$power: проти себе ${hurt[caster.uuid]} з 400"
                     if (way == ways.last()) Library.hold(caster, power)
                     if (beyonder.spirituality.current < beyonder.maxSpirituality || (hurt[scene.husk?.uuid] ?: 0f) > 0) works.merge(power, 1, Int::plus)
+                    // What was begun is cleared away only a tick after it is stopped, and a singer calls on nothing else.
+                    AbilityServices.scheduling.stopAll(caster.uuid)
                 }
                 at += length
             }
@@ -459,7 +461,7 @@ class TowerPolymathGameTests {
         val seer = polymath(helper, 4, 3, "poly-many")
         val beyonder = AbilityServices.beyonders.of(seer.uuid)!!
         val sight = "visionary_sharp_vision"
-        val storm = "tyrant_storm_heart"
+        val storm = "tyrant_illusory_scales"
         fun moves() = seer.getAttribute(Attributes.FALL_DAMAGE_MULTIPLIER)?.modifiers.orEmpty().any { AGILITY in it.id().path }
         fun worn() = beyonder.abilities.map { it.identity.id }.filter { it.startsWith(Notebook.IMITATION_PREFIX) && Imitation.wearable(Notebook.source(it)) }.map(Notebook::source).toSet()
         var hungry = false

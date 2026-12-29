@@ -3,6 +3,8 @@ package me.vangoo.mysteries.gametest
 import me.vangoo.domain.entities.Beyonder
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.runtime.AbilityServices
+import me.vangoo.mysteries.creature.Damage
+import me.vangoo.mysteries.creature.CreatureSkill
 import me.vangoo.mysteries.creature.Creatures
 import me.vangoo.mysteries.creature.Mind
 import me.vangoo.mysteries.creature.ai.CastGoal
@@ -107,7 +109,7 @@ class CreatureGameTests {
         val despot = helper.creature("drowned_despot", 2, 2)
         val player = helper.player(6, 6)
         val mind = helper.mind(despot)
-        val storm = Creatures.skill(helper.level, skillKey("boss/storm_mark"))!!
+        val storm = CreatureSkill(30, null, false, 20.0, 3.5, false, emptyList(), listOf(Damage(11f, false)), null)
         val healthy = player.health
 
         mind.release(storm, player, player.position().add(12.0, 0.0, 0.0))
@@ -248,9 +250,6 @@ class CreatureGameTests {
     private fun GameTestHelper.expect(condition: Boolean, what: String) {
         if (!condition) fail(what)
     }
-
-    private fun skillKey(path: String) =
-        ResourceKey.create(me.vangoo.mysteries.creature.CreatureRegistries.SKILL, modId(path))
 
     private fun kitKey(path: String) =
         ResourceKey.create(me.vangoo.mysteries.creature.CreatureRegistries.KIT, modId(path))

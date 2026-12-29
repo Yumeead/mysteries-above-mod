@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.sun.abilities
 
+import me.vangoo.mysteries.pathways.tyrant.Curtain
 import me.vangoo.domain.services.SequenceScaler
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
@@ -50,7 +51,14 @@ class Sunshine : ActiveAbility(AbilityIdentity.of("sun_sunshine")) {
         val target = context.targeting.lookingAt(MAX_RANGE)
             ?: return AbilityOutcome.failed("Немає цілі")
 
-        ray(context, target)
+        // A curtain of water scatters the light before it is there.
+        val chest = target.position().add(0.0, target.bbHeight * 0.5, 0.0)
+        val water = Curtain.meets(context.level, context.eye, chest, context.caster.uuid)
+        ray(context, water?.at ?: chest)
+        if (water != null) {
+            water.splash()
+            return AbilityOutcome.Done()
+        }
 
         smite(context.level, context.caster, context.beyonders, target, damage(context.sequence))
         if (target.isProfane(context.beyonders)) {
@@ -64,7 +72,7 @@ class Sunshine : ActiveAbility(AbilityIdentity.of("sun_sunshine")) {
      * A beam from the hand to the target. Where it lands — a flash for whoever looks, a burst, and
      * for half a second real light.
      */
-    private fun ray(context: CastContext, target: LivingEntity) {
+    private fun ray(context: CastContext, to: Vec3) {
         val level = context.level
         val caster = context.caster
         // From the casting hand, not the eye: a beam out of the camera itself is seen end-on — a
@@ -74,7 +82,6 @@ class Sunshine : ActiveAbility(AbilityIdentity.of("sun_sunshine")) {
         // Facing +z, the right hand is towards −x.
         val right = Vec3(-cos(yaw), 0.0, -sin(yaw)).scale(side)
         val from = context.eye.add(caster.lookAngle.scale(HAND_REACH)).add(right).add(0.0, -HAND_DROP, 0.0)
-        val to = target.position().add(0.0, target.bbHeight * 0.5, 0.0)
         context.effects.beam(level, from, to, BEAM_TICKS, BAND_WIDTH)
         context.effects.flash(level, to, FLASH_RADIUS, FLASH_STRENGTH)
         context.effects.flare(level, BlockPos.containing(to), FLARE_TICKS, FLARE_BRIGHTNESS)

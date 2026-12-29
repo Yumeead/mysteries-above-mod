@@ -16,6 +16,7 @@ import me.vangoo.mysteries.effect.privateText
 import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.CrimePayload
 import me.vangoo.mysteries.net.payload.TowerPayload
+import me.vangoo.mysteries.net.payload.TyrantShape
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.common.AntiDivination
 import me.vangoo.mysteries.pathways.common.Faces
@@ -25,6 +26,7 @@ import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.EntityTypes
+import net.minecraft.world.phys.Vec3
 import net.minecraft.world.item.component.ResolvableProfile
 import java.util.Optional
 import java.util.UUID
@@ -82,6 +84,8 @@ class CrimeReconstruction : ActiveAbility(IDENTITY) {
         }
         val caster = context.caster
         val level = context.level
+        // Where water has washed the traces away there is nothing to be told, only that it was here.
+        for (spot in Scenes.washedNear(level, caster.position(), radius(context.sequence))) ModChannels.WORLD_EFFECT.sendTo(listOf(caster), TyrantShape.Wash(spot.at, Vec3(0.0, 1.0, 0.0), old = true))
         val story = Scenes.story(level, caster.position(), radius(context.sequence), back(context.sequence), caster.uuid)
             ?: return AbilityOutcome.failed("Тут нічого не сталося")
         val hour = level.overworldClockTime - context.scheduling.tick

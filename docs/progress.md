@@ -87,22 +87,10 @@
     меню з кількох сплячих завжди будить найближчого; `Alteration` з дев'яти тригерів лишила
     два, які справді ловить шина подій мода; навігаційний апгрейд `PsychicCue` (Посл. 6+)
     чекає на примітив прицілювання по блоку, якого ще немає.
-  - **Tyrant** (Посл. 9–5, 29 здібностей): `Balance`/`AirCushion` (те саме тіло — параметризований
-    `Balance`, не підклас, бо спільна ідентичність мусить нести спільний клас), `SeaLunge`,
-    `Wrath`, `RagingBlow`, `SeaMemory`, `PreciseThrow`, `WaterFilm`, `AzureWave`, `RestorativeWater`,
-    `CleansingLight`, `Windblades`, `PressureWave`, `WindFlight`, `WindSprint`, `WindImbuedHands`,
-    `WindPull`, `Eavesdrop`, `WaterControl`, `StormHeart`, `AbyssalDominion`, `LightningStrike`,
-    `LightningBoltArrow`, `ThunderVoice`, `Singing`, `SeaTongue`, `WaterCurtain`, `CorrosiveDeluge`,
-    `SlickWater`, `WindBinding`. `IllusoryScales` — фаза 06. Костилі, замінені справжньою механікою:
-    `SeaMemory` (десять іменованих міток у меню → лодестон-компас без лодестона,
-    `LodestoneTracker(tracked = false)`; кілька міток — кілька компасів), `WindFlight`
-    (ручний цикл швидкості → `abilities.mayfly` для Польоту, `SLOW_FALLING` для Ковзання),
-    `AirCushion` (формула падіння вручну → `FALL_DAMAGE_MULTIPLIER`, той самий прийом, що
-    в `Agility` фази 08 WhiteTower). Два костилі лишились нездоланними в цій фазі, а не
-    перенесеними: `LightningBoltArrow` («заряди наступні 5 пострілів» через
-    `EntityShootBowEvent`, якого нема в Fabric API — стала пронизливою блискавкою по лінії
-    погляду) і `ThunderVoice` (вибір адресата через `PendingChoices`, як у `PsychicCue`;
-    вільний рядок у чат за 30 с — не переніс: захоплення чат-вводу належить `ui`, фазі 11).
+  - **Душа** (29.12.2026, спільне для всіх шляхів, `pathways/common/soul`): Споглядання без кнопки, аури замість слів у Дурня і Смерті, удар по шару душі `Soul`.
+  - **Tyrant** (Посл. 9–5, перероблено 28–29.12.2026, фази 0–7: `docs/pathways/tyrant-rework-plan.md`, правило `.claude/rules/tyrant-pathway.md`). Дванадцять здібностей замість 31:
+    Тіло моряка, Ілюзорна луска, Морський ривок, Лють, Навігація, Володіння водою, Жива вода, Володіння вітром, Вітер під ногами, Далекий голос, Блискавка, Спів.
+    Істоти моря й Деспот б'ються тими самими силами (`creature/TyrantMechanics`). Лишилось: гра на двох клієнтах, звуки на слух, баланс.
   Разом 43 тест-класи / 322 тести зелені (Tyrant рахунок не змінює: нових тест-класів не додано,
   дві застарілі перевірки фази 05 виправлено під повний ростер).
   - **Justiciar** (Посл. 9–5, 13 нових здібностей + перевикористаний `AntiDivination` Дверей):

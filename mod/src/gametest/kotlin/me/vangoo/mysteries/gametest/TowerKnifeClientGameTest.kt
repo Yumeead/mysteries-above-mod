@@ -131,7 +131,7 @@ class TowerKnifeClientGameTest : FabricClientGameTest {
             hud(false)
             // The same from outside: put in, slipping, taken out.
             camera(CameraType.THIRD_PERSON_FRONT)
-            me { Library.set(it, "tyrant_storm_heart", 30) }
+            me { Library.set(it, "tyrant_illusory_scales", 30) }
             series("sets", 12, 24, 40, 60, 90)
             me { Imitation.slip(it) }
             series("slips", 8, 14, 20, 26, 32, 38, 44, 50)
@@ -148,7 +148,7 @@ class TowerKnifeClientGameTest : FabricClientGameTest {
             context.waitTicks(20)
             shot("shelf")
             // Those mastered stand below, and the bookcase makes room.
-            me { player -> listOf("tyrant_storm_heart", "fool_agility").forEach { Library.set(player, it, 100) } }
+            me { player -> listOf("tyrant_illusory_scales", "fool_agility").forEach { Library.set(player, it, 100) } }
             context.waitTicks(10)
             shot("shelf-settled")
             me { player -> ModPathways.all.flatMap { path -> (0..9).flatMap(path::abilitiesFor) }.map { it.identity.id }.distinct().filter(Imitation::wearable).forEach { if (it != "visionary_sharp_vision") Library.set(player, it, 100) } }

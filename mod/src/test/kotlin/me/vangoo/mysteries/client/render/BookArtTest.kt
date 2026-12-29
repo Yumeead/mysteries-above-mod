@@ -148,19 +148,15 @@ class BookArtTest {
     }
 
     @Test
-    fun everyTyrantPowerHasItsOwnIconIncludingSharedTierUpgrades() {
+    fun everyTyrantPowerHasItsOwnIcon() {
         GameRegistries.bootstrap()
         val tyrant = ModPathways.byName("Tyrant")!!
         val identities = (0..9).flatMap { tyrant.abilitiesFor(it) }.map { it.identity.id }.toSet()
         val icons = identities.map { identity ->
             BookAbilityIcons.texture(identity, "Tyrant").also { assertNotNull(it, identity) }
         }
-        assertEquals(31, identities.size)
+        assertEquals(12, identities.size)
         assertEquals(icons.size, icons.toSet().size)
-        for (identity in listOf("tyrant_physique", "tyrant_stance")) {
-            assertTrue(tyrant.abilitiesFor(9).any { it.identity.id == identity })
-            assertTrue(tyrant.abilitiesFor(6).any { it.identity.id == identity })
-        }
         assertNull(BookAbilityIcons.texture("common_combat_proficiency", "Tyrant"))
         assertNull(BookAbilityIcons.texture("common_ritual_magic", "Tyrant"))
     }

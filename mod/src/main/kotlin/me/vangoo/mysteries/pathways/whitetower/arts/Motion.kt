@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.whitetower.arts
 
+import me.vangoo.mysteries.pathways.tyrant.Curtain
 import me.vangoo.domain.spells.Bend
 import me.vangoo.domain.spells.Essence
 import me.vangoo.domain.spells.Limits
@@ -24,6 +25,8 @@ object Motion {
         fun shoot(at: Vec3, along: Vec3, left: Double, broken: Boolean) {
             val hit = clip(level, at, at.add(along.scale(left)), caster, water)
             val block = hit.blockPos.takeIf { hit.type != HitResult.Type.MISS }
+            val water = if (level.isClientSide) seen(at, hit.location, caster) else Curtain.meets(level, at, hit.location, caster?.uuid)?.at
+            if (water != null) { out += Reach(at, water, null); return }
             out += Reach(at, hit.location, block)
             if (broken || block == null || Conjured.at(level, block)?.essence != Essence.CRYSTAL) return
             var through = hit.location.add(along.scale(0.05))
@@ -34,6 +37,9 @@ object Motion {
         for (turn in if (bend == Bend.SPLIT) FAN else ONE) shoot(from, way.yRot(turn), reach, false)
         return out
     }
+
+    /** Where a client sees a curtain of water on the way from one place to another: it knows of them by itself. */
+    var seen: (Vec3, Vec3, Entity?) -> Vec3? = { _, _, _ -> null }
 
     fun clip(level: Level, from: Vec3, to: Vec3, caster: Entity?, water: Boolean) =
         level.clip(ClipContext(from, to, ClipContext.Block.COLLIDER, if (water) ClipContext.Fluid.ANY else ClipContext.Fluid.NONE, caster?.let { net.minecraft.world.phys.shapes.CollisionContext.of(it) } ?: net.minecraft.world.phys.shapes.CollisionContext.empty()))

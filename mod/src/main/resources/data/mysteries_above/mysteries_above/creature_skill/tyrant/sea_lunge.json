@@ -1,33 +1,22 @@
 {
   "power": "tyrant_sea_lunge",
-  "target": [
-    {
-      "type": "damage",
-      "amount": 9
+  "windup": 8,
+  "telegraph": {
+    "particle": {
+      "type": "minecraft:splash"
     },
+    "count": 10,
+    "spread": 0.5,
+    "rise": 0.1,
+    "y": 0.1,
+    "speed": 0
+  },
+  "range": 10,
+  "self": [
     {
-      "type": "knockback",
-      "strength": -0.8,
-      "up": 0.25
-    },
-    {
-      "type": "particles",
-      "puff": {
-        "particle": {
-          "type": "minecraft:bubble"
-        },
-        "count": 14,
-        "spread": 0.3,
-        "rise": 0.5,
-        "y": 1,
-        "speed": 0.05
-      }
-    },
-    {
-      "type": "sound",
-      "sound": "minecraft:entity.player.splash",
-      "volume": 1,
-      "pitch": 0.8
+      "type": "sea_lunge",
+      "contact": 6,
+      "slam": 5
     }
   ]
 }

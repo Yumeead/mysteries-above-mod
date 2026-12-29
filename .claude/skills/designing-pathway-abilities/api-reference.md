@@ -19,7 +19,7 @@ Kotlin/Fabric, not the plugin's Java/Spigot. Two halves, split across the module
 
 Every ability also declares `displayName`, `description(sequence)`, and — if active — `spiritualityCost` and `cooldownSeconds(sequence)`.
 
-**Several ways to use one power = modes, not a map in the ability.** Declare `modes(sequence)` (`AbilityMode(id, name)`, stable lowercase ids) and read the picked one with `mode(context)`; the wheel, the book and the hotkeys pick it, and `context.modes.cycle(...)` keeps crouch-and-cast as a fallback. A power that is already running and can change mode on the spot overrides `switchMode(context)` and returns `true` (see `WindFlight`). Never keep your own `HashMap<UUID, Mode>`.
+**Several ways to use one power = modes, not a map in the ability.** Declare `modes(sequence)` (`AbilityMode(id, name)`, stable lowercase ids) and read the picked one with `mode(context)`; the wheel, the book and the hotkeys pick it, and `context.modes.cycle(...)` keeps crouch-and-cast as a fallback. A power that is already running and can change mode on the spot overrides `switchMode(context)` and returns `true`. Never keep your own `HashMap<UUID, Mode>`.
 
 **`icon` is part of the ability's shape, not decoration.** It is what the wheel, the HUD and the book draw. The default is a shard by type (`AMETHYST_SHARD` active, `ECHO_SHARD` toggle, `PRISMARINE_SHARD` passive), dyed in the pathway colour by the roster builder. Override it with a one-liner when a vanilla item *says* what the power does — `Record` is a `WRITABLE_BOOK`, `DivinationArts` an `AMETHYST_CLUSTER`. Return a fresh `ItemStack` from a getter; an icon that declares its own `DYED_COLOR` keeps it.
 
@@ -131,6 +131,8 @@ Shapes in `mysteries/effect` that are called directly (instant, or not yet asked
 |---|---|
 | `burst(level, centre, radius, color, points, speed)` | a shell of light bursting outwards — a pulse, a flare-up on someone, a broken aura |
 | `wave(level, centre, radius, color)` + `waveArrival(distance, radius)` | a ring of light running out and braking; the second says on which tick its front passes a distance, so what it touches can flare as it is touched |
+| `Auras.show(viewer, bodies, Sight(sequence, own))` | what **any** spirit vision shows: the light round living things, for one pair of eyes. Never words, never vanilla `GLOWING` |
+| `Soul.strike(body, layer, from, force)` / `Soul.reaching(body, layer)` | a blow past the flesh at a layer of the soul, with the double everybody sees; what share of it comes through |
 | `ward(target, color)` | the target held out: a burst in the **defender's** colour plus the shield sound |
 | `worldText(scheduling, level, at, text, ticks)` | words hanging in the world that fade — where a power that **knows** answers |
 | `ModParticles.lightGlyph(color)` | light that **rides a player**: send it with the crown as the position and the offset in the deltas (`count = 0`), redraw every 2 ticks — a halo, a sun over the shoulder, a burning fist |

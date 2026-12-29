@@ -275,7 +275,9 @@ class TowerArtsGameTests {
             h.level.setBlockAndUpdate(at, Blocks.LECTERN.defaultBlockState())
             LecternBlock.tryPlaceBook(master, h.level, at, h.level.getBlockState(at), book)
         }
-        fun open() { AbilityServices.cooldowns.forget(master.uuid); master.look(Vec3.atCenterOf(at)); AbilityRequests.cast(master, AbilityIdentity.of("whitetower_spellcasting")) }
+        // Named by the check of the pairs: once in many runs of the whole suite the workshop does not open there.
+        var said: Any? = null
+        fun open() { AbilityServices.cooldowns.forget(master.uuid); master.look(Vec3.atCenterOf(at)); said = AbilityRequests.cast(master, AbilityIdentity.of("whitetower_spellcasting")) }
         fun set(detail: Detail, link: Int = 0) = Benches.hand(master, WorkshopHandPayload(WorkshopHandPayload.What.SET, detail.id, link))
         fun sign(name: String) = Benches.hand(master, WorkshopHandPayload(WorkshopHandPayload.What.SIGN, name, 0))
         val beyonder = AbilityServices.beyonders.of(master.uuid)!!
@@ -362,7 +364,7 @@ class TowerArtsGameTests {
             lay(ItemStack(Items.WRITABLE_BOOK)); open(); set(Form.RAY); set(pair.first); set(pair.second)
             master.setPos(h.at(4, 1)); master.deltaMovement = Vec3.ZERO
             val alloy = Essence.alloy(pair.first, pair.second)
-            h.assertTrue(Benches.draft(master.uuid) == (alloy?.let { "ray.${it.id}" } ?: "ray"), "$pair: ${Benches.draft(master.uuid)}")
+            h.assertTrue(Benches.draft(master.uuid) == (alloy?.let { "ray.${it.id}" } ?: "ray"), "$pair: ${Benches.draft(master.uuid)}, $said")
             open()
         }
         clock.at(110 + pairs.size * 26 + 30) {

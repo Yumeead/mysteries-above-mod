@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.fool.abilities
 
+import me.vangoo.mysteries.pathways.tyrant.Curtain
 import me.vangoo.domain.valueobjects.PaperThrowDamage
 import me.vangoo.mysteries.ability.AbilityContext
 import me.vangoo.mysteries.pathways.fool.throwSheet
@@ -38,15 +39,19 @@ internal object PaperThrows {
         mainHand.shrink(1)
 
         val damage = PaperThrowDamage.damageFor(context.sequence)
-        val target = context.targeting.lookingAt(THROW_RANGE)
-        val impact = target?.let { it.position().add(0.0, it.bbHeight * BODY_SHARE, 0.0) }
+        val aimed = context.targeting.lookingAt(THROW_RANGE)
+        val far = aimed?.let { it.position().add(0.0, it.bbHeight * BODY_SHARE, 0.0) }
             ?: context.eye.add(context.look.scale(THROW_RANGE))
+        val water = Curtain.meets(context.level, context.eye, far, caster.uuid)
+        val target = aimed.takeIf { water == null }
+        val impact = water?.at ?: far
         // Off the hand, not out of the eye: a little ahead, a little down.
         val hand = context.eye.add(context.look.scale(HAND_REACH)).add(0.0, HAND_DROP, 0.0)
 
         val level = context.level
         level.playSound(null, caster.x, caster.y, caster.z, SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 1.0f, 2.0f)
         val arrival = throwSheet(level, hand, impact, hit = target != null)
+        if (water != null) context.scheduling.after(arrival) { water.splash(0.5f) }
         if (target == null) return true
 
         val source = level.damageSources().indirectMagic(caster, caster)

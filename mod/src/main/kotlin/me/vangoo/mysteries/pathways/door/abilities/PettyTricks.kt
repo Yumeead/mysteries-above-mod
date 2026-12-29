@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
+import me.vangoo.mysteries.pathways.tyrant.Curtain
 import me.vangoo.mysteries.effect.sound
 import me.vangoo.mysteries.effect.later
 import me.vangoo.mysteries.effect.lasting
@@ -20,6 +21,7 @@ import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.TrickShape
 import me.vangoo.mysteries.net.payload.TrickShape.Trick
 import me.vangoo.mysteries.pathways.door.Veils
+import me.vangoo.mysteries.pathways.common.quench
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.BlockPos
@@ -42,7 +44,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.projectile.Projectile
 import net.minecraft.world.level.ClipContext
-import net.minecraft.world.level.block.AbstractCandleBlock
 import net.minecraft.world.level.block.BaseFireBlock
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.CampfireBlock
@@ -172,6 +173,12 @@ class PettyTricks : ActiveAbility(AbilityIdentity.of("door_burning")) {
     /** A chain of ice grows from the hand of [caster] to [at], a wall's face [rimed] if it ends on one; [lands] when it gets there. */
     internal fun chain(scheduling: Scheduling, level: ServerLevel, caster: LivingEntity, at: Vec3, rimed: Direction? = null, lands: () -> Unit) {
         val eye = caster.eyePosition
+        val water = Curtain.meets(level, eye, at, caster.uuid)
+        if (water != null) {
+            trick(level, Trick(Trick.Kind.FROST, eye, water.at, caster.id, 1))
+            sound(level, caster.position(), SoundEvents.PLAYER_HURT_FREEZE, 0.6f, 1.4f)
+            return later(scheduling, ceil(eye.distanceTo(water.at) / Trick.FROST_SPEED).toInt()) { water.splash() }
+        }
         trick(level, Trick(Trick.Kind.FROST, eye, at, caster.id, if (rimed != null) rimed.ordinal + 2 else 1))
         sound(level, caster.position(), SoundEvents.PLAYER_HURT_FREEZE, 0.6f, 1.4f)
         later(scheduling, ceil(eye.distanceTo(at) / Trick.FROST_SPEED).toInt()) {
@@ -198,22 +205,6 @@ class PettyTricks : ActiveAbility(AbilityIdentity.of("door_burning")) {
                 level.scheduleTick(pos.immutable(), Blocks.FROSTED_ICE, ICE_TICKS + level.random.nextInt(ICE_TICKS))
             }
         }
-    }
-
-    /** Puts out whatever burns at [pos]. */
-    private fun quench(level: ServerLevel, pos: BlockPos): Boolean {
-        val state = level.getBlockState(pos)
-        when {
-            state.`is`(BlockTags.FIRE) -> level.removeBlock(pos, false)
-            state.block is CampfireBlock && state.getValue(CampfireBlock.LIT) -> {
-                CampfireBlock.dowse(null, level, pos, state)
-                level.setBlockAndUpdate(pos, state.setValue(CampfireBlock.LIT, false))
-            }
-            state.block is AbstractCandleBlock && state.getValue(BlockStateProperties.LIT) -> AbstractCandleBlock.extinguish(null, state, level, pos)
-            else -> return false
-        }
-        level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.4f, 1.6f)
-        return true
     }
 
     // ── Shock ────────────────────────────────────────────────────────────────────

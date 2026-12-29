@@ -1,0 +1,10 @@
+{
+  "power": "tyrant_singing",
+  "range": 12,
+  "self": [
+    {
+      "type": "song",
+      "voice": "charm"
+    }
+  ]
+}

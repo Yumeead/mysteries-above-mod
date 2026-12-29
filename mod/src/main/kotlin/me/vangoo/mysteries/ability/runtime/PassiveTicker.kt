@@ -124,10 +124,23 @@ class PassiveTicker(
         }
     }
 
-    /** A Sequence change: the ability list is different now, the toggles go out. */
+    /**
+     * A Sequence change: the ability list is different now, the toggles go out. A passive that stays is started anew: it read
+     * its strength off the Sequence when it was activated, and left running it would keep the old one until the next login.
+     */
     fun refresh(player: ServerPlayer) {
         disableToggles(player)
+        val health = player.health
+        val beyonder = beyonders.of(player.uuid)
+        val now = beyonder?.abilities?.associateBy { it.identity }.orEmpty()
+        activated[player.uuid]?.entries?.removeIf { (identity, was) ->
+            if (beyonder == null || identity !in now) return@removeIf false
+            guard("deactivate of $identity") { was.onDeactivate(contexts.of(player, beyonder, was)) }
+            true
+        }
         activate(player)
+        // The body was without its strength for the length of this call, and vanilla had cut the health down to that.
+        player.health = health.coerceAtMost(player.maxHealth)
     }
 
     /** Leaving the world or losing Beyonder status. */

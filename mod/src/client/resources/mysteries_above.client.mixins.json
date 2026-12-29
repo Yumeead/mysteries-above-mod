@@ -31,7 +31,9 @@
     "BentModelMixin",
     "BentPartsMixin",
     "DroopingHandsMixin",
-    "CandleFlameMixin"
+    "CandleFlameMixin",
+    "ScaledHandMixin",
+    "GlobalsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

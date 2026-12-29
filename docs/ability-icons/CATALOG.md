@@ -1,6 +1,6 @@
 # Каталог концепцій здібностей
 
-158 унікальних ability identity; 165 входжень у Pathways з урахуванням спільних сил. Кожен сюжет спирається на поточну реалізацію, посилання на код наведені в таблицях. Готові PNG: [повний Fool — 18 здібностей](fool/README.md), [повний Door — 14 здібностей](door/README.md), [повний Sun — 18 здібностей](sun/README.md), [повний Justiciar — 16 здібностей](justiciar/README.md), [повний Death — 20 здібностей](death/README.md), [повний Error — 19 здібностей](error/README.md), [повний Tyrant — 31 здібність](tyrant/README.md) та [повний WhiteTower — 10 здібностей](whitetower/README.md).
+139 унікальних ability identity; 146 входжень у Pathways з урахуванням спільних сил. Кожен сюжет спирається на поточну реалізацію, посилання на код наведені в таблицях. Готові PNG: [повний Fool — 18 здібностей](fool/README.md), [повний Door — 14 здібностей](door/README.md), [повний Sun — 18 здібностей](sun/README.md), [повний Justiciar — 16 здібностей](justiciar/README.md), [повний Death — 20 здібностей](death/README.md), [повний Error — 19 здібностей](error/README.md), [повний Tyrant — 12 здібностей](tyrant/README.md) та [повний WhiteTower — 10 здібностей](whitetower/README.md).
 
 Базовий RGB — `PathwayBranding.liquid`. Тіні й висвітлення будуються навколо нього; legacy-колір тексту не замінює цю палітру.
 
@@ -13,7 +13,7 @@
 | WhiteTower | `#7686E1` | 12 |
 | Fool | `#A26ED7` | 18 |
 | Sun | `#FBE86B` | 18 |
-| Tyrant | `#4673C7` | 31 |
+| Tyrant | `#4673C7` | 12 |
 | HangedMan | `#CC3635` | 0 |
 | Darkness | `#7F95B9` | 0 |
 | Death | `#728F6C` | 20 |
@@ -175,36 +175,17 @@
 
 | Identity / назва | Що зображати | Pathways | Код |
 |---|---|---|---|
-| `tyrant_abyssal_dominion` — Володіння Безоднею | Постать під важкою товщею води захищена глибиною й сама б’є сильніше. | Tyrant | [AbyssalDominion](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/AbyssalDominion.kt) |
-| `tyrant_azure_wave` — Лазурна Хвиля | Високий водяний гребінь котиться вздовж землі й зносить темну постать. | Tyrant | [AzureWave](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/AzureWave.kt) |
-| `tyrant_cleansing_light` — Очищувальне Світло | Чиста синя вода змиває гарячі язики полум’я з поверхні. | Tyrant | [CleansingLight](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/CleansingLight.kt) |
-| `tyrant_corrosive_deluge` — Їдка Злива | Підвішена синя сфера тріскається й обрушує їдкі краплі на землю. | Tyrant | [CorrosiveDeluge](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/CorrosiveDeluge.kt) |
-| `tyrant_eavesdrop` — Шепіт Вітру | Велике вухо перехоплює принесений вітром відбиток далекого дихання. | Tyrant | [Eavesdrop](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/Eavesdrop.kt) |
+| `tyrant_eavesdrop` — Далекий голос | Вітер приносить до великого вуха те, що чути в далекому домі. | Tyrant | [Eavesdrop](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/Eavesdrop.kt) |
 | `tyrant_illusory_scales` — Ілюзорна луска | Під водою на шкірі проявляються великі міцні риб’ячі луски. | Tyrant | [IllusoryScales](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/IllusoryScales.kt) |
-| `tyrant_lightning_bolt_arrow` — Стріла-Блискавка | Прямий блискавичний спис наскрізь пробиває ряд темних цілей. | Tyrant | [LightningBoltArrow](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/LightningBoltArrow.kt) |
-| `tyrant_lightning_strike` — Удар Блискавки | Вертикальний розгалужений розряд уражає головну ціль і перескакує на сусідні. | Tyrant | [LightningStrike](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/LightningStrike.kt) |
-| `tyrant_physique` — Фізичні посилення | Сильна постать пливе під водою, обтікаючи плечима глибоку течію. | Tyrant | [Tyrant](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/Tyrant.kt) |
-| `tyrant_precise_throw` — Точний Кидок | Кинутий водяний болт вивертає коротку точну дугу до однієї цілі. | Tyrant | [PreciseThrow](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/PreciseThrow.kt) |
-| `tyrant_pressure_wave` — Владар Вітру | Кільце стисненого повітря розходиться від постаті й відкидає уламки. | Tyrant | [PressureWave](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/PressureWave.kt) |
-| `tyrant_raging_blow` — Нищівний Удар | Один заряджений кулак розриває повітря фронтальним ударом. | Tyrant | [RagingBlow](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/RagingBlow.kt) |
-| `tyrant_restorative_water` — Цілюща вода | Синя вода огортає руку союзника й змикає над нею світлий відновлювальний потік. | Tyrant | [RestorativeWater](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/RestorativeWater.kt) |
+| `tyrant_lightning_strike` — Блискавка | Вертикальний розгалужений розряд уражає головну ціль і перескакує на сусідні. | Tyrant | [LightningStrike](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/LightningStrike.kt) |
+| `tyrant_physique` — Тіло моряка | Сильна постать пливе під водою, обтікаючи плечима глибоку течію. | Tyrant | [SailorBody](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/SailorBody.kt) |
+| `tyrant_restorative_water` — Жива вода | Синя вода огортає руку союзника й змикає над нею світлий відновлювальний потік. | Tyrant | [RestorativeWater](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/RestorativeWater.kt) |
 | `tyrant_sea_lunge` — Морський ривок | Постать виривається вперед із водяного сплеску, відкидаючи ворога. | Tyrant | [SeaLunge](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/SeaLunge.kt) |
-| `tyrant_sea_memory` — Морська Пам'ять | Заряджений компас пам’ятає берег і веде стрілку до нього. | Tyrant | [SeaMemory](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/SeaMemory.kt) |
-| `tyrant_sea_tongue` — Мова Моря | Морська істота повертається на поклик і веде за собою союзну живність. | Tyrant | [SeaTongue](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/SeaTongue.kt) |
+| `tyrant_sea_memory` — Навігація | З компаса віє вітер, і вся трава хилиться туди, куди він веде. | Tyrant | [Navigation](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/Navigation.kt) |
 | `tyrant_singing` — Спів | Широкий духовний голос хвилями пригнічує й розладнує ворогів. | Tyrant | [Singing](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/Singing.kt) |
-| `tyrant_slick_water` — Слизька Вода | Стопа з’їжджає убік по плоскому дзеркальному розливу води. | Tyrant | [SlickWater](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/SlickWater.kt) |
-| `tyrant_stance` — Рівновага | Дві стійкі стопи над хиткою палубою та подушкою стисненого повітря. | Tyrant | [Balance](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/Balance.kt) |
-| `tyrant_storm_heart` — Штормове Серце | Виснажене серце спалахує синім штормом усередині грудей. | Tyrant | [StormHeart](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/StormHeart.kt) |
-| `tyrant_thunder_voice` — Громовий Голос | Голос-блискавка переносить послання від уст до одного далекого адресата. | Tyrant | [ThunderVoice](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/ThunderVoice.kt) |
-| `tyrant_water_control` — Владарювання Водою | Рука піднімає й закручує струмінь із наявної води. | Tyrant | [WaterControl](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/WaterControl.kt) |
-| `tyrant_water_curtain` — Водяна Завіса | Стіна синьої води поглинає палаючий снаряд і закриває союзника. | Tyrant | [WaterCurtain](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/WaterCurtain.kt) |
-| `tyrant_water_film` — Плівка Задухи | Тонка вода щільно огортає голову, затримуючи останню бульбашку біля рота. | Tyrant | [WaterFilm](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/WaterFilm.kt) |
-| `tyrant_wind_binding` — Вітряні Пута | Замкнений спіральний вихор охоплює тіло й утримує стопи на землі. | Tyrant | [WindBinding](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/WindBinding.kt) |
-| `tyrant_wind_flight` — Політ на вітрі | Постать підіймається над урвищем на широкій спіралі повітря. | Tyrant | [WindFlight](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/WindFlight.kt) |
-| `tyrant_wind_imbued_hands` — Руки Вітру | Дві долоні охоплені щільними синіми обручами повітря для ближніх ударів. | Tyrant | [WindImbuedHands](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/WindImbuedHands.kt) |
-| `tyrant_wind_pull` — Поклик Вітру | Вихор біля долоні підхоплює з землі кілька кинутих предметів. | Tyrant | [WindPull](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/WindPull.kt) |
-| `tyrant_wind_sprint` — Вітряний біг | Нога в швидкому кроці тягне за собою довгі сині смуги вітру. | Tyrant | [WindSprint](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/WindSprint.kt) |
-| `tyrant_windblades` — Леза Вітру | Три нерівні вигнуті леза стисненого повітря розходяться різальним віялом. | Tyrant | [Windblades](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/Windblades.kt) |
+| `tyrant_water_control` — Володіння водою | Рука піднімає й закручує струмінь із наявної води. | Tyrant | [WaterControl](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/WaterControl.kt) |
+| `tyrant_wind_control` — Володіння вітром | Розкрита долоня в обручах вітру, з якої зриваються два леза. | Tyrant | [WindControl](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/WindControl.kt) |
+| `tyrant_wind_flight` — Вітер під ногами | Черевик відірвався від землі й стоїть на вихорі. | Tyrant | [WindFlight](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/WindFlight.kt) |
 | `tyrant_wrath` — Лють | Палаючий погляд і напружені плечі в синьому вихорі гніву. | Tyrant | [Wrath](../../mod/src/main/kotlin/me/vangoo/mysteries/pathways/tyrant/abilities/Wrath.kt) |
 
 ## visionary

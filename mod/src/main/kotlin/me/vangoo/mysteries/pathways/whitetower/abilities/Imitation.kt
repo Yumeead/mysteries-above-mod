@@ -160,6 +160,8 @@ class Imitation : ActiveAbility(IDENTITY) {
             "Складена вами копія: слабша за справжню й може вийти не так.\n" + inner.description(told).string,
         )
 
+        override val spoken: Boolean get() = inner.spoken
+
         override fun canCast(context: CastContext): Boolean = inner.canCast(told(context, inner))
 
         override fun switchMode(context: AbilityContext): Boolean =
