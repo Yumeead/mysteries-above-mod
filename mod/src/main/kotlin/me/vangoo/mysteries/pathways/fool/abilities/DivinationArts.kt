@@ -21,6 +21,7 @@ import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.FoolShape
 import me.vangoo.mysteries.net.payload.FoolShape.Pendulum.Swing
 import me.vangoo.mysteries.pathways.common.AntiDivination
+import me.vangoo.mysteries.pathways.common.soul.Soul
 import me.vangoo.mysteries.pathways.common.Faces
 import me.vangoo.mysteries.pathways.fool.Marionettes
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
@@ -402,14 +403,16 @@ class DivinationArts : ActiveAbility(AbilityIdentity.of("fool_divination_arts"))
 
     /** How clearly the spirit world speaks of [about]: nobody, or someone your Sequence or weaker — truly. */
     private fun clarity(beyonders: Beyonders, seer: ServerPlayer, sequence: Sequence, about: ServerPlayer?): Clarity {
-        if (about == null) return Clarity.TRUE
-        val theirs = beyonders.of(about.uuid) ?: return Clarity.TRUE
+        // It is the Astral Projection that asks: struck, it hears nothing clearly (`Soul`).
+        val best = if (Soul.isShaken(seer.uuid, Soul.Layer.ASTRAL)) Clarity.FOGGY else Clarity.TRUE
+        if (about == null) return best
+        val theirs = beyonders.of(about.uuid) ?: return best
         if (beyonders.isToggled(about.uuid, AntiDivination.IDENTITY)) return Clarity.SNAPPED
         val stronger = sequence.level - theirs.sequenceLevel
         return when {
             stronger >= 2 -> Clarity.SNAPPED
             stronger == 1 -> Clarity.FOGGY
-            else -> Clarity.TRUE
+            else -> best
         }
     }
 

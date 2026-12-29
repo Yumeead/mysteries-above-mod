@@ -9,6 +9,7 @@ import me.vangoo.mysteries.pathways.common.rite.RiteGifts
 import me.vangoo.mysteries.pathways.common.rite.Souls
 import me.vangoo.mysteries.pathways.common.soul.Auras
 import me.vangoo.mysteries.pathways.common.soul.Contemplation
+import me.vangoo.mysteries.pathways.common.soul.Soul
 
 /** What the pathways share in the world: the rites with what they leave behind, the soul and the sight of it, the ward on one, faces seen and laws standing. */
 object CommonHooks : WorldHooks {
@@ -22,6 +23,7 @@ object CommonHooks : WorldHooks {
         Prohibitions.install()
         Auras.install()
         Contemplation.install()
+        Soul.install()
     }
 
     /** The rites of every pathway leave these behind: a day of luck, a bank of mist. */
@@ -39,5 +41,6 @@ object CommonHooks : WorldHooks {
         SoulWard.reset()
         Auras.reset()
         Contemplation.reset()
+        Soul.reset()
     }
 }
