@@ -151,7 +151,7 @@ abstract class SailorScenes(private val part: Part) : FabricClientGameTest {
 
                 // Water: from aside, under it.
                 look(7.0, 3.6, 66.0, 180f, 4f)
-                lunge("spin", listOf(2, 5, 8, 11, 15, 20)) { other(9, 1.5, 2.5, 61.5, -90f) }
+                lunge("spin", listOf(2, 5, 8, 11, 15, 20, 26)) { other(9, 1.5, 2.5, 61.5, -90f) }
                 look(8.0, 9.2, 66.5, 180f, 42f)
                 other(9, 0.5, 4.8, 62.5, -90f)
                 server.runOnServer<Throwable> { srv -> srv.other().isSprinting = true; swims = Vec3(0.3, 0.0, 0.0) }

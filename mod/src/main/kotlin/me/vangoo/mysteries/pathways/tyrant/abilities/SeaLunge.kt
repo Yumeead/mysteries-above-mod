@@ -176,15 +176,15 @@ class SeaLunge : ActiveAbility(AbilityIdentity.of("tyrant_sea_lunge")) {
     private companion object {
         const val COOLDOWN_SECONDS = 6
         const val LAND_REACH = 8.0
-        const val WATER_REACH = 14.0
+        const val WATER_REACH = 34.0
         const val AIR_REACH = 8.0
-        /** Blocks a tick. Half as fast again as one runs, no more: faster, and a hill of water is a stone that slides. */
-        const val LAND_SPEED = 0.4
-        const val START = 0.12
-        const val GAINS = 0.05
-        const val FALLING = 0.24
-        const val AIR_SPEED = 0.67
-        const val WATER_SPEED = 1.17
+        /** Blocks a tick: more than twice as fast as one runs. Its water has to gather sooner then as well (`Tides.RISE`). */
+        const val LAND_SPEED = 0.68
+        const val START = 0.26
+        const val GAINS = 0.11
+        const val FALLING = 0.34
+        const val AIR_SPEED = 0.9
+        const val WATER_SPEED = 1.7
         const val RAIN = 4 / 3.0
         const val AIRY = 6
         /** How far below the feet there may be ground for a wave to rise from. */

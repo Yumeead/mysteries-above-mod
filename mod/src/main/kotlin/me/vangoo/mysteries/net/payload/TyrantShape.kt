@@ -31,7 +31,7 @@ sealed interface TyrantShape : WorldEffectPayload {
 
         companion object {
             /** Ticks for the water to gather under the feet before it goes. */
-            const val GATHER = 8
+            const val GATHER = 5
         }
     }
 

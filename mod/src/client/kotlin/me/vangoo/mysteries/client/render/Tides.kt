@@ -375,7 +375,7 @@ object Tides {
     private const val DRIP = 0x86BCC8
 
     /** The life of a wave ([Waters.wave]) while it carries, and once it has let go. */
-    private val RISE = listOf(0.0 to 0.0, 4.0 to 0.1, 8.0 to 0.22, 14.0 to 0.38, 24.0 to 0.48, 34.0 to 0.54)
+    private val RISE = listOf(0.0 to 0.0, 3.0 to 0.13, 5.0 to 0.24, 9.0 to 0.4, 14.0 to 0.48, 20.0 to 0.54)
     internal val FALL = listOf(0.0 to 0.5, 5.0 to 0.61, 11.0 to 0.73, 23.0 to 0.86, 42.0 to 1.0)
     internal val DASH = listOf(0.0 to 0.5, 4.0 to 0.69, 14.0 to 0.86, 32.0 to 1.0)
 }

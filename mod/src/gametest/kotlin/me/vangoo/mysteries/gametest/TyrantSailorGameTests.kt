@@ -60,6 +60,20 @@ class TyrantSailorGameTests {
         })) { done(helper, sailor) }
     }
 
+    /** Under water one shoots much farther than a wave carries on land. */
+    @GameTest(maxTicks = 80, skyAccess = true, padding = 64)
+    fun swellShootsFarInWater(helper: GameTestHelper) {
+        val sailor = sailor(helper, 1, 4, 9)
+        val pool = { block: net.minecraft.world.level.block.Block -> for (x in 0..42) for (z in 2..6) for (y in 1..4) helper.setBlock(x, y, z, block) }
+        pool(Blocks.WATER)
+        sailor.setPos(helper.at(1, 4).add(0.0, 1.0, 0.0))
+        val from = sailor.position()
+        run(helper, 60, each = { sailor.doTick() }, at = mapOf(6 to { cast(helper, sailor) }, 50 to {
+            val went = sailor.position().distanceTo(from)
+            helper.assertTrue(went in 26.0..38.0, "проплив $went бл.")
+        })) { pool(Blocks.AIR); done(helper, sailor) }
+    }
+
     /** The same blow on land and in water; what comes from within is not lessened at all. */
     @GameTest(maxTicks = 60, skyAccess = true)
     fun scalesAreHarderInWater(helper: GameTestHelper) {
