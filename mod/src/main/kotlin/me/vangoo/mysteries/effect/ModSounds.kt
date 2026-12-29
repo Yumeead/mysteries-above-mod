@@ -201,6 +201,36 @@ object ModSounds {
     /** A soul knocked half out of its body and drawn back. */
     val SOUL_STRUCK: SoundEvent = event("soul_struck")
 
+    /** A cloud gathers for lightning; it strikes near by; it rolls far off. */
+    val THUNDER_GATHERS: SoundEvent = event("thunder_gathers")
+    val THUNDER_STRIKES: SoundEvent = event("thunder_strikes")
+    val THUNDER_ROLLS: SoundEvent = event("thunder_rolls")
+
+    /** Lightning goes into what the hand holds, and out of it with a blow. */
+    val CHARGE_LAID: SoundEvent = event("charge_laid")
+    val CHARGE_STRIKES: SoundEvent = event("charge_strikes")
+
+    /** Water hangs under a cloud, bursts, and pours. */
+    val DELUGE_GATHERS: SoundEvent = event("deluge_gathers")
+    val DELUGE_BURSTS: SoundEvent = event("deluge_bursts")
+    val DELUGE_POURS: SoundEvent = event("deluge_pours")
+
+    /** A whirl shuts round a body. */
+    val WIND_BINDS: SoundEvent = event("wind_binds")
+
+    /** One heavy stroke of a heart. */
+    val STORM_HEART: SoundEvent = event("storm_heart")
+
+    /** The four songs of an Ocean Songster, each a melody of its own (`tools/tyrant/songs.py`), and how one breaks off. */
+    val SONG_CHARM: SoundEvent = event("song_charm")
+    val SONG_DISCORD: SoundEvent = event("song_discord")
+    val SONG_THUNDER: SoundEvent = event("song_thunder")
+    val SONG_SEA: SoundEvent = event("song_sea")
+    val SONG_BREAKS: SoundEvent = event("song_breaks")
+
+    /** Somebody comes up out of the water, or goes back into it. */
+    val SEA_ANSWERS: SoundEvent = event("sea_answers")
+
     /** Forces the class to initialise before the registries close. */
     fun register() {
         declared.forEach { Registry.register(BuiltInRegistries.SOUND_EVENT, it.location(), it) }

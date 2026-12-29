@@ -457,5 +457,111 @@
       { "name": "minecraft:particle.soul_escape", "type": "event", "volume": 1.0, "pitch": 0.6 }
     ],
     "subtitle": "subtitles.mysteries_above.soul_struck"
+  },
+  "thunder_gathers": {
+    "sounds": [
+      { "name": "minecraft:ambient/weather/thunder2", "volume": 0.5, "pitch": 1.5 }
+    ],
+    "subtitle": "subtitles.mysteries_above.thunder_gathers"
+  },
+  "thunder_strikes": {
+    "sounds": [
+      { "name": "minecraft:item/trident/thunder1", "volume": 1.0, "pitch": 1.0 },
+      { "name": "minecraft:item/trident/thunder2", "volume": 1.0, "pitch": 1.0 }
+    ],
+    "subtitle": "subtitles.mysteries_above.thunder_strikes"
+  },
+  "thunder_rolls": {
+    "sounds": [
+      { "name": "minecraft:ambient/weather/thunder1", "volume": 1.0, "pitch": 0.8 },
+      { "name": "minecraft:ambient/weather/thunder2", "volume": 1.0, "pitch": 0.8 },
+      { "name": "minecraft:ambient/weather/thunder3", "volume": 1.0, "pitch": 0.8 }
+    ],
+    "subtitle": "subtitles.mysteries_above.thunder_rolls"
+  },
+  "charge_laid": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/charge1", "volume": 0.9, "pitch": 1.7 }
+    ],
+    "subtitle": "subtitles.mysteries_above.charge_laid"
+  },
+  "charge_strikes": {
+    "sounds": [
+      { "name": "minecraft:item/trident/thunder1", "volume": 0.5, "pitch": 1.9 },
+      { "name": "minecraft:item/trident/thunder2", "volume": 0.5, "pitch": 1.9 }
+    ],
+    "subtitle": "subtitles.mysteries_above.charge_strikes"
+  },
+  "deluge_gathers": {
+    "sounds": [
+      { "name": "minecraft:block/conduit/activate", "volume": 0.9, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.deluge_gathers"
+  },
+  "deluge_bursts": {
+    "sounds": [
+      { "name": "minecraft:liquid/heavy_splash", "volume": 1.0, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.deluge_bursts"
+  },
+  "deluge_pours": {
+    "sounds": [
+      { "name": "minecraft:ambient/weather/rain1", "volume": 0.7, "pitch": 0.85 },
+      { "name": "minecraft:ambient/weather/rain2", "volume": 0.7, "pitch": 0.85 },
+      { "name": "minecraft:ambient/weather/rain3", "volume": 0.7, "pitch": 0.85 },
+      { "name": "minecraft:ambient/weather/rain4", "volume": 0.7, "pitch": 0.85 }
+    ],
+    "subtitle": "subtitles.mysteries_above.deluge_pours"
+  },
+  "wind_binds": {
+    "sounds": [
+      { "name": "minecraft:mob/breeze/whirl", "volume": 0.9, "pitch": 0.9 }
+    ],
+    "subtitle": "subtitles.mysteries_above.wind_binds"
+  },
+  "storm_heart": {
+    "sounds": [
+      { "name": "minecraft:mob/warden/heartbeat_1", "volume": 1.0, "pitch": 0.6 },
+      { "name": "minecraft:mob/warden/heartbeat_2", "volume": 1.0, "pitch": 0.6 }
+    ],
+    "subtitle": "subtitles.mysteries_above.storm_heart"
+  },
+  "song_charm": {
+    "sounds": [
+      { "name": "mysteries_above:tyrant/song_charm", "volume": 1.0, "pitch": 1.0, "stream": true }
+    ],
+    "subtitle": "subtitles.mysteries_above.song_charm"
+  },
+  "song_discord": {
+    "sounds": [
+      { "name": "mysteries_above:tyrant/song_discord", "volume": 1.0, "pitch": 1.0, "stream": true }
+    ],
+    "subtitle": "subtitles.mysteries_above.song_discord"
+  },
+  "song_thunder": {
+    "sounds": [
+      { "name": "mysteries_above:tyrant/song_thunder", "volume": 1.0, "pitch": 1.0 }
+    ],
+    "subtitle": "subtitles.mysteries_above.song_thunder"
+  },
+  "song_sea": {
+    "sounds": [
+      { "name": "mysteries_above:tyrant/song_sea", "volume": 1.0, "pitch": 1.0, "stream": true }
+    ],
+    "subtitle": "subtitles.mysteries_above.song_sea"
+  },
+  "song_breaks": {
+    "sounds": [
+      { "name": "minecraft:block/conduit/deactivate", "volume": 0.8, "pitch": 1.3 }
+    ],
+    "subtitle": "subtitles.mysteries_above.song_breaks"
+  },
+  "sea_answers": {
+    "sounds": [
+      { "name": "minecraft:mob/dolphin/splash1", "volume": 0.9, "pitch": 0.8 },
+      { "name": "minecraft:mob/dolphin/splash2", "volume": 0.9, "pitch": 0.8 },
+      { "name": "minecraft:mob/dolphin/splash3", "volume": 0.9, "pitch": 0.8 }
+    ],
+    "subtitle": "subtitles.mysteries_above.sea_answers"
   }
 }
