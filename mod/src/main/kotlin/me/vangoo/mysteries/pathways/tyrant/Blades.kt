@@ -33,6 +33,8 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.Leashable
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.item.FallingBlockEntity
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.ChainBlock
 import net.minecraft.world.level.block.LanternBlock
 import net.minecraft.world.level.block.RotatedPillarBlock
@@ -41,6 +43,7 @@ import net.minecraft.world.level.block.VegetationBlock
 import net.minecraft.world.level.block.VineBlock
 import net.minecraft.world.level.block.WebBlock
 import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.gameevent.GameEvent
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import java.util.UUID
@@ -202,12 +205,21 @@ object Blades {
         val state = level.getBlockState(pos)
         if (state.isAir || !gives(state) || !player.mayBreak(pos, state)) return
         if (hangs(state)) return drop(level, pos, state)
+        if (state.block is VegetationBlock) return fell(level, player, pos, state)
         level.destroyBlock(pos, true, player)
         // What hung upon the chain has nothing to hang upon now.
         if (state.block !is ChainBlock) return
         var under = pos.below()
         while (level.getBlockState(under).block is ChainBlock) { level.destroyBlock(under, true, player); under = under.below() }
         level.getBlockState(under).let { if (hangs(it)) drop(level, under, it) }
+    }
+
+    /** Grass is laid without the burst and the noise of a block broken: a whole meadow of them would hide the blade itself. */
+    private fun fell(level: ServerLevel, player: ServerPlayer, pos: BlockPos, state: BlockState) {
+        Block.dropResources(state, level, pos, null, player, ItemStack.EMPTY)
+        level.setBlockAndUpdate(pos, level.getFluidState(pos).createLegacyBlock())
+        level.gameEvent(player, GameEvent.BLOCK_DESTROY, pos)
+        level.sendParticles(BlockParticleOption(ParticleTypes.BLOCK, state), pos.x + 0.5, pos.y + 0.2, pos.z + 0.5, 1, 0.2, 0.05, 0.2, 0.0)
     }
 
     /** The novel's chandelier: it comes down upon whoever is under it. */

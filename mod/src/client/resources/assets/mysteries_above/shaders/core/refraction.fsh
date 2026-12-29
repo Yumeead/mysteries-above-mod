@@ -121,7 +121,41 @@ void gust() {
     fragColor = vec4(mix(scene, vertexColor.rgb, clamp(edge * 0.6 + catches, 0.0, 1.0)), smoothstep(1.0, 0.45, k) * strength) * ColorModulator;
 }
 
+// One side of a flying blade: [local.x] runs from horn to horn, [local.y] from the cutting edge back. The scene is dragged
+// after it, strands of pressed air run back over it on the pixel grid, and behind it is torn, each strand at a length of its own.
+const vec2 GRAIN = vec2(17.0, 14.0);
+
+float dice(float n) { return fract(sin(n * 91.345) * 47453.5453); }
+
+void slash() {
+    float t = shape.y;
+    vec2 cell = floor(local * GRAIN);
+    float k = (cell.y + 0.5) / GRAIN.y;
+    float horn = 1.0 - local.x * local.x;
+    float strand = dice(cell.x + 3.0);
+    float torn = 0.42 + 0.58 * dice(cell.x + 40.0);
+    if (k > torn) discard;
+    float worn = k / torn;
+    mat2 slope = mat2(dFdx(local), dFdy(local));
+    vec2 offset = abs(determinant(slope)) > 1e-12 ? inverse(slope) * vec2(0.0, -0.30 * (1.0 - k)) : vec2(0.0);
+    float strength = vertexColor.a * smoothstep(NEAR_START, NEAR_END, length(position));
+    ivec2 size = textureSize(Sampler0, 0);
+    ivec2 at = clamp(ivec2(gl_FragCoord.xy + clamp(offset, -36.0, 36.0) * strength), ivec2(0), size - 1);
+    vec3 scene = texelFetch(Sampler0, at, 0).rgb;
+    // Dashes of light run back along the strands; the nearer the edge, the denser the air.
+    float dash = step(0.45, fract(strand * 5.0 + k * (0.8 + strand) - t * 4.0)) * step(0.3, strand);
+    float dense = (1.0 - worn) * (1.0 - worn);
+    vec3 deep = vertexColor.rgb * vec3(0.46, 0.68, 0.74);
+    vec3 color = mix(scene, deep, 0.16 + 0.30 * dense);
+    color = mix(color, vertexColor.rgb, clamp(0.62 * dense + 0.42 * dash * (1.0 - worn), 0.0, 1.0));
+    fragColor = vec4(color, (1.0 - 0.75 * worn) * smoothstep(0.0, 0.22, horn) * strength) * ColorModulator;
+}
+
 void main() {
+    if (shape.x > 6.5) {
+        slash();
+        return;
+    }
     if (shape.x > 5.5) {
         gust();
         return;

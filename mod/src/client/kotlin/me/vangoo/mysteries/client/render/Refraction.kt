@@ -44,7 +44,7 @@ import kotlin.math.abs
  * An [Kind.ARCH] and a [Kind.HOLE] are the air round a door's opening, dragged into it: not discs but flat patches on
  * the opening's own plane ([mouth]), a few pixels wide, their [front] the same looping clock. A [Kind.BLADE] is a sickle of
  * air on a plane of its own ([blade]): hard at its cutting edge, drawn out to nothing behind it and at its horns. A [Kind.GUST]
- * is a whole ring of it, standing on the ground ([gust]).
+ * is a whole ring of it, standing on the ground ([gust]). A [Kind.SLASH] is one side of a blade that has two ([slash]).
  *
  * Smooth, not pixel-snapped — the one exception to the mod's pixel rule besides the light shaft: bent
  * air has no edge to put on the grid. Under a shader pack this shader is never run ([ShaderPacks]);
@@ -95,7 +95,7 @@ object Refraction {
     /** Copies the frame's colour as it stands — after the solid entities, before the discs are drawn. */
     fun captureColor() = SceneColor.capture()
 
-    enum class Kind { LENS, WAVE, HAZE, ARCH, HOLE, BLADE, GUST }
+    enum class Kind { LENS, WAVE, HAZE, ARCH, HOLE, BLADE, GUST, SLASH }
 
     /**
      * Writes one disc of bent air [radius] blocks across at [center], turned to the camera, bent with
@@ -158,6 +158,23 @@ object Refraction {
         }
     }
 
+    /**
+     * One side of a blade of air, wherever [at] says it lies: for a share of its length (-1 → 1, horn to horn) and of its depth (0 at
+     * the cutting edge → 1 where it is torn off).
+     */
+    fun slash(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, strength: Float, rim: Int, phase: Float, at: (Double, Double) -> Vec3) {
+        if (strength <= 0f) return
+        val color = (strength.coerceIn(0f, 1f) * 255).toInt() shl 24 or (rim and 0xFFFFFF)
+        val clock = (phase.mod(1f) * FRONT_STEPS).toInt()
+        fun put(i: Int, j: Int) {
+            val (u, k) = i * 2.0 / SLASH_LONG - 1 to j / SLASH_DEEP.toDouble()
+            val p = at(u, k).subtract(camera)
+            buffer.addVertex(pose, p.x.toFloat(), p.y.toFloat(), p.z.toFloat())
+                .setColor(color).setUv(u.toFloat(), k.toFloat()).setUv1(Kind.SLASH.ordinal, clock).setUv2(0, 0).setNormal(0f, 0f, 1f)
+        }
+        for (i in 0 until SLASH_LONG) for (j in 0 until SLASH_DEEP) { put(i, j); put(i + 1, j); put(i + 1, j + 1); put(i, j + 1) }
+    }
+
     /** A wall of bent air in a ring round [at], [high] and leaning outwards, its foot [radius] from there. */
     fun gust(pose: PoseStack.Pose, buffer: VertexConsumer, camera: Vec3, at: Vec3, radius: Double, high: Double, strength: Float, rim: Int, phase: Float) {
         if (strength <= 0f) return
@@ -218,4 +235,6 @@ object Refraction {
     private const val FRONT_STEPS = 1024
     private const val RIM_STEPS = 24
     private const val GUST_STEPS = 56
+    private const val SLASH_LONG = 16
+    private const val SLASH_DEEP = 4
 }

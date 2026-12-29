@@ -29,6 +29,8 @@ internal class Winds(private val context: LevelRenderContext, private val level:
     private val camera = context.levelState().cameraRenderState.pos
     private class Blade(val at: Vec3, val across: Vec3, val up: Vec3, val strength: Float, val phase: Float)
     private val blades = ArrayList<Blade>()
+    private class Slash(val strength: Float, val phase: Float, val at: (Double, Double, Int) -> Vec3)
+    private val slashes = ArrayList<Slash>()
     private class Ring(val at: Vec3, val radius: Double, val high: Double, val strength: Float, val phase: Float)
     private val rings = ArrayList<Ring>()
     private val scraps = Mesh()
@@ -43,6 +45,33 @@ internal class Winds(private val context: LevelRenderContext, private val level:
         val up = across.cross(view).normalize().let { if (it.y < 0) it.scale(-1.0) else it }
         val lean = way.scale(0.15 + seen).add(up.scale(0.75 * (1 - seen))).let { it.subtract(across.scale(it.dot(across))) }.normalize()
         blades += Blade(at, across.scale(half), lean.scale(half), strength, age * 0.05f)
+    }
+
+    /**
+     * A blade of wind that flies [way]: a crescent with its point before it and its horns swept back, its edge lying along [across]. It is
+     * a wedge, two sides that part behind the edge, so it is a blade from every side: from aside a sickle, and to whoever let it go a
+     * slit of pressed air that goes straight from them. [open] is how far the sides part.
+     */
+    fun slash(at: Vec3, way: Vec3, across: Vec3, half: Double, open: Double, age: Float, strength: Float) {
+        if (strength <= 0.02f) return
+        val flat = across.cross(way).normalize()
+        fun edge(u: Double) = at.add(across.scale(half * u)).add(way.scale(half * 0.66 * (1 - u * u)))
+        fun side(u: Double, k: Double, side: Int): Vec3 {
+            val body = 1 - u * u
+            return edge(u).subtract(way.scale(half * (0.05 + 0.85 * body) * k)).add(flat.scale(side * half * open * body * kotlin.math.sqrt(k)))
+        }
+        val painter = Painter(context.poseStack(), context.submitNodeCollector(), light)
+        if (!ShaderPacks.inUse) slashes += Slash(strength, age * 0.05f, ::side)
+        // The bending cannot be shown there: its sides are woven of strands instead.
+        else for (s in intArrayOf(-1, 1)) for (i in 0 until STRANDS) {
+            val u = (i + 0.5) * 2 / STRANDS - 1
+            val torn = 0.55 + 0.45 * chance(i, s, 9)
+            painter.ribbon(Essence.WIND, List(6) { k -> v(side(u, torn * k / 5, s)) }, age * -0.5f, 0.06f, flat = Vector3f(across.x.toFloat(), across.y.toFloat(), across.z.toFloat()), wide = { q -> (2.1 * half / STRANDS).toFloat() * strength * (1 - 0.6f * q) }, worn = { q -> 0.12f + 0.75f * q })
+        }
+        // The edge itself always has a breadth to the eye.
+        val keen = 0.07f + 0.006f * at.distanceTo(camera).toFloat()
+        painter.ribbon(Essence.WIND, List(17) { i -> v(edge(i / 8.0 - 1)) }, age * 0.4f, 0.04f, wide = { q -> keen * strength * sin(PI * q).coerceAtLeast(0.0).toFloat().let { it * (2 - it) } }, worn = { 0.02f + 0.6f * (1 - strength) })
+        painter.submit()
     }
 
     /** The same air as one wall in a ring round [at], [radius] from it and [high]. */
@@ -120,9 +149,10 @@ internal class Winds(private val context: LevelRenderContext, private val level:
 
     fun submit() {
         scraps.submit(context.poseStack(), context.submitNodeCollector(), RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS), light)
-        if (blades.isEmpty() && rings.isEmpty()) return
+        if (blades.isEmpty() && rings.isEmpty() && slashes.isEmpty()) return
         val drawn = blades.toList()
         val round = rings.toList()
+        val cuts = slashes.toList()
         if (ShaderPacks.inUse) {
             // The bending cannot be shown there: what is left is the light its edge catches.
             context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.lightning()) { pose, buffer ->
@@ -140,9 +170,10 @@ internal class Winds(private val context: LevelRenderContext, private val level:
         if (!Refraction.ready) return
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), Refraction.TYPE) { pose, buffer ->
             for (b in drawn) Refraction.blade(pose, buffer, camera, b.at, b.across, b.up, b.strength, PALE, b.phase)
+            for (c in cuts) for (side in intArrayOf(-1, 1)) Refraction.slash(pose, buffer, camera, c.strength, PALE, c.phase) { u, k -> c.at(u, k, side) }
             for (r in round) Refraction.gust(pose, buffer, camera, r.at, r.radius, r.high, r.strength, PALE, r.phase)
         }
     }
 
-    private companion object { const val PALE = 0xDDF1F2; const val EARTH = 0xC4C4C4; val LEAVES = intArrayOf(0x6E9A3C, 0x8CA84A, 0xA89A45, 0x5C8436) }
+    private companion object { const val STRANDS = 13; const val PALE = 0xDDF1F2; const val EARTH = 0xC4C4C4; val LEAVES = intArrayOf(0x6E9A3C, 0x8CA84A, 0xA89A45, 0x5C8436) }
 }

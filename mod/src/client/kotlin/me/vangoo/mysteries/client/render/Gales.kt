@@ -40,7 +40,7 @@ import kotlin.math.sin
  */
 object Gales {
 
-    private class Cut(val told: TyrantShape.Blade, val seed: Int) { var age = 0 }
+    private class Cut(val told: TyrantShape.Blade) { var age = 0 }
     private class Gust(val body: Int) { var age = 0; var heart = Vec3.ZERO }
     private class Bring(val told: TyrantShape.Call) { var age = 0; val ways = HashMap<Int, ArrayDeque<Vec3>>() }
     private class Pad(val told: TyrantShape.Cushion) { var age = 0 }
@@ -55,7 +55,7 @@ object Gales {
 
     val bending: Boolean get() = cuts.isNotEmpty() || gusts.any { it.age >= TyrantShape.Squall.IN - 1 } || pads.isNotEmpty()
 
-    fun accept(payload: TyrantShape.Blade) { cuts += Cut(payload, payload.body * 7 + cuts.size) }
+    fun accept(payload: TyrantShape.Blade) { cuts += Cut(payload) }
     fun accept(payload: TyrantShape.Squall) { gusts += Gust(payload.body) }
     fun accept(payload: TyrantShape.Call) { brings += Bring(payload) }
     fun accept(payload: TyrantShape.Cushion) { pads += Pad(payload) }
@@ -206,23 +206,16 @@ object Gales {
         for (pad in pads) pad(context, level, pad, pad.age + partial)
     }
 
-    /** A thin sickle that opens as it leaves the arm; behind it the grass lies down in a stripe and its bits fly up. */
+    /** It opens as it leaves the arm, flies point first, and at the end of its way closes and wears out. */
     private fun cut(context: LevelRenderContext, level: ClientLevel, cut: Cut, age: Float) {
         val told = cut.told
         val run = age * TyrantShape.Blade.SPEED
         val far = run.coerceAtMost(told.reach.toDouble())
-        val gone = ease((run - told.reach) / 3.0)
+        val gone = ease((run - told.reach) / 3.5)
         val at = told.from.add(told.way.scale(far))
         val winds = Winds(context, level, Waters.lit(level, at, told.from, told.from.add(0.0, 0.5, 0.0)))
-        val half = TyrantShape.Blade.HALF * (0.45 + 0.75 * ease(age / 4.0)) * (1 + 0.5 * gone)
-        winds.blade(at, told.way, told.across, half, age, (1 - gone).toFloat())
-        // From its horns and its middle the air is drawn out behind it.
-        val long = minOf(far, 3.4)
-        if (long > 0.4) for ((k, off) in listOf(-0.8, -0.1, 0.75).withIndex())
-            winds.streaks({ q -> told.from.add(told.way.scale(far - long * (1 - q))).add(told.across.scale(off * half * (0.75 + 0.25 * q))) }, 2, 0.07, 0.05f, age, (1 - gone).toFloat(), cut.seed + k)
-        val level2 = Vec3(told.way.x, 0.0, told.way.z)
-        if (level2.lengthSqr() > 0.2) for ((k, off) in listOf(-0.6, 0.0, 0.6).withIndex())
-            winds.litter({ q -> told.from.add(told.way.scale(told.reach * q)).add(told.across.scale(off)) }, level2.normalize(), told.reach.toDouble(), TyrantShape.Blade.SPEED, (told.reach * 1.6).toInt(), age, lift = 0.7, drag = 1.8, seed = cut.seed + k)
+        val half = TyrantShape.Blade.HALF * (0.4 + 0.75 * ease(age / 4.0)) * (1 + 0.25 * gone)
+        winds.slash(at, told.way, told.across, half, 0.3 * (0.4 + 0.6 * ease(age / 5.0)) * (1 - 0.8 * gone), age, (1 - gone).toFloat())
         winds.submit()
     }
 
