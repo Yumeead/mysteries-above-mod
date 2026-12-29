@@ -13,8 +13,12 @@ layout(std140) uniform WaterFilmConfig {
 
 out vec4 fragColor;
 
+// In whole numbers: a sine of a great time is not the same from both sides of a cell, and the water had seams there.
 float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+    ivec2 i = ivec2(p);
+    uint h = uint(i.x) * 374761393u + uint(i.y) * 668265263u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    return float((h ^ (h >> 16)) & 0xFFFFu) / 65535.0;
 }
 
 float noise(vec2 p) {
