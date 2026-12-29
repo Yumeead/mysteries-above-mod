@@ -1,6 +1,6 @@
 ---
 name: tyrant-rework-plan
-description: "Tyrant rework (Seq. 9-5) plus the mod-wide Soul mechanics: plan written and approved 28.12.2026 (all of §11, flight 45 s); phases 0-5 committed"
+description: "Tyrant rework (Seq. 9-5) plus the mod-wide Soul mechanics: plan written and approved 28.12.2026 (all of §11, flight 45 s); phases 0-5 committed, phase 6 built"
 metadata:
   type: project
 ---
@@ -22,4 +22,6 @@ on the body, Wrath, the Raging Blow merged into it) is built and committed
 built 28.12.2026, approved by the user from the frames and committed 29.12.2026; not played yet, two live clients still to be seen. Phase 4 (Seq. 6: blades, squall, call, the water
 curtain, wind underfoot with its 45 s of flight, listening) is built 29.12.2026, all tests green, frames looked at with and without a shader pack. Phase 5 (the Soul: contemplation for every
 Beyonder, auras instead of words for Fool and Death, `Soul.strike`) is built the same day. Phases 4 and 5 were committed
-29.12.2026 at the user's word; neither is played yet, two live clients still to be seen. Next is phase 6 (Seq. 5, Songster), when the user says so.
+29.12.2026 at the user's word; neither is played yet, two live clients still to be seen. Phase 6 (Seq. 5: Lightning, Singing, the
+deluge, bonds of wind, calling out, the Storm Heart, the slick trail) is built 29.12.2026 and played by the user on two clients the same day; they asked for seven changes (faster lunge, deluge over the mark, a curtain that stops powers, smooth wind
+underfoot, visible stages of anger, a singer hard to reach, two seconds without powers after Thunder), built the same day and not played yet. Nothing of phase 6 is committed. Twelve abilities are left in the pathway. Next is phase 7 (creatures, icons, rule, progress), when the user says so.

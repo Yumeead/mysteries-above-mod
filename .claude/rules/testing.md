@@ -48,7 +48,7 @@ paths:
 
 - `makeMockServerPlayerInLevel` завжди творчий; мод збирає свого (`TestWorld.player`). Він невразливий, доки не прийшов
   `ServerboundPlayerLoadedPacket`, і сам не тікає.
-- Другий гравець у клієнтському тесті: `placeNewPlayer` + `EmbeddedChannel`. Стоїть збоку, бо на лінії погляду забирає ціль.
+- Другий гравець у клієнтському тесті: `placeNewPlayer` + `EmbeddedChannel`. Стоїть збоку, бо на лінії погляду забирає ціль. Про річ у руці він не розповідає сам: `ClientboundSetEquipmentPacket` (зразок `SongStage.hold`).
 - Силу, що штовхає гравця, у штучного виконує сам тест: щотіку `doTick()` і `move(SELF, deltaMovement)` (`TyrantSailorClientGameTest.step`). Так її видно очима стороннього.
 - Плаский світ клієнтського тесту кінчається за 4 бл. під травою: `fill` глибше мовчки не спрацює, басейн ставити над землею.
 - Штучний гравець, якого пересувають `setPos`, для гри висить у повітрі: ставити `setOnGround(true)`. `playerList.remove` не подає `DISCONNECT`. Творчий із мечем блоків не ламає.
