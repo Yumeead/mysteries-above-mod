@@ -123,7 +123,7 @@ object Rages {
     /** The heart strikes once: all the water about leaps up at the same moment, higher the nearer. */
     fun accept(payload: TyrantShape.Heart) {
         val level = Minecraft.getInstance().level ?: return
-        val body = level.getEntity(payload.body) as? Player ?: return
+        val body = level.getEntity(payload.body) as? LivingEntity ?: return
         val r = level.random
         beads.removeIf { it.body == body.id }
         repeat(170) {
@@ -150,7 +150,7 @@ object Rages {
     fun tick() {
         val level = Minecraft.getInstance().level ?: return clear()
         if (hinted > 0) hinted--
-        for (player in level.players()) {
+        for (player in level.bodies()) {
             val temper = Anger.of(player)
             if (temper.bits == 0 && player.id !in moods) continue
             val mood = moods.getOrPut(player.id) { Mood(player.id) }
@@ -177,7 +177,7 @@ object Rages {
 
     // ── What comes out of the ground ────────────────────────────────────────
 
-    private fun sweat(level: ClientLevel, player: Player, mood: Mood) {
+    private fun sweat(level: ClientLevel, player: LivingEntity, mood: Mood) {
         val hot = maxOf(mood.heat, mood.rage * 2.4f)
         if (hot < 0.15f || player.isInvisible || player.isSpectator) return
         val own = own(player)
@@ -189,7 +189,7 @@ object Rages {
             // From one's own eyes the feet are out of sight: for them some of it goes up further off, before them.
             val ahead = own && climbs && r.nextFloat() < 0.6f
             val turn = if (ahead) Math.toRadians(player.yRot + 90.0) + (r.nextDouble() - 0.5) * 2.0 else r.nextDouble() * 2 * PI
-            val far = if (ahead) 1.7 + 1.1 * r.nextDouble() else 0.3 + (0.75 + 0.2 * hot) * Math.sqrt(r.nextDouble())
+            val far = if (ahead) 1.7 + 1.1 * r.nextDouble() else 0.3 + (0.75 + 0.2 * hot) * girth(player) * Math.sqrt(r.nextDouble())
             val (x, z) = player.x + cos(turn) * far to player.z + sin(turn) * far
             val floor = floor(level, x, player.y, z) ?: continue
             beads += Bead(Vec3(x, floor + 0.03, z), floor, player.id, (if (r.nextFloat() < 0.3f) 2 else 1) / 16.0, 6 + r.nextInt(10), if (climbs) (0.9 + 1.2 * r.nextDouble()) * (0.7 + 0.17 * hot) else 0.0, r.nextInt(1000))
@@ -197,7 +197,7 @@ object Rages {
         }
     }
 
-    private fun seethe(level: ClientLevel, player: Player, mood: Mood) {
+    private fun seethe(level: ClientLevel, player: LivingEntity, mood: Mood) {
         repeat((mood.heat + 2 * mood.rage).toInt()) {
             val turn = level.random.nextDouble() * 2 * PI
             level.addParticle(ParticleTypes.BUBBLE, player.x + cos(turn) * 0.6, player.y + 0.2 + level.random.nextDouble(), player.z + sin(turn) * 0.6, 0.0, 0.08, 0.0)
@@ -238,7 +238,7 @@ object Rages {
     }
 
     /** All of it is flung away at once. */
-    private fun burst(level: ClientLevel, player: Player) {
+    private fun burst(level: ClientLevel, player: LivingEntity) {
         val r = level.random
         for (bead in beads) if (bead.body == player.id) Tides.fling(bead.at, bead.at.subtract(player.position()).multiply(1.0, 0.0, 1.0).let { if (it.lengthSqr() < 1e-4) Vec3.ZERO else it.normalize() }.scale(0.16 + 0.1 * r.nextDouble()).add(0.0, 0.14 + 0.2 * r.nextDouble(), 0.0), bead.floor, bead.size)
         beads.removeIf { it.body == player.id }
@@ -246,7 +246,7 @@ object Rages {
         repeat(60) {
             val a = r.nextDouble() * 2 * PI
             val out = Vec3(cos(a), 0.0, sin(a))
-            Tides.fling(player.position().add(out.scale(0.7)).add(0.0, 0.15, 0.0), out.scale(0.08 + 0.16 * r.nextDouble()).add(0.0, 0.12 + 0.3 * r.nextDouble() * r.nextDouble(), 0.0), player.y - 1, 0.06 + 0.05 * r.nextDouble())
+            Tides.fling(player.position().add(out.scale(0.7 * girth(player))).add(0.0, 0.15, 0.0), out.scale(0.08 + 0.16 * r.nextDouble()).add(0.0, 0.12 + 0.3 * r.nextDouble() * r.nextDouble(), 0.0), player.y - 1, 0.06 + 0.05 * r.nextDouble())
         }
         for (i in 0 until 40) for (far in listOf(0.4, 0.7, 1.0, 1.3)) Damp.touch(level, player.x + cos(i * PI / 20) * far, player.z + sin(i * PI / 20) * far, player.y, 0.6f, false)
     }
@@ -447,7 +447,19 @@ object Rages {
 
     // ── Drawing ─────────────────────────────────────────────────────────────
 
-    private fun own(body: Player) = Minecraft.getInstance().let { body === it.player && it.options.cameraType.isFirstPerson }
+    /** How many times as broad as a man [body] is. */
+    private fun girth(body: LivingEntity): Double = (body.bbWidth / 0.6).coerceAtLeast(0.7)
+
+    /** How full of the sea the fist of [body] is, 0 → 1. */
+    internal fun charge(body: LivingEntity): Float = moods[body.id]?.charge ?: 0f
+
+    /** The sea in the fist of a creature, in the space [pose] is in: it winds from [from] to [to], as wide as [wide]. */
+    internal fun gather(pose: PoseStack, collector: SubmitNodeCollector, light: Int, age: Double, much: Float, from: Vec3, to: Vec3, wide: Double) {
+        val eye = Matrix4f(pose.last().pose()).invert().transformPosition(Vector3f())
+        fist(Waters(Vec3.ZERO, Vec3(eye.x.toDouble(), eye.y.toDouble(), eye.z.toDouble())), from, to, wide, age, much.toDouble()).submit(pose, collector, Vec3.ZERO, light)
+    }
+
+    private fun own(body: LivingEntity) = Minecraft.getInstance().let { body === it.player && it.options.cameraType.isFirstPerson }
 
     fun submit(context: LevelRenderContext) {
         if (moods.isEmpty() && beads.isEmpty() && blows.isEmpty() && hearts.isEmpty()) return
@@ -476,11 +488,11 @@ object Rages {
             }.show(level.getEntity(id)?.position()?.add(0.0, 0.5, 0.0) ?: origin)
         }
         for (mood in moods.values) {
-            val body = level.getEntity(mood.body) as? Player ?: continue
+            val body = level.getEntity(mood.body) as? LivingEntity ?: continue
             val feet = body.getPosition(partial)
             val age = body.tickCount + partial.toDouble()
             if (mood.heat > 0.05f && mood.rage < 0.95f && !body.isInWater && !body.isInvisible && !body.isSpectator) Waters(feet, camera).apply {
-                coil(feet, mood, age, partial, own(body))
+                coil(feet, mood, age, partial, own(body), girth(body), body.bbHeight / 1.8)
             }.show(feet.add(0.0, 0.8, 0.0))
             val much = maxOf(ease(mood.heat - 2.0), mood.rage.toDouble())
             if (much > 0.02 && !body.isInWater && !body.isInvisible && !body.isSpectator) {
@@ -490,7 +502,7 @@ object Rages {
                 // Off the ground there is nothing for it to run on.
                 val stands = (1 - ease((feet.y - ground.at(feet.x, feet.z) - 0.3) / 0.9)) * much
                 if (stands > 0.02) Waters(feet, camera).apply {
-                    surf(feet, 0.72 + 0.12 * mood.rage + 0.75 * leap, (0.36 + 0.16 * mood.rage + 0.25 * leap) * ease(stands), age * (1 + 0.5 * mood.rage), mood.body, ground::at)
+                    surf(feet, 0.72 * girth(body) + 0.12 * mood.rage + 0.75 * leap, (0.36 + 0.16 * mood.rage + 0.25 * leap) * ease(stands), age * (1 + 0.5 * mood.rage), mood.body, ground::at)
                 }.show(feet.add(0.0, 0.5, 0.0), ease(stands * 1.6).toFloat())
             }
         }
@@ -503,7 +515,7 @@ object Rages {
             val half = half(blow, age)
             val fall = ease((age - 5) / 6)
             val caster = level.getEntity(blow.told.body)
-            val own = caster is Player && own(caster)
+            val own = caster is LivingEntity && own(caster)
             // It has hardly left the hand when it is right before the eyes of the one who strikes.
             val tall = (0.6 + 0.85 * ease(age / 4)) * (1 - 0.7 * fall)
             val there = ((1 - ease((age - 9) / 11)) * if (own) ease((far - 0.8) / 1.1) else 1.0).toFloat()
@@ -525,7 +537,7 @@ object Rages {
      * One strand of water wound up the body from the ground: as many turns of it as there are stages, each closed as the stage is
      * reached. A new one comes with a beat; let out, all of it is flung off.
      */
-    private fun Waters.coil(feet: Vec3, mood: Mood, age: Double, partial: Float, own: Boolean) {
+    private fun Waters.coil(feet: Vec3, mood: Mood, age: Double, partial: Float, own: Boolean, wide: Double, tall: Double) {
         val turns = mood.heat.toDouble()
         val gone = ease(mood.rage * 1.4)
         val beat = (1 - ease((mood.risen + partial) / 12.0)).coerceAtLeast(if (mood.heat > 2.9f) 0.35 * (0.5 + 0.5 * sin(age * 0.45)) else 0.0)
@@ -533,9 +545,9 @@ object Rages {
         strand(List(count) { i ->
             val along = turns * i / (count - 1.0)
             val a = -along * 2 * PI + age * (0.13 + 0.035 * turns)
-            val r = (0.62 - 0.05 * along + 0.03 * sin(along * 9 - age * 0.3)) * (1 + 0.14 * beat + 0.9 * gone)
+            val r = (0.62 * wide - 0.05 * along + 0.03 * sin(along * 9 - age * 0.3)) * (1 + 0.14 * beat + 0.9 * gone)
             // It does not come before one's own eyes.
-            val high = 0.16 + (if (own) 0.27 else 0.5) * along + 0.03 * sin(along * 7 + age * 0.21)
+            val high = 0.16 + (if (own) 0.27 else 0.5) * tall * along + 0.03 * sin(along * 7 + age * 0.21)
             feet.add(cos(a) * r, high, sin(a) * r)
         }, age, run = 0.12, froth = { q -> 0.18 + 0.5 * beat + 0.75 * ease((q - 0.86) * 9) }) { q ->
             (0.058 + 0.014 * turns + 0.03 * beat) * (1 - gone) * ease(q * 9) * ease((1 - q) * 7) * (1 + 0.55 * ease((q - 0.8) * 6))

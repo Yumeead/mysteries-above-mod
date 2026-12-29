@@ -66,7 +66,7 @@ object Gales {
 
     fun tick() {
         val level = Minecraft.getInstance().level ?: return clear()
-        for (player in level.players()) {
+        for (player in level.bodies()) {
             val left = Blades.of(player)
             if (left == 0 && player.id !in arms) continue
             val mine = arms.getOrPut(player.id) { FloatArray(MOST) }
@@ -97,7 +97,7 @@ object Gales {
      * Each of them is a sickle of dust running round the arm, at a height of its own, in the space [pose] is in: [at] says where
      * that is for a share of the way down the forearm and an angle.
      */
-    private fun wind(pose: PoseStack, collector: SubmitNodeCollector, light: Int, age: Double, blades: List<Float>, wide: Float, flat: Vector3f? = null, at: (Double, Double) -> Vec3) {
+    internal fun wind(pose: PoseStack, collector: SubmitNodeCollector, light: Int, age: Double, blades: List<Float>, wide: Float, flat: Vector3f? = null, at: (Double, Double) -> Vec3) {
         val painter = Painter(pose, collector, light)
         val dust = Mesh()
         val sky = Matrix4f(pose.last().pose()).invert().transformDirection(Vector3f(0f, 1f, 0f)).normalize()
@@ -179,7 +179,10 @@ object Gales {
     }
 
     @JvmStatic
-    fun extract(entity: LivingEntity, state: LivingEntityRenderState, partial: Float) = state.setData(BREATH, breath(entity.id, partial))
+    fun extract(entity: LivingEntity, state: LivingEntityRenderState, partial: Float) {
+        state.setData(BREATH, breath(entity.id, partial))
+        BeastArms.extract(entity, state, arms[entity.id], Rages.charge(entity))
+    }
 
     /** The chest fills, the arms go back; then all of it is thrown out, arms wide. */
     internal fun bend(model: Model<*>, state: Any?) {

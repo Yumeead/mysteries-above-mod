@@ -21,6 +21,7 @@ import me.vangoo.mysteries.client.screen.ChoiceScreen
 import me.vangoo.mysteries.client.render.SpiritGlyphParticle
 import me.vangoo.mysteries.client.render.DragonScales
 import me.vangoo.mysteries.client.render.Drenched
+import me.vangoo.mysteries.client.render.BeastArms
 import me.vangoo.mysteries.client.render.Films
 import me.vangoo.mysteries.client.render.FishScales
 import me.vangoo.mysteries.client.render.Gales
@@ -204,6 +205,9 @@ object MysteriesAboveClient : ClientModInitializer {
             // A film of water is drawn over the head, whosever it is.
             @Suppress("UNCHECKED_CAST")
             helper.register(Films.Layer(renderer as LivingEntityRenderer<*, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>))
+            // Wind and water gathered in the limbs of whatever is not a player.
+            @Suppress("UNCHECKED_CAST")
+            if (type != EntityTypes.PLAYER) helper.register(BeastArms.Layer(renderer as LivingEntityRenderer<*, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>))
             // What a Visionary reads off a body: on everything built like a person, and on villagers.
             @Suppress("UNCHECKED_CAST")
             if (renderer.model is HumanoidModel<*> || renderer.model is VillagerModel) {

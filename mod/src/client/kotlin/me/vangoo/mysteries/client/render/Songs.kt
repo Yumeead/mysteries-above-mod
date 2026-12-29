@@ -112,7 +112,7 @@ object Songs {
     fun tick() {
         val client = Minecraft.getInstance()
         val level = client.level ?: return clear()
-        for (player in level.players()) {
+        for (player in level.bodies()) {
             val voice = Song.of(player)
             val mine = singers[player.id]
             if (voice != null && (mine == null || mine.voice != voice)) singers[player.id] = Singer(voice).also { if (voice == Voice.Kind.THUNDER) it.held = dew(level, player, 6.5, 150) }
