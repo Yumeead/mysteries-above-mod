@@ -72,20 +72,20 @@ if (providers.gradleProperty("vulkan").isPresent) {
     }
 }
 
-// `-Piris` runs the clients (dev and test) under Iris + Sodium with Complementary Reimagined on, the pack
-// the rules measure against. A pack swaps every pipeline for its own programs, so anything drawn by a
-// custom shader has to be checked this way. Nothing of it reaches the mod's own dependencies.
-if (providers.gradleProperty("iris").isPresent) {
-    repositories { maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } } }
-    val shaderPack = configurations.create("shaderPack") { isTransitive = false }
-    // The last client test leaves this file behind (`TestRun`). A game that went down halfway used to end in "BUILD SUCCESSFUL".
+// The last client test leaves this file behind (`TestRun`). A game that went down halfway used to end in "BUILD SUCCESSFUL".
 tasks.withType<JavaExec>().matching { it.name == "runClientGameTest" }.configureEach {
     val done = layout.buildDirectory.file("run/clientGameTest/client-tests-done").get().asFile
     doFirst { done.delete() }
     doLast { check(done.exists()) { "The client tests did not come to their end: the game stopped halfway" } }
 }
 
-dependencies {
+// `-Piris` runs the clients (dev and test) under Iris + Sodium with Complementary Reimagined on, the pack
+// the rules measure against. A pack swaps every pipeline for its own programs, so anything drawn by a
+// custom shader has to be checked this way. Nothing of it reaches the mod's own dependencies.
+if (providers.gradleProperty("iris").isPresent) {
+    repositories { maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } } }
+    val shaderPack = configurations.create("shaderPack") { isTransitive = false }
+    dependencies {
         "clientRuntimeOnly"("maven.modrinth:iris:1.11.4+26.2-fabric")
         "clientRuntimeOnly"("maven.modrinth:sodium:mc26.2-0.9.2-fabric")
         shaderPack("maven.modrinth:complementary-reimagined:r5.9.3@zip")
