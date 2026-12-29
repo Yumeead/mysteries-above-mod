@@ -56,8 +56,11 @@ object SureHand {
         if (thing !is ThrowableItemProjectile && thing !is ThrownTrident && thing !is AbstractWindCharge) return
         val thrower = thing.owner as? ServerPlayer ?: return
         if (!has(thrower)) return
-        thrown += Thrown(thing, mark(thrower) ?: return)
+        send(thing, mark(thrower) ?: return)
     }
+
+    /** [thing], already flying, goes to [mark]. */
+    fun send(thing: Projectile, mark: LivingEntity) { thrown += Thrown(thing, mark) }
 
     fun tick() = thrown.removeIf { one ->
         val thing = one.thing

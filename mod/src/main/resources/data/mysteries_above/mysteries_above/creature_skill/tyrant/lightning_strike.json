@@ -1,15 +1,10 @@
 {
   "power": "tyrant_lightning_strike",
-  "target": [
+  "range": 22,
+  "self": [
     {
       "type": "lightning",
-      "damage": 9
-    },
-    {
-      "type": "sound",
-      "sound": "minecraft:entity.lightning_bolt.thunder",
-      "volume": 0.8,
-      "pitch": 1.2
+      "harm": 11
     }
   ]
 }

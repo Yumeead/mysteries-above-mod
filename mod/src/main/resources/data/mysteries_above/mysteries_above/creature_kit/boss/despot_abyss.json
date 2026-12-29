@@ -1,17 +1,55 @@
 {
-  "gcd": 50,
-  "range": 18,
   "skills": [
-    { "skill": "mysteries_above:boss/tidal_crash", "cooldown": 140 },
-    { "skill": "mysteries_above:boss/storm_mark", "cooldown": 90 },
-    { "skill": "mysteries_above:tyrant/wind_binding", "cooldown": 160 },
-    { "skill": "mysteries_above:tyrant/windblades", "cooldown": 100 },
-    { "skill": "mysteries_above:tyrant/precise_throw", "cooldown": 100 }
+    {
+      "skill": "mysteries_above:boss/tidal_crash",
+      "cooldown": 160
+    },
+    {
+      "skill": "mysteries_above:boss/storm_mark",
+      "cooldown": 150
+    },
+    {
+      "skill": "mysteries_above:tyrant/wind_binding",
+      "cooldown": 180
+    },
+    {
+      "skill": "mysteries_above:tyrant/windblades",
+      "cooldown": 120
+    },
+    {
+      "skill": "mysteries_above:tyrant/precise_throw",
+      "cooldown": 120
+    },
+    {
+      "skill": "mysteries_above:tyrant/water_film",
+      "cooldown": 300
+    }
   ],
   "reactions": [
-    { "when": "near", "skill": "mysteries_above:tyrant/raging_blow", "cooldown": 80, "distance": 3 },
-    { "when": "hurt", "skill": "mysteries_above:tyrant/wrath", "cooldown": 400, "below": 0.15 },
-    { "when": "pulse", "skill": "mysteries_above:boss/thunder_roar", "every": 300 }
+    {
+      "when": "near",
+      "skill": "mysteries_above:tyrant/raging_blow",
+      "cooldown": 80,
+      "distance": 4
+    },
+    {
+      "when": "hurt",
+      "skill": "mysteries_above:tyrant/wrath",
+      "cooldown": 400,
+      "below": 0.15
+    },
+    {
+      "when": "pulse",
+      "skill": "mysteries_above:boss/thunder_roar",
+      "every": 300
+    },
+    {
+      "when": "hurt",
+      "skill": "mysteries_above:tyrant/illusory_scales",
+      "cooldown": 240
+    }
   ],
+  "gcd": 50,
+  "range": 18,
   "haste": 2
 }

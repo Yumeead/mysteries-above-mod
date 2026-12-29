@@ -199,10 +199,14 @@ object Anger {
 
     private fun show(player: ServerPlayer) {
         val rage = rages[player.uuid]
-        val temper = if (rage != null) Temper(rage.stage, true, rage.charged, rage.left) else temper(heats[player.uuid]?.much ?: 0f)
-        if (of(player) != temper) if (temper.bits == 0) player.removeAttached(TEMPER) else player.setAttached(TEMPER, temper.bits)
-        val lit = player.getAttached(Eyes.GLOW)
-        if (temper.raging || temper.stage == STAGES.size) { if (lit == null || lit == EyeGlow.SEA) Eyes.light(player, EyeGlow.FURY) } else if (lit == EyeGlow.FURY) Eyes.dim(player)
+        show(player, if (rage != null) Temper(rage.stage, true, rage.charged, rage.left) else temper(heats[player.uuid]?.much ?: 0f))
+    }
+
+    /** [body] shows [temper] to everybody. A creature's is only what it shows: nothing gathers it in its blood. */
+    internal fun show(body: LivingEntity, temper: Temper) {
+        if (of(body) != temper) if (temper.bits == 0) body.removeAttached(TEMPER) else body.setAttached(TEMPER, temper.bits)
+        val lit = body.getAttached(Eyes.GLOW)
+        if (temper.raging || temper.stage == STAGES.size) { if (lit == null || lit == EyeGlow.SEA) Eyes.light(body, EyeGlow.FURY) } else if (lit == EyeGlow.FURY) Eyes.dim(body)
     }
 
     private fun tick(server: MinecraftServer) {

@@ -1,7 +1,7 @@
 package me.vangoo.mysteries.pathways.tyrant
 
 import net.minecraft.core.BlockPos
-import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.tags.FluidTags
 import net.minecraft.world.phys.Vec3
 
@@ -10,10 +10,13 @@ internal class Spring(val at: Vec3?) {
 
     val full: Boolean get() = at != null
 
+    /** How much of a whole power comes of it. */
+    val share: Float get() = if (full) 1f else 2 / 3f
+
     companion object {
         const val REACH = 6
 
-        fun near(caster: ServerPlayer): Spring {
+        fun near(caster: LivingEntity): Spring {
             val level = caster.level()
             if (caster.isInWater) return Spring(caster.position().add(0.0, 0.4, 0.0))
             val here = caster.blockPosition()

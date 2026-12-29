@@ -74,7 +74,7 @@ class Singing : ActiveAbility(Song.SINGING) {
                     val singer = owner?.takeIf { it.isAlive && it.level() === context.level && !song.broken } ?: return@session
                     Song.wave(singer, song)
                     if (voice == Voice.Kind.SEA) SeaKin.summon(singer, wave, shores)
-                    var left = TICKS_PER_SECOND
+                    var left = EVERY
                     while (left-- > 0 && !song.broken) waitTicks(1)
                 }
                 whole = !song.broken
@@ -96,7 +96,9 @@ class Singing : ActiveAbility(Song.SINGING) {
         /** Ticks of breath before the first wave of a song, and before a thunder. */
         const val FIRST = 9
         const val BREATH = 20
-        private const val RINGS = 16
+        const val RINGS = 16
+        /** Ticks from one wave to the next. */
+        const val EVERY = TICKS_PER_SECOND
         private const val COOLDOWN_SECONDS = 30
         private val NAMES = mapOf(Voice.Kind.CHARM to "Чари", Voice.Kind.DISCORD to "Какофонія", Voice.Kind.THUNDER to "Грім", Voice.Kind.SEA to "Поклик моря")
     }

@@ -5,15 +5,12 @@ import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.effect.lasting
 import me.vangoo.mysteries.modId
-import me.vangoo.mysteries.net.ModChannels
-import me.vangoo.mysteries.net.payload.TyrantShape
 import me.vangoo.mysteries.net.payload.TyrantShape.Blade
 import me.vangoo.mysteries.pathways.common.mayBreak
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.core.particles.BlockParticleOption
@@ -92,8 +89,6 @@ object Blades {
         player?.let { show(it, 0) }
     }
 
-    private fun show(player: ServerPlayer, left: Int) { if (left > 0) player.setAttached(HELD, left) else player.removeAttached(HELD) }
-
     /** One of them, if [player]'s arm has come round again since the last; it lies the other way each time, as blows do. */
     private fun spend(player: ServerPlayer, rest: Int): Held? {
         val now = player.level().server.tickCount.toLong()
@@ -109,16 +104,23 @@ object Blades {
     fun swing(player: ServerPlayer) {
         if (player.isSpectator || Restraints.isRestrained(player)) return
         val mine = spend(player, REST) ?: return
-        val way = player.lookAngle
-        val across = lie(way, mine.hand * TILT)
-        val from = player.eyePosition.add(way.scale(0.7)).add(0.0, -0.25, 0.0)
-        val solid = reach(player, from, way)
-        val water = Curtain.meets(player.level(), from, from.add(way.scale(solid)), player.uuid)
-        val reach = water?.at?.distanceTo(from) ?: solid
-        ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(player) + player, Blade(player.id, from, way, across, reach.toFloat()))
-        sound(player.level(), from, ModSounds.WIND_BLADE)
-        fly(player, from, way, across, reach, mine.harm, water)
+        loose(player, player.lookAngle, mine.hand, mine.harm)
     }
+
+    /** A blade flies from the arm of [caster]; [hand], 1 or -1: which way it lies. */
+    fun loose(caster: LivingEntity, way: Vec3, hand: Int, harm: Float) {
+        val across = lie(way, hand * TILT)
+        val from = caster.eyePosition.add(way.scale(0.7)).add(0.0, -0.25, 0.0)
+        val solid = reach(caster, from, way)
+        val water = Curtain.meets(caster.world, from, from.add(way.scale(solid)), caster.uuid)
+        val reach = water?.at?.distanceTo(from) ?: solid
+        tell(caster, Blade(caster.id, from, way, across, reach.toFloat()))
+        sound(caster.world, from, ModSounds.WIND_BLADE)
+        fly(caster, from, way, across, reach, harm, water)
+    }
+
+    /** What is wound round the arms of a [body] that keeps no count of its own: [left] of them. */
+    internal fun show(body: LivingEntity, left: Int) { if (left > 0) body.setAttached(HELD, left) else body.removeAttached(HELD) }
 
     /** Its edge: level, and then turned about [way] by [tilt]. */
     private fun lie(way: Vec3, tilt: Double): Vec3 {
@@ -134,22 +136,22 @@ object Blades {
         val way = victim.boundingBox.center.subtract(player.eyePosition).normalize()
         val across = lie(way, mine.hand * TILT)
         val from = victim.boundingBox.center.subtract(way.scale(0.9))
-        ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(player) + player, Blade(player.id, from, way, across, THROUGH))
+        tell(player, Blade(player.id, from, way, across, THROUGH))
         sound(level, victim.position(), ModSounds.WIND_BLADE_CUTS)
         if (victim.isAlive) cut(player, victim, mine.harm)
     }
 
-    private fun cut(player: ServerPlayer, body: LivingEntity, harm: Float) {
+    private fun cut(player: LivingEntity, body: LivingEntity, harm: Float) {
         // It comes with the blow itself, and is not lost in the moment of safety that one gives.
         body.invulnerableTime = 0
-        body.hurtServer(player.level(), DamageSource(player.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(HARM), player), harm)
+        body.hurtServer(player.world, DamageSource(player.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(HARM), player), harm)
     }
 
     // ── On its way ───────────────────────────────────────────────────────────
 
     /** As far as there is nothing in its way that it does not cut: said beforehand, so that every client flies it alike. */
-    private fun reach(player: ServerPlayer, from: Vec3, way: Vec3): Double {
-        val level = player.level()
+    private fun reach(player: LivingEntity, from: Vec3, way: Vec3): Double {
+        val level = player.world
         var gone = 0.0
         while (gone < Blade.REACH) {
             val at = from.add(way.scale(gone))
@@ -166,19 +168,19 @@ object Blades {
 
     private fun hangs(state: BlockState): Boolean = state.block is LanternBlock && state.getValue(LanternBlock.HANGING)
 
-    private fun fly(player: ServerPlayer, from: Vec3, way: Vec3, across: Vec3, reach: Double, harm: Float, water: Curtain.Met?) {
-        val level = player.level()
+    private fun fly(player: LivingEntity, from: Vec3, way: Vec3, across: Vec3, reach: Double, harm: Float, water: Curtain.Met?) {
+        val level = player.world
         val met = HashSet<UUID>()
         // A leash of one's own hand is not cut by it.
         val led = level.getEntitiesOfClass(Entity::class.java, AABB(from, from.add(way.scale(reach))).inflate(LEASH)) { it is Leashable && it.leashHolder != null && it.leashHolder !== player }
         var gone = 0.0
         lasting(AbilityServices.scheduling, ceil(reach / Blade.SPEED).toInt() + 1, 1) {
-            val owner = AbilityServices.playerOf(player.uuid)
+            val owner = present(player)
             val until = (gone + Blade.SPEED).coerceAtMost(reach)
             while (gone <= until && owner != null && owner.level() === level) {
                 val at = from.add(way.scale(gone))
                 val (left, right) = at.subtract(across.scale(Blade.HALF)) to at.add(across.scale(Blade.HALF))
-                for (body in level.getEntitiesOfClass(LivingEntity::class.java, AABB(left, right).inflate(0.4)) { it !== owner && it.isAlive && !it.isSpectator && it.uuid !in met }) {
+                for (body in level.getEntitiesOfClass(LivingEntity::class.java, AABB(left, right).inflate(0.4)) { takes(owner, it) && it.uuid !in met }) {
                     val box = body.boundingBox.inflate(0.15)
                     if (!box.contains(at) && box.clip(left, right).isEmpty) continue
                     // Whoever it has gone through already has taken some of it upon themselves.
@@ -203,7 +205,7 @@ object Blades {
         }
     }
 
-    private fun mow(level: ServerLevel, player: ServerPlayer, pos: BlockPos) {
+    private fun mow(level: ServerLevel, player: LivingEntity, pos: BlockPos) {
         val state = level.getBlockState(pos)
         if (state.isAir || !gives(state) || !player.mayBreak(pos, state)) return
         if (hangs(state)) return drop(level, pos, state)
@@ -217,7 +219,7 @@ object Blades {
     }
 
     /** Grass is laid without the burst and the noise of a block broken: a whole meadow of them would hide the blade itself. */
-    private fun fell(level: ServerLevel, player: ServerPlayer, pos: BlockPos, state: BlockState) {
+    private fun fell(level: ServerLevel, player: LivingEntity, pos: BlockPos, state: BlockState) {
         Block.dropResources(state, level, pos, null, player, ItemStack.EMPTY)
         level.setBlockAndUpdate(pos, level.getFluidState(pos).createLegacyBlock())
         level.gameEvent(player, GameEvent.BLOCK_DESTROY, pos)

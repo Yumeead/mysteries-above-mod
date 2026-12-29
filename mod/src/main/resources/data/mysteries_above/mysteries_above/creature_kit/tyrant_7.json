@@ -2,7 +2,11 @@
   "skills": [
     {
       "skill": "mysteries_above:tyrant/azure_wave",
-      "cooldown": 180
+      "cooldown": 200
+    },
+    {
+      "skill": "mysteries_above:tyrant/water_film",
+      "cooldown": 300
     },
     {
       "skill": "mysteries_above:tyrant/precise_throw",
@@ -10,7 +14,7 @@
     },
     {
       "skill": "mysteries_above:tyrant/raging_blow",
-      "cooldown": 200
+      "cooldown": 180
     },
     {
       "skill": "mysteries_above:tyrant/sea_lunge",
@@ -21,7 +25,7 @@
     {
       "when": "hurt",
       "skill": "mysteries_above:tyrant/restorative_water",
-      "cooldown": 320,
+      "cooldown": 400,
       "below": 0.5
     },
     {
@@ -36,6 +40,6 @@
       "cooldown": 240
     }
   ],
-  "gcd": 120,
-  "range": 14
+  "gcd": 110,
+  "range": 16
 }

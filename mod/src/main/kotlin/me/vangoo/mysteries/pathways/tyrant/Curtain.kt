@@ -9,7 +9,6 @@ import me.vangoo.mysteries.net.payload.TyrantShape
 import me.vangoo.mysteries.pathways.common.quench
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
-import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.LivingEntity
@@ -29,11 +28,11 @@ import kotlin.math.abs
  * stands against others: what its own caster sends goes through. What comes down from the sky or speaks to the mind does not
  * fly, and is not stopped.
  */
-internal class Curtain(private val told: TyrantShape.Curtain, caster: ServerPlayer) {
+internal class Curtain private constructor(private val told: TyrantShape.Curtain, caster: LivingEntity) {
 
     private class Stuck(val arrow: AbstractArrow, val at: Vec3) { var age = 0 }
 
-    private val level: ServerLevel = caster.level()
+    private val level: ServerLevel = caster.world
     private val owner: UUID = caster.uuid
     private val wide = TyrantShape.Curtain.wide(told.full)
     private val high = TyrantShape.Curtain.high(told.full)
@@ -46,8 +45,29 @@ internal class Curtain(private val told: TyrantShape.Curtain, caster: ServerPlay
     var falls = false
     /** It has risen high enough to be in anybody's way. */
     private var up = false
+    private var age = 0
 
-    fun tick(caster: ServerPlayer, age: Int) {
+    val from: Vec3 get() = told.from
+    val way: Vec3 get() = told.way
+    val full: Boolean get() = told.full
+
+    /** One tick of it; `false`: its time is over, or it goes on as a wave from here ([falls]). */
+    fun step(caster: LivingEntity): Boolean {
+        if (caster.level() !== level || age >= TyrantShape.Curtain.TICKS || falls && age >= TyrantShape.Curtain.RISES) return false
+        // Until it has stood up there is nothing to be caught in.
+        if (++age > TyrantShape.Curtain.RISES / 2) tick(caster)
+        return true
+    }
+
+    /** It is there no more, and whatever still sticks in it falls with it. [forward]: a wave comes in its place. */
+    fun drop(caster: LivingEntity?, forward: Boolean = false) {
+        if (!standing.remove(owner, this)) return
+        stuck.forEach { it.arrow.isNoGravity = false }
+        stuck.clear()
+        caster?.let { tell(it, TyrantShape.Break(told.id, forward)) }
+    }
+
+    private fun tick(caster: LivingEntity) {
         up = true
         if (age % 8 == 1) for ((foot, y) in feet) for (up in 0 until high.toInt() + 1) quench(level, BlockPos.containing(foot.x, y + 0.1 + up, foot.z))
         // What is fast crosses it between two ticks: it is caught by where it will be.
@@ -101,20 +121,30 @@ internal class Curtain(private val told: TyrantShape.Curtain, caster: ServerPlay
         fun splash(hard: Float = 1f) = by.dent(at, hard)
     }
 
-    /** Whatever still sticks in it falls with it. */
-    fun fall() {
-        stuck.forEach { it.arrow.isNoGravity = false }
-        stuck.clear()
-    }
-
     companion object {
         private const val LANES = 12
         private const val SLIDES = 0.05
         private const val HOLDS = 24
         private const val SLOW_TICKS = 50
+        private const val GATHERS = 8
 
         /** Whose curtain stands now. */
         val standing = HashMap<UUID, Curtain>()
+
+        /** Where one would stand before [caster], [way] of them; `null`: there is nothing there to stand on. */
+        fun place(caster: LivingEntity, way: Vec3): Vec3? {
+            val ahead = caster.position().add(way.scale(2.4 + (caster.bbWidth - 0.6) / 2))
+            return Swell.floor(caster.world, caster, ahead, 1.2, 3.0)?.let { Vec3(ahead.x, it, ahead.z) }
+        }
+
+        fun raise(caster: LivingEntity, spring: Spring, from: Vec3, way: Vec3): Curtain {
+            val told = TyrantShape.Curtain(nextWater(), from, way, spring.full, caster.id)
+            tell(caster, TyrantShape.Draw(caster.id, spring.at, GATHERS, lights = false))
+            tell(caster, told)
+            Billow.sound(caster, from, ModSounds.CURTAIN_RISES)
+            standing[caster.uuid]?.drop(caster)
+            return Curtain(told, caster).also { standing[caster.uuid] = it }
+        }
 
         /** The first curtain against which something of [by]'s comes on its straight way from [start] to [end], if there is one. */
         fun meets(level: Level, start: Vec3, end: Vec3, by: UUID?): Met? = standing.values

@@ -38,19 +38,18 @@ internal object Squall {
      * First whatever is light is drawn to [caster]; then the air goes out of them in a ring ([TyrantShape.Squall.front]) and throws
      * back whoever it reaches, unless a wall stands between. Arrows in it turn round and are their caster's from then on.
      */
-    fun breathe(caster: ServerPlayer, harm: Float) {
-        val level = caster.level()
-        val owner = caster.uuid
-        ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(caster) + caster, TyrantShape.Squall(caster.id))
+    fun breathe(caster: LivingEntity, harm: Float) {
+        val level = caster.world
+        tell(caster, TyrantShape.Squall(caster.id))
         sound(level, caster.position(), ModSounds.WIND_BREATH, 1f, 1f)
         var heart = Vec3.ZERO
         var was = 0.0
         val met = HashSet<UUID>()
         var flames = emptyList<BlockPos>()
         lasting(AbilityServices.scheduling, TyrantShape.Squall.IN + TyrantShape.Squall.OUT, 1) { age ->
-            val by = AbilityServices.playerOf(owner)?.takeIf { it.level() === level && it.isAlive } ?: return@lasting false
+            val by = present(caster)?.takeIf { it.level() === level && it.isAlive } ?: return@lasting false
             if (age < TyrantShape.Squall.IN) {
-                for (thing in level.getEntitiesOfClass(Entity::class.java, by.boundingBox.inflate(DRAWS)) { it is ItemEntity || it is ExperienceOrb || it is LivingEntity && it !== by && it.bbWidth < SMALL && !it.isSpectator }) {
+                for (thing in level.getEntitiesOfClass(Entity::class.java, by.boundingBox.inflate(DRAWS)) { it is ItemEntity || it is ExperienceOrb || it is LivingEntity && it.bbWidth < SMALL && takes(by, it) }) {
                     val toward = by.position().add(0.0, 0.6, 0.0).subtract(thing.position())
                     if (toward.length() < 1.2) continue
                     thing.deltaMovement = thing.deltaMovement.scale(0.7).add(toward.normalize().scale(0.09)).add(0.0, if (thing.onGround()) 0.05 else 0.03, 0.0)
@@ -67,14 +66,14 @@ internal object Squall {
                 flames = BlockPos.betweenClosedStream(foot.offset(-far, -3, -far), foot.offset(far, 4, far)).filter { pos -> level.getBlockState(pos).let { it.`is`(BlockTags.FIRE) || it.block is AbstractCandleBlock || it.block is CampfireBlock } }.map { it.immutable() }.toList()
             }
             val front = TyrantShape.Squall.front(age - TyrantShape.Squall.IN + 1.0)
-            for (body in level.getEntities(by, AABB.ofSize(heart, front * 2 + 1, HIGH * 2, front * 2 + 1)) { !it.isSpectator && it.isAlive && it.boundingBox.center.distanceTo(heart) <= front + 0.5 }) meet(level, by, body, heart, met, harm)
+            for (body in level.getEntities(by, AABB.ofSize(heart, front * 2 + 1, HIGH * 2, front * 2 + 1)) { (if (it is LivingEntity) takes(by, it) else it.isAlive) && it.boundingBox.center.distanceTo(heart) <= front + 0.5 }) meet(level, by, body, heart, met, harm)
             for (pos in flames) if (Vec3.atCenterOf(pos).distanceTo(heart).let { it > was && it <= front }) quench(level, pos)
             was = front
             true
         }
     }
 
-    private fun meet(level: ServerLevel, by: ServerPlayer, body: Entity, heart: Vec3, met: MutableSet<UUID>, harm: Float) {
+    private fun meet(level: ServerLevel, by: LivingEntity, body: Entity, heart: Vec3, met: MutableSet<UUID>, harm: Float) {
         val at = body.boundingBox.center
         val out = at.subtract(heart).let { if (it.lengthSqr() < 1e-4) by.lookAngle else it.normalize() }
         if (body is Projectile) {

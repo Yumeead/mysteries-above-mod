@@ -1,5 +1,7 @@
 package me.vangoo.mysteries.creature
 
+import me.vangoo.mysteries.pathways.tyrant.Film
+import me.vangoo.mysteries.pathways.tyrant.Song
 import me.vangoo.mysteries.pathways.visionary.Psyche
 import me.vangoo.mysteries.ability.Numbness
 import me.vangoo.mysteries.ability.runtime.AbilityServices
@@ -80,6 +82,13 @@ class Mind(
 
     var channel: Channel? = null
         private set
+
+    private var engrossedUntil = 0L
+
+    /** All of it is in what it does (a song, a lunge): the legs and the head are not free, and nothing else is begun. */
+    val engrossed: Boolean get() = now < engrossedUntil
+
+    fun engross(ticks: Int) { engrossedUntil = now + ticks }
 
     var provokedUntil = 0L
     private var panicUntil = 0L
@@ -199,7 +208,7 @@ class Mind(
         val target = mob.target ?: return
         val kit = kit ?: return
         if (Numbness.isNumb(mob, Numbness.Limb.HANDS)) return
-        if (channel != null || now < pausedUntil || Psyche.has(mob, Psyche.Mark.DEAF)) return
+        if (channel != null || engrossed || now < pausedUntil || Psyche.has(mob, Psyche.Mark.DEAF)) return
 
         val distanceSq = mob.distanceToSqr(target)
         for (reaction in kit.reactions) {
@@ -237,6 +246,7 @@ class Mind(
     /** What was being wound up comes to nothing. */
     fun interrupt() {
         channel = null
+        engrossedUntil = 0
     }
 
     fun release(skill: CreatureSkill, target: LivingEntity?, impact: Vec3) = skill.release(mob, target, impact, power)
@@ -245,6 +255,8 @@ class Mind(
 
     private fun fire(reaction: Reaction, target: LivingEntity?) {
         val skill = Creatures.skill(level, reaction.skill)?.takeIf { it.fits(mob, target) } ?: return
+        // A mouth that sings or is full of water does not answer with a power; what the skin does by itself it still does.
+        if (skill.power != null && Song.of(mob) != null || Film.covers(mob) && skill.spoken) return
         readyAt[reaction] = now + reaction.cooldown
         perform(skill)
         release(skill, target, target?.position() ?: mob.position())

@@ -67,14 +67,14 @@ class CastGoal(private val mind: Mind) : Goal() {
 
 /**
  * A wound-up technique holds the body still: it takes the legs and the head for exactly as long
- * as the windup lasts, so the telegraph is honest — the caster is not secretly walking on.
+ * as the windup lasts, so the telegraph is honest — the caster is not secretly walking on. So does what takes all of it ([Mind.engrossed]).
  */
 class ChannelGoal(private val mind: Mind) : Goal() {
     init {
         flags = EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP)
     }
 
-    override fun canUse(): Boolean = mind.channel != null
+    override fun canUse(): Boolean = mind.channel != null || mind.engrossed
     override fun isInterruptable(): Boolean = false
     override fun requiresUpdateEveryTick(): Boolean = true
 

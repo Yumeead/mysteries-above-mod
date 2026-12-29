@@ -1,16 +1,49 @@
 {
-  "gcd": 70,
-  "range": 18,
   "skills": [
-    { "skill": "mysteries_above:boss/storm_mark", "cooldown": 120 },
-    { "skill": "mysteries_above:tyrant/lightning_strike", "cooldown": 200 },
-    { "skill": "mysteries_above:tyrant/windblades", "cooldown": 120 },
-    { "skill": "mysteries_above:tyrant/azure_wave", "cooldown": 140 },
-    { "skill": "mysteries_above:tyrant/pressure_wave", "cooldown": 160 }
+    {
+      "skill": "mysteries_above:boss/storm_mark",
+      "cooldown": 160
+    },
+    {
+      "skill": "mysteries_above:tyrant/discord",
+      "cooldown": 560
+    },
+    {
+      "skill": "mysteries_above:tyrant/windblades",
+      "cooldown": 140
+    },
+    {
+      "skill": "mysteries_above:tyrant/azure_wave",
+      "cooldown": 160
+    },
+    {
+      "skill": "mysteries_above:tyrant/pressure_wave",
+      "cooldown": 160
+    },
+    {
+      "skill": "mysteries_above:tyrant/deluge",
+      "cooldown": 360
+    }
   ],
   "reactions": [
-    { "when": "near", "skill": "mysteries_above:tyrant/raging_blow", "cooldown": 100, "distance": 3 },
-    { "when": "hurt", "skill": "mysteries_above:tyrant/illusory_scales", "cooldown": 240 }
+    {
+      "when": "near",
+      "skill": "mysteries_above:tyrant/raging_blow",
+      "cooldown": 100,
+      "distance": 4
+    },
+    {
+      "when": "hurt",
+      "skill": "mysteries_above:tyrant/water_curtain",
+      "cooldown": 360
+    },
+    {
+      "when": "hurt",
+      "skill": "mysteries_above:tyrant/illusory_scales",
+      "cooldown": 240
+    }
   ],
+  "gcd": 70,
+  "range": 18,
   "haste": 1
 }

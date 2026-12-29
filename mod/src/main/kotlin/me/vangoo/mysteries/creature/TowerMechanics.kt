@@ -123,17 +123,8 @@ object Noticed {
 
 private fun weaponOf(blow: IncomingDamage): ItemStack = blow.source.weaponItem ?: blow.attacker?.mainHandItem ?: ItemStack.EMPTY
 
-private fun busy(body: LivingEntity, level: ServerLevel) =
-    body.isAlive && !body.isRemoved && body.level() === level && !Restraints.isRestrained(body) && !Numbness.isNumb(body, Numbness.Limb.HANDS)
-
 private fun toAll(body: LivingEntity, payload: TowerPayload) =
     ModChannels.TOWER.sendTo((PlayerLookup.tracking(body) + listOfNotNull(body as? ServerPlayer)).distinct(), payload)
-
-private fun face(body: LivingEntity, at: Vec3) {
-    body.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, at)
-    body.yHeadRot = body.yRot
-    body.yBodyRot = body.yRot
-}
 
 private fun reaches(body: LivingEntity, foe: LivingEntity, by: Double) = body.boundingBox.inflate(by).intersects(foe.boundingBox)
 

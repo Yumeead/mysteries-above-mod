@@ -1,9 +1,7 @@
 package me.vangoo.mysteries.pathways.tyrant
 
 import me.vangoo.mysteries.ability.Restraints
-import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.TyrantShape
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceKey
@@ -36,9 +34,9 @@ internal class Swell(private val contact: Float, private val slam: Float, privat
     private val carried = ArrayList<LivingEntity>()
 
     /** Takes whoever is in [box] into the water; [within]: whether there is water at that place of it. */
-    fun take(caster: ServerPlayer, box: AABB, within: (Vec3) -> Boolean = { true }) {
-        val level = caster.level()
-        for (body in level.getEntitiesOfClass(LivingEntity::class.java, box) { it !== caster && it.isAlive && !it.isSpectator && within(it.position()) }) {
+    fun take(caster: LivingEntity, box: AABB, within: (Vec3) -> Boolean = { true }) {
+        val level = caster.world
+        for (body in level.getEntitiesOfClass(LivingEntity::class.java, box) { takes(caster, it) && within(it.position()) }) {
             if (!met.add(body.uuid)) continue
             Soaked.soak(body)
             if (kind != null) body.invulnerableTime = 0
@@ -46,7 +44,7 @@ internal class Swell(private val contact: Float, private val slam: Float, privat
             // Too big for the water, rooted, held down or sitting on something: it breaks round them.
             if (body.bbWidth <= WIDEST && !body.isPassenger && !Restraints.isRestrained(body) && body.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) < 1.0) {
                 carried += body
-                if (kind == null) ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(caster) + caster, TyrantShape.Caught(key ?: caster.id, body.id))
+                if (kind == null) tell(caster, TyrantShape.Caught(key ?: caster.id, body.id))
             }
         }
         if (key == null) for (pos in BlockPos.betweenClosed(box)) if (level.getBlockState(pos).block is BaseFireBlock) level.removeBlock(pos, false)
@@ -56,8 +54,8 @@ internal class Swell(private val contact: Float, private val slam: Float, privat
      * One tick of carrying at [velocity], everybody drawn towards [heart]. `true`: somebody was dashed against a wall, and
      * the water has spent itself on it.
      */
-    fun carry(caster: ServerPlayer, velocity: Vec3, heart: Vec3, things: AABB = AABB.ofSize(heart, 2.4, 2.0, 2.4), within: (Vec3) -> Boolean = { true }): Boolean {
-        val level = caster.level()
+    fun carry(caster: LivingEntity, velocity: Vec3, heart: Vec3, things: AABB = AABB.ofSize(heart, 2.4, 2.0, 2.4), within: (Vec3) -> Boolean = { true }): Boolean {
+        val level = caster.world
         var dashed = false
         carried.removeIf { body ->
             if (!body.isAlive || body.isRemoved || body.level() !== level) return@removeIf true
@@ -78,7 +76,7 @@ internal class Swell(private val contact: Float, private val slam: Float, privat
     }
 
     /** Everybody still in it goes into the wall. */
-    fun dashAll(caster: ServerPlayer) {
+    fun dashAll(caster: LivingEntity) {
         carried.forEach { if (it.isAlive) dash(caster, it) }
         carried.clear()
     }
@@ -89,15 +87,18 @@ internal class Swell(private val contact: Float, private val slam: Float, privat
         carried.clear()
     }
 
-    private fun dash(caster: ServerPlayer, body: LivingEntity) {
+    private fun dash(caster: LivingEntity, body: LivingEntity) {
         // The touch of the water a moment ago must not shield them from the wall.
         body.invulnerableTime = 0
-        body.hurtServer(caster.level(), harm(caster), slam)
+        body.hurtServer(caster.world, harm(caster), slam)
         push(body, Vec3(0.0, 0.15, 0.0))
     }
 
-    private fun harm(caster: ServerPlayer): DamageSource =
-        if (kind == null) caster.damageSources().playerAttack(caster) else DamageSource(caster.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(kind), caster)
+    private fun harm(caster: LivingEntity): DamageSource = when {
+        kind != null -> DamageSource(caster.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(kind), caster)
+        caster is ServerPlayer -> caster.damageSources().playerAttack(caster)
+        else -> caster.damageSources().mobAttack(caster)
+    }
 
     companion object {
         private const val WIDEST = 1.6

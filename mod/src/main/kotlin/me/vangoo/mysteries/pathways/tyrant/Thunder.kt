@@ -51,8 +51,8 @@ object Thunder {
      * Calls it down upon [mark], or upon the place [at] if there is nobody; [age]: how much of the calling is over already. It
      * follows whoever walks or runs; who leaps away at once while the thread rises from their head has left it behind.
      */
-    fun call(caster: ServerPlayer, mark: LivingEntity?, at: Vec3, harm: Float, age: Int = 0) {
-        val level = caster.level()
+    fun call(caster: LivingEntity, mark: LivingEntity?, at: Vec3, harm: Float, age: Int = 0) {
+        val level = caster.world
         val told = Bolt(++ids, caster.id, mark?.id ?: Bolt.NOBODY, at, age, level.random.nextInt())
         ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, at, SEEN), told)
         level.playSound(null, at.x, at.y + 3, at.z, ModSounds.THUNDER_GATHERS, SoundSource.PLAYERS, 1.4f, 1f)
@@ -64,12 +64,12 @@ object Thunder {
                 val there = !mark.isRemoved && mark.isAlive && mark.level() === level && (now <= Bolt.THREAD || mark.position().distanceTo(last) < LEAP)
                 if (there) last = mark.position() else left = true
             }
-            if (now >= Bolt.STRIKES) fall(AbilityServices.playerOf(caster.uuid) ?: caster, level, last, mark?.takeUnless { left }, harm, told.id)
+            if (now >= Bolt.STRIKES) fall(present(caster) ?: caster, level, last, mark?.takeUnless { left }, harm, told.id)
             true
         }
     }
 
-    private fun fall(caster: ServerPlayer, level: ServerLevel, at: Vec3, mark: LivingEntity?, harm: Float, id: Int) {
+    private fun fall(caster: LivingEntity, level: ServerLevel, at: Vec3, mark: LivingEntity?, harm: Float, id: Int) {
         val rod = level.poiManager.findClosest({ it.`is`(PoiTypes.LIGHTNING_ROD) }, BlockPos.containing(at), ROD, PoiManager.Occupancy.ANY).orElse(null)
         val state = rod?.let(level::getBlockState)
         val block = state?.block
@@ -88,7 +88,7 @@ object Thunder {
      * Lets lightning into the world at [at], through all of the [first] and then from body to body: whoever is wet or in metal
      * takes it on, over [REACH] blocks, and over water further. It is a third weaker with every leap.
      */
-    fun discharge(caster: ServerPlayer, level: ServerLevel, at: Vec3, first: List<LivingEntity>, harm: Float, id: Int = 0, stun: Int = STUN) {
+    fun discharge(caster: LivingEntity, level: ServerLevel, at: Vec3, first: List<LivingEntity>, harm: Float, id: Int = 0, stun: Int = STUN) {
         val met = first.toMutableSet()
         val links = ArrayList<Int>()
         var wave = first.map { Bolt.NOBODY to it }
@@ -111,8 +111,8 @@ object Thunder {
     }
 
     /** The bodies whose middle is no further from [at] than [reach], nearest first. */
-    private fun near(level: ServerLevel, at: Vec3, reach: Double, caster: ServerPlayer): List<LivingEntity> =
-        level.getEntitiesOfClass(LivingEntity::class.java, AABB.ofSize(at, reach * 2, reach * 2, reach * 2)) { it !== caster && it.isAlive && !it.isSpectator }
+    private fun near(level: ServerLevel, at: Vec3, reach: Double, caster: LivingEntity): List<LivingEntity> =
+        level.getEntitiesOfClass(LivingEntity::class.java, AABB.ofSize(at, reach * 2, reach * 2, reach * 2)) { takes(caster, it) }
             .map { it to it.boundingBox.center.distanceTo(at) }.filter { it.second <= reach }.sortedBy { it.second }.map { it.first }
 
     /** Wet, or with metal on it. */
@@ -120,7 +120,7 @@ object Thunder {
 
     private fun metal(item: String) = METALS.any(item::startsWith)
 
-    private fun strike(caster: ServerPlayer, level: ServerLevel, body: LivingEntity, harm: Float, stun: Int) {
+    private fun strike(caster: LivingEntity, level: ServerLevel, body: LivingEntity, harm: Float, stun: Int) {
         val much = harm * (if (Soaked.isWet(body)) Soaked.CONDUCTS else 1.0) * (if (body.isProfane(AbilityServices.beyonders)) CLEANSES else 1.0)
         // A blow a moment ago is no shelter from it.
         body.invulnerableTime = 0
@@ -129,7 +129,7 @@ object Thunder {
         Restraints.hold(body, stun)
         // What lightning does to a creeper, a pig or a villager is the game's own business.
         if (body !is Player && stun >= STUN) EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED)?.let {
-            it.cause = caster
+            it.cause = caster as? ServerPlayer
             body.thunderHit(level, it)
             body.clearFire()
         }
@@ -148,8 +148,8 @@ object Thunder {
     }
 
     /** An arrow of [caster] with lightning in it: the sky falls upon it in its flight, and what was an arrow is a line through everybody. */
-    fun shaft(caster: ServerPlayer, arrow: Projectile, harm: Float) {
-        val level = caster.level()
+    fun shaft(caster: LivingEntity, arrow: Projectile, harm: Float) {
+        val level = caster.world
         val from = arrow.position()
         val way = arrow.deltaMovement.normalize()
         val far = from.add(way.scale(Shaft.REACH))
@@ -162,7 +162,7 @@ object Thunder {
             arrow.discard()
             water?.splash(2.5f)
             val struck = level.getEntitiesOfClass(LivingEntity::class.java, AABB(from, to).inflate(1.0)) {
-                it !== caster && it.isAlive && !it.isSpectator && (it.boundingBox.inflate(BREADTH).let { box -> box.contains(from) || box.clip(from, to).isPresent })
+                takes(caster, it) && (it.boundingBox.inflate(BREADTH).let { box -> box.contains(from) || box.clip(from, to).isPresent })
             }
             discharge(caster, level, to, struck, harm, told.id)
             resound(level, caster, from.lerp(to, 0.5))
@@ -170,7 +170,7 @@ object Thunder {
     }
 
     /** The crack of it, at once for whoever is near; the further, the later, and the lower. */
-    private fun resound(level: ServerLevel, caster: ServerPlayer, at: Vec3) {
+    private fun resound(level: ServerLevel, caster: LivingEntity, at: Vec3) {
         for (player in level.players()) {
             val far = player.position().distanceTo(at)
             if (far > HEARD) continue

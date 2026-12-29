@@ -1,5 +1,9 @@
 package me.vangoo.mysteries.creature
 
+import me.vangoo.mysteries.ability.Restraints
+import me.vangoo.mysteries.ability.Numbness
+import me.vangoo.mysteries.pathways.tyrant.Song
+import net.minecraft.commands.arguments.EntityAnchorArgument
 import me.vangoo.mysteries.pathways.tyrant.Curtain
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.common.Notebook
@@ -27,7 +31,6 @@ import net.minecraft.world.effect.MobEffect
 import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.EntitySpawnReason
-import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.level.ClipContext
@@ -66,18 +69,19 @@ class Repertoire(level: ServerLevel, val kit: CreatureKit) {
 
     /** The technique [caster] throws at [target] now, its cooldown spent; `null` — none is ready or reaches. */
     fun next(now: Long, caster: LivingEntity, target: LivingEntity, sees: Boolean): CreatureSkill? {
+        if (Song.of(caster) != null) return null
         val distance = caster.distanceTo(target).toDouble()
         val pick = planner.pickNext(now) { id ->
             val skill = skills[id]
-            skill != null && distance <= (skill.range ?: kit.range) && (sees || skill.aroundSelf) && !(Film.covers(caster) && spoken(skill)) &&
+            skill != null && distance <= (skill.range ?: kit.range) && (sees || skill.aroundSelf) && !(Film.covers(caster) && skill.spoken) &&
                 (!skill.beyondersOnly || Creatures.sequenceOf(target) != null) && skill.fits(caster, target)
         } ?: return null
         return skills.getValue(pick)
     }
-
-    /** What is done with the voice cannot be done with water over the mouth. */
-    private fun spoken(skill: CreatureSkill): Boolean = skill.power?.let { ModPathways.ability(it) as? Ability }?.spoken == true
 }
+
+/** What is done with the voice cannot be done with water over the mouth. */
+internal val CreatureSkill.spoken: Boolean get() = power?.let { ModPathways.ability(it) as? Ability }?.spoken == true
 
 /** The technique lands: first on [caster] itself, then on everyone it reaches. */
 fun CreatureSkill.release(caster: LivingEntity, target: LivingEntity?, impact: Vec3, power: Float) {
@@ -117,7 +121,8 @@ private const val DODGE = 2.5
  * One thing a technique does to one living [subject]. The vocabulary is the plugin's MythicMobs
  * mechanics that its packs actually used, plus its own custom ones (`scatter`,
  * `drainsanity`, `sealabilities`, `stealability`, `stealitem`) — which here call the mod's real
- * services instead of a bridge. The Door's own are in `DoorMechanics.kt`, the White Tower's in `TowerMechanics.kt`.
+ * services instead of a bridge. The Door's own are in `DoorMechanics.kt`, the White Tower's in `TowerMechanics.kt`,
+ * the Tyrant's in `TyrantMechanics.kt`.
  */
 sealed interface Mechanic {
 
@@ -137,7 +142,6 @@ sealed interface Mechanic {
             "knockback" to Knockback.CODEC,
             "heal" to Heal.CODEC,
             "ignite" to Ignite.CODEC,
-            "lightning" to Lightning.CODEC,
             "projectile" to Projectile.CODEC,
             "summon" to Summon.CODEC,
             "leap" to Leap.CODEC,
@@ -166,6 +170,21 @@ sealed interface Mechanic {
             "tear" to Tear.CODEC,
             "hold_mirror" to HoldMirror.CODEC,
             "compose" to Compose.CODEC,
+            "sea_lunge" to SeaLunge.CODEC,
+            "scales" to Scales.CODEC,
+            "wrath" to Wrath.CODEC,
+            "raging_blow" to RagingFist.CODEC,
+            "wave" to RollWave.CODEC,
+            "water_film" to WrapFilm.CODEC,
+            "sure_throw" to SureThrow.CODEC,
+            "living_water" to LivingWater.CODEC,
+            "wind_blades" to WindBlades.CODEC,
+            "squall" to BreatheSquall.CODEC,
+            "water_curtain" to RaiseCurtain.CODEC,
+            "wind_bonds" to WindBonds.CODEC,
+            "lightning" to CallLightning.CODEC,
+            "deluge" to PourDeluge.CODEC,
+            "song" to Sing.CODEC,
         )
 
         private val KEY: Codec<String> = Codec.STRING.validate {
@@ -280,25 +299,6 @@ class Ignite(val ticks: Int) : Mechanic {
 
     companion object {
         val CODEC: MapCodec<Ignite> = Codec.INT.fieldOf("ticks").xmap(::Ignite, Ignite::ticks)
-    }
-}
-
-/** A real bolt for the eye and the ear, with the damage dealt by hand — a visual bolt sets no fires on a whim. */
-class Lightning(val damage: Float) : Mechanic {
-    override val type get() = "lightning"
-
-    override fun apply(cast: SkillCast, subject: LivingEntity) {
-        val level = cast.level
-        EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED)?.let { bolt ->
-            bolt.snapTo(subject.x, subject.y, subject.z)
-            bolt.setVisualOnly(true)
-            level.addFreshEntity(bolt)
-        }
-        subject.hurtServer(level, level.damageSources().lightningBolt(), damage * cast.power)
-    }
-
-    companion object {
-        val CODEC: MapCodec<Lightning> = Codec.FLOAT.fieldOf("damage").xmap(::Lightning, Lightning::damage)
     }
 }
 
@@ -544,6 +544,16 @@ class Chance(val chance: Float, val then: List<Mechanic>) : Mechanic {
  * [Mechanic.CODEC] itself is still being built — its type table names them.
  */
 internal fun nested(): Codec<List<Mechanic>> = Codec.lazyInitialized { Mechanic.CODEC }.listOf()
+
+/** Whether [body] can go on with what it began: it lives, it is where it was, nobody holds it, and its hands obey. */
+internal fun busy(body: LivingEntity, level: ServerLevel) =
+    body.isAlive && !body.isRemoved && body.level() === level && !Restraints.isRestrained(body) && !Numbness.isNumb(body, Numbness.Limb.HANDS)
+
+internal fun face(body: LivingEntity, at: Vec3) {
+    body.lookAt(EntityAnchorArgument.Anchor.EYES, at)
+    body.yHeadRot = body.yRot
+    body.yBodyRot = body.yRot
+}
 
 /** The horizontal unit vector from [from] to [to]; straight east when they stand on one spot. */
 internal fun flatDirection(from: Vec3, to: Vec3): Vec3 {

@@ -12,7 +12,6 @@ import me.vangoo.mysteries.ability.session
 import me.vangoo.mysteries.ability.sessionRunning
 import me.vangoo.mysteries.ability.stopSession
 import me.vangoo.mysteries.effect.ModSounds
-import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.TyrantShape
 import me.vangoo.mysteries.pathways.tyrant.Billow
 import me.vangoo.mysteries.pathways.tyrant.Curtain
@@ -21,8 +20,8 @@ import me.vangoo.mysteries.pathways.tyrant.Film
 import me.vangoo.mysteries.pathways.tyrant.Slick
 import me.vangoo.mysteries.pathways.tyrant.Spring
 import me.vangoo.mysteries.pathways.tyrant.Swell
+import me.vangoo.mysteries.pathways.tyrant.tell
 import me.vangoo.mysteries.schedule.TICKS_PER_SECOND
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvent
@@ -97,48 +96,18 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
     private fun wave(context: CastContext, spring: Spring): AbilityOutcome {
         val caster = context.caster
         val way = level(context)
-        val ahead = caster.position().add(way.scale(if (spring.full) 3.0 else 2.3))
-        // Before a wall there is nowhere for it to stand up: it rises where its caster is.
-        val from = Swell.floor(context.level, caster, ahead, 1.2, 4.0)?.let { Vec3(ahead.x, it, ahead.z) }
-            ?: Swell.floor(context.level, caster, caster.position(), 0.6, 4.0)?.let { Vec3(caster.x, it, caster.z) }
-            ?: return AbilityOutcome.failed("Хвилі нізвідки здійнятися: під ногами порожньо")
-        val share = if (spring.full) 1f else DRY
-        val told = TyrantShape.Wave(--waves, from, way, spring.full, slick(context))
-        val billow = Billow(told, Swell(contact(context.sequence) * share, slam(context.sequence) * share, key = told.id))
-
-        tell(caster, TyrantShape.Draw(caster.id, spring.at, TyrantShape.Wave.GATHER, lights = true))
-        tell(caster, told)
-        sound(caster, caster.position(), ModSounds.TIDE_GATHER)
-        held(context) {
-            roll(told, billow)
-        }
+        val from = Billow.start(caster, way, spring.full) ?: return AbilityOutcome.failed("Хвилі нізвідки здійнятися: під ногами порожньо")
+        val (contact, slam) = blows(context.sequence, spring)
+        val billow = Billow.gather(caster, spring, from, way, contact, slam, slick(context.sequence))
+        held(context) { roll(billow) }
         return AbilityOutcome.Done()
     }
 
-    /** The wave [told] of, from the first of its gathering to the last of its foam. */
-    private suspend fun SessionScope.roll(told: TyrantShape.Wave, billow: Billow) {
-        var end = Billow.End.SPENT
-        var at = told.from
+    private suspend fun SessionScope.roll(billow: Billow) {
         try {
-            waitTicks(TyrantShape.Wave.GATHER)
-            owner?.let { sound(it, at, ModSounds.WAVE_ROLLS) }
-            var gone = 0.0
-            var tick = 0
-            while (true) {
-                val by = owner ?: break
-                end = billow.roll(by)
-                if (told.slick) Slick.lay(by.level(), by.uuid, billow.under())
-                gone += TyrantShape.Wave.pace(tick++, gone, told.full)
-                at = told.from.add(told.way.scale(gone))
-                if (end != Billow.End.ROLLS) break
-                waitTicks(1)
-            }
+            while (owner?.let(billow::step) == true) waitTicks(1)
         } finally {
-            if (end == Billow.End.ROLLS) billow.fall()
-            owner?.let {
-                tell(it, TyrantShape.Break(told.id, end == Billow.End.WALL))
-                sound(it, at, ModSounds.TIDE_CRASH)
-            }
+            billow.close(owner)
         }
     }
 
@@ -147,48 +116,22 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
     private fun curtain(context: CastContext, spring: Spring): AbilityOutcome {
         val caster = context.caster
         val way = level(context)
-        val ahead = caster.position().add(way.scale(2.4))
-        val foot = Swell.floor(context.level, caster, ahead, 1.2, 3.0) ?: return AbilityOutcome.failed("Завісі нема на чому стояти: попереду порожньо")
-        val told = TyrantShape.Curtain(--waves, Vec3(ahead.x, foot, ahead.z), way, spring.full, caster.id)
-        val share = if (spring.full) 1f else DRY
-        val swell = { key: Int -> Swell(contact(context.sequence) * share, slam(context.sequence) * share, key = key) }
-
-        tell(caster, TyrantShape.Draw(caster.id, spring.at, GATHERS, lights = false))
-        tell(caster, told)
-        sound(caster, told.from, ModSounds.CURTAIN_RISES)
-        val curtain = Curtain(told, caster)
-        val slick = slick(context)
+        val from = Curtain.place(caster, way) ?: return AbilityOutcome.failed("Завісі нема на чому стояти: попереду порожньо")
+        val (contact, slam) = blows(context.sequence, spring)
+        val slick = slick(context.sequence)
+        val curtain = Curtain.raise(caster, spring, from, way)
         held(context) {
-            Curtain.standing[ownerId] = curtain
-            var open = true
-            fun end(falls: Boolean) {
-                if (!open) return
-                open = false
-                Curtain.standing.remove(ownerId, curtain)
-                curtain.fall()
-                owner?.let { tell(it, TyrantShape.Break(told.id, falls)) }
-            }
             try {
-                var age = 0
-                while (age < TyrantShape.Curtain.TICKS && !(curtain.falls && age >= TyrantShape.Curtain.RISES)) {
-                    val by = owner?.takeIf { it.level() === context.level } ?: return@held
-                    // Until it has stood up there is nothing to be caught in.
-                    if (++age > TyrantShape.Curtain.RISES / 2) curtain.tick(by, age)
-                    waitTicks(1)
-                }
-                if (!curtain.falls) return@held
-                end(falls = true)
-                val wave = TyrantShape.Wave(--waves, told.from, way, told.full, slick)
-                owner?.let { tell(it, wave) }
-                roll(wave, Billow(wave, swell(wave.id)))
+                while (curtain.step(owner ?: return@held)) waitTicks(1)
+                val by = owner?.takeIf { curtain.falls } ?: return@held
+                curtain.drop(by, forward = true)
+                roll(Billow.of(by, from, way, spring.full, contact, slam, slick))
             } finally {
-                end(falls = false)
+                curtain.drop(owner)
             }
         }
         return AbilityOutcome.Done()
     }
-
-    private fun slick(context: CastContext) = context.sequence.level <= 5
 
     // ── The deluge ───────────────────────────────────────────────────────────
 
@@ -197,38 +140,25 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
         val level = context.level
         // Whoever is looked at has the cloud right above them; it is only over nobody that the look goes on to the ground.
         val mark = context.targeting.lookingAt(AIMS)
-        // Looked at from afar the place may be a wall or nothing at all: the rain is meant for the ground before it.
-        val near = mark?.position() ?: level.clip(ClipContext(context.eye, context.eye.add(context.look.scale(AIMS)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, caster)).location.subtract(context.look.scale(0.3))
-        val ground = Swell.floor(level, mark ?: caster, near, 0.6, 12.0)
-        // One who flies has it above them as well, however far the ground is.
-        val foot = if (mark != null) maxOf(ground ?: near.y, near.y - FLIES) else ground ?: return AbilityOutcome.failed("Там немає землі, на яку впав би дощ")
-        val at = Vec3(near.x, foot, near.z)
-        val roof = level.clip(ClipContext(at.add(0.0, 0.5, 0.0), at.add(0.0, Deluge.HIGH, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster)).location.y - foot
-        if (roof < Deluge.LEAST) return AbilityOutcome.failed("Під таким дахом хмарі ніде зібратись")
-        val told = TyrantShape.Deluge(--waves, at, (roof - 0.2).toFloat())
-        val deluge = Deluge(told, corrodes(context.sequence).toFloat() * if (spring.full) 1f else DRY)
-
-        tell(caster, TyrantShape.Draw(caster.id, spring.at, GATHERS, lights = false))
-        tell(caster, told)
-        sound(caster, at, ModSounds.DELUGE_GATHERS)
+        val at = if (mark != null) Deluge.under(mark) else {
+            // Looked at from afar the place may be a wall or nothing at all: the rain is meant for the ground before it.
+            val near = level.clip(ClipContext(context.eye, context.eye.add(context.look.scale(AIMS)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, caster)).location.subtract(context.look.scale(0.3))
+            Vec3(near.x, Swell.floor(level, caster, near, 0.6, 12.0) ?: return AbilityOutcome.failed("Там немає землі, на яку впав би дощ"), near.z)
+        }
+        if (Deluge.room(caster, at) < Deluge.LEAST) return AbilityOutcome.failed("Під таким дахом хмарі ніде зібратись")
+        val deluge = Deluge.gather(caster, spring, at, corrodes(context.sequence) * spring.share)
         held(context, DELUGE_REST) {
-            var over = false
             try {
-                waitTicks(TyrantShape.Deluge.HANGS - 1)
-                owner?.let { sound(it, at, ModSounds.DELUGE_BURSTS) }
-                repeat(TyrantShape.Deluge.RAINS / TICKS_PER_SECOND) {
-                    val by = owner?.takeIf { it.level() === level } ?: return@held
-                    deluge.pour(by)
-                    level.playSound(null, at.x, at.y + 1, at.z, ModSounds.DELUGE_POURS, SoundSource.PLAYERS, 1.2f, 1f)
-                    waitTicks(TICKS_PER_SECOND)
-                }
-                over = true
+                while (deluge.step(owner?.takeIf { it.level() === level } ?: return@held)) waitTicks(1)
             } finally {
-                if (!over) owner?.let { tell(it, TyrantShape.Break(told.id, false)) }
+                deluge.disperse(owner)
             }
         }
         return AbilityOutcome.Done()
     }
+
+    private fun slick(sequence: Sequence) = sequence.level <= 5
+    private fun blows(sequence: Sequence, spring: Spring) = contact(sequence) * spring.share to slam(sequence) * spring.share
 
     /** Where one looks, along the ground. */
     private fun level(context: CastContext): Vec3 =
@@ -241,22 +171,17 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
         val prey = context.targeting.lookingAt(FILM_RANGE) ?: return AbilityOutcome.failed("Немає цілі на лінії зору")
         if (!Film.breathes(prey)) return AbilityOutcome.failed("Ціль не дихає, плівка їй не завадить")
         if (prey.isInWater) return AbilityOutcome.failed("У воді плівка розчиниться")
-        val ticks = (FILM_TICKS * if (spring.full) 1f else DRY).toInt()
+        val ticks = (FILM_TICKS * spring.share).toInt()
         val harm = choke(context.sequence).toFloat()
 
-        tell(caster, TyrantShape.Draw(caster.id, spring.at, GATHERS, lights = false))
+        tell(caster, TyrantShape.Draw(caster.id, spring.at, Film.GATHERS, lights = false))
         sound(caster, caster.position(), ModSounds.WATER_DRAWN)
         held(context) {
             try {
-                waitTicks(GATHERS)
-                owner?.let {
-                    tell(it, TyrantShape.Clot(it.id, prey.id))
-                    waitTicks(TyrantShape.Clot.FLIGHT)
-                }
-                val by = owner ?: return@held
-                if (!prey.isAlive || prey.level() !== by.level()) return@held
-                Film.wrap(prey, by, ticks, harm)
-                sound(by, prey.eyePosition, ModSounds.FILM_CLOSES)
+                waitTicks(Film.GATHERS)
+                if (owner?.let { Film.send(it, prey) } != true) return@held
+                waitTicks(TyrantShape.Clot.FLIGHT)
+                Film.close(prey, owner ?: return@held, ticks, harm)
                 while (Film.covers(prey)) waitTicks(1)
             } finally {
                 Film.takeOff(prey)
@@ -281,8 +206,6 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
         }
     }
 
-    private fun tell(caster: ServerPlayer, shape: TyrantShape) = ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(caster) + caster, shape)
-
     private fun sound(caster: ServerPlayer, at: Vec3, sound: SoundEvent) =
         caster.level().playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, 1f, 0.95f + caster.random.nextFloat() * 0.1f)
 
@@ -297,16 +220,14 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
         const val CURTAIN = "curtain"
         const val DELUGE = "deluge"
         private const val AIMS = 24.0
-        /** How far below one who flies the rain may end: the cloud has to stay over their head. */
-        private const val FLIES = 4.0
         private const val DELUGE_REST = 25
         private const val COOLDOWN_SECONDS = 15
         private const val FILM_RANGE = 20.0
         private const val FILM_TICKS = 160
-        private const val GATHERS = 8
-        private const val DRY = 2 / 3f
-        private var waves = 0
 
-        fun reset() = Curtain.standing.clear()
+        fun reset() {
+            Curtain.standing.clear()
+            Deluge.reset()
+        }
     }
 }

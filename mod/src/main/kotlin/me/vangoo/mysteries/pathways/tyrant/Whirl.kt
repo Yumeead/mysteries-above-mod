@@ -9,7 +9,6 @@ import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.net.payload.TyrantShape
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.server.level.ServerLevel
-import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.item.ItemEntity
@@ -18,7 +17,7 @@ import net.minecraft.world.phys.Vec3
 /** Bonds of wind (Tyrant, Seq. 5): a whirl shuts round a body, and with it goes round whatever lay about. A Door opens them like any other bonds. */
 internal object Whirl {
 
-    fun bind(caster: ServerPlayer, target: LivingEntity, ticks: Int) {
+    fun bind(caster: LivingEntity, target: LivingEntity, ticks: Int) {
         val level = target.level() as ServerLevel
         Restraints.hold(target, ticks, caster)
         val long = Potency.ticks(ticks, target)

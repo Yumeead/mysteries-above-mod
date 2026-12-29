@@ -82,7 +82,7 @@ object Song {
 
     fun install() {
         SINGS
-        ServerLivingEntityEvents.AFTER_DAMAGE.register { victim, _, _, taken, _ -> if (taken >= maxOf(Film.HEAVY, victim.maxHealth * BREAKS)) led[victim.uuid]?.broken = true }
+        ServerLivingEntityEvents.AFTER_DAMAGE.register { victim, _, _, taken, _ -> if (taken >= heavy(victim)) led[victim.uuid]?.broken = true }
         // The hands are busy with the song. Both sides, or the client would begin what the server refuses.
         UseItemCallback.EVENT.register { player, _, _ -> if (of(player) != null) InteractionResult.FAIL else InteractionResult.PASS }
         AttackEntityCallback.EVENT.register { player, _, _, target, _ ->
@@ -113,7 +113,7 @@ object Song {
         }
     }
 
-    fun begin(singer: ServerPlayer, voice: Voice.Kind, force: Double): Led {
+    fun begin(singer: LivingEntity, voice: Voice.Kind, force: Double): Led {
         val song = Led(voice, force)
         led[singer.uuid] = song
         singer.setAttached(SINGS, voice.ordinal)
@@ -124,15 +124,21 @@ object Song {
         return song
     }
 
+    /** The mouth of [singer] is stopped: whatever they were singing breaks off. */
+    fun hush(singer: LivingEntity) { led[singer.uuid]?.broken = true }
+
+    /** So hard a blow breaks off the song of [singer]. What lives in the sea has many times the health of a man, and no harder a breath to lose. */
+    private fun heavy(singer: LivingEntity): Float = maxOf(Film.HEAVY, singer.maxHealth * BREAKS).let { if (singer is ServerPlayer) it else it.coerceAtMost(BEAST) }
+
     /** [whole]: it was sung to its end. */
-    fun end(owner: UUID, song: Led, singer: ServerPlayer?, whole: Boolean) {
+    fun end(owner: UUID, song: Led, singer: LivingEntity?, whole: Boolean) {
         if (led[owner] !== song) return
         led.remove(owner)
         singer ?: return
         singer.removeAttached(SINGS)
         singer.revokeAttribute(Attributes.MOVEMENT_SPEED, PACE)
         if (whole) return
-        val all = PlayerLookup.around(singer.level(), singer.position(), EARSHOT)
+        val all = PlayerLookup.around(singer.world, singer.position(), EARSHOT)
         val stop = ClientboundStopSoundPacket(melody(song.voice).location(), SoundSource.PLAYERS)
         all.forEach { it.connection.send(stop) }
         ModChannels.WORLD_EFFECT.sendTo(all, Voice(singer.id, song.voice, Voice.BROKEN))
@@ -140,9 +146,9 @@ object Song {
     }
 
     /** The next wave of it goes out of the mouth of [singer], and takes everybody within its reach a step further. */
-    fun wave(singer: ServerPlayer, song: Led) {
+    fun wave(singer: LivingEntity, song: Led) {
         song.wave++
-        ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(singer) + singer, Voice(singer.id, song.voice, song.wave))
+        tell(singer, Voice(singer.id, song.voice, song.wave))
         press(singer, song)
         if (song.voice == Voice.Kind.SEA) return
         val hear = hears(singer, warn = song.wave == 1)
@@ -158,8 +164,8 @@ object Song {
     }
 
     /** Whoever is near the singer is thrown back as the wave comes to them, the harder the nearer, and goes heavily until the next. Those it leads are let in. */
-    private fun press(singer: ServerPlayer, song: Led) {
-        for (body in singer.level().getEntitiesOfClass(LivingEntity::class.java, singer.boundingBox.inflate(Voice.NEAR)) { it !== singer && it.isAlive && !it.isSpectator && !SeaKin.follows(it, singer.uuid) }) {
+    private fun press(singer: LivingEntity, song: Led) {
+        for (body in singer.world.getEntitiesOfClass(LivingEntity::class.java, singer.boundingBox.inflate(Voice.NEAR)) { takes(singer, it) && !SeaKin.follows(it, singer.uuid) }) {
             later(AbilityServices.scheduling, (body.distanceTo(singer) / Voice.SPEED).toInt()) {
                 val far = body.distanceTo(singer)
                 if (!body.isAlive || singer.isRemoved || body.level() !== singer.level() || far > Voice.NEAR || Restraints.isRestrained(body) || led(body, singer)) return@later
@@ -172,10 +178,10 @@ object Song {
     }
 
     /** Whether the feet of [body] go to [singer] by themselves already. */
-    private fun led(body: LivingEntity, singer: ServerPlayer): Boolean =
+    private fun led(body: LivingEntity, singer: LivingEntity): Boolean =
         led[singer.uuid]?.let { it.voice == Voice.Kind.CHARM && (it.heard[body.uuid] ?: 0.0) >= WHOLE } == true
 
-    private fun reach(singer: ServerPlayer, song: Led, body: LivingEntity, was: Double, now: Double, all: List<LivingEntity>) {
+    private fun reach(singer: LivingEntity, song: Led, body: LivingEntity, was: Double, now: Double, all: List<LivingEntity>) {
         if (was < 1 && now >= 1 || was == 0.0) turn(body, singer)
         if (now < WORKS) return
         val force = song.force * if (hardened(body)) 0.5 else 1.0
@@ -196,13 +202,13 @@ object Song {
     }
 
     /** The head goes round to where the voice comes from. */
-    private fun turn(body: LivingEntity, singer: ServerPlayer) {
+    private fun turn(body: LivingEntity, singer: LivingEntity) {
         if (body is Mob) lasting(AbilityServices.scheduling, 16, 1) { body.lookControl.setLookAt(singer, 20f, 30f); body.isAlive }
         else Psyche.mark(body, Psyche.Mark.SONG, 14, singer.uuid, Psyche.Sway(Psyche.Sway.Kind.TURN, singer.id))
     }
 
     /** The feet go to the singer. A wave holds them for as long as till the next, so whoever is led out of the circle is free at once. */
-    private fun draw(body: LivingEntity, singer: ServerPlayer) {
+    private fun draw(body: LivingEntity, singer: LivingEntity) {
         Psyche.mark(body, Psyche.Mark.SONG, HOLDS, singer.uuid, Psyche.Sway(Psyche.Sway.Kind.FOLLOW, singer.id))
         if (body !is Mob) return
         body.target = null
@@ -222,8 +228,8 @@ object Song {
     // ── Thunder ──────────────────────────────────────────────────────────────
 
     /** The one blow of a thunderous voice: it throws, numbs for a moment, shakes out of everybody whatever they were about, and leaves them deaf to their powers for [DEAFENS] more. */
-    fun thunder(singer: ServerPlayer, song: Led) {
-        ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(singer) + singer, Voice(singer.id, Voice.Kind.THUNDER, 1))
+    fun thunder(singer: LivingEntity, song: Led) {
+        tell(singer, Voice(singer.id, Voice.Kind.THUNDER, 1))
         for (body in hears(singer, warn = true)) {
             val far = body.distanceTo(singer).toDouble()
             val force = song.force * (1 - 0.5 * far / Voice.RADIUS) * if (hardened(body)) 0.5 else 1.0
@@ -241,7 +247,7 @@ object Song {
     /** What the hands and the mind had only begun is gone. */
     private fun unprepare(body: LivingEntity) {
         body.stopUsingItem()
-        if (body is Mob) Creatures.mindOf(body)?.interrupt()
+        if (body is Mob) { Creatures.mindOf(body)?.interrupt(); hush(body) }
         if (body is ServerPlayer) for (session in AbilityServices.scheduling.live.toList()) if (session.owner == body.uuid && AbilityServices.scheduling.tick - session.since <= BEGUN) session.stop()
     }
 
@@ -257,10 +263,10 @@ object Song {
     // ── Who hears ────────────────────────────────────────────────────────────
 
     /** Everybody within reach but those who stand two Sequences above the singer; [warn]: it is seen that it does not take them. */
-    private fun hears(singer: ServerPlayer, warn: Boolean): List<LivingEntity> {
-        val mine = AbilityServices.beyonders.of(singer.uuid)?.sequence?.level ?: 5
-        return singer.level().getEntitiesOfClass(LivingEntity::class.java, singer.boundingBox.inflate(Voice.RADIUS)) {
-            it !== singer && it.isAlive && !it.isSpectator && it.distanceTo(singer) <= Voice.RADIUS && !SeaKin.follows(it, singer.uuid) && Soul.reaching(it, Soul.Layer.MIND) > 0
+    private fun hears(singer: LivingEntity, warn: Boolean): List<LivingEntity> {
+        val mine = Creatures.sequenceOf(singer) ?: 5
+        return singer.world.getEntitiesOfClass(LivingEntity::class.java, singer.boundingBox.inflate(Voice.RADIUS)) {
+            takes(singer, it) && it.distanceTo(singer) <= Voice.RADIUS && !SeaKin.follows(it, singer.uuid) && Soul.reaching(it, Soul.Layer.MIND) > 0
         }.filter { body ->
             val theirs = AbilityServices.beyonders.of(body.uuid) ?: return@filter true
             val above = theirs.sequence.level <= mine - 2
@@ -301,6 +307,9 @@ object Song {
 
     /** The share of the singer's health that a blow has to take to break a song off. */
     private const val BREAKS = 0.15f
+
+    /** And no creature stands a blow harder than this. */
+    private const val BEAST = 12f
 
     /** A power called so few ticks ago is still being made ready. */
     private const val BEGUN = 40

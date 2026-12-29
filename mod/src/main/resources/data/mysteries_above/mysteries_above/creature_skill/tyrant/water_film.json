@@ -1,0 +1,11 @@
+{
+  "power": "tyrant_water_control",
+  "range": 16,
+  "self": [
+    {
+      "type": "water_film",
+      "ticks": 120,
+      "harm": 3
+    }
+  ]
+}

@@ -3,7 +3,9 @@ package me.vangoo.mysteries.pathways.tyrant
 import me.vangoo.mysteries.ability.Ability
 import me.vangoo.mysteries.ability.runtime.AbilityServices
 import me.vangoo.mysteries.effect.ModSounds
+import me.vangoo.mysteries.effect.later
 import me.vangoo.mysteries.modId
+import me.vangoo.mysteries.net.payload.TyrantShape
 import me.vangoo.mysteries.pathways.tyrant.abilities.SailorBody
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate
@@ -43,7 +45,7 @@ object Film {
         AttachmentRegistry.create(modId("water_film")) { it.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()) }
     }
 
-    private class Worn(val body: LivingEntity, val by: ServerPlayer, val harm: Float, var left: Int) {
+    private class Worn(val body: LivingEntity, val by: LivingEntity, val harm: Float, var left: Int) {
         var air = body.airSupply.toFloat()
         var choked = 0
     }
@@ -68,8 +70,25 @@ object Film {
     fun breathes(body: LivingEntity): Boolean =
         !body.canBreatheUnderwater() && !MobEffectUtil.hasWaterBreathing(body) && body !is AbstractGolem && body !is ArmorStand && (SailorBody.of(body) ?: 10) > 5
 
+    /** The clot flies from the hands of [by] into the face of [prey]: [close] it there [TyrantShape.Clot.FLIGHT] ticks later. `false`: a curtain in the way has drunk it. */
+    fun send(by: LivingEntity, prey: LivingEntity): Boolean {
+        Curtain.meets(by.world, by.eyePosition, prey.eyePosition, by.uuid)?.let { water ->
+            later(AbilityServices.scheduling, TyrantShape.Clot.FLIGHT / 2) { water.splash() }
+            return false
+        }
+        tell(by, TyrantShape.Clot(by.id, prey.id))
+        return true
+    }
+
+    /** It has come to the face of [prey], if they are still there, and draws tight. */
+    fun close(prey: LivingEntity, by: LivingEntity, ticks: Int, harm: Float) {
+        if (!prey.isAlive || prey.level() !== by.level()) return
+        wrap(prey, by, ticks, harm)
+        prey.level().playSound(null, prey.x, prey.eyeY, prey.z, ModSounds.FILM_CLOSES, SoundSource.PLAYERS, 1f, 1f)
+    }
+
     /** [body] wears it for [ticks]; [harm] a second once there is nothing left to breathe. */
-    fun wrap(body: LivingEntity, by: ServerPlayer, ticks: Int, harm: Float) {
+    fun wrap(body: LivingEntity, by: LivingEntity, ticks: Int, harm: Float) {
         worn[body.uuid] = Worn(body, by, harm, ticks)
         body.setAttached(ON, true)
         Soaked.soak(body)
@@ -84,6 +103,7 @@ object Film {
 
     /** What the wearer was saying is cut short. */
     private fun hush(body: LivingEntity) {
+        Song.hush(body)
         val speaker = AbilityServices.beyonders.of(body.uuid) ?: return
         for (power in speaker.abilities) if (power is Ability && power.spoken) AbilityServices.scheduling.stop(body.uuid, power.identity)
     }
@@ -120,6 +140,9 @@ object Film {
             state.`is`(BlockTags.FIRE) || state.fluidState.`is`(FluidTags.LAVA) || state.block is CampfireBlock && CampfireBlock.isLitCampfire(state)
         }
     }
+
+    /** Ticks for the water to come to the hands. */
+    const val GATHERS = 8
 
     /** A breath a tick is what the sea takes. */
     private const val SPENDS = 3f

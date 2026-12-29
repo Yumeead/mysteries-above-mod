@@ -41,7 +41,7 @@ class RoutineGoal(private val mind: Mind, private val mob: PathfinderMob) : Goal
     private var nextStepAt = 0L
 
     override fun canUse(): Boolean =
-        mob.target == null && mind.channel == null && !mind.isOwned && !mind.isPanicking()
+        mob.target == null && mind.channel == null && !mind.engrossed && !mind.isOwned && !mind.isPanicking()
 
     override fun requiresUpdateEveryTick(): Boolean = true
 
