@@ -1,5 +1,8 @@
 # Tyrant — повний набір іконок
 
+> 29.12.2026, після переробки шляху: у грі лишилось **12** іконок. Чотири перемальовано з картин цього набору (`tools/tyrant/icons.py`): Навігація (`tyrant_sea_memory`), Володіння вітром (`tyrant_wind_control`),
+> Вітер під ногами (`tyrant_wind_flight`), Далекий голос (`tyrant_eavesdrop`). Решта здібностей нижче влилась в інші; їхні великі картини лишаються в `source/`. Опис і кадри нижче про набір від 17.11.2026.
+
 **31 окремий PNG** для всіх унікальних здібностей Tyrant у Послідовностях 9–5. Концепції звірені з актуальним кодом: море, шторм, вітер, фізична міць, навігація та голос.
 
 ![Усі іконки Tyrant](preview.png)
@@ -18,35 +21,35 @@
 |---|---|---|---|
 | 9 | Морська спорідненість → Володар Безодні | Сильна постать пливе під водою, обтікаючи плечима глибоку течію. | [tyrant_physique.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_physique.png) |
 | 9 | Ілюзорна луска | Під водою на шкірі проявляються великі міцні риб’ячі луски. | [tyrant_illusory_scales.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_illusory_scales.png) |
-| 9 | Рівновага → Повітряна подушка | Дві стійкі стопи над хиткою палубою та подушкою стисненого повітря. | [tyrant_stance.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_stance.png) |
+| 9 | Рівновага → Повітряна подушка | Дві стійкі стопи над хиткою палубою та подушкою стисненого повітря. | [tyrant_stance.png](source/tyrant_stance.png) |
 | 9 | Морський ривок | Постать виривається вперед із водяного сплеску, відкидаючи ворога. | [tyrant_sea_lunge.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_sea_lunge.png) |
 | 8 | Лють | Палаючий погляд і напружені плечі в синьому вихорі гніву. | [tyrant_wrath.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_wrath.png) |
-| 8 | Нищівний Удар | Один заряджений кулак розриває повітря фронтальним ударом. | [tyrant_raging_blow.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_raging_blow.png) |
+| 8 | Нищівний Удар | Один заряджений кулак розриває повітря фронтальним ударом. | [tyrant_raging_blow.png](source/tyrant_raging_blow.png) |
 | 7 | Морська Пам’ять | Заряджений компас пам’ятає берег і веде стрілку до нього. | [tyrant_sea_memory.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_sea_memory.png) |
-| 7 | Точний Кидок | Кинутий водяний болт вивертає коротку точну дугу до однієї цілі. | [tyrant_precise_throw.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_precise_throw.png) |
-| 7 | Плівка Задухи | Тонка вода щільно огортає голову, затримуючи останню бульбашку біля рота. | [tyrant_water_film.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_water_film.png) |
-| 7 | Лазурна Хвиля | Високий водяний гребінь котиться вздовж землі й зносить темну постать. | [tyrant_azure_wave.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_azure_wave.png) |
+| 7 | Точний Кидок | Кинутий водяний болт вивертає коротку точну дугу до однієї цілі. | [tyrant_precise_throw.png](source/tyrant_precise_throw.png) |
+| 7 | Плівка Задухи | Тонка вода щільно огортає голову, затримуючи останню бульбашку біля рота. | [tyrant_water_film.png](source/tyrant_water_film.png) |
+| 7 | Лазурна Хвиля | Високий водяний гребінь котиться вздовж землі й зносить темну постать. | [tyrant_azure_wave.png](source/tyrant_azure_wave.png) |
 | 7 | Цілюща вода | Синя вода огортає руку союзника й змикає над нею світлий відновлювальний потік. | [tyrant_restorative_water.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_restorative_water.png) |
-| 7 | Очищувальне Світло | Чиста синя вода змиває гарячі язики полум’я з поверхні. | [tyrant_cleansing_light.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_cleansing_light.png) |
-| 6 | Леза Вітру | Три нерівні вигнуті леза стисненого повітря розходяться різальним віялом. | [tyrant_windblades.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_windblades.png) |
-| 6 | Владар Вітру | Кільце стисненого повітря розходиться від постаті й відкидає уламки. | [tyrant_pressure_wave.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_pressure_wave.png) |
+| 7 | Очищувальне Світло | Чиста синя вода змиває гарячі язики полум’я з поверхні. | [tyrant_cleansing_light.png](source/tyrant_cleansing_light.png) |
+| 6 | Леза Вітру | Три нерівні вигнуті леза стисненого повітря розходяться різальним віялом. | [tyrant_windblades.png](source/tyrant_windblades.png) |
+| 6 | Владар Вітру | Кільце стисненого повітря розходиться від постаті й відкидає уламки. | [tyrant_pressure_wave.png](source/tyrant_pressure_wave.png) |
 | 6 | Політ на вітрі | Постать підіймається над урвищем на широкій спіралі повітря. | [tyrant_wind_flight.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_wind_flight.png) |
-| 6 | Вітряний біг | Нога в швидкому кроці тягне за собою довгі сині смуги вітру. | [tyrant_wind_sprint.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_wind_sprint.png) |
-| 6 | Руки Вітру | Дві долоні охоплені щільними синіми обручами повітря для ближніх ударів. | [tyrant_wind_imbued_hands.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_wind_imbued_hands.png) |
-| 6 | Поклик Вітру | Вихор біля долоні підхоплює з землі кілька кинутих предметів. | [tyrant_wind_pull.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_wind_pull.png) |
+| 6 | Вітряний біг | Нога в швидкому кроці тягне за собою довгі сині смуги вітру. | [tyrant_wind_sprint.png](source/tyrant_wind_sprint.png) |
+| 6 | Руки Вітру | Дві долоні охоплені щільними синіми обручами повітря для ближніх ударів. | [tyrant_wind_imbued_hands.png](source/tyrant_wind_imbued_hands.png) |
+| 6 | Поклик Вітру | Вихор біля долоні підхоплює з землі кілька кинутих предметів. | [tyrant_wind_pull.png](source/tyrant_wind_pull.png) |
 | 6 | Шепіт Вітру | Велике вухо перехоплює принесений вітром відбиток далекого дихання. | [tyrant_eavesdrop.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_eavesdrop.png) |
 | 6 | Владарювання Водою | Рука піднімає й закручує струмінь із наявної води. | [tyrant_water_control.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_water_control.png) |
-| 5 | Штормове Серце | Виснажене серце спалахує синім штормом усередині грудей. | [tyrant_storm_heart.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_storm_heart.png) |
-| 5 | Володіння Безоднею | Постать під важкою товщею води захищена глибиною й сама б’є сильніше. | [tyrant_abyssal_dominion.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_abyssal_dominion.png) |
+| 5 | Штормове Серце | Виснажене серце спалахує синім штормом усередині грудей. | [tyrant_storm_heart.png](source/tyrant_storm_heart.png) |
+| 5 | Володіння Безоднею | Постать під важкою товщею води захищена глибиною й сама б’є сильніше. | [tyrant_abyssal_dominion.png](source/tyrant_abyssal_dominion.png) |
 | 5 | Удар Блискавки | Вертикальний розгалужений розряд уражає головну ціль і перескакує на сусідні. | [tyrant_lightning_strike.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_lightning_strike.png) |
-| 5 | Стріла-Блискавка | Прямий блискавичний спис наскрізь пробиває ряд темних цілей. | [tyrant_lightning_bolt_arrow.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_lightning_bolt_arrow.png) |
-| 5 | Громовий Голос | Голос-блискавка переносить послання від уст до одного далекого адресата. | [tyrant_thunder_voice.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_thunder_voice.png) |
+| 5 | Стріла-Блискавка | Прямий блискавичний спис наскрізь пробиває ряд темних цілей. | [tyrant_lightning_bolt_arrow.png](source/tyrant_lightning_bolt_arrow.png) |
+| 5 | Громовий Голос | Голос-блискавка переносить послання від уст до одного далекого адресата. | [tyrant_thunder_voice.png](source/tyrant_thunder_voice.png) |
 | 5 | Спів | Широкий духовний голос хвилями пригнічує й розладнує ворогів. | [tyrant_singing.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_singing.png) |
-| 5 | Мова Моря | Морська істота повертається на поклик і веде за собою союзну живність. | [tyrant_sea_tongue.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_sea_tongue.png) |
-| 5 | Водяна Завіса | Стіна синьої води поглинає палаючий снаряд і закриває союзника. | [tyrant_water_curtain.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_water_curtain.png) |
-| 5 | Їдка Злива | Підвішена синя сфера тріскається й обрушує їдкі краплі на землю. | [tyrant_corrosive_deluge.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_corrosive_deluge.png) |
-| 5 | Слизька Вода | Стопа з’їжджає убік по плоскому дзеркальному розливу води. | [tyrant_slick_water.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_slick_water.png) |
-| 5 | Вітряні Пута | Замкнений спіральний вихор охоплює тіло й утримує стопи на землі. | [tyrant_wind_binding.png](../../../mod/src/client/resources/assets/mysteries_above/textures/gui/sprites/ability/tyrant_wind_binding.png) |
+| 5 | Мова Моря | Морська істота повертається на поклик і веде за собою союзну живність. | [tyrant_sea_tongue.png](source/tyrant_sea_tongue.png) |
+| 5 | Водяна Завіса | Стіна синьої води поглинає палаючий снаряд і закриває союзника. | [tyrant_water_curtain.png](source/tyrant_water_curtain.png) |
+| 5 | Їдка Злива | Підвішена синя сфера тріскається й обрушує їдкі краплі на землю. | [tyrant_corrosive_deluge.png](source/tyrant_corrosive_deluge.png) |
+| 5 | Слизька Вода | Стопа з’їжджає убік по плоскому дзеркальному розливу води. | [tyrant_slick_water.png](source/tyrant_slick_water.png) |
+| 5 | Вітряні Пута | Замкнений спіральний вихор охоплює тіло й утримує стопи на землі. | [tyrant_wind_binding.png](source/tyrant_wind_binding.png) |
 
 Ростер містить 36 входжень, але 31 унікальну identity. Посилення тіла повторюється від Матроса до Океанського Співця під `tyrant_physique`. «Рівновага» та «Повітряна подушка» також розвивають одну силу `tyrant_stance`. Кожна з них має одну іконку розвитку.
 
