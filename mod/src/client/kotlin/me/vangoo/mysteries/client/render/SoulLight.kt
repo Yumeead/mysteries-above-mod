@@ -76,6 +76,9 @@ object SoulLight {
     private val GHOST: RenderStateDataKey<Float> = RenderStateDataKey.create { "mysteries_above:soul_ghost" }
     private val LIGHT: RenderStateDataKey<Light> = RenderStateDataKey.create { "mysteries_above:soul_light" }
 
+    /** Somebody heard behind a wall by one who listens there ([Hearsay]). */
+    private val HEARD: RenderStateDataKey<Hearsay.Heard> = RenderStateDataKey.create { "mysteries_above:heard" }
+
     fun accept(payload: CommonShape.Auras) {
         for (aura in payload.bodies) lights.getOrPut(aura.entity) { Light(aura) }.let {
             it.aura = aura
@@ -147,6 +150,7 @@ object SoulLight {
     fun extract(entity: LivingEntity, state: LivingEntityRenderState) {
         state.setData(LIGHT, lights[entity.id])
         state.setData(GHOST, ghost)
+        state.setData(HEARD, Hearsay.heard(entity))
     }
 
     class Layer<S : LivingEntityRenderState, M : EntityModel<in S>>(private val renderer: LivingEntityRenderer<*, S, M>) :
@@ -155,7 +159,8 @@ object SoulLight {
         override fun submit(pose: PoseStack, collector: SubmitNodeCollector, light: Int, state: S, yRot: Float, xRot: Float) {
             val ghost = state.getData(GHOST) ?: 0f
             val lit = state.getData(LIGHT)
-            if (ShaderPacks.shadowPass || (ghost <= 0f && lit == null)) return
+            val heard = state.getData(HEARD)
+            if (ShaderPacks.shadowPass || (ghost <= 0f && lit == null && heard == null)) return
             // Any other pale double of a body is drawn from the same state, and has no light of its own.
             if (ghost <= 0f && state.isInvisible && !state.isInvisibleToPlayer) return
             val shape = BodyPaint.silhouette(renderer.getTextureLocation(state)) ?: return
@@ -189,6 +194,20 @@ object SoulLight {
             }
 
             if (ghost > 0f) return halo(RenderTypes.eyes(shape), 1, ghost * if (pack) PACK_ALPHA else ALPHA, GHOST_COLOR, 0.1f * big, 0.05f, 2)
+            if (heard != null) {
+                // Whoever was heard: pale, with a light edge, and their outline going out from them as the sound does.
+                val before = -(state.boundingBoxWidth * 0.8f + 0.3f)
+                val t = ((heard.age + state.ageInTicks % 1) / Hearsay.ECHO).coerceIn(0f, 1f)
+                val out = (0.05f + 0.4f * (1 - (1 - t) * (1 - t))) * big
+                if (pack) {
+                    halo(Hearsay.GLOW, 1, heard.there * 0.1f, Hearsay.PALE, 0.02f, before, 1, 4)
+                    halo(Hearsay.GLOW, 1, heard.there * (1 - t) * 0.06f, Hearsay.PALE, out, before, 1)
+                } else {
+                    halo(hidden(shape), 1, heard.there * (1 - t) * 0.07f, Hearsay.PALE, out, before, 1, 12)
+                    halo(hidden(shape), 1, heard.there * 0.16f, Hearsay.PALE, 0.045f * big, before, 1)
+                    halo(hidden(renderer.getTextureLocation(state)), 2, heard.there * 0.36f, HEARD_TINT, 0.001f, before, 1, 2)
+                }
+            }
             if (lit == null) return
             val ground = when (lit.aura.kind) { Aura.Kind.LIVING -> LIVING; Aura.Kind.DEAD -> DEAD; Aura.Kind.SPIRIT -> SPIRIT }
             // What has no life left in it to speak of is lit thinly even when it is whole.
@@ -392,6 +411,7 @@ object SoulLight {
     private const val SPIRIT = 0xA6CCFF
     private const val BLOT = 0x0B0912
     private const val COLD = 0x8FB8FF
+    private const val HEARD_TINT = 0xA9CDD6
     private val MOODS = mapOf(Aura.Mood.CALM to 0x2F6DFF, Aura.Mood.ANGER to 0xFF2A1E, Aura.Mood.FEAR to 0x2A2340)
 
     /** How far from the body the light reaches, in blocks, on one at death's door and on a hale one. */

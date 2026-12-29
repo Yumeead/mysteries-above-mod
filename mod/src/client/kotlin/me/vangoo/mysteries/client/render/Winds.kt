@@ -77,6 +77,14 @@ internal class Winds(private val context: LevelRenderContext, private val level:
     /** The same air as one wall in a ring round [at], [radius] from it and [high]. */
     fun ring(at: Vec3, radius: Double, high: Double, age: Float, strength: Float) { if (strength > 0.02f) rings += Ring(at, radius, high, strength, age * 0.035f) }
 
+    /** A band of wind standing upright along [line], thin at both ends: what goes round in a tight ring has to keep its side to the eye. */
+    fun band(line: List<Vec3>, wide: Float, age: Float, there: Float) {
+        if (there <= 0.02f) return
+        val painter = Painter(context.poseStack(), context.submitNodeCollector(), light)
+        painter.ribbon(Essence.WIND, line.map(::v), age, 0.04f, flat = Vector3f(0f, 1f, 0f), wide = { q -> wide * sin(PI * q).coerceAtLeast(0.0).toFloat() }, worn = { q -> 0.2f + 0.5f * (1 - there) + 0.3f * (1 - q) })
+        painter.submit()
+    }
+
     /** One leaf in the wind. */
     fun leaf(at: Vec3, size: Float, turn: Float, i: Int) = tumble(at, Minecraft.getInstance().modelManager.blockStateModelSet.get(Blocks.OAK_LEAVES.defaultBlockState()).particleMaterial().sprite(), LEAVES[i.mod(LEAVES.size)], size, turn, i)
 

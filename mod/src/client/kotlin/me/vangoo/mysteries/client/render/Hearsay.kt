@@ -14,73 +14,129 @@ import me.vangoo.mysteries.modId
 import me.vangoo.mysteries.net.payload.TyrantShape
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.renderer.BindGroupLayouts
 import net.minecraft.client.renderer.rendertype.RenderSetup
 import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.client.renderer.rendertype.RenderTypes
+import net.minecraft.resources.ResourceKey
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.level.Level
 import net.minecraft.world.phys.Vec3
 
 /**
- * What the wind brings to one who listens to a far place (Tyrant, Seq. 6), and to no one else's eyes: each sound there is a ring
- * of bent air that runs out from where it was made, through whatever wall there is between; and a gust that comes from the
- * place to the ear now and then, to tell that it still listens.
+ * What the wind left at a far place shows to its owner (Tyrant, Seq. 6), and to no one else's eyes. The whole
+ * place blows there for a moment, and it stands as a small eddy, which whirls up at every sound. Whoever is heard behind a wall is seen for a moment, an outline of
+ * air (drawn by [SoulLight.Layer]); what no body made is a ring of bent air through the walls. The first sound after a quiet
+ * comes with a gust from that side ([Breeze.gust]).
  */
 object Hearsay {
 
     private class Ripple(val at: Vec3, val loud: Float) { var age = 0 }
 
+    /** A body heard: [age] since the last sound of it, [there] how much of it is seen. */
+    class Heard { var age = 0; var there = 0f }
+
+    /** The eddy standing at [foot]: [turn] is how far it has gone round, [stir] how much the last sound still drives it. */
+    private class Eddy(val foot: Vec3, val world: ResourceKey<Level>) {
+        var age = 0
+        var turn = 0f
+        var stir = 0f
+        var gone = -1
+    }
+
     private val ripples = ArrayList<Ripple>()
-    private var place: Vec3? = null
-    private var since = 0
+    private val heard = HashMap<Int, Heard>()
+    private val eddies = ArrayList<Eddy>()
 
     val bending: Boolean get() = ripples.isNotEmpty()
 
+    fun heard(entity: Entity): Heard? = heard[entity.id]
+
     fun accept(payload: TyrantShape.Ripple) {
+        val client = Minecraft.getInstance()
+        val eye = client.player?.eyePosition ?: return
+        eddies.filter { it.gone < 0 }.forEach { it.stir = 1f }
+        if (payload.calls) Breeze.gust(payload.at, eye)
+        val body = client.level?.getEntity(payload.body)
+        // One who is not to be seen is not to be drawn either: of them there is only the ring at the feet.
+        if (body is LivingEntity && !body.isInvisible) { heard.getOrPut(body.id) { Heard() }.age = 0; return }
+        if (payload.at.distanceTo(eye) > SEEN) return
         // Steps come one on the heels of another: the ring before is let run on, but no more than a few at one place.
         if (ripples.count { it.at.distanceToSqr(payload.at) < 0.25 && it.age < 3 } == 0) ripples += Ripple(payload.at, payload.loud)
     }
 
     fun accept(payload: TyrantShape.Listen) {
-        place = payload.at
-        since = 0
+        eddies.filter { it.gone < 0 }.forEach { it.gone = 0 }
+        val client = Minecraft.getInstance()
+        val level = client.level ?: return
+        val body = client.player ?: return
+        val at = payload.at ?: return
+        // The whole place blows there, as it will blow from there when somebody comes.
+        Breeze.gust(body.position(), at)
+        // Off the wall that was looked at, and down to the floor when there is one near.
+        val off = at.subtract(body.lookAngle.multiply(1.0, 0.0, 1.0).scale(0.45))
+        val foot = Guides.floor(level, off, off.y)?.takeIf { off.y - it < 3 }?.let { Vec3(off.x, it, off.z) } ?: off
+        eddies += Eddy(foot, level.dimension())
     }
 
     fun clear() {
         ripples.clear()
-        place = null
+        heard.clear()
+        eddies.clear()
     }
 
     fun tick() {
-        since++
         ripples.removeIf { ++it.age > SPAN }
+        heard.values.removeIf {
+            it.there = if (++it.age <= HOLDS) (it.there + 0.34f).coerceAtMost(1f) else it.there - 0.05f
+            it.there <= 0f
+        }
+        eddies.removeIf {
+            it.age++
+            it.turn += 0.22f + 0.4f * it.stir
+            it.stir *= 0.93f
+            it.gone >= 0 && ++it.gone > GOES
+        }
+    }
+
+    /** What stays of the wind there. */
+    private fun eddy(context: LevelRenderContext, level: ClientLevel, e: Eddy, partial: Float) {
+        val camera = context.levelState().cameraRenderState.pos
+        val age = e.age + partial
+        val winds = Winds(context, level, Waters.lit(level, e.foot.add(0.0, 0.5, 0.0), e.foot.add(0.0, 1.0, 0.0)))
+        val gone = if (e.gone < 0) 0.0 else ((e.gone + partial) / GOES).toDouble().coerceAtMost(1.0)
+        val there = ease((age - COMES) / 16.0) * (1 - gone)
+        val away = e.foot.distanceTo(camera)
+        if (there > 0.02 && away < SEEN) {
+            val turn = e.turn + (0.22f + 0.4f * e.stir) * partial
+            val high = (1.5 + 0.5 * e.stir) * (0.4 + 0.6 * there) + 0.6 * gone
+            // Narrow at the foot and open at the top, and it sways; let go, it opens and is no more.
+            fun round(q: Double, a: Double) = (0.1 + (0.42 + 0.16 * e.stir) * q + 0.8 * gone * q).let { r ->
+                e.foot.add(cos(a) * r + 0.12 * q * sin(age * 0.07), 0.05 + high * q, sin(a) * r + 0.12 * q * cos(age * 0.055))
+            }
+            // From afar a thread of it would be lost.
+            val wide = ((0.17 + 0.006 * away) * (1 + 0.3 * e.stir)).toFloat()
+            for (k in 0 until BANDS) {
+                // Bands wound one over another, the lower the faster, each climbing a little as it goes round.
+                val q = (k + 0.5) / BANDS
+                winds.band(List(22) { i -> (i / 21.0).let { s -> round((q + 0.16 * (s - 0.5)).coerceIn(0.0, 1.0), turn * (1.5 - 0.6 * q) + k * 2.4 + s * 4.2) } }, wide * (0.6f + 0.6f * q.toFloat()), turn * 2, (there * (0.7 + 0.3 * e.stir)).toFloat())
+            }
+            // What it has picked up goes round in it, up and up.
+            for (k in 0 until SCRAPS) ((age * (0.008 + 0.002 * (k % 3)) + k * 0.618) % 1.0).let { q ->
+                winds.leaf(round(q, turn * (1.3 - 0.5 * q) + k * 2.1), (0.17 * there * sin(Math.PI * q)).toFloat(), turn * 0.5f + k, k)
+            }
+        }
+        winds.submit()
     }
 
     fun submit(context: LevelRenderContext) {
         val client = Minecraft.getInstance()
         val level = client.level ?: return
-        val body = client.player ?: return
         val camera = context.levelState().cameraRenderState.pos
         val partial = client.deltaTracker.getGameTimeDeltaPartialTick(false)
-        place?.let { at ->
-            val age = (since % EVERY) + partial
-            val t = age / RUNS
-            if (t < 1 && at.distanceTo(camera) > 3) {
-                val ear = body.getEyePosition(partial).add(body.getViewVector(partial).cross(Vec3(0.0, 1.0, 0.0)).let { if (it.lengthSqr() < 1e-4) Vec3.ZERO else it.normalize() }.scale(0.55)).add(body.getViewVector(partial).scale(1.1))
-                val winds = Winds(context, level, Waters.lit(level, ear, ear.add(0.0, 0.5, 0.0)))
-                val long = (5 / at.distanceTo(ear)).coerceAtMost(0.5)
-                // It comes winding in: end on to the eye, straight strands of it would be a heap of sticks.
-                val way = ear.subtract(at).normalize()
-                val side = way.cross(Vec3(0.0, 1.0, 0.0)).let { if (it.lengthSqr() < 1e-4) Vec3(1.0, 0.0, 0.0) else it.normalize() }
-                val over = side.cross(way)
-                for (k in 0..2) winds.streaks({ q ->
-                    val s = (ease(t.toDouble()) * (1 + long) - long * (1 - q)).coerceIn(0.0, 1.0)
-                    val a = k * 2.1 + q * 4.2 + age * 0.25
-                    val r = (0.12 + 0.09 * at.distanceTo(ear) * (1 - s)).coerceAtMost(1.5) * (0.7 + 0.2 * k)
-                    at.lerp(ear, s).add(side.scale(cos(a) * r)).add(over.scale(sin(a) * r))
-                }, 1, 0.0, 0.13f, age, sin(Math.PI * t).toFloat() * if (since < EVERY) 1f else 0.6f, since / EVERY + k, points = 36)
-                winds.submit()
-            }
-        }
+        for (e in eddies) if (e.world == level.dimension()) eddy(context, level, e, partial)
         if (ripples.isEmpty()) return
         val drawn = ripples.map { r ->
             val t = (r.age + partial) / SPAN
@@ -122,7 +178,15 @@ object Hearsay {
     ).createRenderSetup())
 
     private const val SPAN = 15
-    private const val EVERY = 60
-    private const val RUNS = 18f
-    private const val PALE = 0xDDF1F2
+
+    /** How long a body heard stays in full sight before it fades, how long its outline runs out from it, and how long an eddy let go. */
+    private const val HOLDS = 7
+    internal const val ECHO = 14f
+    private const val GOES = 16
+    private const val SEEN = 96.0
+    /** The gust is on its way there first. */
+    private const val COMES = 14
+    private const val BANDS = 6
+    private const val SCRAPS = 7
+    internal const val PALE = 0xDDF1F2
 }

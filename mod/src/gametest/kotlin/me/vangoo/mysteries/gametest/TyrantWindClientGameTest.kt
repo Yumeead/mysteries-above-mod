@@ -213,19 +213,37 @@ class WindStage(context: ClientGameTestContext, world: TestSingleplayerContext) 
     private fun spend(left: Int, own: Boolean = false) = at { srv -> AbilityServices.beyonders.of((if (own) srv.me() else srv.other()).uuid)!!.let { it.setSpirituality(Spirituality.of(left * 19 / 20, it.maxSpirituality)) } }
 
     fun sight() {
+        run("fill -30 $y -12 30 $y 12 short_grass")
         run("fill 8 $y -4 8 ${y + 4} 5 stone_bricks")
         run("fill 8 $y -4 14 ${y + 4} -4 stone_bricks")
         mine()
-        mobs("villager" to Vec3(11.5, 0.0, 0.5))
-        other(0.5, 0.0, -60.0, 0f)
-        look(0.5, 0.0, 0.5, -90f, 0f)
+        mobs()
+        other(11.5, 0.0, -2.0, 0f)
+        look(0.5, 0.0, 0.5, -80f, 4f)
         hud(false)
+        // The hint of the Sequence hangs before the eyes for a while.
+        context.waitTicks(160)
         at { cast(it.me(), EAR) }
-        for (k in 0..4) { context.waitTicks(3); shot("listen-$k") }
-        fun step(x: Double, z: Double, loud: Float = 0.6f) = at { srv -> srv.overworld().playSound(null, x, y + 0.1, z, SoundEvents.STONE_STEP, SoundSource.PLAYERS, loud, 1f) }
-        for (k in 0..5) { step(11.0, -2.0 + k * 0.9); context.waitTicks(4); shot("heard-$k") }
+        for (k in 0..5) { context.waitTicks(3); shot("listen-$k") }
+        context.waitTicks(14)
+        shot("eddy-far")
+        look(4.8, 0.0, 0.2, -80f, 18f)
+        for (k in 0..1) { context.waitTicks(5); shot("eddy-$k") }
+        look(0.5, 0.0, 0.5, -80f, 4f)
+        fun step(z: Double) { other(11.5, 0.0, z, 50f); at { srv -> srv.overworld().playSound(null, 11.5, y.toDouble(), z, SoundEvents.STONE_STEP, SoundSource.PLAYERS, 0.4f, 1f) } }
+        for (k in 0..4) { step(-1.5 + k * 1.0); context.waitTicks(2); shot("heard-$k-a"); context.waitTicks(4); shot("heard-$k-b") }
+        for (k in 0..3) { context.waitTicks(6); shot("quiet-$k") }
         at { srv -> srv.overworld().playSound(null, 12.0, y + 1.0, 1.5, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 1f, 1f) }
         for (k in 0..4) { context.waitTicks(2); shot("chest-$k") }
+        // Far off, with the back to it, after a quiet.
+        look(-26.5, 0.0, 0.5, 0f, 8f)
+        context.waitTicks(170)
+        shot("call-before")
+        step(0.5)
+        for (k in 0..7) { context.waitTicks(6); shot("call-$k") }
+        look(4.8, 0.0, 0.2, -80f, 18f)
+        at { cast(it.me(), EAR) }
+        for (k in 0..2) { context.waitTicks(5); shot("gone-$k") }
     }
 
     private companion object {

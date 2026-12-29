@@ -21,6 +21,8 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.gametest.framework.GameTestHelper
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.sounds.SoundSource
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.AreaEffectCloud
 import net.minecraft.world.entity.EntityTypes
@@ -262,19 +264,33 @@ class TyrantWindGameTests {
         )) { helper.level.server.playerList.remove(judge); Ascension.forget(judge); done(helper, blessed) }
     }
 
-    /** The ear is where one looked, for as long as it is asked, and it is given back. */
-    @GameTest(maxTicks = 60, skyAccess = true, padding = 40)
+    /** The ear stays where one looked while its owner is far off; people stir it, beasts do not; it is sent elsewhere, and given back. */
+    @GameTest(maxTicks = 80, skyAccess = true, padding = 40)
     fun windListensToAFarPlace(helper: GameTestHelper) {
         val blessed = blessed(helper, 0, 4)
         for (y in 1..4) helper.setBlock(16, y, 4, Blocks.STONE)
-        run(helper, 40, mapOf(
+        fun ear() = WindHearing.ears[blessed.uuid] ?: throw helper.assertionException("вітер не слухає")
+        fun sound(source: SoundSource) = helper.at(18, 4).let { helper.level.playSound(null, it.x, it.y, it.z, SoundEvents.CHEST_OPEN, source, 1f, 1f) }
+        val foot = blessed.position()
+        var first: Vec3? = null
+        run(helper, 60, mapOf(
             2 to { performed(helper, blessed, EAR) },
             5 to {
-                val at = WindHearing.ears[blessed.uuid]?.at ?: throw helper.assertionException("вітер не слухає")
-                helper.assertTrue(at.distanceTo(helper.at(16, 4).add(-0.5, 1.6, 0.0)) < 0.6, "слухає не там: $at")
-                AbilityRequests.cast(blessed, EAR)
+                first = ear().at
+                helper.assertTrue(first!!.distanceTo(helper.at(16, 4).add(-0.5, 1.6, 0.0)) < 0.6, "слухає не там: $first")
+                blessed.setPos(foot.add(0.0, 70.0, 0.0))
             },
-            8 to { helper.assertTrue(blessed.uuid !in WindHearing.ears, "вітер досі слухає") },
+            20 to {
+                val quiet = ear().stirred
+                sound(SoundSource.NEUTRAL)
+                helper.assertTrue(ear().stirred == quiet, "здалеку чути корову")
+                sound(SoundSource.BLOCKS)
+                helper.assertTrue(ear().stirred > quiet, "здалеку не чути скрині")
+            },
+            // Sent to another place, and then let go there.
+            22 to { blessed.setPos(foot); turn(blessed, blessed.eyePosition.add(1.0, 0.0, 1.0)); helper.assertTrue(AbilityRequests.cast(blessed, EAR).let { it is CastReport.Performed && it.outcome is AbilityOutcome.Done }, "вітер не перелетів") },
+            26 to { helper.assertTrue(ear().at.distanceTo(first!!) > 3, "слухає там само"); AbilityRequests.cast(blessed, EAR) },
+            30 to { helper.assertTrue(blessed.uuid !in WindHearing.ears, "вітер досі слухає") },
         )) { done(helper, blessed) }
     }
 

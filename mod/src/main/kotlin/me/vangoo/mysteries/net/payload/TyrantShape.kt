@@ -185,10 +185,17 @@ sealed interface TyrantShape : WorldEffectPayload {
         }
     }
 
-    /** Told to the one who listens to a far place, and to nobody else: something sounded at [at], as [loud] as 0 → 1. */
-    data class Ripple(val at: Vec3, val loud: Float) : TyrantShape
+    /**
+     * Told to the one who listens to a far place, and to nobody else: something sounded at [at], as [loud] as 0 → 1. [body] is
+     * the id of whoever made the sound, or [NOBODY]. [calls]: it had been quiet there, and a gust goes by from that side.
+     */
+    data class Ripple(val at: Vec3, val loud: Float, val body: Int, val calls: Boolean) : TyrantShape {
+        companion object {
+            const val NOBODY = -1
+        }
+    }
 
-    /** The wind begins to bring to the ear of the one who is told what sounds at [at]; `null`: it drops. */
+    /** The wind goes from the one who is told to [at] and stays there to listen; `null`: it lets the place go. */
     data class Listen(val at: Vec3?) : TyrantShape
 
     /** The air under a falling body took the fall upon itself at [at]; [hard] 0 → 1. */
@@ -308,6 +315,8 @@ sealed interface TyrantShape : WorldEffectPayload {
                     buf.writeByte(RIPPLE)
                     Vec3.STREAM_CODEC.encode(buf, payload.at)
                     buf.writeFloat(payload.loud)
+                    buf.writeVarInt(payload.body)
+                    buf.writeBoolean(payload.calls)
                 }
                 is Listen -> {
                     buf.writeByte(LISTEN)
@@ -341,7 +350,7 @@ sealed interface TyrantShape : WorldEffectPayload {
             SQUALL -> Squall(buf.readVarInt())
             CALL -> Call(buf.readVarInt(), List(buf.readVarInt().coerceIn(0, 256)) { buf.readVarInt() })
             CURTAIN -> Curtain(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), way(buf), buf.readBoolean())
-            RIPPLE -> Ripple(Vec3.STREAM_CODEC.decode(buf), buf.readFloat().coerceIn(0f, 1f))
+            RIPPLE -> Ripple(Vec3.STREAM_CODEC.decode(buf), buf.readFloat().coerceIn(0f, 1f), buf.readVarInt(), buf.readBoolean())
             LISTEN -> Listen(place(buf))
             CUSHION -> Cushion(Vec3.STREAM_CODEC.decode(buf), buf.readFloat().coerceIn(0f, 1f))
             else -> throw DecoderException("Невідома форма TyrantShape: $tag")

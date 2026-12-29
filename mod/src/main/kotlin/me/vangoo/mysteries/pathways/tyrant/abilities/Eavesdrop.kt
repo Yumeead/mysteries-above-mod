@@ -20,9 +20,10 @@ import net.minecraft.world.level.ClipContext
 import kotlin.math.roundToInt
 
 /**
- * Tyrant, from Seq. 6 (Wind-Blessed) up: **a far voice**. One looks at a place, and the wind brings what sounds there to one's
- * ear, as if one stood in it; each sound is seen as well, a ripple of the air, through any wall ([WindHearing]). Nothing is
- * made up: whoever crouches there and keeps still is not there.
+ * Tyrant, from Seq. 6 (Wind-Blessed) up: **a far voice**. One looks at a place and leaves the wind there to listen, a small eddy
+ * only its owner sees, and goes about one's business: what sounds there comes to the ear from that side for minutes on end, and
+ * after a quiet a gust tells that somebody has come. Behind a wall a step shows whoever made it ([WindHearing]). Nothing is made
+ * up: whoever crouches there and keeps still is not there.
  */
 class Eavesdrop : ActiveAbility(AbilityIdentity.of("tyrant_eavesdrop")) {
 
@@ -33,22 +34,26 @@ class Eavesdrop : ActiveAbility(AbilityIdentity.of("tyrant_eavesdrop")) {
     override fun cooldownSeconds(sequence: Sequence): Int = COOLDOWN_SECONDS
 
     override fun description(sequence: Sequence): Component = Component.literal(
-        "Подивіться на місце, і вітер приносить вам його звуки так, ніби ви стоїте там.\n" +
-            "▪ До ${RANGE.toInt()} бл., чути все в ${HEARS.toInt()} бл. довкола того місця, ${ticks(sequence) / TICKS_PER_SECOND} с\n" +
-            "▪ Кожен звук видно крізь стіни: кроки, двері, скриню, їжу\n" +
+        "Подивіться на місце, і вітер лишиться там слухати, хоч би куди ви пішли.\n" +
+            "▪ До ${RANGE.toInt()} бл., чути все в ${HEARS.toInt()} бл. довкола того місця, ${ticks(sequence) / TICKS_PER_SECOND / 60} хв\n" +
+            "▪ Хтось прийшов після тиші: з того боку налітає порив\n" +
+            "▪ Кого чути за стіною, того на мить видно обрисом\n" +
+            "▪ Здалеку вітер доносить лише людей, двері й скрині\n" +
             "▪ Хто присів і мовчить, того не чути\n" +
-            "▪ Повторне застосування відпускає вітер, відкат $COOLDOWN_SECONDS с",
+            "▪ Подивіться на інше місце, і вітер перелетить туди. На те саме: відпустите його, відкат $COOLDOWN_SECONDS с",
     )
 
     override fun cast(context: CastContext): AbilityOutcome {
-        if (context.sessionRunning) {
-            context.stopSession()
-            return AbilityOutcome.Awaiting()
-        }
-        Anger.unsteady(context.caster)?.let { return it }
         val caster = context.caster
         val far = context.eye.add(context.look.scale(RANGE))
         val hit = context.level.clip(ClipContext(context.eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster)).location
+        if (context.sessionRunning && WindHearing.ears[caster.uuid]?.let { it.level === context.level && it.at.distanceTo(hit) < SAME } == true) {
+            context.stopSession()
+            return AbilityOutcome.Awaiting()
+        }
+        Anger.unsteady(caster)?.let { return it }
+        // It lets the old place go before it is sent to the new one.
+        context.stopSession()
         val place = WindHearing.Place(context.level, hit, HEARS)
         val ticks = ticks(context.sequence)
         ModChannels.WORLD_EFFECT.sendTo(caster, TyrantShape.Listen(hit))
@@ -58,9 +63,9 @@ class Eavesdrop : ActiveAbility(AbilityIdentity.of("tyrant_eavesdrop")) {
             try {
                 WindHearing.ears[ownerId] = place
                 waitTicks(1)
-                // As long as it listens it may be let go.
+                // As long as it listens it may be sent elsewhere or let go.
                 cooldowns.clear(ownerId, identity)
-                while (ticksAlive < ticks && owner?.level() === place.level) waitTicks(1)
+                waitTicks(ticks)
             } finally {
                 cooldowns.set(ownerId, identity, COOLDOWN_SECONDS)
                 if (WindHearing.ears.remove(ownerId, place)) owner?.let { ModChannels.WORLD_EFFECT.sendTo(it, TyrantShape.Listen(null)) }
@@ -75,7 +80,10 @@ class Eavesdrop : ActiveAbility(AbilityIdentity.of("tyrant_eavesdrop")) {
         const val LEARNT = 6
         const val RANGE = 48.0
         const val HEARS = 12.0
-        const val TICKS = 20 * TICKS_PER_SECOND
+
+        /** Looking this near to where it listens is looking at it. */
+        const val SAME = 3.0
+        const val TICKS = 5 * 60 * TICKS_PER_SECOND
         const val COOLDOWN_SECONDS = 20
     }
 }

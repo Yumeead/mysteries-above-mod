@@ -41,6 +41,7 @@ object Breeze {
     private class Paw(val at: Vec3) { var age = 0 }
 
     private var goal: Vec3? = null
+    private var gust = false
     private var left = 0
     private var age = 0
 
@@ -65,7 +66,18 @@ object Breeze {
     fun blow(to: Vec3?, ticks: Int) {
         if (to != null && strength < 0.02f) { age = 0; run = 0.0; ran = 0.0; along = 0.0; across = 0.0 }
         goal = to ?: goal
+        gust = false
         left = if (to == null) 0 else ticks
+    }
+
+    /** One gust out of [from] towards [to], and it is gone. The wind that shows the way is not to be led astray by it. */
+    fun gust(from: Vec3, to: Vec3) {
+        if (strength > 0.02f) return
+        val way = to.subtract(from).multiply(1.0, 0.0, 1.0).let { if (it.lengthSqr() < 1) return else it.normalize() }
+        blow(to.add(way.scale(200.0)), GUST)
+        gust = true
+        heading = way
+        turning = way
     }
 
     fun clear() {
@@ -93,10 +105,10 @@ object Breeze {
         val to = goal
         if (to != null && left > 0) {
             left--
-            if (age % LOOKS == 0) Guides.toward(level, player.position(), to)?.let { turning = it; if (age == 0) heading = it }
+            if (!gust && age % LOOKS == 0) Guides.toward(level, player.position(), to)?.let { turning = it; if (age == 0) heading = it }
             // Once it has got up it breathes: never still, and never for long at its full strength.
             val swell = if (age < FULL) 1.0 else 0.72 + 0.28 * sin((age - FULL) * 2 * PI / BREATH + PI / 2)
-            strength += ((swell - strength) * 0.07).toFloat()
+            strength += ((swell - strength) * if (gust) 0.13 else 0.07).toFloat()
         } else strength = (strength - 0.022f).coerceAtLeast(0f)
         if (strength <= 0f && motes.isEmpty() && wisps.isEmpty() && paws.isEmpty()) { goal = null; return }
         age++
@@ -282,6 +294,7 @@ object Breeze {
     private const val CURLS = 20
     private const val CURL = 13
     private const val PAW = 26
+    private const val GUST = 34
     private const val PAWS = 22
     private const val NEAR = 26.0
     private const val ROUND = 5.0
