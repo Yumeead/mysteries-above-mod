@@ -108,8 +108,9 @@ object Rages {
         val level = Minecraft.getInstance().level ?: return
         fun hit(to: Vec3, from: Vec3 = payload.from) = level.clip(ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()))
         val hit = hit(payload.from.add(payload.way.scale(TyrantShape.Blow.REACH)))
-        val wall = hit.type != HitResult.Type.MISS
-        val reach = if (wall) (hit.location.distanceTo(payload.from) - 0.25).coerceAtLeast(0.3) else TyrantShape.Blow.REACH + 0.3
+        val water = Curtains.meets(payload.from, hit.location, payload.body)
+        val wall = water == null && hit.type != HitResult.Type.MISS
+        val reach = if (water != null || wall) ((water ?: hit.location).distanceTo(payload.from) - 0.25).coerceAtLeast(0.3) else TyrantShape.Blow.REACH + 0.3
         val end = payload.from.add(payload.way.scale(reach))
         val down = hit(end.add(0.0, -4.0, 0.0), end)
         blows += Blow(payload, reach, wall, down.location.y.takeIf { down.type != HitResult.Type.MISS }, payload.body * 7 + blows.size)

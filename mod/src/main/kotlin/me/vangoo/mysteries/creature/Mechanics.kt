@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.creature
 
+import me.vangoo.mysteries.pathways.tyrant.Curtain
 import me.vangoo.mysteries.pathways.ModPathways
 import me.vangoo.mysteries.pathways.common.Notebook
 import me.vangoo.mysteries.pathways.tyrant.Film
@@ -331,7 +332,12 @@ class Projectile(
             val struck = level.getEntitiesOfClass(LivingEntity::class.java, AABB(pos, next).inflate(radius)) {
                 it !== caster && it.isAlive && Creatures.isFoe(caster, it)
             }.minByOrNull { it.distanceToSqr(pos) }
+            val water = Curtain.meets(level, pos, struck?.boundingBox?.center ?: next, caster.uuid)
             when {
+                water != null -> {
+                    water.splash()
+                    flight.cancel()
+                }
                 struck != null -> {
                     hit.forEach { it.apply(cast, struck) }
                     flight.cancel()

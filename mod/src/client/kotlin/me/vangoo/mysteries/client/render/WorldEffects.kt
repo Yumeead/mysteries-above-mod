@@ -121,6 +121,7 @@ object WorldEffects : HudElement {
         LevelRenderEvents.COLLECT_SUBMITS.register(Gales::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(WindFeet::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(Curtains::submit)
+        Curtains.install()
         LevelRenderEvents.COLLECT_SUBMITS.register(Hearsay::submit)
         LevelRenderEvents.COLLECT_SUBMITS.register(SoulLight::submit)
         Crimes.install()
@@ -196,6 +197,7 @@ object WorldEffects : HudElement {
             is TyrantShape.Listen -> Hearsay.accept(payload)
             is DoorShape.Scars -> Rents.accept(payload)
             is TrickShape.Current -> Tricks.accept(payload)
+            is TyrantShape.Dent -> Curtains.accept(payload)
             is VisionaryShape.Mind -> when (payload.kind) {
                 VisionaryShape.Mind.Kind.LENS -> MindLens.accept(payload)
                 VisionaryShape.Mind.Kind.ECHO, VisionaryShape.Mind.Kind.MEMORY -> Echoes.accept(payload)

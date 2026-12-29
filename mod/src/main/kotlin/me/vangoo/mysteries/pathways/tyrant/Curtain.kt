@@ -1,5 +1,8 @@
 package me.vangoo.mysteries.pathways.tyrant
 
+import net.minecraft.world.level.Level
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup
+import me.vangoo.mysteries.net.ModChannels
 import me.vangoo.mysteries.effect.ModSounds
 import me.vangoo.mysteries.effect.sound
 import me.vangoo.mysteries.net.payload.TyrantShape
@@ -21,12 +24,17 @@ import kotlin.math.abs
 /**
  * A wall of water that stands (the Wind-Blessed's Curtain). There is no water there for the world: what flies sticks in it, slides
  * down and falls, fire that comes through goes out, and a body that wades through is wet and slow for a while after.
+ *
+ * Powers that fly are no things in the world, so each of them asks for itself whether a curtain is in its way ([meets]). It
+ * stands against others: what its own caster sends goes through. What comes down from the sky or speaks to the mind does not
+ * fly, and is not stopped.
  */
 internal class Curtain(private val told: TyrantShape.Curtain, caster: ServerPlayer) {
 
     private class Stuck(val arrow: AbstractArrow, val at: Vec3) { var age = 0 }
 
     private val level: ServerLevel = caster.level()
+    private val owner: UUID = caster.uuid
     private val wide = TyrantShape.Curtain.wide(told.full)
     private val high = TyrantShape.Curtain.high(told.full)
     private val box = AABB.ofSize(told.from.add(0.0, high / 2, 0.0), wide + 2, high + 3, wide + 2)
@@ -36,11 +44,14 @@ internal class Curtain(private val told: TyrantShape.Curtain, caster: ServerPlay
 
     /** Whether it falls forward now, and is a wave from here on. */
     var falls = false
+    /** It has risen high enough to be in anybody's way. */
+    private var up = false
 
     fun tick(caster: ServerPlayer, age: Int) {
+        up = true
         if (age % 8 == 1) for ((foot, y) in feet) for (up in 0 until high.toInt() + 1) quench(level, BlockPos.containing(foot.x, y + 0.1 + up, foot.z))
         // What is fast crosses it between two ticks: it is caught by where it will be.
-        for (shot in level.getEntitiesOfClass(Projectile::class.java, box.inflate(4.0)) { shot -> shot.isAlive && stuck.none { it.arrow === shot } }) catch(shot)
+        for (shot in level.getEntitiesOfClass(Projectile::class.java, box.inflate(4.0)) { shot -> shot.isAlive && shot.owner !== caster && stuck.none { it.arrow === shot } }) catch(shot)
         stuck.removeIf { s ->
             val arrow = s.arrow
             if (arrow.isRemoved) return@removeIf true
@@ -68,7 +79,7 @@ internal class Curtain(private val told: TyrantShape.Curtain, caster: ServerPlay
         val at = if (abs(a - b) < 1e-4) now else now.lerp(next, (a / (a - b)).coerceIn(0.0, 1.0))
         if (abs(told.of(at).first) > wide / 2 || at.y !in told.from.y - 0.8..told.from.y + high + 0.1) return
         if (shot is AbstractArrow && shot.deltaMovement.lengthSqr() < 0.04) return
-        sound(level, at.add(0.0, -1.0, 0.0), ModSounds.CURTAIN_CATCHES, 0.8f, 1f)
+        dent(at, 1f)
         shot.clearFire()
         if (shot is AbstractHurtingProjectile) return shot.discard()
         shot.setPos(at)
@@ -80,16 +91,35 @@ internal class Curtain(private val told: TyrantShape.Curtain, caster: ServerPlay
         }
     }
 
+    private fun dent(at: Vec3, hard: Float) {
+        sound(level, at.add(0.0, -1.0, 0.0), ModSounds.CURTAIN_CATCHES, 0.6f + 0.3f * hard, 1.15f - 0.15f * hard)
+        ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.around(level, at, 64.0), TyrantShape.Dent(told.id, at, hard))
+    }
+
+    /** Where something that flew was stopped. The water gives way only when it is there: [splash]. */
+    class Met(val at: Vec3, private val by: Curtain) {
+        fun splash(hard: Float = 1f) = by.dent(at, hard)
+    }
+
     /** Whatever still sticks in it falls with it. */
     fun fall() {
         stuck.forEach { it.arrow.isNoGravity = false }
         stuck.clear()
     }
 
-    private companion object {
-        const val LANES = 12
-        const val SLIDES = 0.05
-        const val HOLDS = 24
-        const val SLOW_TICKS = 50
+    companion object {
+        private const val LANES = 12
+        private const val SLIDES = 0.05
+        private const val HOLDS = 24
+        private const val SLOW_TICKS = 50
+
+        /** Whose curtain stands now. */
+        val standing = HashMap<UUID, Curtain>()
+
+        /** The first curtain against which something of [by]'s comes on its straight way from [start] to [end], if there is one. */
+        fun meets(level: Level, start: Vec3, end: Vec3, by: UUID?): Met? = standing.values
+            .filter { it.up && it.level === level && it.owner != by }
+            .mapNotNull { wall -> wall.told.meets(start, end)?.let { Met(it, wall) } }
+            .minByOrNull { it.at.distanceToSqr(start) }
     }
 }

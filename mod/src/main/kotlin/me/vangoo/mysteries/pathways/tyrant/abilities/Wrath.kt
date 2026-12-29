@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.tyrant.abilities
 
+import me.vangoo.mysteries.pathways.tyrant.Curtain
 import me.vangoo.domain.services.SequenceScaler
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
@@ -115,10 +116,11 @@ class Wrath : ActiveAbility(AbilityIdentity.of("tyrant_wrath")) {
             val wall = level.clip(ClipContext(from, heart, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).type != HitResult.Type.MISS
             if (wall) return false.also { swell.dashAll(player) }
             val wide = 1.5 + 0.4 * gone
-            swell.take(player, AABB.ofSize(heart, wide, 2.2, wide))
+            swell.take(player, AABB.ofSize(heart, wide, 2.2, wide)) { Curtain.meets(level, from, it.add(0.0, 0.8, 0.0), player.uuid) == null }
             swell.carry(player, way.scale(TyrantShape.Blow.STEP), heart.add(0.0, -0.9, 0.0))
             gone += TyrantShape.Blow.STEP
             if (gone < REACH) return true
+            Curtain.meets(level, from, heart, player.uuid)?.let { it.splash(2f); swell.letGo(Vec3.ZERO); return false }
             swell.letGo(way.scale(FLING).add(0.0, 0.3, 0.0))
             return false
         }

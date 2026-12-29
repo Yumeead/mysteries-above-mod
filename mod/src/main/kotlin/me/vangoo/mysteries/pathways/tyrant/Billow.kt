@@ -67,6 +67,13 @@ internal class Billow(private val wave: Wave, private val swell: Swell) {
             swell.letGo(velocity)
             return End.SPENT
         }
+        // Two waters meet, and neither goes on.
+        val from = middle.add(0.0, 0.6, 0.0)
+        Curtain.meets(level, from.subtract(velocity), from.add(wave.way.scale(0.5)), caster.uuid)?.let {
+            it.splash(3f)
+            swell.letGo(wave.way.scale(-0.1))
+            return End.WALL
+        }
         val box = AABB.ofSize(middle.add(0.0, high / 2, 0.0), wide + 3, high + 4, wide + 3)
         swell.take(caster, box, ::covers)
         swell.carry(caster, velocity, middle.add(0.0, 0.35, 0.0), box, ::covers)

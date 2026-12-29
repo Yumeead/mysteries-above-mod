@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.death.abilities
 
+import me.vangoo.mysteries.pathways.tyrant.Curtain
 import com.mojang.serialization.Codec
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.GatekeeperLore
@@ -312,7 +313,8 @@ class InternalUnderworld : ActiveAbility(AbilityIdentity.of("death_internal_unde
             val toward = target.position().subtract(from)
             val direction = Vec3(toward.x, 0.0, toward.z).normalize()
             val lateral = Vec3(-direction.z, 0.0, direction.x)
-            val distance = toward.length()
+            val water = Curtain.meets(level, caster.eyePosition, target.boundingBox.center, caster.uuid)
+            val distance = water?.at?.distanceTo(from) ?: toward.length()
             for (lane in 0 until SEA_LANES) {
                 val offset = (lane - (SEA_LANES - 1) / 2.0) * 0.7
                 var d = 0.0
@@ -321,6 +323,10 @@ class InternalUnderworld : ActiveAbility(AbilityIdentity.of("death_internal_unde
                     level.sendParticles(ParticleTypes.SPLASH, p.x, p.y + 0.3, p.z, 3, 0.1, 0.1, 0.1, 0.0)
                     d += 0.6
                 }
+            }
+            if (water != null) {
+                water.splash(2f)
+                return AbilityOutcome.Done()
             }
             target.hurtServer(level, level.damageSources().indirectMagic(caster, caster), SEA_DAMAGE)
             target.push(direction.x * 1.2, 0.4, direction.z * 1.2)

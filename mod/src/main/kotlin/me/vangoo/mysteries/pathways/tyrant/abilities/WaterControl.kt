@@ -59,7 +59,8 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
             "▪ Хвиля: вал до ${TyrantShape.Wave.reach(true).toInt()} бл. несе всіх із собою, шкода ${contact(sequence)}, об стіну ще ${slam(sequence)}. За стовпом чи блоком від неї можна сховатись\n" +
             "▪ Плівка: до ${FILM_RANGE.toInt()} бл., обтягує голову на ${FILM_TICKS / TICKS_PER_SECOND} с. Повітря тане, далі шкода ${choke(sequence)}/с, а сили голосу зриваються\n" +
             "▪ Плівку знімають вогонь, вода й важкий удар по вас. Нежить і риби не дихають\n" +
-            (if (sequence.level <= 6) "▪ Завіса: стіна води перед вами на ${TyrantShape.Curtain.TICKS / TICKS_PER_SECOND} с. Стріли в'язнуть у ній, вогонь гасне, хто пройде крізь неї, той мокрий і сповільнений. Повторне застосування валить її вперед хвилею\n" else "") +
+            (if (sequence.level <= 6) "▪ Завіса: стіна води перед вами на ${TyrantShape.Curtain.TICKS / TICKS_PER_SECOND} с. Стріли, кулі, леза, промені й закляття нападників у ній в'язнуть, а ваші її минають. Хто пройде крізь неї, той мокрий і сповільнений. Повторне застосування валить її вперед хвилею\n" else "") +
+            (if (sequence.level <= 5) "▪ Їдка злива: до ${AIMS.toInt()} бл., над ціллю під прицілом або там, куди дивитесь. За півтори секунди куля води лускає, і ${TyrantShape.Deluge.RAINS / TICKS_PER_SECOND} с у радіусі ${TyrantShape.Deluge.RADIUS.toInt()} бл. ллє дощ. Шкода ${corrodes(sequence)}/с, броня псується, вогонь гасне. Дах від нього рятує, відкат $DELUGE_REST с\n" else "") +
             "▪ Повторне застосування розсіює воду, відкат ${COOLDOWN_SECONDS} с",
     )
 
@@ -69,7 +70,7 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
     override fun cast(context: CastContext): AbilityOutcome {
         if (context.sessionRunning) {
             // A curtain does not run off when it is let go: it goes on as a wave.
-            val stands = curtains[context.caster.uuid]
+            val stands = Curtain.standing[context.caster.uuid]
             if (stands != null) stands.falls = true else context.stopSession()
             // The ticket is never settled: to let go of what is one's own is free.
             return AbilityOutcome.Awaiting()
@@ -137,7 +138,7 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
         val way = level(context)
         val ahead = caster.position().add(way.scale(2.4))
         val foot = Swell.floor(context.level, caster, ahead, 1.2, 3.0) ?: return AbilityOutcome.failed("Завісі нема на чому стояти: попереду порожньо")
-        val told = TyrantShape.Curtain(--waves, Vec3(ahead.x, foot, ahead.z), way, spring.full)
+        val told = TyrantShape.Curtain(--waves, Vec3(ahead.x, foot, ahead.z), way, spring.full, caster.id)
         val share = if (spring.full) 1f else DRY
         val swell = { key: Int -> Swell(contact(context.sequence) * share, slam(context.sequence) * share, key = key) }
 
@@ -146,12 +147,12 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
         sound(caster, told.from, ModSounds.CURTAIN_RISES)
         val curtain = Curtain(told, caster)
         held(context) {
-            curtains[ownerId] = curtain
+            Curtain.standing[ownerId] = curtain
             var open = true
             fun end(falls: Boolean) {
                 if (!open) return
                 open = false
-                curtains.remove(ownerId, curtain)
+                Curtain.standing.remove(ownerId, curtain)
                 curtain.fall()
                 owner?.let { tell(it, TyrantShape.Break(told.id, falls)) }
             }
@@ -246,9 +247,6 @@ class WaterControl : ActiveAbility(AbilityIdentity.of("tyrant_water_control")) {
         private const val DRY = 2 / 3f
         private var waves = 0
 
-        /** Whose curtain stands now. */
-        private val curtains = HashMap<UUID, Curtain>()
-
-        fun reset() = curtains.clear()
+        fun reset() = Curtain.standing.clear()
     }
 }

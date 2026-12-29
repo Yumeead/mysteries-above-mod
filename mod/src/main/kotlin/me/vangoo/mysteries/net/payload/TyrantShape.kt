@@ -1,5 +1,7 @@
 package me.vangoo.mysteries.net.payload
 
+import kotlin.math.ceil
+import kotlin.math.abs
 import io.netty.handler.codec.DecoderException
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.world.level.Level
@@ -159,9 +161,9 @@ sealed interface TyrantShape : WorldEffectPayload {
 
     /**
      * A wall of water stands up in an arc, its middle at [from], bulging [way], until a [Break]: `wall` there means that it falls
-     * forward and is a [Wave]. [id] is below nought, as a wave's.
+     * forward and is a [Wave]. [id] is below nought, as a wave's. What flies stops at it, unless it is [owner]'s ([meets]).
      */
-    data class Curtain(val id: Int, val from: Vec3, val way: Vec3, val full: Boolean) : TyrantShape {
+    data class Curtain(val id: Int, val from: Vec3, val way: Vec3, val full: Boolean, val owner: Int) : TyrantShape {
         private val side: Vec3 get() = Vec3(-way.z, 0.0, way.x)
 
         /** The place of it [off] blocks along it from the middle. */
@@ -178,6 +180,24 @@ sealed interface TyrantShape : WorldEffectPayload {
             const val TICKS = 160
             /** Ticks for it to stand up. */
             const val RISES = 9
+        /** Where something that flies straight on from [start] to [end] comes against it; `null`: it goes by. */
+        fun meets(start: Vec3, end: Vec3): Vec3? {
+            val steps = ceil(start.distanceTo(end) / 0.25).toInt()
+            var last = start
+            var was = of(start).second
+            for (i in 1..steps) {
+                val next = start.lerp(end, i / steps.toDouble())
+                val now = of(next).second
+                if (was * now <= 0 && was != now) {
+                    val at = last.lerp(next, was / (was - now))
+                    if (abs(of(at).first) <= wide(full) / 2 && at.y in from.y - 0.8..from.y + high(full) + 0.1) return at
+                }
+                last = next
+                was = now
+            }
+            return null
+        }
+
             /** The arc is one of a circle so big. */
             const val BOW = 4.2
             fun wide(full: Boolean): Double = if (full) 6.0 else 4.0
@@ -189,6 +209,9 @@ sealed interface TyrantShape : WorldEffectPayload {
      * Told to the one who listens to a far place, and to nobody else: something sounded at [at], as [loud] as 0 → 1. [body] is
      * the id of whoever made the sound, or [NOBODY]. [calls]: it had been quiet there, and a gust goes by from that side.
      */
+    /** Something has flown into the [Curtain] of this [id] at [at] and is lost in it, [hard] of 1 like an arrow: the water gives way there and closes again. */
+    data class Dent(val id: Int, val at: Vec3, val hard: Float) : TyrantShape
+
     data class Ripple(val at: Vec3, val loud: Float, val body: Int, val calls: Boolean) : TyrantShape {
         companion object {
             const val NOBODY = -1
@@ -296,6 +319,7 @@ sealed interface TyrantShape : WorldEffectPayload {
                 }
                 is Squall -> {
                     buf.writeByte(SQUALL)
+        private const val DENT = 27
                     buf.writeVarInt(payload.body)
                 }
                 is Call -> {
@@ -349,7 +373,8 @@ sealed interface TyrantShape : WorldEffectPayload {
             BLADE -> Blade(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), way(buf), way(buf), buf.readFloat().coerceIn(0f, Blade.REACH.toFloat() + 1))
             SQUALL -> Squall(buf.readVarInt())
             CALL -> Call(buf.readVarInt(), List(buf.readVarInt().coerceIn(0, 256)) { buf.readVarInt() })
-            CURTAIN -> Curtain(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), way(buf), buf.readBoolean())
+            CURTAIN -> Curtain(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), way(buf), buf.readBoolean(), buf.readVarInt())
+            DENT -> Dent(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), buf.readFloat())
             RIPPLE -> Ripple(Vec3.STREAM_CODEC.decode(buf), buf.readFloat().coerceIn(0f, 1f), buf.readVarInt(), buf.readBoolean())
             LISTEN -> Listen(place(buf))
             CUSHION -> Cushion(Vec3.STREAM_CODEC.decode(buf), buf.readFloat().coerceIn(0f, 1f))
@@ -369,3 +394,10 @@ sealed interface TyrantShape : WorldEffectPayload {
         private fun way(buf: RegistryFriendlyByteBuf): Vec3 = Vec3.STREAM_CODEC.decode(buf).let { if (it.lengthSqr() < 1e-6) Vec3(1.0, 0.0, 0.0) else it.normalize() }
     }
 }
+                    buf.writeVarInt(payload.owner)
+                }
+                is Dent -> {
+                    buf.writeByte(DENT)
+                    buf.writeVarInt(payload.id)
+                    Vec3.STREAM_CODEC.encode(buf, payload.at)
+                    buf.writeFloat(payload.hard)

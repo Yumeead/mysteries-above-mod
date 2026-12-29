@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.door.abilities
 
+import me.vangoo.mysteries.pathways.tyrant.Curtain
 import me.vangoo.mysteries.effect.sound
 import me.vangoo.mysteries.effect.later
 import me.vangoo.mysteries.effect.lasting
@@ -172,6 +173,12 @@ class PettyTricks : ActiveAbility(AbilityIdentity.of("door_burning")) {
     /** A chain of ice grows from the hand of [caster] to [at], a wall's face [rimed] if it ends on one; [lands] when it gets there. */
     internal fun chain(scheduling: Scheduling, level: ServerLevel, caster: LivingEntity, at: Vec3, rimed: Direction? = null, lands: () -> Unit) {
         val eye = caster.eyePosition
+        val water = Curtain.meets(level, eye, at, caster.uuid)
+        if (water != null) {
+            trick(level, Trick(Trick.Kind.FROST, eye, water.at, caster.id, 1))
+            sound(level, caster.position(), SoundEvents.PLAYER_HURT_FREEZE, 0.6f, 1.4f)
+            return later(scheduling, ceil(eye.distanceTo(water.at) / Trick.FROST_SPEED).toInt()) { water.splash() }
+        }
         trick(level, Trick(Trick.Kind.FROST, eye, at, caster.id, if (rimed != null) rimed.ordinal + 2 else 1))
         sound(level, caster.position(), SoundEvents.PLAYER_HURT_FREEZE, 0.6f, 1.4f)
         later(scheduling, ceil(eye.distanceTo(at) / Trick.FROST_SPEED).toInt()) {

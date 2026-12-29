@@ -1,5 +1,7 @@
 package me.vangoo.mysteries.pathways.fool.abilities
 
+import net.minecraft.world.phys.Vec3
+import me.vangoo.mysteries.pathways.tyrant.Curtain
 import me.vangoo.domain.valueobjects.AbilityIdentity
 import me.vangoo.domain.valueobjects.Sequence
 import me.vangoo.mysteries.ability.AbilityOutcome
@@ -43,7 +45,10 @@ class Burning : ActiveAbility(AbilityIdentity.of("fool_burning")) {
     override fun cast(context: CastContext): AbilityOutcome {
         val ember = ModParticles.mote(context.effects.pathwayColor)
 
+        fun drowned(at: Vec3): Boolean = Curtain.meets(context.level, context.eye, at, context.caster.uuid)?.splash(0.5f) != null
+
         context.targeting.lookingAt(RANGE)?.let { target ->
+            if (drowned(target.boundingBox.center)) return AbilityOutcome.failed("Вогонь гасне у воді")
             target.igniteForSeconds(FIRE_SECONDS.toFloat())
             context.level.sendParticles(
                 ember,
@@ -60,6 +65,8 @@ class Burning : ActiveAbility(AbilityIdentity.of("fool_burning")) {
         val hit = context.caster.pick(RANGE, 1.0f, false) as? BlockHitResult
             ?: return AbilityOutcome.failed("Немає що підпалювати")
         if (hit.type != HitResult.Type.BLOCK) return AbilityOutcome.failed("Немає що підпалювати")
+
+        if (drowned(hit.location)) return AbilityOutcome.failed("Вогонь гасне у воді")
 
         val spot: BlockPos = hit.blockPos.relative(hit.direction)
         if (!context.level.getBlockState(spot).isAir) {

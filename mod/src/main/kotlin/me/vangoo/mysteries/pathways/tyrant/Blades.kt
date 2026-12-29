@@ -112,10 +112,12 @@ object Blades {
         val way = player.lookAngle
         val across = lie(way, mine.hand * TILT)
         val from = player.eyePosition.add(way.scale(0.7)).add(0.0, -0.25, 0.0)
-        val reach = reach(player, from, way)
+        val solid = reach(player, from, way)
+        val water = Curtain.meets(player.level(), from, from.add(way.scale(solid)), player.uuid)
+        val reach = water?.at?.distanceTo(from) ?: solid
         ModChannels.WORLD_EFFECT.sendTo(PlayerLookup.tracking(player) + player, Blade(player.id, from, way, across, reach.toFloat()))
         sound(player.level(), from, ModSounds.WIND_BLADE)
-        fly(player, from, way, across, reach, mine.harm)
+        fly(player, from, way, across, reach, mine.harm, water)
     }
 
     /** Its edge: level, and then turned about [way] by [tilt]. */
@@ -164,7 +166,7 @@ object Blades {
 
     private fun hangs(state: BlockState): Boolean = state.block is LanternBlock && state.getValue(LanternBlock.HANGING)
 
-    private fun fly(player: ServerPlayer, from: Vec3, way: Vec3, across: Vec3, reach: Double, harm: Float) {
+    private fun fly(player: ServerPlayer, from: Vec3, way: Vec3, across: Vec3, reach: Double, harm: Float, water: Curtain.Met?) {
         val level = player.level()
         val met = HashSet<UUID>()
         // A leash of one's own hand is not cut by it.
@@ -196,7 +198,7 @@ object Blades {
                 gone += STEP
             }
             if (gone < reach) return@lasting true
-            if (reach < Blade.REACH) strike(level, from.add(way.scale(reach + 0.1)), way)
+            if (water != null) water.splash(1.5f) else if (reach < Blade.REACH) strike(level, from.add(way.scale(reach + 0.1)), way)
             false
         }
     }
