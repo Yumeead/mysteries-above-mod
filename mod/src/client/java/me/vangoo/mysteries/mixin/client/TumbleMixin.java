@@ -1,6 +1,7 @@
 package me.vangoo.mysteries.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import me.vangoo.mysteries.client.render.Aloft;
 import me.vangoo.mysteries.client.render.Deductions;
 import me.vangoo.mysteries.client.render.Tricks;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -25,6 +26,7 @@ abstract class TumbleMixin {
     @Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V",
         at = @At("RETURN"), require = 1)
     private void mysteries_above$tumble(LivingEntityRenderState state, PoseStack poses, float bodyRot, float scale, CallbackInfo ci) {
+        Aloft.tumble(state, poses);
         Tricks.tumble(state, poses);
         Deductions.sag(state, poses);
     }

@@ -3,7 +3,9 @@ package me.vangoo.mysteries.client.render
 import me.vangoo.mysteries.client.ClientOptions
 import me.vangoo.mysteries.client.render.Waters.Companion.ease
 import me.vangoo.mysteries.client.render.arts.chance
+import me.vangoo.mysteries.client.render.Aloft.of
 import me.vangoo.mysteries.effect.ModSounds
+import me.vangoo.mysteries.net.payload.TyrantShape
 import me.vangoo.mysteries.pathways.tyrant.WindWalk
 import me.vangoo.mysteries.pathways.tyrant.WindWalk.State
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
@@ -15,6 +17,7 @@ import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.core.BlockPos
 import net.minecraft.sounds.SoundSource
 import net.minecraft.tags.FluidTags
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.phys.Vec3
 import kotlin.math.PI
@@ -47,6 +50,8 @@ object WindFeet {
         val steps = ArrayDeque<Step>()
         /** Ticks since the wind last failed for a moment. */
         var sag = 99
+        /** How the body bears itself upon it. */
+        val poise = Aloft.Poise()
         val full: Float get() = (left / WindWalk.FAILING.toFloat()).coerceIn(0f, 1f)
     }
 
@@ -58,6 +63,11 @@ object WindFeet {
     /** How much of one's own wind is gone, for the card of [power], which empties with it; `null`: it is another power, or not called upon. */
     fun spent(power: String): Float? =
         whirls[Minecraft.getInstance().player?.id]?.takeIf { it.state != State.NONE && power == "tyrant_wind_flight" }?.let { 1 - it.left / WindWalk.FULL.toFloat() }
+
+    internal fun bearing(body: Entity, partial: Float): Aloft.Bearing? = whirls[body.id]?.poise?.at(body.tickCount + partial, partial)
+
+    /** How far forwards [body] leans in flight, in radians. */
+    fun lean(body: Int): Float = whirls[body]?.poise?.at(0f, 1f)?.lean ?: 0f
 
     fun clear() {
         whirls.clear()
@@ -86,6 +96,7 @@ object WindFeet {
                 w.sag = 0
                 if (player === client.player && !ClientOptions.reducedMotion) player.deltaMovement = player.deltaMovement.add(0.0, -0.3, 0.0)
             }
+            if (w.poise.tick(player, air.state, w.full, w.sag)) lift(level, player, player === client.player)
             w.way.addLast(player.position())
             while (w.way.size > LINE) w.way.removeFirst()
             val held = w.steps.lastOrNull()?.way ?: Vec3.ZERO
@@ -93,10 +104,21 @@ object WindFeet {
             while (w.steps.size > LINE) w.steps.removeFirst()
             if (w.run > 0.3f && player.onGround()) foam(level, player, went)
         }
-        whirls.values.removeIf { level.getEntity(it.body) == null || it.state == State.NONE && it.here <= 0f && it.fly <= 0f && it.run <= 0f && it.glide <= 0f }
+        whirls.values.removeIf { level.getEntity(it.body) == null || it.state == State.NONE && it.here <= 0f && it.fly <= 0f && it.run <= 0f && it.glide <= 0f && it.poise.idle }
         val own = client.player ?: return
         if (whirls[own.id]?.state == State.FLIES && hum?.isStopped != false) hum = Hum(own).also(client.soundManager::play)
     }
+
+    /** The wind throws the body up, and goes out over the ground from under it. */
+    private fun lift(level: ClientLevel, player: Player, own: Boolean) {
+        val floor = floor(level, player.position())
+        val near = player.y - floor < 3
+        Gales.accept(TyrantShape.Cushion(if (near) Vec3(player.x, floor, player.z) else player.position(), if (near) 0.6f else 0.2f))
+        level.playLocalSound(player.x, player.y, player.z, ModSounds.WIND_CUSHION, SoundSource.PLAYERS, 0.7f, 1.35f, false)
+        if (own) player.deltaMovement = player.deltaMovement.add(0.0, LIFT, 0.0)
+    }
+
+    private fun floor(level: ClientLevel, feet: Vec3): Double = Tides.Ground(level, feet.y - 3, wall = 0.0).let { ground -> (0..2).map { ground.at(feet.x, feet.z) }.first() }
 
     /** On water two whiskers of foam run out from the feet. */
     private fun foam(level: ClientLevel, player: Player, went: Vec3) {
@@ -145,7 +167,7 @@ object WindFeet {
             val own = Whips.firstPerson(body)
             if (w.here > 0.02f && w.fly < 0.9f && w.glide < 0.5f) ankles(winds, w, feet, age, partial)
             if (w.fly > 0.02f) {
-                if (own) edges(winds, body, w, age, partial) else whirl(winds, w, feet, age)
+                if (own) edges(winds, body, w, age, partial) else whirl(winds, w, body, feet, age, partial)
                 below(winds, level, w, feet, age)
             }
             if (w.glide > 0.02f) trail(winds, w, body, age, partial, own)
@@ -191,21 +213,31 @@ object WindFeet {
         }
     }
 
-    /** A funnel that stands under the feet and opens to the waist; failing it draws in, and the leaves it held fall out of it. */
-    private fun whirl(winds: Winds, w: Whirl, feet: Vec3, age: Float) {
+    /** A funnel that stands under the feet and opens to the waist, and lies down behind the body when that does; failing it draws in, and the leaves it held fall out of it. */
+    private fun whirl(winds: Winds, w: Whirl, body: Player, feet: Vec3, age: Float, partial: Float) {
         val full = 0.3 + 0.7 * w.full
-        val there = w.fly * (if (w.sag < 7) 0.3f else 1f)
+        // Behind one who lies upon it, it is a narrow tail from the feet: about the waist it would hide the body from behind.
+        val how = w.poise.at(age, partial)
+        val tail = how.fast
+        val there = w.fly * (if (w.sag < 7) 0.3f else 1f) * (1 - 0.35f * tail)
+        val turn = Aloft.turn(how, body, partial)
+        val along = turn.of(0f, 1f, 0f)
+        val side = turn.of(1f, 0f, 0f)
+        val out = turn.of(0f, 0f, 1f)
+        val upright = cos(how.lean.toDouble()).coerceAtLeast(0.0)
+        val middle = feet.add(0.0, Aloft.HEART + how.height, 0.0)
+        fun round(a: Double, r: Double) = side.scale(cos(a) * r).add(out.scale(sin(a) * r))
         val back = w.way.first().subtract(w.way.last()).let { if (it.length() > 2) it.normalize().scale(2.0) else it }
         /** Where its axis is, and how wide it is there: [up] 0 its point, 1 the waist. The point is a little behind the body. */
-        fun heart(up: Double) = feet.add(back.scale((1 - up) * 0.32)).add(0.12 * (1 - up) * sin(age * 0.31), -0.75 + 1.65 * up, 0.12 * (1 - up) * cos(age * 0.27))
-        fun wide(up: Double) = (0.1 + 0.68 * up * (0.6 + 0.4 * up)) * full
+        fun heart(up: Double) = middle.add(along.scale(-0.75 - tail * (0.65 + 1.0 * (1 - up)) + 1.65 * up - Aloft.HEART))
+            .add(back.scale((1 - up) * 0.32 * upright)).add(side.scale(0.12 * (1 - up) * sin(age * 0.31))).add(out.scale(0.12 * (1 - up) * cos(age * 0.27)))
+        fun wide(up: Double) = (0.1 + 0.68 * up * (0.6 + 0.4 * up)) * full * (1 - 0.45 * tail)
         for (k in 0 until (5 + 6 * w.full).toInt()) {
-            val turn = age * (0.62 - 0.05 * (k % 3)) + k * 2.4
+            val from = age * (0.62 - 0.05 * (k % 3)) + k * 2.4
             val low = 0.5 * chance(k, 3, 9)
             winds.streaks({ q ->
                 val up = low + (1 - low) * (0.35 + 0.65 * chance(k, 4, 9)) * q
-                val a = turn + q * 5.6
-                heart(up).add(cos(a) * wide(up), 0.0, sin(a) * wide(up))
+                heart(up).add(round(from + q * 5.6, wide(up)))
             }, 1, 0.0, (0.09 + 0.06 * chance(k, 5, 9)).toFloat() * (0.6f + 0.4f * w.full), age, there, k, points = 30)
         }
         for (i in 0 until LEAVES) {
@@ -218,13 +250,13 @@ object WindFeet {
             val up = if (falls) 0.55 - 0.1 * t else 0.1 + 0.85 * t
             val a = age * 0.45 + i * 2.1
             val r = wide(up) * (1.05 + 0.25 * chance(i, n, 8)) + if (falls) 0.5 * t else 0.0
-            winds.leaf(heart(up).add(cos(a) * r, if (falls) -2.6 * t * t else 0.0, sin(a) * r), 0.13f * there * sin(PI * (0.08 + 0.9 * t)).toFloat(), age * 0.4f + i, i)
+            winds.leaf(heart(up).add(round(a.toDouble(), r)).add(0.0, if (falls) -2.6 * t * t else 0.0, 0.0), 0.13f * there * sin(PI * (0.08 + 0.9 * t)).toFloat(), age * 0.4f + i, i)
         }
     }
 
     /** The grass under one who flies low goes round and lies down. */
     private fun below(winds: Winds, level: ClientLevel, w: Whirl, feet: Vec3, age: Float) {
-        val floor = Tides.Ground(level, feet.y - 3, wall = 0.0).let { ground -> (0..2).map { ground.at(feet.x, feet.z) }.first() }
+        val floor = floor(level, feet)
         val high = feet.y - floor
         if (high !in 0.1..5.5) return
         val much = 1 - high / 6
@@ -279,6 +311,9 @@ object WindFeet {
 
     private const val LINE = 14
     private const val LEAVES = 7
+
+    /** Flight takes four tenths of it away each tick, so it is a block and a half in all. */
+    private const val LIFT = 0.6
 
     /** The ticks of the way that a run is drawn out over. */
     private const val DRAWN = 11.0

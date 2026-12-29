@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.mixin.client;
 
+import me.vangoo.mysteries.client.render.Aloft;
 import me.vangoo.mysteries.client.render.Billows;
 import me.vangoo.mysteries.client.render.Gales;
 import me.vangoo.mysteries.client.render.Currents;
@@ -35,6 +36,7 @@ abstract class MindBodyStateMixin {
         at = @At("RETURN"), require = 1)
     private void mysteries_above$readBody(LivingEntity entity, LivingEntityRenderState state, float partial, CallbackInfo ci) {
         MindBody.extract(entity, state, partial);
+        Aloft.extract(entity, state, partial);
         Tricks.extract(entity, state, partial);
         Steps.extract(entity, state, partial);
         Deductions.extract(entity, state, partial);
