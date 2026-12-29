@@ -67,6 +67,9 @@ object SureHand {
         if (turned == null) return@removeIf true
         thing.deltaMovement = turned
         thing.needsSync = true
+        // The game widens the box it hits by a little every tick, and does not see a thing that begins its tick already inside: it
+        // would go right through the body. Drawn back out of that box, it comes in again and strikes.
+        if (one.mark.boundingBox.inflate(Mth.clamp((thing.tickCount - 1) / 20.0, 0.0, 0.3)).contains(thing.position())) thing.setPos(thing.position().subtract(turned.normalize().scale(DRAWN)))
         false
     }
 
@@ -90,4 +93,5 @@ object SureHand {
     private const val TURNS = 8.0
     private const val BEHIND = 100.0
     private const val LONGEST = 100
+    private const val DRAWN = 0.25
 }
