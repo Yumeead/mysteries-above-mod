@@ -1,5 +1,6 @@
 package me.vangoo.mysteries.pathways.tyrant
 
+import kotlin.math.roundToInt
 import me.vangoo.mysteries.ability.AbilityOutcome
 import me.vangoo.mysteries.ability.Restraints
 import me.vangoo.mysteries.effect.EyeGlow
@@ -34,10 +35,13 @@ import java.util.UUID
  */
 object Anger {
 
-    /** What a body shows of its anger: [stage] 0..3, whether it is let out ([raging]), whether the next blow is a crushing one ([charged]). */
+    /**
+     * What a body shows of its anger: [stage] 0..3, whether it is let out ([raging]), whether the next blow is a crushing one
+     * ([charged]), and [part], 0 → 1: how far it is to the next stage, or, let out, how much of it is left.
+     */
     @JvmInline
     value class Temper(val bits: Int) {
-        constructor(stage: Int, raging: Boolean, charged: Boolean) : this(stage or (if (raging) 4 else 0) or (if (charged) 8 else 0))
+        constructor(stage: Int, raging: Boolean, charged: Boolean, part: Float) : this(stage or (if (raging) 4 else 0) or (if (charged) 8 else 0) or ((part.coerceIn(0f, 1f) * PARTS).roundToInt() shl 4))
 
         val stage: Int get() = bits and 3
         val raging: Boolean get() = bits and 4 != 0
@@ -45,6 +49,9 @@ object Anger {
     }
 
     private val TEMPER: AttachmentType<Int> by lazy {
+        val part: Float get() = (bits shr 4) / PARTS
+
+        private companion object { const val PARTS = 15f }
         AttachmentRegistry.create(modId("temper")) { it.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()) }
     }
 
@@ -59,6 +66,8 @@ object Anger {
 
         internal fun land(full: Boolean) {
             if (charged) return release()
+        /** How much of its time is left, 1 → 0. */
+        var left = 1f
             if (full && ++landed == BEFORE_CRUSHING) charged = true
         }
 
@@ -160,7 +169,7 @@ object Anger {
 
     private fun show(player: ServerPlayer) {
         val rage = rages[player.uuid]
-        val temper = if (rage != null) Temper(rage.stage, true, rage.charged) else Temper(stage(heats[player.uuid]?.much ?: 0f), raging = false, charged = false)
+        val temper = if (rage != null) Temper(rage.stage, true, rage.charged, rage.left) else temper(heats[player.uuid]?.much ?: 0f)
         if (of(player) != temper) if (temper.bits == 0) player.removeAttached(TEMPER) else player.setAttached(TEMPER, temper.bits)
         val lit = player.getAttached(Eyes.GLOW)
         if (temper.raging || temper.stage == STAGES.size) { if (lit == null || lit == EyeGlow.SEA) Eyes.light(player, EyeGlow.FURY) } else if (lit == EyeGlow.FURY) Eyes.dim(player)
@@ -183,6 +192,11 @@ object Anger {
             if (temper.stage == STAGES.size || temper.raging) if (now % (if (temper.raging) 14 else 22) == 0L) sound(player, ModSounds.ANGER_HEART, 0.55f, if (temper.raging) 1.15f else 1f)
         }
     }
+    private fun temper(much: Float): Temper = stage(much).let { stage ->
+        val from = if (stage == 0) 0f else STAGES[stage - 1]
+        Temper(stage, raging = false, charged = false, part = if (stage == STAGES.size) 1f else (much - from) / (STAGES[stage] - from))
+    }
+
 
     private fun sound(at: ServerPlayer, sound: SoundEvent, volume: Float, pitch: Float) = at.level().playSound(null, at.x, at.y + 1, at.z, sound, SoundSource.PLAYERS, volume, pitch)
 

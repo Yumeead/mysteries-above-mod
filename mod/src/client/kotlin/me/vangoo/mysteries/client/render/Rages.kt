@@ -52,8 +52,8 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * The anger of a Folk of Rage as a body shows it ([Anger]): drops shiver on the ground at the feet; then they go up; then the
- * surf runs round the feet and the eyes burn. Let out, it swells the muscles, and before a crushing blow the water gathers on
+ * The anger of a Folk of Rage as a body shows it ([Anger]): water winds itself round the body, one coil for every stage of it,
+ * for anybody to count. Drops shiver on the ground at the feet; then they go up; then the surf runs round the feet and the eyes burn. Let out, it swells the muscles, and before a crushing blow the water gathers on
  * the fist. Each of these comes and goes by degrees, whatever the server says at once.
  *
  * And the Raging Blow itself: a crest torn from the fist, bent air before it, that comes down, breaks and soaks away.
@@ -65,6 +65,9 @@ object Rages {
         var heat = 0f
         var rage = 0f
         var charge = 0f
+        /** Ticks since it last went up a stage. */
+        var risen = LONG_AGO
+        var stage = 0
         var since = LONG_AGO
         var raging = false
         var charged = false
@@ -151,6 +154,8 @@ object Rages {
     // ── What comes out of the ground ────────────────────────────────────────
 
     private fun sweat(level: ClientLevel, player: Player, mood: Mood) {
+            if (temper.stage > mood.stage) mood.risen = 0 else mood.risen++
+            mood.stage = temper.stage
         val hot = maxOf(mood.heat, mood.rage * 2.4f)
         if (hot < 0.15f || player.isInvisible || player.isSpectator) return
         val own = own(player)
@@ -474,6 +479,9 @@ object Rages {
             val tall = (0.6 + 0.85 * ease(age / 4)) * (1 - 0.7 * fall)
             val there = ((1 - ease((age - 9) / 11)) * if (own) ease((far - 0.8) / 1.1) else 1.0).toFloat()
             Waters(at, camera).apply {
+            if (mood.heat > 0.05f && mood.rage < 0.95f && !body.isInWater && !body.isInvisible && !body.isSpectator) Waters(feet, camera).apply {
+                coil(feet, mood, age, partial, own(body))
+            }.show(feet.add(0.0, 0.8, 0.0))
                 crest(at, way, aside(way), far + BEHIND, asin((half / (far + BEHIND)).coerceAtMost(0.95)), tall, fall, age, blow.seed)
                 // While it is near, it is still one with the fist.
                 if (age < 4 && caster != null && !own) {
@@ -507,3 +515,24 @@ object Rages {
     private const val BEHIND = 0.9
     private val TINTS = intArrayOf(0x86BCC8, 0x6FC4C6, 0xC4E4E6, 0x5A9DB0)
 }
+    /**
+     * One strand of water wound up the body from the ground: as many turns of it as there are stages, each closed as the stage is
+     * reached. A new one comes with a beat; let out, all of it is flung off.
+     */
+    private fun Waters.coil(feet: Vec3, mood: Mood, age: Double, partial: Float, own: Boolean) {
+        val turns = mood.heat.toDouble()
+        val gone = ease(mood.rage * 1.4)
+        val beat = (1 - ease((mood.risen + partial) / 12.0)).coerceAtLeast(if (mood.heat > 2.9f) 0.35 * (0.5 + 0.5 * sin(age * 0.45)) else 0.0)
+        val count = (turns * 13).toInt() + 3
+        strand(List(count) { i ->
+            val along = turns * i / (count - 1.0)
+            val a = -along * 2 * PI + age * (0.13 + 0.035 * turns)
+            val r = (0.62 - 0.05 * along + 0.03 * sin(along * 9 - age * 0.3)) * (1 + 0.14 * beat + 0.9 * gone)
+            // It does not come before one's own eyes.
+            val high = 0.16 + (if (own) 0.27 else 0.5) * along + 0.03 * sin(along * 7 + age * 0.21)
+            feet.add(cos(a) * r, high, sin(a) * r)
+        }, age, run = 0.12, froth = { q -> 0.18 + 0.5 * beat + 0.75 * ease((q - 0.86) * 9) }) { q ->
+            (0.058 + 0.014 * turns + 0.03 * beat) * (1 - gone) * ease(q * 9) * ease((1 - q) * 7) * (1 + 0.55 * ease((q - 0.8) * 6))
+        }
+    }
+

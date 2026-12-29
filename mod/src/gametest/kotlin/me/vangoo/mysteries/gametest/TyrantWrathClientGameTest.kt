@@ -159,6 +159,10 @@ abstract class WrathScenes(private val blows: Boolean, private val hand: Boolean
             fun mine(wounds: Float, sword: Boolean = false, pitch: Float = 4f) { angry(me, wounds, sword); look(0.5, 0.0, 0.5, -90f, pitch) }
             if (!blows && !hand) {
                 for ((name, wounds) in listOf("one" to 17f, "two" to 36f, "three" to 70f)) { clean(); mine(wounds); context.waitTicks(48); shot("own-$name") }
+                clean(); mine(8f); context.waitTicks(4); shot("own-half")
+                clean(); mine(70f); context.waitTicks(48)
+                server.runOnServer<Throwable> { srv -> cast(srv.me()) }
+                for (age in listOf(4, 24, 110, 200)) { context.waitTicks(if (age == 4) 4 else 40); shot("own-raging-%03d".format(age)) }
                 clean(); mine(70f, pitch = 60f); context.waitTicks(48); shot("own-three-down")
             }
             if (hand) for ((name, thing) in listOf("bare" to Items.AIR, "sword" to Items.IRON_SWORD, "axe" to Items.DIAMOND_AXE, "stone" to Items.STONE)) {

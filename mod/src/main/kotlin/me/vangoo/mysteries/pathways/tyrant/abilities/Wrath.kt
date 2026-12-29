@@ -53,7 +53,7 @@ class Wrath : ActiveAbility(AbilityIdentity.of("tyrant_wrath")) {
     override fun description(sequence: Sequence): Component = Component.literal(
         "Бій розпалює у вас гнів, а каст вивільняє його весь одразу.\n" +
             "▪ Гнів росте від завданої шкоди, а від дістаної вдвічі швидше. Без бою за 10 с починає спадати\n" +
-            "▪ Його видно на тілі: краплі під ногами тремтять, далі здіймаються вгору, далі палають очі\n" +
+            "▪ Його три ступені видно на тілі: вода обвиває вас одним, двома, трьома витками, а на третьому палають очі\n" +
             "▪ Лють триває ${LASTS.joinToString(", ")} с, що більше було гніву, то довше\n" +
             "▪ Шкода ударів +${short(strength(sequence))}, ви бігаєте й б'єте швидше\n" +
             "▪ Кожен третій удар нищівний: хвиля з кулака на ${REACH.toInt()} бл. завдає ${contact(sequence)} шкоди, об стіну ще ${slam(sequence)}, і щит від неї не рятує. Найбільший гнів починає з нищівного\n" +
@@ -82,7 +82,8 @@ class Wrath : ActiveAbility(AbilityIdentity.of("tyrant_wrath")) {
             }
             try {
                 var blow: Blow? = null
-                var left = LASTS[rage.stage - 1] * 20
+                val whole = LASTS[rage.stage - 1] * 20
+                var left = whole
                 while (left > 0 || blow != null) {
                     val player = owner?.takeIf { it.isAlive } ?: break
                     if (rage.strikes()) blow = Blow(player, contact, slam)
@@ -91,6 +92,7 @@ class Wrath : ActiveAbility(AbilityIdentity.of("tyrant_wrath")) {
                     waitTicks(1)
                 }
             } finally {
+                    rage.left = left / whole.toFloat()
                 calm()
             }
         }

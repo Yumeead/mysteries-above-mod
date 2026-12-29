@@ -38,6 +38,7 @@ import me.vangoo.mysteries.client.hud.DangerArrows
 import me.vangoo.mysteries.client.render.PuppetSkins
 import me.vangoo.mysteries.client.screen.FaceGalleryScreen
 import me.vangoo.mysteries.client.hud.Dread
+import me.vangoo.mysteries.client.hud.AngerHud
 import me.vangoo.mysteries.client.hud.HintHud
 import me.vangoo.mysteries.client.hud.PracticeHud
 import me.vangoo.mysteries.effect.ModParticles
@@ -144,6 +145,7 @@ object MysteriesAboveClient : ClientModInitializer {
             SanityAmbience.tick()
             SpiritThreads.tick()
             HintHud.tick()
+            AngerHud.tick()
             PracticeHud.tick()
             DangerArrows.tick()
             WorldEffects.tick()
@@ -226,6 +228,7 @@ object MysteriesAboveClient : ClientModInitializer {
             SpiritThreads.clear()
             CreatureMoves.clear()
             HintHud.clear()
+            AngerHud.clear()
             PracticeHud.clear()
             DangerArrows.clear()
             me.vangoo.mysteries.client.beyonder.ClientDossiers.clear()
@@ -241,6 +244,7 @@ object MysteriesAboveClient : ClientModInitializer {
         SpiritualityHud.register()
         Dread.register()
         HintHud.register()
+        AngerHud.register()
         PracticeHud.register()
         DangerArrows.register()
         me.vangoo.mysteries.client.hud.DreamVision.register()
