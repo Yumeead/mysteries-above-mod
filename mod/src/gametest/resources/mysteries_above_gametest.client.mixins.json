@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "me.vangoo.mysteries.gametest.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ClientGameTestContextMixin",
+    "MinecraftPaceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

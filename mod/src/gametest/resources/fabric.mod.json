@@ -105,10 +105,6 @@
       },
       {
         "adapter": "kotlin",
-        "value": "me.vangoo.mysteries.gametest.VisionarySpikeGameTests"
-      },
-      {
-        "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.VisionaryGameTests"
       },
       {
@@ -355,10 +351,6 @@
       },
       {
         "adapter": "kotlin",
-        "value": "me.vangoo.mysteries.gametest.JusticiarProbeClientGameTest"
-      },
-      {
-        "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.JusticiarClientGameTest"
       },
       {
@@ -388,10 +380,6 @@
       {
         "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.EyesClientGameTest"
-      },
-      {
-        "adapter": "kotlin",
-        "value": "me.vangoo.mysteries.gametest.VisionarySpikeClientGameTest"
       },
       {
         "adapter": "kotlin",
@@ -560,9 +548,19 @@
       {
         "adapter": "kotlin",
         "value": "me.vangoo.mysteries.gametest.SoulKnockClientGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.vangoo.mysteries.gametest.RunEndClientGameTest"
       }
     ]
   },
+  "mixins": [
+    {
+      "config": "mysteries_above_gametest.client.mixins.json",
+      "environment": "client"
+    }
+  ],
   "depends": {
     "mysteries_above": "*",
     "fabric-language-kotlin": "*"
